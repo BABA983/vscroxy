@@ -1548,11 +1548,13 @@ func snapshotStates(t *testing.T) []snapshot {
 			_ = os.WriteFile(file, []byte("{\n  \"id\": 42,\n  \"name\": \"Ada Lovelace\",\n  \"roles\": [\"admin\"]\n}\n"), 0o600)
 			a.rules[0].Target = file
 			a.openRules()
+			a.editRule(0, a.rules[0])
 		}, want: "Save rule writes it to the file."},
 		{name: "tools-rules-local-folder", setup: func(a *app) {
 			snapshotRules(a)
 			a.rules[0].Target, a.rules[0].PathFrom = os.TempDir(), "/v1"
 			a.openRules()
+			a.editRule(0, a.rules[0])
 		}, want: "Strip path prefix"},
 		{name: "tools-rules-examples", setup: func(a *app) {
 			snapshotRules(a)
@@ -1580,7 +1582,7 @@ func snapshotStates(t *testing.T) []snapshot {
 			a.editRule(len(a.rules)-3, a.rules[len(a.rules)-3])
 			a.openTools("rules")
 		}, want: "Get project · Not found"},
-		{name: "tools-rules-empty", setup: func(a *app) { a.openRules() }, want: "No rules"},
+		{name: "tools-rules-empty", setup: func(a *app) { a.openRules() }, want: "Replace JSON"},
 		{name: "tools-rules-script", setup: func(a *app) {
 			snapshotRules(a)
 			snapshotScripts(a)

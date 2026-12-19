@@ -428,7 +428,7 @@ func TestDesktopControlRuleEditsUseFingerprintsAndNormalize(t *testing.T) {
 	if value := desktopCall(t, client, "rules.update", map[string]any{"index": 1, "key": "stale", "rule": map[string]any{"type": "block", "match": "x.test"}, "confirm": true}); !strings.Contains(string(value), `"error":`) {
 		t.Fatalf("stale key accepted: %s", value)
 	}
-	if value := desktopCall(t, client, "rules.create", map[string]any{"rule": map[string]any{"type": "rewrite", "match": "x.test"}, "confirm": true}); !strings.Contains(string(value), `"error":`) {
+	if value := desktopCall(t, client, "rules.create", map[string]any{"rule": map[string]any{"type": "unknown", "match": "x.test"}, "confirm": true}); !strings.Contains(string(value), `"error":`) {
 		t.Fatalf("unknown type accepted: %s", value)
 	}
 	a.ruleUI.open = true
@@ -450,6 +450,24 @@ func TestDesktopControlRuleEditsUseFingerprintsAndNormalize(t *testing.T) {
 	data, err := os.ReadFile(a.rulesPath)
 	if err != nil || strings.Contains(string(data), `"block"`) || !strings.Contains(string(data), "other.test") {
 		t.Fatalf("persisted rules: %s %v", data, err)
+	}
+	rule := capture.Rule{Type: capture.RuleRewrite, Target: "# agent rule\r\nwhen: request.host = example.com\r\nthen:\r\n  - set: {request.header.X-Debug: debug}\r\n"}
+	desktopCall(t, client, "rules.create", map[string]any{"rule": rule, "confirm": true})
+	var read struct {
+		Document string `json:"document"`
+	}
+	if err := json.Unmarshal(desktopCall(t, client, "rules.get", map[string]any{"index": 1, "details": true}), &read); err != nil || read.Document != rule.Target {
+		t.Fatal("unexpected YAML", err)
+	}
+	a.flows = []flow{{live: true, id: 42, url: "https://example.com/users"}}
+	var result capture.RewriteResult
+	if err := json.Unmarshal(desktopCall(t, client, "rules.preview", map[string]any{"id": 42, "document": rule.Target, "details": true}), &result); err != nil || result.Applied != 1 {
+		t.Fatal(result, err)
+	}
+	rule.Target = "when: request.host = example.com\nthen:\n  - if: response.status >= 500\n    delay: 2s"
+	desktopCall(t, client, "rules.update", map[string]any{"rule": rule, "index": 1, "key": keyAt(1), "confirm": true})
+	if saved, err := capture.LoadRules(a.rulesPath); err != nil || len(saved) != 2 || saved[1].Target != rule.Target {
+		t.Fatalf("rewrite update not persisted: %v", err)
 	}
 }
 

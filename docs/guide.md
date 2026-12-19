@@ -743,7 +743,41 @@ the same value again; any other form stays a header.
 
 ## Rules
 
-Rules are a page of the **Tools** window: open it with **⋯ → Debugging
+Click a captured header value or a value in the response JSON tree. Rules
+fills in the host, path and field. For a JSON scalar it also suggests an
+exact value condition. Header values are never copied into the draft.
+**All paths** removes just the path restriction. Or start in **Settings →
+Rules**. Tab accepts a suggestion. Enter in the new value saves the rule.
+Switch to **YAML** to share a document or paste one and review it visually.
+
+```yaml
+when: request.host = example.com
+then:
+  - set:
+      request.header.X-Debug: "1"
+  - if:
+      - request.path = /users
+      - response.json.data[0].name = david
+    replace:
+      response.json.data[0].name: lucy
+```
+
+`when` gates the rule. `if` gates one action. All lines in a list must
+match. Use `NOT`, `AND`, `OR` and parentheses within a line. `:` searches
+text ignoring case. `=` matches exactly. A host excludes subdomains;
+`*.example.com` matches only subdomains. Paths exclude queries. Numeric
+fields such as `response.status` also accept `<`, `<=`, `>` and `>=`.
+
+`set` adds or overwrites a header. `replace` skips missing fields. JSON
+indexes start at zero and comparisons preserve type and case. Replacing
+an object removes any previous fields omitted from the new object. Keep
+quotes around strings that look like numbers. `delay: 2s` delays the
+response. Response conditions cannot change an already sent request.
+Malformed JSON and streamed bodies are left alone. Rules are stored in
+plain text in `rules.json`; use test values. Use **+** for the full editor
+and **⋯** for mocks, scenarios and scripts.
+
+Other ways to open Rules include **⋯ → Debugging
 rules…**, **Settings → General → Manage rules…**, a request's **Tools** menu
 or the Breakpoints and Scenario chips. The list shows the rules in the order
 they are tried, each with its switch, type icon, name, method and match, its
@@ -823,10 +857,10 @@ evidence includes the scenario that actually won, so later switches do not
 rewrite its provenance. Map Local, Map Remote, Block and Script rules can belong
 to a scenario. This is not a delay/fault-injection engine.
 
-**Tools → Scenarios** lists the scenarios with their switches (one on at a time)
+**Rules → ⋯ → Scenarios** lists the scenarios with their switches (one on at a time)
 and the rules in each: rename a scenario, rebuild one made from a collection's
 examples, ungroup its rules, or delete it with its rules and the mock files
-only they answer from. **Tools → Mocks** is the Rules page for the Map Local
+only they answer from. **Rules → ⋯ → Mocks** is the Rules page for the Map Local
 rules alone; a new rule there is a Map Local rule.
 
 ```json
@@ -1066,7 +1100,7 @@ breakpoint.
 ## Scripts
 
 Rule scripts change requests and responses with JavaScript and the same `pm`
-API as request scripts. **Tools → Scripts** lists them, with the hooks each
+API as request scripts. **Rules → ⋯ → Scripts** lists them, with the hooks each
 defines and how many rules run it; the chosen one is edited beside a
 **Console** of what it printed and the errors it hit as its rules ran (the last
 500 lines). **Insert snippet** adds common code. **Save** (Ctrl/Cmd+S) applies
@@ -1138,7 +1172,7 @@ export async function onResponse() {
 
 ### Code mocks
 
-**Tools → Mocks → New rule → Type: Code Mock** answers matching HTTP requests
+**Rules → ⋯ → Mocks → New rule → Type: Code Mock** answers matching HTTP requests
 with JavaScript instead of contacting their original server. Choose a script,
 or choose **New script** for an `onMock` template, then **Edit script**. Save
 both the script and the rule. The script's actions also offer **New Code Mock

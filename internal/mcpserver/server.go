@@ -85,6 +85,8 @@ func New(controlFile string, options Options) (*mcp.Server, error) {
 	register[flowGetParams](c, "flows.get", "Read a captured flow summary with request/response content types. body=\"text\" returns UTF-8 text for textual content types (JSON, XML, text/*, form, JavaScript and similar), base64 for binary, redacted headers (Content-Type and Accept keep values; every other value is [REDACTED]), redacted query values, requestBodyBytes/responseBodyBytes totals, and …Truncated/requestBodyTruncated markers. maxBytes defaults to 8192 (1–65536). Text mode does not require --allow-sensitive. details=true exposes raw headers and bounded base64 bodies, possibly including credentials, and requires --allow-sensitive; details and body=\"text\" cannot be combined.", query)
 	register[flowsExportHARParams](c, "flows.export-har", "Export 1–200 unique live HTTP flow IDs as a HAR JSON document, without an envelope. By default bodies, header secrets, and query values are omitted (a safe export needs no --allow-sensitive). details=true exposes raw traffic, possibly including credentials, and requires --allow-sensitive. No file is written by the desktop.", query)
 	register[emptyParams](c, "rules.list", "List rule index, stale-edit fingerprint key, name, type, and enabled state.", query)
+	register[rewriteGetParams](c, "rules.get", "Read a rewrite rule's YAML document and fingerprint by index. Requires details:true and --allow-sensitive.", query)
+	register[rewritePreviewParams](c, "rules.preview", "Preview a YAML rewrite against a live flow ID. Returns applied and skipped counts and removed JSON paths. Requires details:true and --allow-sensitive.", query)
 	register[idParams](c, "runs.get", "Poll an asynchronous run or load by job ID. Normal runs return a redacted report with at most 1000 attempts. Loads return kind=load and bounded aggregate execution metrics only. Run variables are not persisted.", query)
 	register[emptyParams](c, "breakpoints.list", "List paused exchanges: the one on screen first, then queued ones, with ID, phase, method, redacted URL and status. Bodies and headers are never returned.", query)
 	register[emptyParams](c, "ssl.get", "Read HTTPS inspection domains: whether all traffic is decrypted, the listed domains and the count of listed applications.", query)
@@ -253,15 +255,25 @@ type sessionOpenParams struct {
 	Key string `json:"key" jsonschema:"Saved session key from sessions.list"`
 }
 
+type rewriteGetParams struct {
+	Index   int  `json:"index"`
+	Details bool `json:"details"`
+}
+type rewritePreviewParams struct {
+	ID       int    `json:"id"`
+	Document string `json:"document"`
+	Details  bool   `json:"details"`
+}
+
 // ruleInput is the typed rule an agent writes. It omits Headers, Network and
 // scenario state, which the desktop derives or cannot take from a client.
 type ruleInput struct {
 	Name      string   `json:"name,omitzero" jsonschema:"Display name"`
-	Type      string   `json:"type" jsonschema:"map_local, map_remote, block, script, code_mock, break, break_response, break_message or network"`
-	Match     string   `json:"match" jsonschema:"URL part, wildcard or regex to match, per matchMode"`
+	Type      string   `json:"type" jsonschema:"rewrite, map_local, map_remote, block, script, code_mock, break, break_response, break_message or network"`
+	Match     string   `json:"match,omitzero" jsonschema:"Omit for rewrite. Otherwise required URL part, wildcard or regex to match, per matchMode"`
 	MatchMode string   `json:"matchMode,omitzero" jsonschema:"Empty for a URL part, wildcard or regex"`
 	Method    string   `json:"method,omitzero" jsonschema:"HTTP method; empty matches all"`
-	Target    string   `json:"target,omitzero" jsonschema:"Map Local file or folder, Map Remote base URL, or script name, by type"`
+	Target    string   `json:"target,omitzero" jsonschema:"For rewrite supply YAML: when: request.host = example.com\nthen:\n  - set: {request.header.X-Debug: debug}\n  - if: response.status >= 500\n    delay: 2s\nUse replace for existing headers or response.json fields. Otherwise file, base URL or script name."`
 	Status    int      `json:"status,omitzero" jsonschema:"Map Local response status"`
 	Disabled  bool     `json:"disabled,omitzero" jsonschema:"Keep the rule saved but off"`
 	Apps      []string `json:"apps,omitzero" jsonschema:"Limit to these app patterns"`

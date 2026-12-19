@@ -975,7 +975,7 @@ func (a *app) bodySide(f flow, side int) {
 				a.prettyBody(&a.jsonCrumbs[side], key, shown, side, reader)
 				return
 			}
-			a.jsonBody(t, side)
+			a.jsonBody(t, side, &f)
 		})
 	case bodyModeBase64:
 		a.base64Body(side, body)
@@ -1300,7 +1300,7 @@ func (a *app) jsonTreeToolbar(t *ui.Theme, side int) {
 	})
 }
 
-func (a *app) jsonBody(t *ui.Theme, side int) {
+func (a *app) jsonBody(t *ui.Theme, side int, source *flow) {
 	theme := uikit.EditorTheme(t)
 	panel := bindField(&a.jsonReader[side].queryOpen)
 	bar := ui.Row().Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceXS)), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceXS)))
@@ -1326,21 +1326,19 @@ func (a *app) jsonBody(t *ui.Theme, side int) {
 				}
 				ui.DynamicOn(derive(func() treeKey {
 					return treeKey{a.bodyQuery[side], a.jsonExpandRev[side]}
-				}).Get,
-
-					func(key treeKey) {
-						var rows []jsonRow
-						if key.filter != "" {
-							rows = matchingJSON(a.jsonTrees[side].roots, key.filter)
-						} else {
-							rows = a.visibleJSON(side)
-						}
-						if len(rows) == 0 {
-							uikit.Hint(locales.NoMatches()).Style(s.Padding(t.Space(uikit.SpaceXL)))
-							return
-						}
-						a.jsonTree(side, rows, theme, t)
-					})
+				}).Get, func(key treeKey) {
+					var rows []jsonRow
+					if key.filter != "" {
+						rows = matchingJSON(a.jsonTrees[side].roots, key.filter)
+					} else {
+						rows = a.visibleJSON(side)
+					}
+					if len(rows) == 0 {
+						uikit.Hint(locales.NoMatches()).Style(s.Padding(t.Space(uikit.SpaceXL)))
+						return
+					}
+					a.jsonTree(side, rows, theme, t, source)
+				})
 			})
 		})
 		ui.Show(panel.Get, func() { a.jsonQueryPanel(side, narrow) })
@@ -1350,7 +1348,7 @@ func (a *app) jsonBody(t *ui.Theme, side int) {
 // jsonTree draws the visible JSON rows, using the same editor token colors
 // that Pretty gives the same values: strings in the string ink, numbers,
 // booleans and null in the constant ink.
-func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Theme) {
+func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Theme, source *flow) {
 	keyColor := theme.Tokens[editor.TokenProperty].Color
 	stringColor := theme.Tokens[editor.TokenString].Color
 	constantColor := theme.Tokens[editor.TokenConstant].Color
@@ -1404,17 +1402,26 @@ func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Them
 				uikit.Tip(uikit.DataBody(name).Style(s.TextColor(keyColor), s.SingleLine(true), s.MaxWidth(s.Percent(50)), s.Ellipsis("…")), nodePath(row.node))
 				uikit.Hint(":")
 			}
+			var value ui.Element
 			switch row.node.kind {
 			case "object":
-				uikit.Hint(fmt.Sprintf("{%d}", len(row.node.children))).Style(s.FontFeatures("tnum"))
+				value = uikit.Hint(fmt.Sprintf("{%d}", len(row.node.children))).Style(s.FontFeatures("tnum"))
 			case "array":
-				uikit.Hint(fmt.Sprintf("[%d]", len(row.node.children))).Style(s.FontFeatures("tnum"))
+				value = uikit.Hint(fmt.Sprintf("[%d]", len(row.node.children))).Style(s.FontFeatures("tnum"))
 			default:
 				valueColor := constantColor
 				if row.node.kind == "string" {
 					valueColor = stringColor
 				}
-				uikit.ContextMenu(uikit.Tip(uikit.DataBody(row.node.value).Style(s.TextColor(valueColor), s.SingleLine(true), s.MinWidth(0), s.Shrink(1), s.Ellipsis("…")).Selectable(), row.node.value), menu)
+				value = uikit.Tip(uikit.DataBody(row.node.value).Style(s.TextColor(valueColor), s.SingleLine(true), s.MinWidth(0), s.Shrink(1), s.Ellipsis("…")).Selectable(), row.node.value)
+				uikit.ContextMenu(value, menu)
+			}
+			if tree := a.jsonTrees[side]; side == 0 && source != nil && !tree.ndjson && tree.rawRoot == nil && row.node.id.parent != nil {
+				value.Style(s.Cursor(s.CursorPointer)).OnClick(act(func() {
+					if path := rewriteJSONPath(row.node); path != "" {
+						a.rewriteFromValue(*source, path, row.node.value)
+					}
+				}))
 			}
 		})
 	}).TrackScroll(bodyScrollState(&a.jsonScroll[side])).Style(s.Grow(1))

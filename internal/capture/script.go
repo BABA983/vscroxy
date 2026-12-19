@@ -3,6 +3,7 @@ package capture
 import (
 	"context"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/baba983/vscroxy/internal/condition"
 	"github.com/lqqyt2423/go-mitmproxy/proxy"
 )
 
@@ -113,20 +115,57 @@ func textBody(body []byte, encoding string) bool {
 	return encoding == "" && len(body) <= maxScriptBody && utf8.Valid(body) && !strings.ContainsRune(string(body), 0)
 }
 
+func (s *Server) rewriteExchange(f *proxy.Flow) condition.Exchange {
+	x := requestExchange(s.ruleRequest(f), string(f.Request.Body))
+	if cc := f.ConnContext; cc != nil {
+		if c := cc.ClientConn; c != nil && c.Conn != nil {
+			x.ClientIP, _, _ = net.SplitHostPort(c.Conn.RemoteAddr().String())
+		}
+		if server := cc.ServerConnection(); server != nil && server.Conn != nil && !f.UseSeparateClient {
+			x.ServerIP, _, _ = net.SplitHostPort(server.Conn.RemoteAddr().String())
+		}
+	}
+	x.Color = debugOf(f).color
+	return x
+}
+
 // runRequestScripts runs the onRequest hooks of the Script rules that match
 // f, in their order, each seeing what the ones before it changed, and keeps
 // those with onResponse for its response.
 func (s *Server) runRequestScripts(f *proxy.Flow) {
 	runner := s.scriptRunner()
 	d := debugOf(f)
-	if runner == nil || d == nil || f.Request == nil || f.Request.URL == nil {
+	if d == nil || f.Request == nil || f.Request.URL == nil {
 		return
 	}
 	s.rulesMu.RLock()
 	list := s.rules
 	s.rulesMu.RUnlock()
 	for _, r := range list {
-		if r.Type != RuleScript {
+		if r.Type == RuleRewrite {
+			if r.Disabled || r.Scenario != "" && !r.ScenarioActive {
+				continue
+			}
+			x := s.rewriteExchange(f)
+			if !r.rewrite.when.NeedsResponse() {
+				if ok, _ := r.rewrite.when.Match(x); !ok {
+					continue
+				}
+			}
+			if len(r.rewrite.response) > 0 {
+				d.scripts = append(d.scripts, r)
+			}
+			var result RewriteResult
+			r.rewrite.apply(&x, false, &result, false)
+			if result.Applied > 0 {
+				f.Request.Header = x.RequestHeader
+				s.hit(r)
+				markFlow(f, r.Color, false)
+				recordAction(f, "Rewrite request header")
+			}
+			continue
+		}
+		if r.Type != RuleScript || runner == nil {
 			continue
 		}
 		req := s.ruleRequest(f)
@@ -188,11 +227,43 @@ func scriptsResponse(f *proxy.Flow) bool {
 func (s *Server) runResponseScripts(f *proxy.Flow, body []byte) (ran, bodyEdited bool) {
 	runner := s.scriptRunner()
 	d := debugOf(f)
-	if runner == nil || d == nil || f.Response == nil {
+	if d == nil || f.Response == nil {
 		return false, false
 	}
 	binary := !textBody(body, "")
 	for _, r := range d.scripts {
+		if r.Type == RuleRewrite {
+			x := s.rewriteExchange(f)
+			x.Status, x.ResponseHeader, x.ResponseBody, x.ResponseSize = f.Response.StatusCode, f.Response.Header, string(body), len(body)
+			s.mu.Lock()
+			start := s.started[f.Id]
+			s.mu.Unlock()
+			x.Duration = int(time.Since(start).Milliseconds())
+			if r.rewrite.when.NeedsResponse() {
+				if ok, _ := r.rewrite.when.Match(x); !ok {
+					continue
+				}
+			}
+			var result RewriteResult
+			r.rewrite.apply(&x, true, &result, false)
+			if result.Delay > 0 {
+				_ = networkWait(s.scriptContext(f), s.closed, nil, result.Delay)
+			}
+			if result.Applied > 0 {
+				f.Response.Header = x.ResponseHeader
+				if !binary && x.ResponseBody != string(body) {
+					body, bodyEdited = []byte(x.ResponseBody), true
+				}
+				ran = true
+				s.hit(r)
+				markFlow(f, r.Color, false)
+				recordAction(f, "Rewrite response")
+			}
+			continue
+		}
+		if runner == nil {
+			continue
+		}
 		x := &ScriptExchange{Phase: "response", Rule: scriptRuleName(r), App: s.clientProcess(f).Name,
 			Method: f.Request.Method, URL: f.Request.URL.String(), Header: f.Request.Header.Clone(),
 			Status: f.Response.StatusCode, Response: f.Response.Header.Clone(), BinaryResult: binary, Locals: d.locals}

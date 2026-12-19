@@ -20,7 +20,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-var queries = []string{"breakpoints.list", "certificates.get", "collection-recording.get", "collections.list", "flows.export-har", "flows.get", "flows.list", "mock.get", "requests.get", "requests.list", "rules.list", "runs.get", "sessions.list", "settings.get", "settings.list", "ssl.get", "status", "system-proxy.get", "token-links.analyze", "token-links.get", "token-links.prepare"}
+var queries = []string{"breakpoints.list", "certificates.get", "collection-recording.get", "collections.list", "flows.export-har", "flows.get", "flows.list", "mock.get", "requests.get", "requests.list", "rules.get", "rules.list", "rules.preview", "runs.get", "sessions.list", "settings.get", "settings.list", "ssl.get", "status", "system-proxy.get", "token-links.analyze", "token-links.get", "token-links.prepare"}
 var writes = []string{"breakpoints.resolve", "capture.recording", "collection-recording.start", "collection-recording.stop", "collection.load", "collection.run", "flows.annotate", "flows.clear", "flows.replay", "mock.start", "mock.stop", "request.run", "requests.save", "rules.create", "rules.delete", "rules.import", "rules.set-enabled", "rules.update", "runs.cancel", "sessions.close", "sessions.open", "sessions.save", "settings.set", "ssl.update", "system-proxy.set-enabled", "token-links.apply"}
 
 func writeScope(write bool) mcpserver.WriteScope {
@@ -341,13 +341,19 @@ func TestSensitiveOptIn(t *testing.T) {
 			if result := call(t, cs, "flows.list", map[string]any{"expression": "body:42819"}); result.IsError == sensitive {
 				t.Fatal("unexpected capture expression permissions")
 			}
-			for _, name := range []string{"requests.get", "flows.get", "flows.export-har"} {
+			for _, name := range []string{"requests.get", "flows.get", "flows.export-har", "rules.get", "rules.preview"} {
 				var id any = "request-id"
 				if name == "flows.get" {
 					id = 1
 				}
 				for _, details := range []bool{false, true} {
 					args := map[string]any{"id": id, "details": details}
+					if name == "rules.get" {
+						args = map[string]any{"index": 0, "details": details}
+					}
+					if name == "rules.preview" {
+						args = map[string]any{"id": 1, "document": "when: request.host = example.com\nthen:\n  - delay: 2s", "details": details}
+					}
 					if name == "flows.export-har" {
 						delete(args, "id")
 						args["ids"] = []int{1}
@@ -368,8 +374,8 @@ func TestSensitiveOptIn(t *testing.T) {
 	}
 	mu.Lock()
 	defer mu.Unlock()
-	if disclosures != 6 {
-		t.Fatalf("desktop saw %d sensitive requests; want only six explicitly authorized disclosures", disclosures)
+	if disclosures != 10 {
+		t.Fatalf("desktop saw %d sensitive requests; want only ten explicitly authorized disclosures", disclosures)
 	}
 }
 

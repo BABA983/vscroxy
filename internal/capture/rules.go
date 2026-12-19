@@ -39,7 +39,21 @@ func (r Rule) matchReason(req rules.Request) string {
 	if r.Scenario != "" && !r.ScenarioActive {
 		reasons = append(reasons, fmt.Sprintf("inactive scenario %q", r.Scenario))
 	}
-	reasons = append(reasons, r.matcher().Mismatch(req)...)
+	m := r.matcher()
+	if r.Type == RuleRewrite {
+		w, err := parseRewrite(r)
+		if err != nil {
+			return err.Error()
+		}
+		if w.when.NeedsResponse() || w.when.NeedsBody() {
+			return "requires a captured exchange"
+		}
+		if ok, _ := w.when.Match(requestExchange(req, "")); !ok {
+			return "condition mismatch"
+		}
+		return strings.Join(reasons, "; ")
+	}
+	reasons = append(reasons, m.Mismatch(req)...)
 	return strings.Join(reasons, "; ")
 }
 
@@ -50,7 +64,7 @@ func responseRule(kind RuleType) bool {
 // ScenarioRule reports whether a rule of kind may belong to a scenario:
 // those that change traffic, not breakpoints.
 func ScenarioRule(kind RuleType) bool {
-	return responseRule(kind) || kind == RuleScript || kind == RuleNetwork
+	return responseRule(kind) || kind == RuleScript || kind == RuleRewrite || kind == RuleNetwork
 }
 
 // Network selection is independent of response selection, on the original request.
@@ -254,7 +268,7 @@ func PreviewRules(rules []Rule, req rules.Request, breaking bool) []RulePreview 
 			}
 		}
 		switch {
-		case r.Type == RuleScript:
+		case r.Type == RuleScript || r.Type == RuleRewrite:
 			return 0
 		case r.Type == RuleBreak:
 			return 1
@@ -284,7 +298,7 @@ func PreviewRules(rules []Rule, req rules.Request, breaking bool) []RulePreview 
 			case reason != "":
 			case responseRule(r.Type) && i != winner:
 				reason = fmt.Sprintf("shadowed by rule %d", winner+1)
-			case responseRule(r.Type) || r.Type == RuleScript:
+			case responseRule(r.Type) || r.Type == RuleScript || r.Type == RuleRewrite:
 				act(i)
 			case !breaking:
 				reason = "breakpoints are off"
@@ -393,7 +407,7 @@ func ValidateRules(rules []Rule) error {
 				active = r.Scenario
 			}
 		}
-		if strings.TrimSpace(r.Match) == "" {
+		if r.Type != RuleRewrite && strings.TrimSpace(r.Match) == "" {
 			return fail("enter a URL to match")
 		}
 		if err := r.matcher().Validate(); err != nil {
@@ -463,6 +477,13 @@ func ValidateRules(rules []Rule) error {
 		case RuleBlock:
 			if !slices.Contains(BlockActions, r.Block) {
 				return fail(fmt.Sprintf("unknown Block action %q", r.Block))
+			}
+		case RuleRewrite:
+			if r.Match != "" || r.Method != "" || r.MatchMode != "" || len(r.Apps)+len(r.When) > 0 || r.Operation != "" {
+				return fail("put rewrite conditions in when")
+			}
+			if _, err := parseRewrite(r); err != nil {
+				return fail(err.Error())
 			}
 		case RuleScript, RuleCodeMock:
 			name, ok := strings.CutSuffix(r.Target, ".js")

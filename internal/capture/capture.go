@@ -309,6 +309,7 @@ var errDropped = errors.New("connection dropped by a Block rule")
 // first-match order; breakpoints match independently at their own phase.
 // An empty Method matches all methods. Old files remain enabled by default.
 type Rule struct {
+	rewrite  *rewrite    // compiled only on the server
 	Name     string      `json:"name,omitempty"`
 	Type     RuleType    `json:"type"`
 	Match    string      `json:"match"`
@@ -1103,6 +1104,12 @@ func (s *Server) SetRules(rules []Rule) error {
 	}
 	s.rulesMu.Lock()
 	s.rules = cloneRules(rules)
+	for i, r := range s.rules {
+		if r.Type == RuleRewrite {
+			w, _ := parseRewrite(r)
+			s.rules[i].rewrite = &w
+		}
+	}
 	s.rulesMu.Unlock()
 	return nil
 }
@@ -1509,8 +1516,12 @@ func (s *Server) breakTimeout() time.Duration {
 // a Map Remote rule, the URL it was sent to.
 func (s *Server) ruleRequest(f *proxy.Flow) rules.Request {
 	s.rulesMu.RLock()
-	needed := slices.ContainsFunc(s.rules, func(r Rule) bool { return r.Operation != "" && !r.Disabled && (r.Scenario == "" || r.ScenarioActive) })
-	needsApp := slices.ContainsFunc(s.rules, func(r Rule) bool { return !r.Disabled && len(r.Apps) > 0 })
+	needed := slices.ContainsFunc(s.rules, func(r Rule) bool {
+		return (r.Operation != "" || r.Type == RuleRewrite && strings.Contains(r.Target, "graphql.operation")) && !r.Disabled && (r.Scenario == "" || r.ScenarioActive)
+	})
+	needsApp := slices.ContainsFunc(s.rules, func(r Rule) bool {
+		return !r.Disabled && (len(r.Apps) > 0 || r.Type == RuleRewrite && strings.Contains(r.Target, "client.app"))
+	})
 	s.rulesMu.RUnlock()
 	app := s.clientProcessReady(f).Name
 	if needsApp && app == "" {

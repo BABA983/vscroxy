@@ -389,6 +389,24 @@ configuration/transport/output errors, and 130 for cancellation. A successful
 check `report.failed` and `report.incomplete`. Do not automatically retry a
 mutation on transport timeout: its outcome may be unknown.
 
+### Rewrite rules
+
+Use `rules.create` or `rules.update` with `type: rewrite`. Put one YAML
+document in `target` and omit `match`. For example, pass this `rule` object:
+
+```json
+{"type":"rewrite","target":"when: request.host = example.com\nthen:\n  - if: response.status >= 500\n    delay: 2s"}
+```
+
+`rules.get` takes `index` and `details:true` and returns `document`, the
+YAML text, and its current `key`. `rules.preview` takes `document`, a live
+flow `id` and `details:true`. It reports applied and skipped action counts
+and removed object fields without sending traffic or waiting for delays.
+Both reads require `--allow-sensitive` over MCP. `rules.list` omits targets.
+Updates replace a whole rule. Use the current index and key for updates and
+`rules.set-enabled`. Writes require `--allow-write=all` over MCP or
+`confirm:true` over desktop control. See [Rules](guide.md#rules) for examples.
+
 ### Settings, sessions, certificates and mocks
 
 These task-shaped commands call the same authenticated actions as the `control`
@@ -449,6 +467,8 @@ the [mock server](#mock-server) section.
 | `flows.replay` | Required live HTTP flow `id`; optional `method`, `url` (absolute http/https), `headers` (object; a value sets the header, an empty string removes it), `body` (replaces the request body), `timeoutSeconds` (1–60, default 30); returns a job ID |
 | `flows.export-har` | Required `ids` (1–200 unique live HTTP IDs, in export order); optional `details` (raw HAR; needs `--allow-sensitive` in MCP); returns a HAR 1.2 document |
 | `rules.list` | Index, fingerprint `key`, name, type and enabled state |
+| `rules.get` | Rewrite `index` and `details:true`; returns YAML and the current fingerprint |
+| `rules.preview` | Live capture `id`, YAML `document` and `details:true`; evaluates without changing traffic |
 | `request.run` | Saved `id`, optional `environment`, `iterations` (1–1000), `bail`; returns job ID |
 | `collection.run` | `collection`, same run options; includes descendants |
 | `collection.load` | Required `collection` (explicit empty = root), `users` (1–64), `durationSeconds` (1–600); optional `environment`, `requestTimeoutSeconds` (1–60, default 30), `maxAttempts` (1–1000000, default 100000), `bail`, `profile` (`constant`/`ramp`/`spike`), `rampSeconds`, `spikeUsers`, `spikeSeconds`, `spikeAtSeconds`, `passIf`; returns job ID |
@@ -905,9 +925,9 @@ desktop is not running, so a client can read the workflows before its first
 tool call. Settings → AI agents can install the same bytes into a client's
 user skills directory.
 
-The default catalog contains twenty-one read-only tools, named like desktop actions:
+The default catalog contains twenty-three read-only tools, named like desktop actions:
 `status`, `certificates.get`, `collection-recording.get`, `collections.list`,
-`flows.export-har`, `flows.get`, `flows.list`, `mock.get`, `requests.get`, `requests.list`, `rules.list`,
+`flows.export-har`, `flows.get`, `flows.list`, `mock.get`, `requests.get`, `requests.list`, `rules.get`, `rules.list`, `rules.preview`,
 `runs.get`, `sessions.list`, `settings.get`, `settings.list`, `ssl.get`, `system-proxy.get`, `token-links.analyze`,
 `token-links.get`, and `token-links.prepare`. Analyze/prepare replace ephemeral
 staging despite being read-only; they are not idempotent. `certificates.get`
@@ -926,7 +946,7 @@ Two **independent startup capabilities**, never tool parameters, widen access:
   `collection.load`, `runs.cancel`, `capture.recording`,
   `collection-recording.start`, `collection-recording.stop`, `flows.annotate`,
   `breakpoints.resolve`, `mock.start`, `mock.stop`, `rules.create`, and
-  `rules.delete` (36 tools with the read-only set). In this tier `rules.create`
+  `rules.delete` (38 tools with the read-only set). In this tier `rules.create`
   accepts only `map_local` and `map_remote`, and `rules.delete` refuses other
   rule types after looking up the current fingerprint; the error says to use
   `--allow-write=all`. The server does not track who created a map rule, so
@@ -941,7 +961,7 @@ Two **independent startup capabilities**, never tool parameters, widen access:
   remaining desktop/system writes: `system-proxy.set-enabled`, `ssl.update`,
   `settings.set`, `rules.import`, `rules.set-enabled`, `rules.update` (any rule
   type), `sessions.save`, `sessions.open`, `sessions.close`, `flows.clear`, and
-  `token-links.apply` (47 tools in total). Clearing, annotating, replaying, saving a captured
+  `token-links.apply` (49 tools in total). Clearing, annotating, replaying, saving a captured
   request, resolving breakpoints, changing HTTPS inspection domains and rules
   change what the desktop captures or sends; `sessions.save` writes captured
   bodies to a local file. `settings.set` changes saved non-secret settings;

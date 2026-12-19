@@ -122,7 +122,7 @@ func TestJSONTreeUsesEditorTokenColors(t *testing.T) {
 			c := ui.Current()
 			c.SetTheme(th)
 			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(th.Background), s.Padding(20)).Children(func() {
-				a.jsonTree(0, rows, editorTheme, th)
+				a.jsonTree(0, rows, editorTheme, th, nil)
 			})
 		}, 600, 200)
 		setLocale(t, tt, "en-US")

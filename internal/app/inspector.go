@@ -2197,7 +2197,9 @@ func (a *app) headersSide(f flow, side int, links func(string, string, int, *ui.
 						})
 					}
 				}
-				a.headerTable(headers, f.headerContext(side == 1), shown, fmt.Sprintf("capture-%d", side), []string{sourceResponseHeader, sourceRequestHeader}[side], links)
+				context := f.headerContext(side == 1)
+				context.capture = &f
+				a.headerTable(headers, context, shown, fmt.Sprintf("capture-%d", side), []string{sourceResponseHeader, sourceRequestHeader}[side], links)
 				if len(trailers) > 0 {
 					uikit.Label(locales.Trailers()).Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXS)), s.Width(s.Fill))
 					for _, key := range slices.Sorted(maps.Keys(trailers)) {
@@ -2243,8 +2245,8 @@ func matchingHeaders(headers http.Header, query string, reveal bool) http.Header
 // headerTable is the two-column grid Postman shows for headers: one row per
 // value, a muted Key and Value head, one-line cells that end in an ellipsis,
 // and the whole value on hover and on the clipboard. reveal unmasks the
-// credential headers; filter, when set, adds the capture's filtering menu to
-// each cell. The caller owns the scroll around it.
+// credential headers. A source enables the filter menu; only captured
+// values open a rewrite draft. The caller owns the scroll around it.
 func (a *app) headerTable(headers http.Header, context headerContext, reveal bool, prefix, source string, links func(string, string, int, *ui.Menu)) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
@@ -2322,6 +2324,15 @@ func (a *app) headerTable(headers http.Header, context headerContext, reveal boo
 							value = uikit.Tip(value, r.raw)
 						}
 						menu(value, r)
+						if context.capture != nil {
+							value.Style(s.Cursor(s.CursorPointer)).OnClick(act(func() {
+								phase := "response"
+								if context.request {
+									phase = "request"
+								}
+								a.rewriteFromValue(*context.capture, phase+".header."+r.key, "")
+							}))
+						}
 						a.unicodeMarker(fmt.Sprintf("%s-value-%s-%d", prefix, r.key, row+1), r.raw, r.masked)
 						if links != nil {
 							links(r.key, r.raw, r.index, nil)

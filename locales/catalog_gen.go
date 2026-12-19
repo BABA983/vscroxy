@@ -2026,6 +2026,258 @@ func (msgs Messages) FieldReferenceCopied() string {
 	return Catalog.Format(msgs.locale, "fieldReferenceCopied", nil)
 }
 
+// QuickRewrite says "Rewrite rule"
+// in the language the app shows.
+func QuickRewrite() string {
+	return Catalog.Say("quickRewrite", nil)
+}
+
+// QuickRewrite says "Rewrite rule"
+// in the language of msgs.
+func (msgs Messages) QuickRewrite() string {
+	return Catalog.Format(msgs.locale, "quickRewrite", nil)
+}
+
+// RewritePlaceholder says "request.host = example.com"
+// in the language the app shows.
+func RewritePlaceholder() string {
+	return Catalog.Say("rewritePlaceholder", nil)
+}
+
+// RewritePlaceholder says "request.host = example.com"
+// in the language of msgs.
+func (msgs Messages) RewritePlaceholder() string {
+	return Catalog.Format(msgs.locale, "rewritePlaceholder", nil)
+}
+
+// RewriteHelp says "Tab completes a field. Use = for an exact match, : for text containing a value, and OR for alternatives."
+// in the language the app shows.
+func RewriteHelp() string {
+	return Catalog.Say("rewriteHelp", nil)
+}
+
+// RewriteHelp says "Tab completes a field. Use = for an exact match, : for text containing a value, and OR for alternatives."
+// in the language of msgs.
+func (msgs Messages) RewriteHelp() string {
+	return Catalog.Format(msgs.locale, "rewriteHelp", nil)
+}
+
+// RewriteScopeHint says "Match this host only. Use *.example.com for subdomains only."
+// in the language the app shows.
+func RewriteScopeHint() string {
+	return Catalog.Say("rewriteScopeHint", nil)
+}
+
+// RewriteScopeHint says "Match this host only. Use *.example.com for subdomains only."
+// in the language of msgs.
+func (msgs Messages) RewriteScopeHint() string {
+	return Catalog.Format(msgs.locale, "rewriteScopeHint", nil)
+}
+
+// RewriteExamples says "Start with a capture value or choose an action"
+// in the language the app shows.
+func RewriteExamples() string {
+	return Catalog.Say("rewriteExamples", nil)
+}
+
+// RewriteExamples says "Start with a capture value or choose an action"
+// in the language of msgs.
+func (msgs Messages) RewriteExamples() string {
+	return Catalog.Format(msgs.locale, "rewriteExamples", nil)
+}
+
+// RewriteAll says "Match all conditions"
+// in the language the app shows.
+func RewriteAll() string {
+	return Catalog.Say("rewriteAll", nil)
+}
+
+// RewriteAll says "Match all conditions"
+// in the language of msgs.
+func (msgs Messages) RewriteAll() string {
+	return Catalog.Format(msgs.locale, "rewriteAll", nil)
+}
+
+// RewriteHost says "All paths"
+// in the language the app shows.
+func RewriteHost() string {
+	return Catalog.Say("rewriteHost", nil)
+}
+
+// RewriteHost says "All paths"
+// in the language of msgs.
+func (msgs Messages) RewriteHost() string {
+	return Catalog.Format(msgs.locale, "rewriteHost", nil)
+}
+
+// RewriteThen says "Actions"
+// in the language the app shows.
+func RewriteThen() string {
+	return Catalog.Say("rewriteThen", nil)
+}
+
+// RewriteThen says "Actions"
+// in the language of msgs.
+func (msgs Messages) RewriteThen() string {
+	return Catalog.Format(msgs.locale, "rewriteThen", nil)
+}
+
+// RewriteSet says "Set"
+// in the language the app shows.
+func RewriteSet() string {
+	return Catalog.Say("rewriteSet", nil)
+}
+
+// RewriteSet says "Set"
+// in the language of msgs.
+func (msgs Messages) RewriteSet() string {
+	return Catalog.Format(msgs.locale, "rewriteSet", nil)
+}
+
+// RewriteIf says "Add condition"
+// in the language the app shows.
+func RewriteIf() string {
+	return Catalog.Say("rewriteIf", nil)
+}
+
+// RewriteIf says "Add condition"
+// in the language of msgs.
+func (msgs Messages) RewriteIf() string {
+	return Catalog.Format(msgs.locale, "rewriteIf", nil)
+}
+
+// RewriteAdded says "Add if missing, otherwise overwrite."
+// in the language the app shows.
+func RewriteAdded() string {
+	return Catalog.Say("rewriteAdded", nil)
+}
+
+// RewriteAdded says "Add if missing, otherwise overwrite."
+// in the language of msgs.
+func (msgs Messages) RewriteAdded() string {
+	return Catalog.Format(msgs.locale, "rewriteAdded", nil)
+}
+
+// RewriteExisting says "Only replace an existing header. Skip if missing."
+// in the language the app shows.
+func RewriteExisting() string {
+	return Catalog.Say("rewriteExisting", nil)
+}
+
+// RewriteExisting says "Only replace an existing header. Skip if missing."
+// in the language of msgs.
+func (msgs Messages) RewriteExisting() string {
+	return Catalog.Format(msgs.locale, "rewriteExisting", nil)
+}
+
+// RewriteSkip says "Skip missing fields. Replace objects in full, without merging."
+// in the language the app shows.
+func RewriteSkip() string {
+	return Catalog.Say("rewriteSkip", nil)
+}
+
+// RewriteSkip says "Skip missing fields. Replace objects in full, without merging."
+// in the language of msgs.
+func (msgs Messages) RewriteSkip() string {
+	return Catalog.Format(msgs.locale, "rewriteSkip", nil)
+}
+
+// RewriteRemoved says "Fields removed"
+// in the language the app shows.
+func RewriteRemoved() string {
+	return Catalog.Say("rewriteRemoved", nil)
+}
+
+// RewriteRemoved says "Fields removed"
+// in the language of msgs.
+func (msgs Messages) RewriteRemoved() string {
+	return Catalog.Format(msgs.locale, "rewriteRemoved", nil)
+}
+
+// RewriteHits says "Applied / skipped"
+// in the language the app shows.
+func RewriteHits() string {
+	return Catalog.Say("rewriteHits", nil)
+}
+
+// RewriteHits says "Applied / skipped"
+// in the language of msgs.
+func (msgs Messages) RewriteHits() string {
+	return Catalog.Format(msgs.locale, "rewriteHits", nil)
+}
+
+// RewriteSample says "Select a capture to preview the changes."
+// in the language the app shows.
+func RewriteSample() string {
+	return Catalog.Say("rewriteSample", nil)
+}
+
+// RewriteSample says "Select a capture to preview the changes."
+// in the language of msgs.
+func (msgs Messages) RewriteSample() string {
+	return Catalog.Format(msgs.locale, "rewriteSample", nil)
+}
+
+// RewriteValue says "New value"
+// in the language the app shows.
+func RewriteValue() string {
+	return Catalog.Say("rewriteValue", nil)
+}
+
+// RewriteValue says "New value"
+// in the language of msgs.
+func (msgs Messages) RewriteValue() string {
+	return Catalog.Format(msgs.locale, "rewriteValue", nil)
+}
+
+// RewriteJSON says "Replace JSON"
+// in the language the app shows.
+func RewriteJSON() string {
+	return Catalog.Say("rewriteJSON", nil)
+}
+
+// RewriteJSON says "Replace JSON"
+// in the language of msgs.
+func (msgs Messages) RewriteJSON() string {
+	return Catalog.Format(msgs.locale, "rewriteJSON", nil)
+}
+
+// RewriteHeader says "Set header"
+// in the language the app shows.
+func RewriteHeader() string {
+	return Catalog.Say("rewriteHeader", nil)
+}
+
+// RewriteHeader says "Set header"
+// in the language of msgs.
+func (msgs Messages) RewriteHeader() string {
+	return Catalog.Format(msgs.locale, "rewriteHeader", nil)
+}
+
+// RewriteForm says "Visual editor"
+// in the language the app shows.
+func RewriteForm() string {
+	return Catalog.Say("rewriteForm", nil)
+}
+
+// RewriteForm says "Visual editor"
+// in the language of msgs.
+func (msgs Messages) RewriteForm() string {
+	return Catalog.Format(msgs.locale, "rewriteForm", nil)
+}
+
+// RewriteConflict says "A response condition cannot change a request already sent."
+// in the language the app shows.
+func RewriteConflict() string {
+	return Catalog.Say("rewriteConflict", nil)
+}
+
+// RewriteConflict says "A response condition cannot change a request already sent."
+// in the language of msgs.
+func (msgs Messages) RewriteConflict() string {
+	return Catalog.Format(msgs.locale, "rewriteConflict", nil)
+}
+
 // NegotiationTitle says "Content negotiation"
 // in the language the app shows.
 func NegotiationTitle() string {
@@ -55981,7 +56233,7 @@ func (msgs Messages) SearchEverywhere() string {
 // SearchImageResponses says "Image responses"
 // in the language the app shows.
 func SearchImageResponses() string {
-	return i18n.Say(func(l string) string { return In(l).SearchImageResponses() })
+	return Catalog.Say("searchImageResponses", nil)
 }
 
 // SearchImageResponses says "Image responses"
@@ -55993,7 +56245,7 @@ func (msgs Messages) SearchImageResponses() string {
 // SearchBodyOnly says "Body only"
 // in the language the app shows.
 func SearchBodyOnly() string {
-	return i18n.Say(func(l string) string { return In(l).SearchBodyOnly() })
+	return Catalog.Say("searchBodyOnly", nil)
 }
 
 // SearchBodyOnly says "Body only"
@@ -56005,7 +56257,7 @@ func (msgs Messages) SearchBodyOnly() string {
 // SearchCreateRule says "Create rule"
 // in the language the app shows.
 func SearchCreateRule() string {
-	return i18n.Say(func(l string) string { return In(l).SearchCreateRule() })
+	return Catalog.Say("searchCreateRule", nil)
 }
 
 // SearchCreateRule says "Create rule"

@@ -14,6 +14,34 @@ import (
 // cannot change a different rule. Like rules.import, nothing is saved unless the
 // whole resulting list validates.
 func (a *app) controlRules(command control.Command) (any, error) {
+	if command.Action == "rules.get" {
+		p, err := controlParams[struct {
+			Index   *int `json:"index"`
+			Details bool `json:"details"`
+		}](command)
+		if err != nil || !p.Details || p.Index == nil || *p.Index < 0 || *p.Index >= len(a.rules) || a.rules[*p.Index].Type != capture.RuleRewrite {
+			return nil, errors.New("rewrite index and details:true required")
+		}
+		r := a.rules[*p.Index]
+		return map[string]any{"index": *p.Index, "key": controlRuleKey(r), "document": r.Target, "name": r.Name, "disabled": r.Disabled, "scenario": r.Scenario}, nil
+	}
+	if command.Action == "rules.preview" {
+		p, err := controlParams[struct {
+			ID       int    `json:"id"`
+			Document string `json:"document"`
+			Details  bool   `json:"details"`
+		}](command)
+		if err != nil || !p.Details || p.ID <= 0 {
+			return nil, errors.New("flow id, document and details:true required")
+		}
+		if a.tallyStale() {
+			a.recount()
+		}
+		if i, ok := a.flowPosition(p.ID); ok && a.flows[i].live {
+			return previewFlow(p.Document, a.flows[i])
+		}
+		return nil, errors.New("live capture not found")
+	}
 	if command.Action == "rules.create" {
 		p, err := controlParams[struct {
 			Rule    capture.Rule `json:"rule"`
@@ -75,7 +103,17 @@ func controlRuleDraft(r capture.Rule, existing []capture.Rule) (capture.Rule, er
 		return r, errors.New("unknown rule type")
 	}
 	r.Match, r.Method = strings.TrimSpace(r.Match), strings.ToUpper(strings.TrimSpace(r.Method))
-	r.Target, r.Scenario = strings.TrimSpace(r.Target), strings.TrimSpace(r.Scenario)
+	r.Scenario = strings.TrimSpace(r.Scenario)
+	if r.Type == capture.RuleRewrite {
+		if r.Match != "" {
+			return r, errors.New("use when in the YAML document instead of match")
+		}
+		if err := capture.ValidateRules([]capture.Rule{r}); err != nil {
+			return r, err
+		}
+	} else {
+		r.Target = strings.TrimSpace(r.Target)
+	}
 	switch r.Type {
 	case capture.RuleBreak, capture.RuleBreakResponse, capture.RuleBreakMessage:
 		r.Scenario = ""

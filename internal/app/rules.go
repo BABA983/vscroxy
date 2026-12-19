@@ -46,6 +46,7 @@ const (
 // ruleEditor is the Rules page of Tools: the rule being edited and the
 // request the rules are tested against.
 type ruleEditor struct {
+	rewrite        rewriteDraft
 	open, deleting bool
 	index          int // -1 is a new, unsaved rule
 	draft          capture.Rule
@@ -78,9 +79,9 @@ type ruleEditor struct {
 	draftRev int
 }
 
-var ruleTypes = []capture.RuleType{capture.RuleMapLocal, capture.RuleMapRemote, capture.RuleBlock, capture.RuleScript, capture.RuleCodeMock, capture.RuleBreak, capture.RuleBreakResponse, capture.RuleBreakMessage, capture.RuleNetwork}
-var ruleLabels = []string{"Map Local", "Map Remote", "Block", "Script", "Code Mock", "Request breakpoint", "Response breakpoint", "WebSocket message breakpoint", "Network conditions"}
-var ruleIcons = []*ui.SVG{fileInputIcon, lucide.ArrowRightLeft(), lucide.Ban(), scriptsIcon, scriptsIcon, breakIcon, breakIcon, breakIcon, networkIcon}
+var ruleTypes = []capture.RuleType{capture.RuleMapLocal, capture.RuleMapRemote, capture.RuleBlock, capture.RuleScript, capture.RuleCodeMock, capture.RuleBreak, capture.RuleBreakResponse, capture.RuleBreakMessage, capture.RuleNetwork, capture.RuleRewrite}
+var ruleLabels = []string{"Map Local", "Map Remote", "Block", "Script", "Code Mock", "Request breakpoint", "Response breakpoint", "WebSocket message breakpoint", "Network conditions", "Rewrite"}
+var ruleIcons = []*ui.SVG{fileInputIcon, lucide.ArrowRightLeft(), lucide.Ban(), scriptsIcon, scriptsIcon, breakIcon, breakIcon, breakIcon, networkIcon, lucide.Replace()}
 var hideIcon = lucide.EyeOff()
 var rulesIcon = lucide.SlidersHorizontal()
 
@@ -148,6 +149,7 @@ func (a *app) editRule(index int, r capture.Rule) {
 	a.discardRuleDraft()
 	e := &a.ruleUI
 	e.open, e.deleting, e.index, e.draft, e.kind = true, false, index, r, ruleLabel(r.Type)
+	e.rewrite = newRewriteDraft(r)
 	e.draftRev++
 	if e.chosen == nil {
 		e.chosen = ui.NewSet[any]()
@@ -237,7 +239,7 @@ func (a *app) openRulesFiltered(filter ruleFilter) {
 
 // showRules opens the page without changing its filter.
 func (a *app) showRules() {
-	if !a.ruleUI.open {
+	if !a.ruleUI.open && a.ruleUI.filter != ruleFilterAll {
 		if rows := a.ruleRows(); len(rows) > 0 {
 			a.editRule(rows[0], a.rules[rows[0]])
 		}
@@ -246,6 +248,10 @@ func (a *app) showRules() {
 }
 
 func (a *app) ruleFromFlow(f flow, kind capture.RuleType) {
+	if kind == capture.RuleRewrite {
+		a.rewriteFromValue(f, "request.header.", "")
+		return
+	}
 	r := capture.Rule{Name: ruleLabel(kind) + " " + f.path, Type: kind, Match: f.url, Method: f.method}
 	if kind == capture.RuleMapLocal {
 		if a.rulesPath == "" {
@@ -297,6 +303,10 @@ func (a *app) saveRule() {
 	e := &a.ruleUI
 	r := e.draft
 	r.Type = ruleTypes[slices.Index(ruleLabels, e.kind)]
+	if r.Type == capture.RuleRewrite {
+		a.saveRewrite()
+		return
+	}
 	r.Match, r.Method = strings.TrimSpace(r.Match), strings.ToUpper(strings.TrimSpace(r.Method))
 	r.Apps = nil
 	for app := range strings.SplitSeq(e.apps, ",") {
@@ -605,7 +615,7 @@ func (a *app) rulesPage(t *ui.Theme, top float32, active bool) {
 	if !mocks && e.filter != ruleFilterAll && e.open && e.index < 0 && !e.filter.matches(e.draft.Type) {
 		e.open = false
 	}
-	if !e.open && len(rows) > 0 {
+	if !e.open && len(rows) > 0 && (mocks || e.filter != ruleFilterAll) {
 		a.editRule(rows[0], a.rules[rows[0]])
 	}
 	if e.chosen == nil {
@@ -617,6 +627,8 @@ func (a *app) rulesPage(t *ui.Theme, top float32, active bool) {
 	}
 	requestText := observeField(&e.test)
 	body := observeField(&e.testBody)
+	ui.Watch(requestText.Get, func(value, _ string) { e.test = value })
+	ui.Watch(body.Get, func(value, _ string) { e.testBody = value })
 	testing := ui.NewMemo(func() bool {
 		_, ok := ruleTest(requestText.Get())
 		return ok
@@ -650,9 +662,46 @@ func (a *app) rulesPage(t *ui.Theme, top float32, active bool) {
 		return capture.PreviewRules(saved.Get(), req, breaking.Get())
 	}, slices.Equal)
 
-	ui.Column().Style(style.Width(300), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	overview := observeValue(func() bool { return !e.open && !mocks && e.filter == ruleFilterAll }).Get
+	testVisible := ui.NewSignal(e.test != "")
+	ui.Column().Style(style.Width(300), style.Grow(func() float32 {
+		if overview() {
+			return 1
+		}
+		return 0
+	}), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
 			uikit.Heading(title).Style(style.Grow(1))
+			ui.Show(overview, func() {
+				ui.DynamicOn(testVisible.Get, func(shown bool) {
+					label := locales.TestARequest()
+					if shown {
+						label = locales.Close()
+					}
+					uikit.LinkButton(label).OnClick(func() {
+						testVisible.Set(!shown)
+						if shown {
+							requestText.Set("")
+							body.Set("")
+						}
+					})
+				})
+				uikit.MoreMenu(locales.RuleActions(), func(m *ui.Menu) {
+					m.Item(locales.Mocks()).OnClick(act(func() { a.openTools("mocks") }))
+					m.Item(locales.Scenarios()).OnClick(act(func() { a.openTools("scenarios") }))
+					m.Item(locales.Scripts()).OnClick(act(func() { a.openTools("scripts") }))
+				})
+			}, func() {
+				if !mocks {
+					uikit.LinkButton(locales.Back()).OnClick(act(func() {
+						a.discardRuleDraft()
+						e.filter = ruleFilterAll
+						requestText.Set("")
+						body.Set("")
+						e.finishRewrite()
+					}))
+				}
+			})
 			uikit.RowIconButton(locales.NewRule(), locales.NewRule(), plusIcon).OnClick(act(func() { a.editRule(-1, capture.Rule{Type: kind}) }))
 		})
 		ui.Show(observeValue(func() bool { return !mocks && e.filter != ruleFilterAll }).Get, func() {
@@ -664,16 +713,16 @@ func (a *app) rulesPage(t *ui.Theme, top float32, active bool) {
 				}))
 			})
 		})
-		testInput := uikit.Input(bindField(&e.test))
-		testInput.Placeholder(locales.TestUrlPlaceholder())
-		uikit.Tip(testInput.Element, locales.MethodUrlAppHeaderValue()+"\n"+locales.TestGetHttpsApiExample())
-		testInput.Label(locales.TestARequest()).Style(style.Font(uikit.FontMono), style.Width(style.Fill))
-		ui.Show(derive(func() bool {
-			return e.draft.Operation != "" || slices.ContainsFunc(a.rules, func(r capture.Rule) bool { return r.Operation != "" })
-		}).Get,
-
-			func() {
-				body := uikit.TextArea(bindField(&e.testBody), locales.TestGraphqlBody())
+		ui.Show(overview, func() { a.quickRewrite(t) })
+		ui.Show(func() bool { return !overview() || testVisible.Get() }, func() {
+			testInput := uikit.Input(requestText)
+			testInput.Placeholder(locales.TestUrlPlaceholder())
+			uikit.Tip(testInput.Element, locales.MethodUrlAppHeaderValue()+"\n"+locales.TestGetHttpsApiExample())
+			testInput.Label(locales.TestARequest()).Style(style.Font(uikit.FontMono), style.Width(style.Fill))
+			ui.Show(derive(func() bool {
+				return e.draft.Operation != "" || slices.ContainsFunc(a.rules, func(r capture.Rule) bool { return r.Operation != "" })
+			}).Get, func() {
+				body := uikit.TextArea(body, locales.TestGraphqlBody())
 				body.Placeholder(`{"query":"query Search { items { id } }"}`)
 				uikit.Tip(body.Element, locales.PostUsesJsonByDefault())
 				body.Style(style.Height(80), style.Width(style.Fill), style.Font(uikit.FontMono))
@@ -681,40 +730,41 @@ func (a *app) rulesPage(t *ui.Theme, top float32, active bool) {
 					uikit.Hint(func() string { return locales.GraphqlNotVerified(test.Get().problem) })
 				})
 			})
-		ui.DynamicOn(ui.NewMemo(func() string {
-			if strings.TrimSpace(requestText.Get()) == "" {
-				if mocks {
-					return locales.LocalFilesAndCodeMocks()
+			ui.DynamicOn(ui.NewMemo(func() string {
+				if strings.TrimSpace(requestText.Get()) == "" {
+					if mocks {
+						return locales.LocalFilesAndCodeMocks()
+					}
+					return locales.RulesAreTriedFromThe()
 				}
-				return locales.RulesAreTriedFromThe()
-			}
-			if !testing.Get() {
-				return locales.EnterAUrlThenApp()
-			}
-			acting := 0
-			for _, p := range preview.Get() {
-				acting += min(p.Step, 1)
-			}
-			if acting > 0 {
-				return locales.RulesActInOrder(acting)
-			}
-			return locales.NoRuleActs()
-		}).Get, func(summary string) {
-			uikit.Meta(summary).Style(style.SingleLine(true))
-		})
-		ui.For(func() []capture.RulePreview {
-			var out []capture.RulePreview
-			for _, p := range preview.Get() {
-				if p.Step > 0 && p.Reason != "" {
-					out = append(out, p)
+				if !testing.Get() {
+					return locales.EnterAUrlThenApp()
 				}
-			}
-			return out
-		}, func(p capture.RulePreview) int { return p.Index }, func(p capture.RulePreview) {
-			uikit.Meta(p.Reason)
+				acting := 0
+				for _, p := range preview.Get() {
+					acting += min(p.Step, 1)
+				}
+				if acting > 0 {
+					return locales.RulesActInOrder(acting)
+				}
+				return locales.NoRuleActs()
+			}).Get, func(summary string) {
+				uikit.Meta(summary).Style(style.SingleLine(true))
+			})
+			ui.For(func() []capture.RulePreview {
+				var out []capture.RulePreview
+				for _, p := range preview.Get() {
+					if p.Step > 0 && p.Reason != "" {
+						out = append(out, p)
+					}
+				}
+				return out
+			}, func(p capture.RulePreview) int { return p.Index }, func(p capture.RulePreview) {
+				uikit.Meta(p.Reason)
+			})
 		})
-		a.ruleScenario()
-		a.ruleSearch(t)
+		ui.Show(derive(func() bool { return len(a.scenarioNames()) > 0 }).Get, a.ruleScenario)
+		ui.Show(func() bool { return !overview() || len(saved.Get()) > 0 }, func() { a.ruleSearch(t) })
 		a.ruleBulkBar()
 		ui.Show(derive(func() bool {
 			return strings.TrimSpace(e.query) != "" && !slices.ContainsFunc(a.ruleListRows(), func(row ruleListRow) bool { return row.index >= 0 })
@@ -731,20 +781,22 @@ func (a *app) rulesPage(t *ui.Theme, top float32, active bool) {
 				a.ruleList(t, preview, testing)
 			})
 	})
-	ui.Divider()
-	ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
-		ui.DynamicOn(derive(func() string { return e.detailKey() }).Get, func(string) {
-			if !e.open {
-				empty, hint := locales.NoRules(), locales.RulesEmptyHint()
-				if mocks {
-					empty, hint = locales.NoMocks(), locales.MocksEmptyHint()
+	ui.Show(func() bool { return !overview() }, func() {
+		ui.Divider()
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+			ui.DynamicOn(derive(func() string { return e.detailKey() }).Get, func(string) {
+				if !e.open {
+					empty, hint := locales.NoRules(), locales.RulesEmptyHint()
+					if mocks {
+						empty, hint = locales.NoMocks(), locales.MocksEmptyHint()
+					}
+					uikit.EmptyState(empty, hint, func() {
+						uikit.PrimaryButton(locales.NewRule()).OnClick(act(func() { a.editRule(-1, capture.Rule{Type: kind}) }))
+					})
+					return
 				}
-				uikit.EmptyState(empty, hint, func() {
-					uikit.PrimaryButton(locales.NewRule()).OnClick(act(func() { a.editRule(-1, capture.Rule{Type: kind}) }))
-				})
-				return
-			}
-			a.ruleDetail(t)
+				a.ruleDetail(t)
+			})
 		})
 	})
 	uikit.ConfirmDialog(bindField(&e.deleting), func() uikit.ConfirmOptions {
@@ -884,7 +936,7 @@ func (a *app) deleteSelectedRules(indices []int) {
 	e.chosen.Clear()
 	e.deletingSelected = false
 	if e.index >= 0 && slices.Contains(indices, e.index) {
-		e.open, e.index = false, -1
+		e.finishRewrite()
 		if rows := a.ruleRows(); len(rows) > 0 {
 			a.editRule(rows[0], a.rules[rows[0]])
 		}
@@ -1056,7 +1108,14 @@ func (a *app) ruleList(t *ui.Theme, preview *ui.Memo[[]capture.RulePreview], tes
 		}
 		i := row.index
 		r := a.rules[i]
-		line := ui.Row().Label(locales.RuleIndexName(i+1, cmp.Or(r.Name, r.Match))).Style(
+		title := cmp.Or(r.Name, r.Match)
+		if r.Type == capture.RuleRewrite && title == "" {
+			d := newRewriteDraft(r)
+			if len(d.rows) > 0 {
+				title = cmp.Or(d.rows[0].path, locales.Delay())
+			}
+		}
+		line := ui.Row().Label(locales.RuleIndexName(i+1, title)).Style(
 			style.MinHeight(uikit.HeightControl+12), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)),
 			style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl),
 			style.Opacity(derive(func() float32 {
@@ -1089,7 +1148,7 @@ func (a *app) ruleList(t *ui.Theme, preview *ui.Memo[[]capture.RulePreview], tes
 			uikit.Tip(uikit.Glyph(icon), kind)
 			ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-					uikit.Body(cmp.Or(r.Name, r.Match)).Style(style.Grow(1), style.SingleLine(true))
+					uikit.Body(title).Style(style.Grow(1), style.SingleLine(true))
 					if r.Scenario != "" {
 						uikit.Tip(uikit.Meta(r.Scenario).Style(style.MaxWidth(96), style.SingleLine(true)), locales.InScenario(r.Scenario))
 					}
@@ -1134,6 +1193,7 @@ func (a *app) ruleList(t *ui.Theme, preview *ui.Memo[[]capture.RulePreview], tes
 	}, func(i, _ int) {
 		if i >= 0 && i < len(a.rules) && (i != e.index || !e.open) {
 			a.editRule(i, a.rules[i])
+			changed()
 		}
 	})
 }
@@ -1155,7 +1215,8 @@ func (a *app) ruleDetail(t *ui.Theme) {
 	e := &a.ruleUI
 	breakpoint := e.kind == "Request breakpoint" || e.kind == "Response breakpoint" || e.kind == "WebSocket message breakpoint"
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-		name := bindField(&e.draft.Name)
+		name := observeField(&e.draft.Name)
+		ui.Watch(name.Get, func(value, _ string) { e.draft.Name = value })
 		field := uikit.Input(name)
 		field.Placeholder(cmp.Or(e.draft.Match, locales.UntitledRule())).Label(locales.RuleName())
 		field.Style(style.Grow(1), style.MaxWidth(360), style.Height(uikit.HeightControl))
@@ -1173,6 +1234,10 @@ func (a *app) ruleDetail(t *ui.Theme) {
 		})
 	})
 	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
+		if e.kind == "Rewrite" {
+			a.rewriteForm(t)
+			return
+		}
 		ui.Form(func() {
 			uikit.FormRow(locales.TypeText(), "", "", func() {
 				labels := ruleLabels
@@ -1352,6 +1417,10 @@ func urlHelp() []string {
 
 // ruleSummary is what a rule matches, in one line.
 func ruleSummary(r capture.Rule) string {
+	if r.Type == capture.RuleRewrite {
+		doc, _ := capture.ReadRewrite(r.Target)
+		return strings.Join(doc.When, " · ")
+	}
 	match := r.Match
 	if r.MatchMode == rules.URLRegex {
 		match = "/" + match + "/"

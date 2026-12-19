@@ -288,7 +288,7 @@ func (a *app) controlValue(command control.Command) (any, error) {
 		return a.controlSettings(command)
 	case "certificates.get":
 		return a.controlCertificates(command)
-	case "rules.create", "rules.update", "rules.delete":
+	case "rules.create", "rules.update", "rules.delete", "rules.get", "rules.preview":
 		return a.controlRules(command)
 	case "system-proxy.get", "system-proxy.set-enabled":
 		return a.controlSystemProxy(command)

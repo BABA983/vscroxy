@@ -401,6 +401,9 @@ func (a *app) toolSearch(input string) []toolSearchHit {
 	for _, page := range toolPages() {
 		add("page:"+page.id, page.label, locales.Tools(), func() { a.chooseSettingsCategory(page.id) })
 	}
+	add("page:mocks", locales.Mocks(), locales.Rules(), func() { a.chooseSettingsCategory("mocks") })
+	add("page:scenarios", locales.Scenarios(), locales.Rules(), func() { a.chooseSettingsCategory("scenarios") })
+	add("page:scripts", locales.Scripts(), locales.Rules(), func() { a.chooseSettingsCategory("scripts") })
 	for i, r := range a.rules {
 		add("rule:"+strconv.Itoa(i), r.Name, locales.Rules(), func() {
 			a.chooseSettingsCategory("rules")

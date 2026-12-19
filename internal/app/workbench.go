@@ -419,15 +419,13 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 		c, body := a.toolbarConditions(view)
 		return c.active(body)
 	}
-	// The rules editor is integrated separately. Only offer a handoff when
-	// it can represent the entire scope of this pane.
-	editor, hasEditor := any(a).(interface{ ruleFromSearch(string) })
+	// Only offer a handoff when the rule can represent the entire pane.
 	ruleSource := func() string {
 		group := view
 		if !a.views.split {
 			group = a.views.activeView()
 		}
-		if !hasEditor || group != nil && len(group.focus) != 0 {
+		if group != nil && len(group.focus) != 0 {
 			return ""
 		}
 		c, body := a.toolbarConditions(view)
@@ -454,7 +452,7 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 	inlineRule := func() bool { return toolbarWidth() >= 620 && canCreate.Get() }
 	createRule := a.groupAction(view, func() {
 		if source := ruleSource(); source != "" {
-			editor.ruleFromSearch(source)
+			a.ruleFromSearch(source)
 		}
 	})
 	// Keep the stored indexes: the extended strip runs through Media, with

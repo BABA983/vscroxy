@@ -24,6 +24,8 @@ var actions = []Action{
 	{"flows.replay", "Replay a live HTTP flow (write, sends traffic)"},
 	{"flows.export-har", "Export flows as HAR; raw details need --allow-sensitive"},
 	{"rules.list", "List rules with index, fingerprint, type and state"},
+	{"rules.get", "Read a rewrite YAML document by index (details:true)"},
+	{"rules.preview", "Try a YAML document against a captured flow id (details:true)"},
 	{"rules.set-enabled", "Enable or disable one rule (write)"},
 	{"rules.import", "Append a native rules JSON array (write)"},
 	{"rules.create", "Create one typed rule (write)"},

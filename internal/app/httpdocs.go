@@ -130,6 +130,7 @@ func headerDoc(name string) string {
 }
 
 type headerContext struct {
+	capture        *flow
 	request        bool
 	status         int
 	bothValidators bool

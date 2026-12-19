@@ -23,6 +23,108 @@ func rulesApp(t *testing.T, rules ...capture.Rule) (*app, *ui.Tester) {
 	return a, tt
 }
 
+func TestQuickRewriteCompletesAndSaves(t *testing.T) {
+	a, tt := rulesApp(t)
+	a.flows[0].resBody = `{"data":[{"name":"david"}]}`
+	if err := tt.Click(locales.RewriteJSON()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if err := tt.Click(locales.QuickRewrite()); err != nil {
+		t.Fatal(err)
+	}
+	step(tt)
+	trace := &updateTrace{}
+	a.updates.trace = trace
+	tt.Type("meth")
+	tt.Frame()
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	a.updates.trace = nil
+	if trace.scans != 0 || trace.syncs != 0 || trace.menuScans != 0 {
+		t.Fatalf("completion woke the workspace: %+v", trace)
+	}
+	if a.ruleUI.rewrite.when[0] != "request.method = " {
+		t.Fatalf("Tab produced %q", a.ruleUI.rewrite.when)
+	}
+	n := parseJSON(a.flows[0].resBody).roots[0].children[0].children[0].children[0]
+	a.rewriteFromValue(a.flows[0], rewriteJSONPath(n), n.value)
+	a.picked = 1
+	step(tt)
+	if err := tt.Click(locales.RewriteValue()); err != nil {
+		t.Fatal(err)
+	}
+	step(tt)
+	trace = &updateTrace{}
+	a.updates.trace = trace
+	tt.Type(`lucy`)
+	tt.Frame()
+	a.updates.trace = nil
+	if trace.scans != 0 || trace.syncs != 0 || trace.menuScans != 0 || !tt.HasText(locales.Preview()+" #1 · "+locales.RewriteHits()+" 1 / 0") {
+		t.Fatalf("preview lost its source or woke the workspace: %+v, %s", trace, a.rewritePreview())
+	}
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	saved, err := capture.LoadRules(a.rulesPath)
+	if err != nil || len(saved) != 1 || !strings.Contains(saved[0].Target, `response.json.data[0].name = "david"`) || !strings.Contains(saved[0].Target, `response.json.data[0].name: lucy`) || a.ruleUI.open {
+		t.Fatalf("Enter: %v, %v, %s", saved, err, a.ruleUI.problem)
+	}
+	if err := tt.Click("Rule 1: response.json.data[0].name"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText(locales.SaveRule()) || a.ruleUI.rewrite.rows[0].value != "lucy" {
+		t.Fatal("row did not reopen the editor")
+	}
+	if err := tt.Click(locales.RewriteHost()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if len(a.ruleUI.rewrite.when) != 2 || !strings.HasPrefix(a.ruleUI.rewrite.when[1], "response.json.") {
+		t.Fatal("all paths must preserve other conditions")
+	}
+}
+
+func TestRewritePreservesUneditedYAML(t *testing.T) {
+	const text = "# keep this comment\r\nwhen: request.host = example.com\r\nthen:\r\n  - set: {request.header.X-Mode: demo}\r\n"
+	a, tt := rulesApp(t, capture.Rule{Type: capture.RuleRewrite, Target: text})
+	a.editRule(0, a.rules[0])
+	step(tt)
+	a.ruleUI.draft.Disabled = true
+	a.saveRule()
+	saved, err := capture.LoadRules(a.rulesPath)
+	if err != nil || len(saved) != 1 || !saved[0].Disabled || saved[0].Target != text {
+		t.Fatalf("saving metadata rewrote YAML: %v", err)
+	}
+}
+
+func TestRewriteFromSearchPreservesExpression(t *testing.T) {
+	a := workspaceApp()
+	a.views.init(a, "")
+	tt := newTester(t, a.view, 1440, 760)
+	if err := tt.Click("Search traffic"); err != nil {
+		t.Fatal(err)
+	}
+	const expression = "(request.method = GET OR request.method = POST) AND response.status >= 500"
+	tt.Type(expression)
+	tt.Frame()
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if err := tt.Click(locales.SearchCreateRule()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	d := &a.ruleUI.rewrite
+	if !a.ruleUI.open || len(d.when) != 1 || d.when[0] != expression || d.rows[0].path != "response.header." {
+		t.Fatal("did not carry over the response predicate")
+	}
+	d.rows[0].path = "request.header.X-Debug"
+	a.saveRule()
+	if a.ruleUI.problem != locales.RewriteConflict() {
+		t.Fatal("expected an actionable phase error", a.ruleUI.problem)
+	}
+}
+
 // TestRulesFilterHidesNonMatchingRows filters by name, type and URL, says when
 // nothing matches, and clears the filter from that empty state.
 func TestRulesFilterHidesNonMatchingRows(t *testing.T) {

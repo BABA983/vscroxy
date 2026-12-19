@@ -326,6 +326,7 @@ func TestScenarioRulesUIControlsSavedAndRunningConfiguration(t *testing.T) {
 		tt.ClickAt(ui.Point{X: item.Bounds.X + item.Bounds.W/2, Y: item.Bounds.Y + item.Bounds.H/2})
 		tt.Frame()
 	}
+	click("Test a request")
 	edit("Test a request", upstream.URL+"/projects")
 	if acts("first") != "Global block" || acts("second") != "" || !tt.HasText("1 rule acts, in the order numbered") {
 		t.Fatalf("the test did not number the global rule alone: %q", tt.Texts())

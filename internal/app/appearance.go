@@ -129,6 +129,9 @@ func (a *app) closeSettings() {
 func (a *app) settingsClosed() {
 	a.settingsOpen = false
 	a.systemProxy.shown = false
+	if a.ruleUI.kind == "Rewrite" {
+		a.ruleUI.finishRewrite()
+	}
 	if a.toolsOpen {
 		a.closeTools()
 	}
@@ -171,9 +174,6 @@ func (a *app) chooseSettingsCategory(id string) {
 	a.profiles.menuOpen = false
 	if id == "rules" {
 		a.ruleUI.filter = ruleFilterAll
-		if !a.ruleUI.open && len(a.rules) > 0 {
-			a.editRule(0, a.rules[0])
-		}
 	}
 	a.toolsOpen, a.toolsPage = true, id
 }
@@ -255,7 +255,9 @@ func (a *app) settingsContent(t *ui.Theme, active func() bool, footer func(), se
 					}
 					uikit.Label(locales.Tools()).Style(s.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceS), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS)))
 					for _, page := range toolPages() {
-						uikit.SidebarItem(page.id, page.icon, page.label, observeValue(func() bool { return a.settingsChoice == page.id }).Get, active).Label(locales.ToolsCategory(page.label))
+						uikit.SidebarItem(page.id, page.icon, page.label, observeValue(func() bool {
+							return a.settingsChoice == page.id || page.id == "rules" && (a.settingsChoice == "scripts" || a.settingsChoice == "scenarios" || a.settingsChoice == "mocks")
+						}).Get, active).Label(locales.ToolsCategory(page.label))
 					}
 				}).Style(s.Width(188), s.Padding(t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceHair)))
 				if shape.tools {

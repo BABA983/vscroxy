@@ -18,7 +18,6 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
-	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 // openTools shows a debugging tool's page ("rules", "scenarios", "scripts",
@@ -52,8 +51,7 @@ func toolPages() []struct {
 		id    string
 		icon  *ui.SVG
 		label string
-	}{{"rules", rulesIcon, locales.Rules()}, {"scenarios", layersIcon, locales.Scenarios()}, {"scripts", scriptsIcon, locales.Scripts()},
-		{"hosts", hostsIcon, locales.HostProfiles()}, {"mocks", mocksIcon, locales.Mocks()}, {"git", gitIcon, locales.Git()}}
+	}{{"rules", rulesIcon, locales.Rules()}, {"hosts", hostsIcon, locales.HostProfiles()}, {"git", gitIcon, locales.Git()}}
 }
 
 // toolsPageContent is the chosen tool's page beside Settings' categories.
@@ -79,20 +77,34 @@ func (a *app) toolsPageContent(t *ui.Theme, active bool) {
 	// The search bar above takes the place of the window's title inset.
 	top := t.Space(uikit.SpaceXS)
 	switch a.toolsPage {
-	case "rules", "mocks":
-		a.rulesPage(t, top, active)
-	case "scenarios":
-		a.scenariosPage(t, top, active)
-	case "scripts":
-		a.scriptsPage(t, top, active)
+	case "rules", "mocks", "scripts", "scenarios":
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0)).Children(func() {
+			if a.toolsPage != "rules" {
+				uikit.LinkButton("‹ " + locales.Rules()).OnClick(act(func() {
+					if a.toolsPage == "mocks" {
+						a.discardRuleDraft()
+						a.ruleUI.finishRewrite()
+					}
+					a.openRules()
+				}))
+			}
+			ui.Row().Style(style.Grow(1), style.MinHeight(0), style.Align(style.Stretch)).Children(func() {
+				switch a.toolsPage {
+				case "scenarios":
+					a.scenariosPage(t, top, active)
+				case "scripts":
+					a.scriptsPage(t, top, active)
+				default:
+					a.rulesPage(t, top, active)
+				}
+			})
+		})
 	case "git":
 		a.gitPage(t, top, active)
 	default:
 		a.hostProfilesPage(t, top)
 	}
 }
-
-var mocksIcon = lucide.Server()
 
 // hostProfilesPage is the profiles in priority order beside the chosen one's
 // hosts file.
