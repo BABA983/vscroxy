@@ -303,13 +303,13 @@ func TestSessionKeepsFullBodiesAndIncompleteState(t *testing.T) {
 	if len(got) != 4 || got[0].resBody != large || got[0].resSize != len(large) {
 		t.Fatal("session did not preserve the entire spilled body")
 	}
-	if ok, err := searchBody(t.Context(), bodyJobOf(got[0]), "session-tail-marker"); err != nil || !ok {
+	if ok, err := searchBody(t.Context(), bodyJobOf(&got[0]), "session-tail-marker"); err != nil || !ok {
 		t.Fatalf("reopened full-body search = %v, %v", ok, err)
 	}
 	if got[1].reqBody != "partial" || got[1].reqSize != 100 || got[1].reqError != "transfer aborted" {
 		t.Fatalf("lost incomplete state: %+v", got[1])
 	}
-	if ok, err := searchBody(t.Context(), bodyJobOf(got[1]), "partial"); ok || err == nil {
+	if ok, err := searchBody(t.Context(), bodyJobOf(&got[1]), "partial"); ok || err == nil {
 		t.Fatalf("partial capture treated as complete: %v, %v", ok, err)
 	}
 	if got[2].resBody != "head" || got[2].resError == "" || strings.Contains(got[2].resBody, "gone") {

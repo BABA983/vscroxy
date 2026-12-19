@@ -14626,16 +14626,76 @@ func (msgs Messages) ScriptsEmptyHint() string {
 	return Catalog.Format(msgs.locale, "scriptsEmptyHint", nil)
 }
 
-// SearchHostAndPathIncluding says "Search URLs, headers, text bodies and metadata · Enter searches, ↓ selects a suggestion · /regex/ and wildcards s…"
+// SearchHostAndPathIncluding says "Type @ for filters · Text searches URLs, headers, text bodies and metadata · Wildcards match the entire host and pa…"
 // in the language the app shows.
 func SearchHostAndPathIncluding() string {
 	return Catalog.Say("searchHostAndPathIncluding", nil)
 }
 
-// SearchHostAndPathIncluding says "Search URLs, headers, text bodies and metadata · Enter searches, ↓ selects a suggestion · /regex/ and wildcards s…"
+// SearchHostAndPathIncluding says "Type @ for filters · Text searches URLs, headers, text bodies and metadata · Wildcards match the entire host and pa…"
 // in the language of msgs.
 func (msgs Messages) SearchHostAndPathIncluding() string {
 	return Catalog.Format(msgs.locale, "searchHostAndPathIncluding", nil)
+}
+
+// CaptureSearchMode says "Search mode"
+// in the language the app shows.
+func CaptureSearchMode() string {
+	return Catalog.Say("captureSearchMode", nil)
+}
+
+// CaptureSearchMode says "Search mode"
+// in the language of msgs.
+func (msgs Messages) CaptureSearchMode() string {
+	return Catalog.Format(msgs.locale, "captureSearchMode", nil)
+}
+
+// CaptureSearchAuto says "Auto"
+// in the language the app shows.
+func CaptureSearchAuto() string {
+	return Catalog.Say("captureSearchAuto", nil)
+}
+
+// CaptureSearchAuto says "Auto"
+// in the language of msgs.
+func (msgs Messages) CaptureSearchAuto() string {
+	return Catalog.Format(msgs.locale, "captureSearchAuto", nil)
+}
+
+// CaptureSearchAutoHint says "Detect conditions, /regex/ and wildcards. Keep query parameters as text."
+// in the language the app shows.
+func CaptureSearchAutoHint() string {
+	return Catalog.Say("captureSearchAutoHint", nil)
+}
+
+// CaptureSearchAutoHint says "Detect conditions, /regex/ and wildcards. Keep query parameters as text."
+// in the language of msgs.
+func (msgs Messages) CaptureSearchAutoHint() string {
+	return Catalog.Format(msgs.locale, "captureSearchAutoHint", nil)
+}
+
+// CaptureSearchWildcard says "Whole host and path: * for any text, ? for one character"
+// in the language the app shows.
+func CaptureSearchWildcard() string {
+	return Catalog.Say("captureSearchWildcard", nil)
+}
+
+// CaptureSearchWildcard says "Whole host and path: * for any text, ? for one character"
+// in the language of msgs.
+func (msgs Messages) CaptureSearchWildcard() string {
+	return Catalog.Format(msgs.locale, "captureSearchWildcard", nil)
+}
+
+// CaptureSearchRegex says "Host and path, without enclosing slashes"
+// in the language the app shows.
+func CaptureSearchRegex() string {
+	return Catalog.Say("captureSearchRegex", nil)
+}
+
+// CaptureSearchRegex says "Host and path, without enclosing slashes"
+// in the language of msgs.
+func (msgs Messages) CaptureSearchRegex() string {
+	return Catalog.Format(msgs.locale, "captureSearchRegex", nil)
 }
 
 // SearchPatternsAreLimitedTo says "Search patterns are limited to 4096 bytes"

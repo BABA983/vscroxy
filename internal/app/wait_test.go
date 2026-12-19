@@ -60,7 +60,7 @@ func waitSignal(t *testing.T, changed, done <-chan struct{}, check func() bool, 
 // waitAppSignal rechecks a condition only when the app signals a state change.
 // settle draws the frame that moves worker results into the state done() reads.
 // The timer guards against a worker that never signals; it is not the wait.
-func waitAppSignal(t *testing.T, a *app, done func() bool, settle func(), what func() string) {
+func waitAppSignal(t testing.TB, a *app, done func() bool, settle func(), what func() string) {
 	t.Helper()
 	watchApp(a)
 	changed := a.changeSignal()

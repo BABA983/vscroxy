@@ -573,8 +573,14 @@ func (v *captureViews) restoreWorkbench(a *app, state []savedCaptureFilter, focu
 
 // conditionsFromFilter turns the workbench's saved conditions into a view's.
 func conditionsFromFilter(f savedCaptureFilter, sort ui.SortOrder) captureConditions {
+	mode := f.Mode
+	if mode == "auto" {
+		mode = ""
+	} else if mode == "" && strings.ContainsAny(f.Query, "?@") && !isExpression(f.Query) {
+		mode = legacySearch
+	}
 	return captureConditions{
-		query: f.Query, filter: f.Filter, chip: f.Chip,
+		query: f.Query, mode: mode, filter: f.Filter, chip: f.Chip,
 		status: f.Status, header: f.Header, triage: f.Triage,
 		any: f.Any, sort: sort,
 	}

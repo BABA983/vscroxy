@@ -92,7 +92,7 @@ func captureViewsFrame(a *app, v *captureViews) func() {
 
 // Workers wake the UI once per batch. Check outstanding rows after draining
 // so a final answer joining that batch doesn't leave us waiting for another wake.
-func settle(t *testing.T, a *app, v *captureViews) {
+func settle(t testing.TB, a *app, v *captureViews) {
 	t.Helper()
 	check := func() bool {
 		v.drain(a)
@@ -111,6 +111,91 @@ func visibleIDs(a *app) []int {
 		ids = append(ids, a.flows[at].id)
 	}
 	return ids
+}
+
+func TestCaptureShortcutSearch(t *testing.T) {
+	a := workspaceApp()
+	a.flows = []flow{
+		{id: 1, status: 503, millis: 1000, resBody: "Order status", respHeader: http.Header{"Content-Type": {"application/problem+json"}}},
+		{id: 2, status: 404, millis: 999, path: "/order.png", respHeader: http.Header{"Content-Type": {"image/png"}}},
+		{id: 3, kind: "ws", note: "Order status", actions: []string{"Rewrite"}},
+		{id: 4, method: "POST", reqBody: `{"query":"{ orders }"}`, reqHeader: http.Header{"Content-Type": {"application/json"}}},
+		{id: 5, method: "POST", url: "https://example.test/graphql", reqBody: `{"message":"orders"}`, reqHeader: http.Header{"Content-Type": {"application/json"}}},
+		{id: 6, note: "user@failed"},
+	}
+	a.views.init(a, "")
+	for _, tc := range []struct{ query, want string }{
+		{"@failed order", "[1 2]"}, {"order @FAILED @slow status", "[1]"}, {"@json @failed", "[1]"},
+		{"@image order", "[2]"}, {"@websocket order", "[3]"}, {"@modified", "[3]"},
+		{"@graphql orders", "[4]"}, {"user@failed", "[6]"}, {"@pinned @failed", "[]"},
+	} {
+		a.query = tc.query
+		a.applyQuery()
+		settle(t, a, &a.views)
+		if got := fmt.Sprint(visibleIDs(a)); got != tc.want {
+			t.Fatalf("%q: got %s, want %s", tc.query, got, tc.want)
+		}
+	}
+	a.editAnnotations([]int{1, 2}, annotationEdit{pinned: new(true)})
+	if got := fmt.Sprint(visibleIDs(a)); got != "[2]" {
+		t.Fatalf("pin: %s", got)
+	}
+	a.editAnnotations([]int{1}, annotationEdit{pinned: new(false)})
+	if len(a.visible) != 0 {
+		t.Fatal("unpinned row remains")
+	}
+	if got := shortcutChoices("订单 @fa @slow", 6); len(got) != 1 || got[0].value != "订单 @failed @slow" || got[0].caret != 10 {
+		t.Fatalf("choices: %+v", got)
+	}
+	if got := shortcutChoices("@", 1); len(got) != 8 {
+		t.Fatalf("choices: %+v", got)
+	}
+}
+
+func TestCaptureModeSwitchAndRestore(t *testing.T) {
+	a := workspaceApp()
+	a.flows = []flow{{id: 1, host: "api", path: "/api/users?page=1"}, {id: 2, host: "api", path: "/api/usersXpage=1"}}
+	v := &a.views
+	v.init(a, "")
+	a.query = "/api/users?page=1"
+	a.applyQuery()
+	if got := fmt.Sprint(visibleIDs(a)); got != "[1]" {
+		t.Fatal(got)
+	}
+	current := v.activeView().saved("current")
+	v.newView(a)
+	a.queryMode, a.query = regexSearch, `(users)Xpage=1$`
+	a.applyQuery()
+	if got := fmt.Sprint(visibleIDs(a)); got != "[2]" {
+		t.Fatal(got)
+	}
+	v.activate(a, 0)
+	if got := fmt.Sprint(visibleIDs(a)); got != "[1]" || a.queryMode != "" {
+		t.Fatal(got)
+	}
+	v.activate(a, 1)
+	if got := fmt.Sprint(visibleIDs(a)); got != "[2]" || a.queryMode != regexSearch {
+		t.Fatal(got)
+	}
+	v.filters = []savedCaptureFilter{current, {Name: "old", Query: "api/api/users?page=1"}}
+	v.applySaved(a, "old")
+	if len(a.visible) != 2 {
+		t.Fatal("old ? wildcard lost")
+	}
+	v.applySaved(a, "current")
+	if got := fmt.Sprint(visibleIDs(a)); got != "[1]" {
+		t.Fatal(got)
+	}
+	a.queryMode, a.query = wildcardSearch, "*/users?page=1"
+	a.applyQuery()
+	if len(a.visible) != 2 {
+		t.Fatal("explicit wildcard lost")
+	}
+	a.queryMode = textSearch
+	a.applyQuery()
+	if len(a.visible) != 0 {
+		t.Fatal("text interpreted as pattern")
+	}
 }
 
 func TestCaptureSearchAcrossExchange(t *testing.T) {
@@ -158,6 +243,36 @@ func TestCaptureSearchAcrossExchange(t *testing.T) {
 				t.Fatalf("shown %s, want %s", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestCaptureSearchReplacedDuringArrivals(t *testing.T) {
+	a := benchApp(1000)
+	v := &a.views
+	v.init(a, "")
+	t.Cleanup(v.stopSearch)
+	a.query = "item 111"
+	a.applyQuery()
+	old := v.activeView().run
+	a.query = "@failed item 995"
+	a.applyQuery()
+	if old == nil || old.ctx.Err() == nil {
+		t.Fatal("the replaced query still owns its readers")
+	}
+	run := v.activeView().run
+	_, before := run.progress()
+	a.flows = append(a.flows,
+		flow{id: 1001, status: 500, resBody: "item 995"},
+		flow{id: 1002, status: 200, resBody: "item 995"},
+	)
+	a.recount()
+	a.showArrivals([]int{1000, 1001})
+	if _, total := run.progress(); total != before || !slices.Equal(visibleIDs(a), []int{1001}) {
+		t.Fatal("a small live batch must match inline without restarting the pending reads")
+	}
+	settle(t, a, v)
+	if !slices.Equal(visibleIDs(a), []int{996, 1001}) {
+		t.Fatalf("late results changed membership: %v", visibleIDs(a))
 	}
 }
 

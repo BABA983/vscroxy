@@ -51,6 +51,7 @@ const (
 type savedCaptureFilter struct {
 	Name   string        `json:"name"`
 	Query  string        `json:"query,omitempty"`
+	Mode   searchMode    `json:"mode,omitempty"`
 	Filter string        `json:"filter,omitempty"`
 	Chip   int           `json:"chip,omitzero"`
 	Status string        `json:"status,omitempty"`
@@ -225,6 +226,7 @@ func writeCaptureFilters(file *store.File, list []savedCaptureFilter) error {
 // view holds it. The app's own filter fields mirror the active view.
 type captureConditions struct {
 	query    string
+	mode     searchMode
 	filter   string
 	chip     int
 	status   string
@@ -308,7 +310,7 @@ type captureView struct {
 // the workers never read the flow list while a frame writes it.
 type bodyJob struct {
 	exchange         *condition.Exchange
-	terms            captureTerms
+	terms            *captureTerms
 	reqType, resType string
 	encoded          bool
 	id               int
@@ -324,7 +326,7 @@ type bodyJob struct {
 
 // bodyJobOf takes one flow's bodies, the files they spilled to and how long
 // they are.
-func bodyJobOf(f flow) bodyJob {
+func bodyJobOf(f *flow) bodyJob {
 	return bodyJob{
 		id:      f.id,
 		reqType: f.bodyContentType(false), resType: f.bodyContentType(true), encoded: f.resBinary,
@@ -347,7 +349,7 @@ type bodyResult struct {
 // frame reads a file again.
 type bodyCache struct {
 	terms   captureTerms
-	pending map[int]captureTerms
+	pending map[int]uint8
 	hits    map[int]captureHit
 	query   string
 	matches map[int]bool
@@ -371,20 +373,6 @@ type bodySearch struct {
 	total   int
 	results []bodyResult
 	taken   int
-}
-
-// begin marks the flows a batch will read, and drops the ones already being
-// read, so each flow is read once for a query.
-func (s *bodySearch) begin(jobs []bodyJob) []bodyJob {
-	fresh := make([]bodyJob, 0, len(jobs))
-	for _, job := range jobs {
-		if s.inflight[job.id] {
-			continue
-		}
-		s.inflight[job.id] = true
-		fresh = append(fresh, job)
-	}
-	return fresh
 }
 
 // expect adds n flows to what the search covers.
@@ -619,7 +607,7 @@ func (v *captureView) summary() string {
 // conditionsOf is what the app's fields say now.
 func conditionsOf(a *app) captureConditions {
 	return captureConditions{
-		query: a.query, filter: a.filter, chip: a.chip,
+		query: a.query, mode: a.queryMode, filter: a.filter, chip: a.chip,
 		status: a.filterStatus, header: a.filterHeader, sort: a.sort,
 		triage: a.filterTriage, any: a.filterAny, activity: a.activity,
 	}
@@ -663,6 +651,7 @@ func (v *captureViews) bind(a *app) {
 		return
 	}
 	a.query, a.filter, a.chip = view.query, view.filter, view.chip
+	a.queryMode = view.mode
 	a.queryProblem = ""
 	a.filterStatus, a.filterHeader = view.status, view.header
 	a.filterTriage = view.triage
@@ -804,13 +793,11 @@ func (v *captureViews) newView(a *app) {
 func (v *captureViews) addView(a *app, filter savedCaptureFilter, body string) *captureView {
 	v.nextID++
 	view := &captureView{
-		id:     v.nextID,
-		reveal: true,
-		chosen: ui.NewSet[int](),
-		query:  filter.Query, filter: filter.Filter, chip: filter.Chip,
-		status: filter.Status, header: filter.Header, triage: filter.Triage,
-		any: filter.Any, sort: a.sort,
-		body: body,
+		id:                v.nextID,
+		reveal:            true,
+		chosen:            ui.NewSet[int](),
+		captureConditions: conditionsFromFilter(filter, a.sort),
+		body:              body,
 	}
 	if view.filter == "" {
 		view.filter = "all"
@@ -896,29 +883,53 @@ func (v *captureViews) narrowView(a *app, view *captureView, rows []int) []int {
 		v.stopViewSearch(view)
 		view.cache = bodyCache{terms: terms, hits: make(map[int]captureHit), matches: make(map[int]bool), errs: make(map[int]string)}
 		if terms.free != "" || terms.expr != nil {
-			view.cache.pending = make(map[int]captureTerms)
+			view.cache.pending = make(map[int]uint8, len(rows))
 		}
 	}
 	kept := rows[:0]
 	var jobs []bodyJob
+	// All rows share the same immutable search except for two conditions
+	// that may already have matched in metadata. Cache just their mask.
+	const (
+		contentHit uint8 = 1 << iota
+		freeHit
+	)
+	variants := [4]captureTerms{terms, terms, terms, terms}
+	for i := range variants {
+		if uint8(i)&contentHit != 0 {
+			variants[i].body, variants[i].field = "", fieldMatch{}
+		}
+		if uint8(i)&freeHit != 0 {
+			variants[i].free = ""
+		}
+	}
+	anyContent := terms.any && (terms.body != "" || terms.field.body())
+	// Body-only comparisons use ReadBody. Do not build or retain an
+	// exchange per flow when none of its metadata is used.
+	var empty condition.Exchange
+	metadata, reqHeaders, resHeaders := false, false, false
+	if e := terms.expr; e != nil {
+		metadata = slices.ContainsFunc(condition.Fields, func(f condition.Field) bool { return !f.Body && e.UsesField(f.Path) })
+		reqHeaders, resHeaders = e.UsesField("request.header."), e.UsesField("response.header.")
+	}
 	// Resolve tiny captures during the same keystroke, but never read a
 	// file here or let the amount scanned grow with the size of a session.
 	inlineBytes := 32 << 10
 	for _, at := range rows {
 		f := &a.flows[at]
-		pending := terms
-		if terms.any && (terms.body != "" || terms.field.body()) {
+		var mask uint8
+		if anyContent {
 			if matched, _ := a.matchesContent(f); matched {
-				pending.body = ""
-				pending.field = fieldMatch{}
+				mask |= contentHit
 			}
 		}
 		if terms.free != "" {
 			if hit := metadataHit(f, terms.free); hit.field != "" {
 				view.cache.hits[f.id] = hit
-				pending.free = ""
+				mask |= freeHit
 			}
 		}
+		pending := &variants[mask]
 		if pending.free == "" && !pending.hasBody() {
 			kept = append(kept, at)
 			continue
@@ -928,10 +939,15 @@ func (v *captureViews) narrowView(a *app, view *captureView, rows []int) []int {
 		if view.run != nil && view.run.inflight[f.id] {
 			continue
 		}
-		if view.cache.pending != nil && view.cache.pending[f.id] != pending {
-			delete(view.cache.matches, f.id)
-			delete(view.cache.errs, f.id)
-			view.cache.pending[f.id] = pending
+		if pending.free != "" && !pending.hasBody() && f.reqFile == "" && f.resFile == "" && f.reqSize == 0 && f.resSize == 0 && f.reqBody == "" && f.resBody == "" && f.reqError == "" && f.resError == "" {
+			continue
+		}
+		if view.cache.pending != nil {
+			if old, known := view.cache.pending[f.id]; known && old != mask {
+				delete(view.cache.matches, f.id)
+				delete(view.cache.errs, f.id)
+			}
+			view.cache.pending[f.id] = mask
 		}
 		if matched, known := view.cache.matches[f.id]; known {
 			if matched {
@@ -942,20 +958,19 @@ func (v *captureViews) narrowView(a *app, view *captureView, rows []int) []int {
 		if _, unreadable := view.cache.errs[f.id]; unreadable {
 			continue
 		}
-		if pending.free != "" && !pending.hasBody() && f.reqFile == "" && f.resFile == "" && f.reqSize == 0 && f.resSize == 0 && f.reqBody == "" && f.resBody == "" && f.reqError == "" && f.resError == "" {
-			continue
-		}
-		job := bodyJobOf(*f)
+		job := bodyJobOf(f)
 		job.terms = pending
-		if pending.expr != nil {
+		if metadata {
 			x := exchangeOf(f)
-			if f.live && pending.expr.UsesField("request.header.") {
+			if f.live && reqHeaders {
 				x.RequestHeader = x.RequestHeader.Clone()
 			}
-			if f.live && pending.expr.UsesField("response.header.") {
+			if f.live && resHeaders {
 				x.ResponseHeader = x.ResponseHeader.Clone()
 			}
 			job.exchange = &x
+		} else if pending.expr != nil {
+			job.exchange = &empty
 		}
 		if pending.free != "" && !pending.hasBody() && job.reqFile == "" && job.resFile == "" && len(rows) <= 64 && len(job.reqHead)+len(job.resHead) <= inlineBytes {
 			inlineBytes -= len(job.reqHead) + len(job.resHead)
@@ -967,6 +982,9 @@ func (v *captureViews) narrowView(a *app, view *captureView, rows []int) []int {
 				kept = append(kept, at)
 			}
 			continue
+		}
+		if jobs == nil {
+			jobs = make([]bodyJob, 0, len(rows))
 		}
 		jobs = append(jobs, job)
 	}
@@ -1059,13 +1077,12 @@ func (v *captureViews) startSearch(a *app, view *captureView, query string, jobs
 	if s == nil || s.query != query {
 		v.stopViewSearch(view)
 		ctx, cancel := context.WithCancel(context.Background())
-		s = &bodySearch{query: query, ctx: ctx, cancel: cancel, inflight: make(map[int]bool),
+		s = &bodySearch{query: query, ctx: ctx, cancel: cancel, inflight: make(map[int]bool, len(jobs)),
 			notify: func() { a.workerReady(captureSearchReady) }}
 		view.run = s
 	}
-	jobs = s.begin(jobs)
-	if len(jobs) == 0 {
-		return
+	for i := range jobs {
+		s.inflight[jobs[i].id] = true
 	}
 	s.expect(len(jobs))
 	slots := v.slots()
@@ -1127,7 +1144,7 @@ func (v *captureViews) read(ctx context.Context, job bodyJob, needle string, slo
 // sides are searched one after the other, never joined: a needle that straddles
 // the end of the request and the start of the response does not match.
 func searchBody(ctx context.Context, job bodyJob, needle string) (bool, error) {
-	job.terms.body = needle
+	job.terms = &captureTerms{body: needle}
 	hit, err := job.match(ctx)
 	return hit.field != "", err
 }
@@ -1285,6 +1302,7 @@ func (v *captureViews) resetFilters(a *app) {
 		view.focus, view.fixedDepth = nil, 0
 	}
 	a.query, a.filter, a.chip = "", "all", 0
+	a.queryMode = ""
 	a.queryProblem = ""
 	a.activity = activityRange{}
 	v.capture(a)
@@ -1870,10 +1888,9 @@ func (v *captureViews) applySaved(a *app, name string) {
 	}
 	f := v.filters[at]
 	v.capture(a)
-	view.query, view.filter, view.chip = f.Query, f.Filter, f.Chip
-	view.status, view.header, view.body = f.Status, f.Header, f.Body
-	view.triage = f.Triage
-	view.any = f.Any
+	conditions := conditionsFromFilter(f, view.sort)
+	conditions.activity = view.activity
+	view.captureConditions, view.body = conditions, f.Body
 	view.preset = f.Name
 	view.reveal = true
 	v.bind(a)
@@ -1919,7 +1936,15 @@ func (v *captureViews) saveCurrent(a *app) {
 }
 
 func (v *captureView) saved(name string) savedCaptureFilter {
-	return savedCaptureFilter{Name: name, Query: v.query, Filter: v.filter, Chip: v.chip,
+	mode := v.mode
+	// An absent mode predates shortcuts and literal URL parameters. Only
+	// distinguish new automatic searches where the old syntax can differ.
+	if mode == legacySearch {
+		mode = ""
+	} else if mode == "" && strings.ContainsAny(v.query, "?@") && !isExpression(v.query) {
+		mode = "auto"
+	}
+	return savedCaptureFilter{Name: name, Query: v.query, Mode: mode, Filter: v.filter, Chip: v.chip,
 		Status: v.status, Header: v.header, Body: v.body, Triage: v.triage, Any: v.any}
 }
 

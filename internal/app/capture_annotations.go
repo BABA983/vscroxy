@@ -149,13 +149,12 @@ func (a *app) editAnnotations(rows []int, edit annotationEdit) int {
 func (a *app) updateAnnotationOrder(change annotationChange) {
 	// Pinning sorts before every column. Only a pinned scope, a note or a
 	// color condition can change membership. Body searches own their cache.
-	filter := change.pinned && a.filter == "pinned" ||
+	view := a.views.activeView()
+	filter := change.pinned && (a.filter == "pinned" || view != nil && view.compiled.shortcuts&searchPinned != 0) ||
 		change.note && a.filterTriage.Note != "" ||
 		change.color && a.filterTriage.Color != ""
-	if change.note || change.color {
-		if view := a.views.activeView(); view != nil {
-			filter = filter || view.cache.terms.free != "" || change.affects(view.compiled.expr)
-		}
+	if view != nil && (change.note || change.color) {
+		filter = filter || view.cache.terms.free != "" || change.affects(view.compiled.expr)
 	}
 	reorder := change.pinned || change.note && a.sort.Column == "comment"
 	if !filter && !reorder {

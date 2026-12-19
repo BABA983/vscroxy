@@ -402,6 +402,30 @@ func (a *app) trafficShortcuts(t *ui.Theme, view *captureView) {
 	})
 }
 
+func shortcutChoices(text string, caret int) []queryChoice {
+	if !strings.Contains(text, "@") || isExpression(text) {
+		return nil
+	}
+	for _, token := range tokenizeQuery(text) {
+		if !strings.HasPrefix(token.raw, "@") {
+			continue
+		}
+		start := utf8.RuneCountInString(text[:token.start])
+		if caret <= start || caret > start+utf8.RuneCountInString(token.raw) {
+			continue
+		}
+		prefix := strings.ToLower(string([]rune(token.raw)[:caret-start]))
+		var out []queryChoice
+		for _, term := range shortcutTerms {
+			if strings.HasPrefix(term.name, prefix) && term.name != token.raw {
+				out = append(out, queryChoice{value: text[:token.start] + term.name + text[token.end:], caret: start + len(term.name), text: term.name, hint: term.hint()})
+			}
+		}
+		return out
+	}
+	return nil
+}
+
 func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 	view := a.views.activeView()
 	a.focusBar(t, view)
@@ -546,9 +570,34 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 			box := ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Height(uikit.HeightPaneSearch), style.Gap(t.Space(uikit.SpaceXS)), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center))
 			boxSize := box.Size()
 			uikit.FieldFace(box).Children(func() {
-				ui.Show(derive(func() bool { return !conditionsActive() && boxSize.Get().Width >= uikit.WidthField }).Get, func() {
-					ui.Icon(searchIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(t.TextMuted), style.NoShrink(true))
-				})
+				mode := derive(func() searchMode { c, _ := a.toolbarConditions(view); return c.mode })
+				modes := []struct {
+					id         searchMode
+					name, hint string
+				}{
+					{"", locales.CaptureSearchAuto(), locales.CaptureSearchAutoHint()},
+					{textSearch, locales.SearchText(), locales.SearchPlaceholder()},
+					{wildcardSearch, locales.Wildcard(), locales.CaptureSearchWildcard()},
+					{regexSearch, locales.Regex(), locales.CaptureSearchRegex()},
+				}
+				label := func() string {
+					for _, item := range modes {
+						if item.id == mode.Get() {
+							return item.name
+						}
+					}
+					return locales.CaptureSearchAuto()
+				}
+				selector := uikit.ToolbarSelect(label, func(m *ui.Menu) {
+					for _, item := range modes {
+						m.Item(item.name).Subtitle(item.hint).Checked(label() == item.name).OnClick(a.groupAction(view, func() {
+							a.queryMode = item.id
+							a.applyQuery()
+							a.search.Focus()
+						}))
+					}
+				}).Label(locales.CaptureSearchMode()).Style(style.NoShrink(true))
+				modeSize := selector.Size()
 				// Chips first, then the input: a condition is narrowed one
 				// token at a time and stays where it was put.
 				ui.Show(derive(conditionsActive).Get, func() {
@@ -556,7 +605,13 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 					// input leaves it; its thumb sits on the field's edge, under
 					// the chips' text rather than over their buttons.
 					ui.ScrollView().Style(style.Direction(style.Horizontal), style.Overflow(style.ScrollX), style.Shrink(1), style.MinWidth(0), style.Height(style.Fill)).ScrollbarInsets(style.Edges{Top: 0, Right: 0, Bottom: -4, Left: 0}).Children(func() {
-						a.captureConditions(view, boxSize)
+						a.captureConditions(view, func() float32 {
+							room := boxSize.Get().Width - modeSize.Get().Width - uikit.HeightControl*4
+							if boxSize.Get().Width >= uikit.WidthWide && len(a.flows) > 0 {
+								room -= uikit.HeightControl * 2
+							}
+							return max(uikit.HeightChip*2, room)
+						})
 					})
 				})
 				if a.views.sourceCounts == nil {
@@ -610,9 +665,7 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 					Style(style.Height(uikit.HeightPaneSearch), style.Padding(0, t.Space(uikit.SpaceXS)), style.Grow(1), style.MinWidth(inputMin), style.BorderWidth(0)).
 					FocusRing(false)
 				search.OnShortcut(0, ui.KeyEscape, a.groupAction(view, a.clearQuery))
-				ui.Show(func() bool { return problem.Get() != "" }, func() {
-					search.Style(style.TextColor(t.Danger))
-				})
+				search.Style(style.When(func() bool { return problem.Get() != "" }, style.TextColor(t.Danger)))
 				// A caret asked for by a chip or another view's handoff lands
 				// here once the field shows. The field takes the model's text
 				// after the bindings run, so the caret follows the text: set
@@ -660,6 +713,12 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 					cursor := observeValue(func() int { at, _ := in.TextSelection(); return at })
 					ui.For(func() []queryChoice {
 						caret, text := cursor.Get(), query.Get()
+						if choices := shortcutChoices(text, caret); len(choices) > 0 {
+							return choices
+						}
+						if mode.Get() != "" || strings.HasPrefix(text, "@") {
+							return nil
+						}
 						_, _, prefix := queryTokenAt(text, caret)
 						suggestions := a.querySuggestions(prefix, !cb.Filtering())
 						out := make([]queryChoice, 0, min(len(suggestions), maxQuerySuggestions))
@@ -707,6 +766,9 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 					})
 				})
 				in.OnChange(a.groupAction(view, func() {
+					if a.queryMode == legacySearch {
+						a.queryMode = ""
+					}
 					a.query = query.Peek()
 					a.applyQuery()
 				}))
@@ -886,7 +948,7 @@ func (a *app) followButton(t *ui.Theme, wide func() bool, labelWidth float32) {
 // than adding another toolbar row. Content fields use the view's AND/OR mode;
 // scope conditions always narrow. A chip the query syntax can write turns back
 // into text at the end of the field, so it can be changed and committed again.
-func (a *app) captureConditions(view *captureView, box ui.Reader[ui.Size]) {
+func (a *app) captureConditions(view *captureView, chipWidth func() float32) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	type chips struct {
@@ -966,12 +1028,11 @@ func (a *app) captureConditions(view *captureView, box ui.Reader[ui.Size]) {
 							return
 						}
 						clear()
+						a.queryMode = ""
 						a.query = text
 						a.queryCaret = new(utf8.RuneCountInString(a.query))
 						a.search.Focus()
-					}), commit(clear)).Style(style.MaxWidth(func() float32 {
-						return max(uikit.HeightChip*3, box.Get().Width-uikit.HeightControl*4)
-					}))
+					}), commit(clear)).Style(style.MaxWidth(chipWidth))
 				}
 				if key.text {
 					// Each condition of a text field is its own chip, so one can be

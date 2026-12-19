@@ -81,6 +81,69 @@ func BenchmarkSearch100k(b *testing.B) {
 	b.ReportMetric(float64(len(a.visible)), "rows")
 }
 
+// A new keystroke replaces the query before the debounce expires. Measure
+// only the work that must finish before the UI can draw that keystroke.
+func BenchmarkSearchKeystroke100k(b *testing.B) {
+	for _, tc := range []struct{ name, prefix string }{
+		{"Text", "item "},
+		{"JSON", `response.json.tags[0] = a AND response.json.name:item AND response.json.id = `},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			a := benchApp(benchFlows)
+			a.views.init(a, "")
+			defer a.views.stopSearch()
+			i := 0
+			for b.Loop() {
+				i = 1 - i
+				a.query = tc.prefix + []string{"99", "999"}[i]
+				a.applyQuery()
+				if a.views.activeView().run == nil {
+					b.Fatal("no body search")
+				}
+			}
+		})
+	}
+}
+
+// Include the debounce, full body workers and publishing results. Alternate
+// body-only terms so each iteration searches a cold result cache.
+func BenchmarkFullTextSearch100k(b *testing.B) {
+	a := benchApp(benchFlows)
+	a.views.init(a, "")
+	i := 0
+	for b.Loop() {
+		i = 1 - i
+		a.query = []string{"item 999", "item 888"}[i]
+		a.applyQuery()
+		settle(b, a, &a.views)
+		if len(a.visible) != 111 {
+			b.Fatalf("got %d body hits", len(a.visible))
+		}
+	}
+}
+
+func BenchmarkFullTextArrival100k(b *testing.B) {
+	a := benchApp(benchFlows)
+	a.views.init(a, "")
+	a.query = "@failed item 999"
+	a.applyQuery()
+	settle(b, a, &a.views)
+	rows := make([]int, 50)
+	for i := range rows {
+		rows[i] = len(a.flows)
+		a.flows = append(a.flows, flow{id: len(a.flows) + 1, status: 200 + 300*(i%2), resBody: "item 999"})
+	}
+	a.recount()
+	n := len(a.visible)
+	for b.Loop() {
+		a.visible, a.activityRows = a.visible[:n], a.activityRows[:n]
+		a.showArrivals(rows)
+		if len(a.visible) != n+25 {
+			b.Fatalf("got %d new hits", len(a.visible)-n)
+		}
+	}
+}
+
 // Expand a narrow search back to all 10,000 endpoints, including the
 // disclosure rows and the waterfall, not just the matching pass.
 func BenchmarkEndpointFilter10k(b *testing.B) {

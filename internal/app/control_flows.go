@@ -198,9 +198,9 @@ func (p flowParams) page(ctx context.Context, flows []flow, expr *condition.Expr
 			var ok bool
 			var err error
 			if needsCaptureBody(expr) {
-				job := bodyJobOf(f)
+				job := bodyJobOf(&f)
 				job.exchange = &x
-				job.terms.expr = expr
+				job.terms = &captureTerms{expr: expr}
 				var hit captureHit
 				hit, err = job.match(ctx)
 				ok = hit.field != ""

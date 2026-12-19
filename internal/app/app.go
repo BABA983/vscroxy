@@ -135,6 +135,7 @@ type app struct {
 	// The draft stays editable while a complete condition previews results.
 	compiled      compiledSearch
 	query         string
+	queryMode     searchMode
 	queryProblem  string
 	searchProblem string
 	// queryCaret is where the caret goes in the field once it shows a
@@ -2230,7 +2231,7 @@ func (a *app) outsideActivity(at int) bool {
 // and the capture conditions, all but a view's body condition.
 func (a *app) shows(f *flow, match func(host, path string) bool) bool {
 	switch {
-	case !a.matchesChip(f),
+	case !matchesChip(f, a.chip), !a.compiled.shortcuts.matches(f),
 		a.filter == "pinned" && !f.pinned,
 		a.filter == "errors" && !f.failed(),
 		a.filter == "slow" && f.millis < slowMillis:
@@ -6953,8 +6954,8 @@ func (a *app) openSavedTab(key string, opts tabOpen) {
 
 // matchesChip reports whether the flow belongs to the chip chosen above the
 // table: a protocol, or a kind of body.
-func (a *app) matchesChip(f *flow) bool {
-	switch a.chip {
+func matchesChip(f *flow, chip int) bool {
+	switch chip {
 	case 1: // HTTP
 		return f.kind == "" && f.scheme == "http"
 	case 2: // HTTPS

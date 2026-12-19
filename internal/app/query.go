@@ -108,11 +108,85 @@ func isExpression(s string) bool {
 	return ok || strings.HasPrefix(s, "request.") || strings.HasPrefix(s, "response.")
 }
 
+type searchMode string
+
+const (
+	textSearch     searchMode = "text"
+	wildcardSearch searchMode = "wildcard"
+	regexSearch    searchMode = "regex"
+	legacySearch   searchMode = "legacy"
+)
+
+type searchShortcuts uint8
+
+const (
+	searchFailed searchShortcuts = 1 << iota
+	searchImage
+	searchJSON
+	searchSlow
+	searchPinned
+	searchWebSocket
+	searchGraphQL
+	searchModified
+)
+
+var shortcutTerms = []struct {
+	name string
+	flag searchShortcuts
+	hint func() string
+}{
+	{"@failed", searchFailed, locales.Failed}, {"@image", searchImage, locales.Images},
+	{"@json", searchJSON, locales.Json}, {"@slow", searchSlow, locales.CaptureSlowFilter},
+	{"@pinned", searchPinned, locales.Pinned}, {"@websocket", searchWebSocket, func() string { return "WebSocket" }},
+	{"@graphql", searchGraphQL, locales.GraphqlOperation}, {"@modified", searchModified, locales.RuleActions},
+}
+
+func (s searchShortcuts) matches(f *flow) bool {
+	return (s&searchFailed == 0 || f.failed()) && (s&searchSlow == 0 || f.millis >= slowMillis) &&
+		(s&searchPinned == 0 || f.pinned) && (s&searchModified == 0 || len(f.actions) > 0) &&
+		(s&searchWebSocket == 0 || matchesChip(f, 3)) && (s&searchJSON == 0 || matchesChip(f, 5)) &&
+		(s&searchImage == 0 || matchesChip(f, 6))
+}
+
+// Only complete, unquoted words are scopes. Keep spaces inside the remaining
+// phrase intact, including when the input is an address containing an @.
+func splitShortcuts(text string) (string, searchShortcuts) {
+	if !strings.Contains(text, "@") {
+		return text, 0
+	}
+	var flags searchShortcuts
+	var parts []string
+	start := 0
+	for _, token := range tokenizeQuery(text) {
+		for _, term := range shortcutTerms {
+			if strings.EqualFold(token.raw, term.name) {
+				flags |= term.flag
+				if part := strings.TrimSpace(text[start:token.start]); part != "" {
+					parts = append(parts, part)
+				}
+				start = token.end
+				break
+			}
+		}
+	}
+	if flags == 0 {
+		return text, 0
+	}
+	if tail := strings.TrimSpace(text[start:]); tail != "" {
+		parts = append(parts, tail)
+	}
+	return strings.Join(parts, " "), flags
+}
+
+func (c captureConditions) draftExpression() bool {
+	return c.mode == "" && isExpression(c.query)
+}
+
 // Never broaden a rule by silently discarding a scope or free text.
 func (c captureConditions) ruleExpression(body string) string {
 	source := c.expression()
 	c.triage.Expression = ""
-	if source == "" || c.active(body) || c.query != "" && !isExpression(c.query) {
+	if source == "" || c.active(body) || c.query != "" && !c.draftExpression() {
 		return ""
 	}
 	if expr, err := condition.Parse(source); err != nil || expr.ValidateRewrite() != nil {
@@ -123,7 +197,7 @@ func (c captureConditions) ruleExpression(body string) string {
 
 func (c captureConditions) expression() string {
 	saved := c.triage.Expression
-	if !isExpression(c.query) {
+	if !c.draftExpression() {
 		return saved
 	}
 	draft := strings.TrimSpace(c.query)
@@ -136,7 +210,7 @@ func (c captureConditions) expression() string {
 // A space may introduce AND or OR. Commit the entire expression only on
 // Enter or an explicit completion, never in the middle of typing a group.
 func (a *app) commitQuery() bool {
-	if !isExpression(a.query) {
+	if !conditionsOf(a).draftExpression() {
 		return false
 	}
 	source := conditionsOf(a).expression()
@@ -164,13 +238,31 @@ func (a *app) applyQuery() {
 }
 
 type compiledSearch struct {
-	source string
-	expr   *condition.Expr
+	source    string
+	expr      *condition.Expr
+	shortcuts searchShortcuts
+	free      string
 }
 
 func (a *app) captureSearch() func(host, path string) bool {
 	a.searchProblem, a.queryProblem = "", ""
-	source := conditionsOf(a).expression()
+	c := conditionsOf(a)
+	source := c.expression()
+	text := strings.TrimSpace(c.query)
+	var shortcuts searchShortcuts
+	if c.draftExpression() {
+		text = ""
+	} else if c.mode != legacySearch {
+		text, shortcuts = splitShortcuts(text)
+	}
+	// A contains comparison with the empty string matches any verified
+	// operation, including anonymous ones. Use the usual deep body reader.
+	if shortcuts&searchGraphQL != 0 {
+		if source != "" {
+			source = "(" + source + ") AND "
+		}
+		source += `graphql.operation:""`
+	}
 	view := a.views.activeView()
 	if view != nil && view.compiled.source == source {
 		a.compiled = view.compiled
@@ -183,25 +275,33 @@ func (a *app) captureSearch() func(host, path string) bool {
 				a.queryProblem = err.Error()
 				return func(string, string) bool { return false }
 			}
-			a.compiled = compiledSearch{source, expr}
+			a.compiled = compiledSearch{source: source, expr: expr}
 		}
+	}
+	regex, wildcard := c.mode == regexSearch, c.mode == wildcardSearch
+	if c.mode == "" || c.mode == legacySearch {
+		_, params, _ := strings.Cut(text, "?")
+		switch {
+		case c.mode != legacySearch && strings.Contains(params, "="):
+			// Pasted URLs can also end in a slash or contain an asterisk.
+		case len(text) > 1 && strings.HasPrefix(text, "/") && strings.HasSuffix(text, "/"):
+			regex, text = true, text[1:len(text)-1]
+		default:
+			wildcard = strings.ContainsAny(text, "*?")
+		}
+	}
+	a.compiled.shortcuts, a.compiled.free = shortcuts, ""
+	if !regex && !wildcard {
+		a.compiled.free = strings.ToLower(text)
 	}
 	if view != nil {
 		view.compiled = a.compiled
-	}
-	text := strings.TrimSpace(a.query)
-	if isExpression(text) {
-		text = ""
-	}
-	regex, wildcard := false, strings.ContainsAny(text, "*?")
-	if len(text) > 1 && strings.HasPrefix(text, "/") && strings.HasSuffix(text, "/") {
-		regex, wildcard, text = true, false, text[1:len(text)-1]
 	}
 	if text == "" || !regex && !wildcard && view != nil {
 		return func(string, string) bool { return true }
 	}
 	if !regex && !wildcard {
-		needle := strings.ToLower(text)
+		needle := a.compiled.free
 		return func(host, path string) bool { return literalURLMatch(host, path, needle) }
 	}
 	if len(text) > 4096 {

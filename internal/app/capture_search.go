@@ -37,11 +37,7 @@ func needsCaptureBody(e *condition.Expr) bool {
 }
 
 func (a *app) captureTerms(view *captureView) captureTerms {
-	text := strings.TrimSpace(a.query)
-	if isExpression(text) || strings.ContainsAny(text, "*?") || len(text) > 1 && text[0] == '/' && text[len(text)-1] == '/' {
-		text = "" // URL patterns already ran in captureSearch.
-	}
-	t := captureTerms{free: strings.ToLower(text), body: view.body, any: a.filterAny}
+	t := captureTerms{free: a.compiled.free, body: view.body, any: a.filterAny}
 	if a.filterTriage.Field.body() {
 		t.field = a.filterTriage.Field
 	}

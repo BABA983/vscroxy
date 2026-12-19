@@ -3736,7 +3736,12 @@
   "scriptModulesAbout": "Modules rule scripts import, and request scripts require, by name.",
   "scriptRulesAbout": "Script rules edit traffic; Code Mock rules answer locally.",
   "scriptsEmptyHint": "Change requests and responses with JavaScript and the pm API, for the traffic a Script rule matches.",
-  "searchHostAndPathIncluding": "Search URLs, headers, text bodies and metadata · Enter searches, ↓ selects a suggestion · /regex/ and wildcards search host and path · Ctrl/Cmd+F",
+  "searchHostAndPathIncluding": "Type @ for filters · Text searches URLs, headers, text bodies and metadata · Wildcards match the entire host and path · Regex matches anywhere in the host and path",
+  "captureSearchMode": "Search mode",
+  "captureSearchAuto": "Auto",
+  "captureSearchAutoHint": "Detect conditions, /regex/ and wildcards. Keep query parameters as text.",
+  "captureSearchWildcard": "Whole host and path: * for any text, ? for one character",
+  "captureSearchRegex": "Host and path, without enclosing slashes",
   "searchPatternsAreLimitedTo": "Search patterns are limited to 4096 bytes",
   "searchSomeBodiesIncomplete": "Some bodies could not be searched in full; matches may be missing.",
   "@searchingIn": {
