@@ -17,7 +17,7 @@ import (
 // target has a scalar. Only inspect condition scalars and action keys, never
 // comments or replacement values. No part of the document is reserialized.
 func (a *app) yamlChoices(text string, lo, hi int) (queryRange, []queryChoice) {
-	const marker = "__vscroxy_caret__"
+	const marker = "__rewrite_completion_caret__"
 	at, until := runeToByte(text, lo), runeToByte(text, hi)
 	var doc struct {
 		When yaml.Node

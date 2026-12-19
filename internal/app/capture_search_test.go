@@ -9,7 +9,7 @@ import (
 
 func TestCaptureSearchGraphQLMissingBody(t *testing.T) {
 	x := condition.Exchange{Method: "POST", Status: 500}
-	j := bodyJob{exchange: &x, reqType: "application/json", reqFile: filepath.Join(t.TempDir(), "missing")}
+	j := bodyJob{exchange: &x, terms: &captureTerms{}, reqType: "application/json", reqFile: filepath.Join(t.TempDir(), "missing")}
 	for _, tc := range []struct {
 		query       string
 		hit, failed bool

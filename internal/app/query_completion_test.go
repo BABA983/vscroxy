@@ -91,8 +91,12 @@ func TestCompletionEditsMiddleComparison(t *testing.T) {
 
 func TestYAMLCompletionContext(t *testing.T) {
 	a := workspaceApp()
+	a.flows[0].reqBody = `{"user":{"name":"test"}}`
 	a.flows[0].resBody = `{"data":[{"name":"test"}]}`
 	for _, tc := range []struct{ source, from, to string }{
+		{"when: request.method = POST\nthen:\n  - replace:\n      request.json.user.na|: demo", "user.na", "user.name"},
+		{"when: response.status = 200\nthen:\n  - replace:\n      request.json.user.na|: demo", "", ""},
+		{"when: note|\nthen:\n  - delay: 1s", "", ""},
 		{"when: 'request.path = \"中文🙂 AND (x)\" OR (meth|Old = POST)' # keep\r\nthen:\r\n  - delay: 1s", "methOld", "request.method"},
 		{"when:\n  - request.method = PO|STX\nthen:\n  - set: {request.header.X: abc}", "POSTX", "POST"},
 		{"when: response.status = 200\nthen:\n  - replace:\n      response.header.Cont|: text", "Cont", "Content-Type"},
