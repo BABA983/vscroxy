@@ -34,7 +34,8 @@ func (a *app) insightPage(t *ui.Theme, width float32, cards []*insight, req, res
 	layer := ui.NewSignal(0)
 	ui.DynamicOn(selected.Get, func(card *insight) {
 		if card == nil {
-			ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Background(uikit.P.Window), s.Padding(gap), s.Gap(gap)).Children(func() {
+			bar := uikit.OverlayScrollbar(t)
+			ui.ScrollView().ScrollbarStyle(bar).Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Background(uikit.P.Window), s.Padding(gap), s.PaddingEnd(max(gap, bar.TrackWidth)), s.Gap(gap)).Children(func() {
 				var charts, tiles []*insight
 				for _, item := range cards {
 					if item.finding != nil {
@@ -212,7 +213,8 @@ func (a *app) insightDetail(t *ui.Theme, card *insight, cards []*insight, width 
 	// Keep the current explanation, selection and scroll position while reading the fields.
 	// A jump can put a different row under the stationary pointer. Keep the
 	// requested field visible until the reader actually moves over the chart.
-	ui.ScrollView().Hidden(showing).OnPointerMove(func(_, _ float32) { links.previewEnabled.Set(true) }).Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Gap(gap), s.Padding(pad)).Children(func() {
+	bar := uikit.OverlayScrollbar(t)
+	ui.ScrollView().ScrollbarStyle(bar).Hidden(showing).OnPointerMove(func(_, _ float32) { links.previewEnabled.Set(true) }).Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Gap(gap), s.Padding(pad), s.PaddingEnd(max(pad, bar.TrackWidth))).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(gap)).Children(func() {
 			ui.Icon(card.icon).Style(s.Width(uikit.IconLarge), s.Height(uikit.IconLarge), s.TextColor(card.ink))
 			uikit.Heading(cmp.Or(card.summary, locales.NegotiationMissing())).Style(s.Grow(1), s.MinWidth(0))
@@ -231,7 +233,7 @@ func (a *app) insightDetail(t *ui.Theme, card *insight, cards []*insight, width 
 			return
 		}
 		request := fields.request
-		ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Gap(gap), s.Padding(pad, 0)).Children(func() {
+		ui.ScrollView().ScrollbarStyle(bar).Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Gap(gap), s.Padding(pad, 0), s.PaddingEnd(bar.TrackWidth)).Children(func() {
 			if fields == all {
 				if card.finding != nil {
 					uikit.BodyStrong("HTTP " + strconv.Itoa(status)).Style(s.Padding(0, pad))
