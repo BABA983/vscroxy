@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"net/http"
@@ -42,7 +43,7 @@ func (a *app) openDecoder(reader *editor.State, fallback string) {
 // copied as its path, value or key, and Decode selection. The breadcrumb cache
 // is read here, so opening the menu walks a tree the frame already parsed
 // rather than parsing the body again.
-func (a *app) bodyMenu(reader *editor.State, crumbs *jsonBreadcrumbs, key string, provided jsonCrumbSource) {
+func (a *app) bodyMenu(reader *editor.State, crumbs *jsonBreadcrumbs, key string, provided jsonCrumbSource, source string, doc *requestDocument) {
 	c := ui.Current()
 	reader.ContextMenu = func(m *ui.Menu) {
 		path := a.jsonPathTrack(crumbs, key, reader, provided)
@@ -58,6 +59,17 @@ func (a *app) bodyMenu(reader *editor.State, crumbs *jsonBreadcrumbs, key string
 				c.WriteClipboard(path.Key)
 				a.done(locales.JsonKeyCopied())
 			})
+			if len(path.Segments) > 1 && jsontext.Value(crumbs.text).IsValid() {
+				var pointer jsontext.Pointer
+				for _, part := range path.Segments[1:] {
+					name := part.Segment.Key
+					if part.Segment.IsIndex {
+						name = strconv.Itoa(part.Segment.Index)
+					}
+					pointer = pointer.AppendToken(name)
+				}
+				a.jsonFieldMenu(m, customColumn{Source: source, Name: string(pointer)}, path.Value, doc)
+			}
 			m.Separator()
 		}
 		m.Item(locales.DecodeSelection()).Disabled(reader.SelectedText() == "").OnClick(func() {

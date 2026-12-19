@@ -80,7 +80,7 @@ func responseTopics(t *ui.Theme, r *capture.Flow) ([]*insight, http.Header) {
 
 // Build the index from this exchange's available topics, not a static list of
 // header names. An encoding can have both transfer and negotiation evidence.
-func responseLinks(t *ui.Theme, r *capture.Flow, navigate func(insightJump)) func(string, string, int) {
+func responseLinks(t *ui.Theme, r *capture.Flow, navigate func(insightJump)) func(string, string, int, *ui.Menu) {
 	if r.Status == 0 {
 		return nil
 	}
@@ -120,7 +120,7 @@ func responseLinks(t *ui.Theme, r *capture.Flow, navigate func(insightJump)) fun
 			pos += count
 		}
 	}
-	return func(key, raw string, index int) {
+	return func(key, raw string, index int, menu *ui.Menu) {
 		for _, card := range byField[http.CanonicalHeaderKey(key)] {
 			label := key + " · " + card.title
 			if key == "Set-Cookie" || key == "Cache-Status" {
@@ -135,7 +135,13 @@ func responseLinks(t *ui.Theme, r *capture.Flow, navigate func(insightJump)) fun
 			} else {
 				index = 0
 			}
-			uikit.RowIconButton(label, locales.ProtocolInsights()+" · "+card.title, card.icon).Style(s.TextColor(t.TextMuted), s.Hover(s.TextColor(t.Text))).OnClick(act(func() { navigate(insightJump{topic: card.title, field: key, index: index}) }))
+			open := act(func() { navigate(insightJump{topic: card.title, field: key, index: index}) })
+			title := locales.ProtocolInsights() + " · " + card.title
+			if menu != nil {
+				menu.Item(title).OnClick(open)
+			} else {
+				uikit.RowIconButton(label, title, card.icon).Style(s.TextColor(t.TextMuted), s.Hover(s.TextColor(t.Text))).OnClick(open)
+			}
 		}
 	}
 }

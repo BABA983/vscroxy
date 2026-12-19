@@ -881,6 +881,9 @@ func (a *app) captureConditions(view *captureView) {
 		// The chips are the conditions, so they are made again when one is
 		// added, changed or removed, as they were drawn each frame before.
 		ui.DynamicOn(state.Get, func(s chips) {
+			if field := s.triage.Field; field.Name != "" {
+				chip(field.label(), func() { a.filterTriage.Field = fieldMatch{} })
+			}
 			if s.any {
 				uikit.QueryChip(locales.ChipContentOr(), a.groupAction(view, a.openFilter), commit(func() { a.filterAny = false }))
 			}

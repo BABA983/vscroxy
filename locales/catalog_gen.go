@@ -1930,6 +1930,102 @@ func (msgs Messages) ChainHint() string {
 	return Catalog.Format(msgs.locale, "chainHint", nil)
 }
 
+// FilterFieldValue says "Filter by value"
+// in the language the app shows.
+func FilterFieldValue() string {
+	return Catalog.Say("filterFieldValue", nil)
+}
+
+// FilterFieldValue says "Filter by value"
+// in the language of msgs.
+func (msgs Messages) FilterFieldValue() string {
+	return Catalog.Format(msgs.locale, "filterFieldValue", nil)
+}
+
+// ExcludeFieldValue says "Exclude this value"
+// in the language the app shows.
+func ExcludeFieldValue() string {
+	return Catalog.Say("excludeFieldValue", nil)
+}
+
+// ExcludeFieldValue says "Exclude this value"
+// in the language of msgs.
+func (msgs Messages) ExcludeFieldValue() string {
+	return Catalog.Format(msgs.locale, "excludeFieldValue", nil)
+}
+
+// FieldNewView says "View matches in a new view"
+// in the language the app shows.
+func FieldNewView() string {
+	return Catalog.Say("fieldNewView", nil)
+}
+
+// FieldNewView says "View matches in a new view"
+// in the language of msgs.
+func (msgs Messages) FieldNewView() string {
+	return Catalog.Format(msgs.locale, "fieldNewView", nil)
+}
+
+// FieldColumn says "Add as column"
+// in the language the app shows.
+func FieldColumn() string {
+	return Catalog.Say("fieldColumn", nil)
+}
+
+// FieldColumn says "Add as column"
+// in the language of msgs.
+func (msgs Messages) FieldColumn() string {
+	return Catalog.Format(msgs.locale, "fieldColumn", nil)
+}
+
+// FieldCheck says "Add JSON assertion"
+// in the language the app shows.
+func FieldCheck() string {
+	return Catalog.Say("fieldCheck", nil)
+}
+
+// FieldCheck says "Add JSON assertion"
+// in the language of msgs.
+func (msgs Messages) FieldCheck() string {
+	return Catalog.Format(msgs.locale, "fieldCheck", nil)
+}
+
+// FieldVariable says "Save as variable…"
+// in the language the app shows.
+func FieldVariable() string {
+	return Catalog.Say("fieldVariable", nil)
+}
+
+// FieldVariable says "Save as variable…"
+// in the language of msgs.
+func (msgs Messages) FieldVariable() string {
+	return Catalog.Format(msgs.locale, "fieldVariable", nil)
+}
+
+// FieldReference says "Copy response reference"
+// in the language the app shows.
+func FieldReference() string {
+	return Catalog.Say("fieldReference", nil)
+}
+
+// FieldReference says "Copy response reference"
+// in the language of msgs.
+func (msgs Messages) FieldReference() string {
+	return Catalog.Format(msgs.locale, "fieldReference", nil)
+}
+
+// FieldReferenceCopied says "Response reference copied"
+// in the language the app shows.
+func FieldReferenceCopied() string {
+	return Catalog.Say("fieldReferenceCopied", nil)
+}
+
+// FieldReferenceCopied says "Response reference copied"
+// in the language of msgs.
+func (msgs Messages) FieldReferenceCopied() string {
+	return Catalog.Format(msgs.locale, "fieldReferenceCopied", nil)
+}
+
 // NegotiationTitle says "Content negotiation"
 // in the language the app shows.
 func NegotiationTitle() string {

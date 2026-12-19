@@ -506,7 +506,7 @@ func (a *app) capturedHeaderSearch(t *ui.Theme, f flow, open *ui.Signal[bool]) {
 					}
 					found = true
 					uikit.BodyStrong(group.title + " · " + strconv.Itoa(headerLineCount(rows))).Style(s.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceL)))
-					a.headerTable(rows, f.headerContext(i < 2), false, "header-search-"+strconv.Itoa(i), nil, nil)
+					a.headerTable(rows, f.headerContext(i < 2), false, "header-search-"+strconv.Itoa(i), "", nil)
 				}
 				if !found {
 					uikit.Hint(locales.NoMatches()).Style(s.Padding(t.Space(uikit.SpaceL)))

@@ -61,19 +61,20 @@ type savedCaptureFilter struct {
 // captureTriage is shared by live views and portable saved filters. Numeric
 // conditions name their units in the UI; there are no implicit KiB conversions.
 type captureTriage struct {
-	Host        string `json:"host,omitempty"`
-	Endpoint    string `json:"endpoint,omitempty"`
-	Folder      string `json:"folder,omitempty"`
-	Client      string `json:"client,omitempty"`
-	IP          string `json:"ip,omitempty"`
-	Query       string `json:"query,omitempty"`
-	Method      string `json:"method,omitempty"`
-	Duration    string `json:"duration,omitempty"`
-	Size        string `json:"size,omitempty"`
-	RequestSize string `json:"requestSize,omitempty"`
-	Color       string `json:"color,omitempty"`
-	Note        string `json:"note,omitempty"`
-	Operation   string `json:"operation,omitempty"`
+	Host        string     `json:"host,omitempty"`
+	Endpoint    string     `json:"endpoint,omitempty"`
+	Folder      string     `json:"folder,omitempty"`
+	Client      string     `json:"client,omitempty"`
+	IP          string     `json:"ip,omitempty"`
+	Query       string     `json:"query,omitempty"`
+	Method      string     `json:"method,omitempty"`
+	Duration    string     `json:"duration,omitempty"`
+	Size        string     `json:"size,omitempty"`
+	RequestSize string     `json:"requestSize,omitempty"`
+	Color       string     `json:"color,omitempty"`
+	Note        string     `json:"note,omitempty"`
+	Operation   string     `json:"operation,omitempty"`
+	Field       fieldMatch `json:"field,omitzero"`
 }
 
 func numericCondition(value int, expression string) (bool, bool) {
@@ -155,6 +156,9 @@ func (a *app) matchesContent(f flow) (matched, active bool) {
 	}
 	if a.filterHeader != "" {
 		check(a.filterHeader, headerMatches(f, a.filterHeader))
+	}
+	if field := q.Field; field.header() {
+		check(field.Name, slices.Contains(field.headerValues(f), field.Value) != field.Exclude)
 	}
 	if a.filterBody != "" {
 		check(a.filterBody, strings.Contains(strings.ToLower(f.reqBody+f.resBody), strings.ToLower(a.filterBody)))
@@ -323,6 +327,8 @@ type bodyResult struct {
 // frame reads a file again.
 type bodyCache struct {
 	query   string
+	field   fieldMatch
+	any     bool
 	matches map[int]bool
 	errs    map[int]string
 }
@@ -545,6 +551,9 @@ func trafficScopeName(scope string) string {
 func (v *captureView) summary() string {
 	c := v.captureConditions
 	var parts []string
+	if c.triage.Field.Name != "" {
+		parts = append(parts, c.triage.Field.label())
+	}
 	if query := strings.TrimSpace(c.query); query != "" {
 		parts = append(parts, query)
 	}
@@ -666,7 +675,7 @@ func (v *captureViews) sync(a *app) {
 	}
 	// Another pass over the rows, the app's own filter for one, would drop the
 	// body condition: its count says so.
-	if !changed && view.body != "" && len(a.visible) != v.rows {
+	if !changed && view.hasBodyFilter() && len(a.visible) != v.rows {
 		changed = true
 	}
 	if !changed {
@@ -842,17 +851,28 @@ func (v *captureViews) narrow(a *app) {
 	v.rows = len(a.visible)
 }
 
+func (view *captureView) hasBodyFilter() bool {
+	return view != nil && (strings.TrimSpace(view.body) != "" || view.triage.Field.body())
+}
+
 // narrowView filters candidates in place. An annotation supplies just the
 // edited rows, sharing the full pass's cache and outstanding reads.
 func (v *captureViews) narrowView(a *app, view *captureView, rows []int) []int {
-	if view == nil || strings.TrimSpace(view.body) == "" {
+	if !view.hasBodyFilter() {
 		v.stopViewSearch(view)
+		if view != nil {
+			view.cache = bodyCache{}
+		}
 		return rows
 	}
 	body := view.body
-	if view.cache.query != body {
+	field := view.triage.Field
+	if !field.body() {
+		field = fieldMatch{}
+	}
+	if view.cache.query != body || view.cache.field != field || view.cache.any != view.any {
 		v.stopViewSearch(view)
-		view.cache = bodyCache{query: body, matches: make(map[int]bool), errs: make(map[int]string)}
+		view.cache = bodyCache{query: body, field: field, any: view.any, matches: make(map[int]bool), errs: make(map[int]string)}
 	}
 	kept := rows[:0]
 	var jobs []bodyJob
@@ -959,6 +979,7 @@ func (v *captureViews) startSearch(a *app, view *captureView, query string, jobs
 	}
 	s.expect(len(jobs))
 	slots := v.slots()
+	field, matchAny := view.cache.field, view.any
 	var next atomic.Int64
 	for range min(len(jobs), bodyWorkers) {
 		go guarded(func() {
@@ -968,7 +989,7 @@ func (v *captureViews) startSearch(a *app, view *captureView, query string, jobs
 					return
 				}
 				job := jobs[i]
-				matched, err := v.read(s.ctx, job, query, slots)
+				matched, err := v.read(s.ctx, job, query, field, matchAny, slots)
 				if s.ctx.Err() != nil {
 					// The query changed under us: the answer is not wanted.
 					return
@@ -984,7 +1005,7 @@ func (v *captureViews) startSearch(a *app, view *captureView, query string, jobs
 }
 
 // read searches one flow's bodies, holding one of the readers' slots.
-func (v *captureViews) read(ctx context.Context, job bodyJob, needle string, slots chan struct{}) (bool, error) {
+func (v *captureViews) read(ctx context.Context, job bodyJob, needle string, field fieldMatch, matchAny bool, slots chan struct{}) (bool, error) {
 	select {
 	case slots <- struct{}{}:
 	case <-ctx.Done():
@@ -993,6 +1014,21 @@ func (v *captureViews) read(ctx context.Context, job bodyJob, needle string, slo
 	defer func() { <-slots }()
 	if v.search != nil {
 		return v.search(ctx, job, needle)
+	}
+	if field.body() {
+		matched, err := field.matchJSON(ctx, job)
+		if strings.TrimSpace(needle) == "" || err == nil && matched == matchAny {
+			return matched, err
+		}
+		if err != nil && !matchAny {
+			return false, err
+		}
+		if err != nil {
+			if found, _ := searchBody(ctx, job, needle); found {
+				return true, nil
+			}
+			return false, err
+		}
 	}
 	return searchBody(ctx, job, needle)
 }
@@ -1185,26 +1221,31 @@ func (v *captureViews) resetFilters(a *app) {
 
 // Header filtering has the same case-insensitive contains contract as the
 // dialog. Never move a credential into the always-visible, saveable chips.
-func (a *app) headerFilterMenu(name string, values []string) func(*ui.Menu) {
-	return func(m *ui.Menu) {
-		m.EditItems()
-		actions := []action{
-			note(locales.MatchesRequestOrResponseHeaders()),
-			do("capture.filter-header", locales.HeaderExistsNamed(name), func() {
-				a.filterHeader = name
-			}),
-		}
-		if sensitiveHeader(name) {
-			actions = append(actions, note(locales.CredentialValuesAreNotAdded()))
-		} else {
-			for i, value := range values {
-				actions = append(actions, do("capture.filter-header", locales.ContainsValue(i+1, clamp(value, 50)), func() {
-					a.filterHeader = name + ": " + value
-				}))
-			}
-		}
-		actionMenu(m, actions)
+func (a *app) headerFilterMenu(m *ui.Menu, cc customColumn, selected string, values []string) {
+	m.EditItems()
+	name := cc.Name
+	if name == "" || strings.ContainsAny(name, " :\r\n{}") {
+		return
 	}
+	m.Item(locales.MatchesRequestOrResponseHeaders()).Disabled(true)
+	filter := func(expr string) {
+		a.openPageTab(pageLive, tabOpen{})
+		a.filterHeader = expr
+	}
+	m.Item(locales.HeaderExistsNamed(name)).OnClick(act(func() { filter(name) }))
+	if !a.safeField(name, selected) {
+		m.Item(locales.CredentialValuesAreNotAdded()).Disabled(true)
+		return
+	}
+	for i, value := range values {
+		if value != "" && (value == selected || a.safeField(name, value)) {
+			m.Item(locales.ContainsValue(i+1, clamp(value, 50))).OnClick(act(func() { filter(name + ": " + value) }))
+		}
+	}
+	if strings.TrimSpace(selected) != "" {
+		a.valueFilters(m, cc, selected)
+	}
+	a.fieldColumn(m, cc)
 }
 
 // statusDetail says why a body could not be read, for a tooltip.

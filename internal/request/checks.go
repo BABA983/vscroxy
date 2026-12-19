@@ -193,10 +193,24 @@ func jsLiteral(b []byte) string {
 	return strings.NewReplacer("\u2028", `\u2028`, "\u2029", `\u2029`).Replace(string(b))
 }
 
+// MatchJSONScalar applies the same type and number comparisons as a JSON
+// assertion. An invalid document is not evidence for an exclusion filter.
+func MatchJSONScalar(raw jsontext.Value, pointer jsontext.Pointer, want jsontext.Value) (bool, error) {
+	if !raw.IsValid() || !pointer.IsValid() || !want.IsValid() || want.Kind() == '{' || want.Kind() == '[' {
+		return false, errors.New("invalid JSON document or scalar condition")
+	}
+	got, ok := lookupJSONField(raw, pointer)
+	return ok && equalJSONScalar(got, want), nil
+}
+
 func jsonField(raw jsontext.Value, pointer jsontext.Pointer) (jsontext.Value, bool) {
 	if !raw.IsValid() {
 		return nil, false
 	}
+	return lookupJSONField(raw, pointer)
+}
+
+func lookupJSONField(raw jsontext.Value, pointer jsontext.Pointer) (jsontext.Value, bool) {
 	for token := range pointer.Tokens() {
 		switch raw.Kind() {
 		case '{':

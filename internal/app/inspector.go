@@ -2119,17 +2119,8 @@ func (a *app) inspectorPaneBar(t *ui.Theme, title, note string) {
 	})
 }
 
-// capturedHeaders are the headers the inspected capture arrived with: what a
-// header row's context menu can filter the traffic by.
-func (a *app) capturedHeaders() map[string][]string {
-	if f, ok := a.current(); ok {
-		return f.reqHeader
-	}
-	return nil
-}
-
 // headersSide lists one side's start line and headers.
-func (a *app) headersSide(f flow, side int, links func(string, string, int), reading bool) {
+func (a *app) headersSide(f flow, side int, links func(string, string, int, *ui.Menu), reading bool) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	revealed := ui.NewSignal(a.inspect.reveal[side])
@@ -2206,7 +2197,7 @@ func (a *app) headersSide(f flow, side int, links func(string, string, int), rea
 						})
 					}
 				}
-				a.headerTable(headers, f.headerContext(side == 1), shown, fmt.Sprintf("capture-%d", side), a.headerFilterMenu, links)
+				a.headerTable(headers, f.headerContext(side == 1), shown, fmt.Sprintf("capture-%d", side), []string{sourceResponseHeader, sourceRequestHeader}[side], links)
 				if len(trailers) > 0 {
 					uikit.Label(locales.Trailers()).Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXS)), s.Width(s.Fill))
 					for _, key := range slices.Sorted(maps.Keys(trailers)) {
@@ -2254,7 +2245,7 @@ func matchingHeaders(headers http.Header, query string, reveal bool) http.Header
 // and the whole value on hover and on the clipboard. reveal unmasks the
 // credential headers; filter, when set, adds the capture's filtering menu to
 // each cell. The caller owns the scroll around it.
-func (a *app) headerTable(headers http.Header, context headerContext, reveal bool, prefix string, filter func(string, []string) func(*ui.Menu), links func(string, string, int)) {
+func (a *app) headerTable(headers http.Header, context headerContext, reveal bool, prefix, source string, links func(string, string, int, *ui.Menu)) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	type capturedHeader struct {
@@ -2263,6 +2254,17 @@ func (a *app) headerTable(headers http.Header, context headerContext, reveal boo
 		masked          bool
 	}
 	rows := make([]capturedHeader, 0, len(headers))
+	menu := func(el ui.Element, r capturedHeader) {
+		if source == "" {
+			return
+		}
+		uikit.ContextMenu(el, func(m *ui.Menu) {
+			a.headerFilterMenu(m, customColumn{Source: source, Name: r.key}, r.raw, headers[r.key])
+			if links != nil {
+				links(r.key, r.raw, r.index, m)
+			}
+		})
+	}
 	for _, key := range slices.Sorted(maps.Keys(headers)) {
 		masked := sensitiveHeader(key) && !reveal
 		// One row per value, as Postman shows repeated Set-Cookie lines: a
@@ -2305,9 +2307,7 @@ func (a *app) headerTable(headers http.Header, context headerContext, reveal boo
 					ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Start)).Children(func() {
 						key := uikit.Body(r.key).Style(s.TextColor(s.Palette.Text), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0), s.Shrink(1)).Selectable()
 						key = context.tip(key, r.key, r.value)
-						if filter != nil {
-							uikit.ContextMenu(key, filter(r.key, headers[r.key]))
-						}
+						menu(key, r)
 						a.unicodeMarker(fmt.Sprintf("%s-key-%s-%d", prefix, r.key, row+1), r.key, false)
 					})
 				},
@@ -2321,12 +2321,10 @@ func (a *app) headerTable(headers http.Header, context headerContext, reveal boo
 						if !r.masked {
 							value = uikit.Tip(value, r.raw)
 						}
-						if filter != nil {
-							uikit.ContextMenu(value, filter(r.key, headers[r.key]))
-						}
+						menu(value, r)
 						a.unicodeMarker(fmt.Sprintf("%s-value-%s-%d", prefix, r.key, row+1), r.raw, r.masked)
 						if links != nil {
-							links(r.key, r.raw, r.index)
+							links(r.key, r.raw, r.index, nil)
 						}
 					})
 				},

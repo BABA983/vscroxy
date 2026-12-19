@@ -3262,7 +3262,7 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument, width float32) {
 					RenderFindBar: func(bar ui.Element, find *editor.FindBar) { a.bodyFindBar(bar, find, 0) }}
 			}
 			d.responseEditor.SoftWrap = !a.bodyNoWrap[0]
-			a.bodyMenu(d.responseEditor, outline.crumbs, outline.key, jsonCrumbSource{})
+			a.bodyMenu(d.responseEditor, outline.crumbs, outline.key, jsonCrumbSource{}, sourceResponseJSON, d)
 			a.outlineEditor(d.responseEditor, outline, func() {
 				requestCodeEditor(d.responseEditor, &responseFocus)
 			})
@@ -3320,7 +3320,7 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument, width float32) {
 					return
 				}
 				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
-					a.headerTable(rows, headerContext{status: d.response.Status}, shown, "sent-response", nil, links)
+					a.headerTable(rows, headerContext{status: d.response.Status}, shown, "sent-response", sourceResponseHeader, links)
 				})
 			})
 		})

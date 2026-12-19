@@ -381,8 +381,6 @@ type fieldsOptions struct {
 	// table is not mounted, so a mode switch does not flash a column.
 	measure *ui.Element
 	seen    *float32
-	// filters are the captured values a row's context menu offers, by name.
-	filters map[string][]string
 	// header turns on the Headers table's completion of standard names in the
 	// Key cell and of common values in the Value cell.
 	header bool
@@ -548,10 +546,8 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 									}
 								})
 							}
-							if values, ok := opts.filters[r.Name]; ok {
-								// The capture's own values are what a filter can
-								// search for, as the reader offers them.
-								uikit.ContextMenu(field, a.headerFilterMenu(r.Name, values))
+							if opts.header {
+								a.editHeaderMenu(field, r)
 							}
 							a.unicodeMarker(fmt.Sprintf("%s-key-hint-%d", noun, row-auto+1), r.Name, false)
 						})
@@ -605,6 +601,9 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 							// that would move the keyboard into it.
 							value := uikit.TruncatedCell(in, sig.Get, derive(masked).Get, t.Space(uikit.GridCellPadding), fill)
 							cellBorder(t, cell, value, false, false)
+							if opts.header {
+								a.editHeaderMenu(value, r)
+							}
 							value.Style(style.Dynamic(func() style.Attr {
 								if masked() {
 									return style.TextColor(style.Palette.TextMuted)
@@ -1117,7 +1116,7 @@ func (a *app) headerEditor(d *requestDocument, t *ui.Theme) {
 					uikit.LinkButton(locales.BulkEdit()).OnClick(act(func() { a.toggleHeaderBulk(d) }))
 				}
 				options := fieldsOptions{secret: true, description: true, collection: d.composeCollection, header: true,
-					measure: &d.fieldTablePane, seen: &d.fieldTableWidth, key: "header", focus: d.unicodeHandle, filters: a.capturedHeaders(), onChange: d.commitHeaderRows}
+					measure: &d.fieldTablePane, seen: &d.fieldTableWidth, key: "header", focus: d.unicodeHandle, onChange: d.commitHeaderRows}
 				if len(generated) == 0 {
 					options.headerEnd = bulkEdit
 					a.requestFieldsEditor(&d.headerRows, options, locales.NounHeader())
@@ -2209,7 +2208,7 @@ func (a *app) requestBodyText(d *requestDocument) {
 	// that belongs above the editor. The path is still tracked and offered in
 	// the body's menu, so Copy JSONPath knows the node under the caret.
 	a.jsonPathTrack(&d.jsonCrumbs, "draft", d.bodyEditor, jsonCrumbSource{})
-	a.bodyMenu(d.bodyEditor, &d.jsonCrumbs, "draft", jsonCrumbSource{})
+	a.bodyMenu(d.bodyEditor, &d.jsonCrumbs, "draft", jsonCrumbSource{}, sourceRequestJSON, d)
 	bodyFocus := d.unicodeHandle("body")
 	d.bodyEditor.ContextMenu = payloadMenu(d.bodyEditor, bodyFocus, d.bodyEditor.ContextMenu)
 	a.outlineEditor(d.bodyEditor, outlineTarget{key: "draft", kind: outlineJSON,

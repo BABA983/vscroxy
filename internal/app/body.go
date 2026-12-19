@@ -1168,7 +1168,7 @@ func (a *app) prettyBody(crumbs *jsonBreadcrumbs, key, body string, side int, js
 	if json != nil && json.ready && json.result.crumbRoot != nil {
 		provided = jsonCrumbSource{root: json.result.crumbRoot, text: json.result.crumbText}
 	}
-	a.bodyMenu(view, crumbs, key, provided)
+	a.bodyMenu(view, crumbs, key, provided, jsonSide[side], nil)
 	a.jsonPathBar(crumbs, key, view, func() { a.bodyReader[side].Focus() }, provided)
 	a.outlineEditor(view, outlineTarget{key: key, kind: outlineJSON,
 		crumbs: crumbs, crumb: provided, focus: func() { a.bodyReader[side].Focus() }}, func() {
@@ -1356,7 +1356,15 @@ func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Them
 	constantColor := theme.Tokens[editor.TokenConstant].Color
 	uikit.DataListIndexed(len(rows), func(i int) {
 		row := rows[i]
-		ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Padding(0, t.Space(uikit.SpaceL)), s.MinHeight(uikit.HeightRow), s.Align(s.Center), s.Hover(s.Background(t.SurfaceHover))).Children(func() {
+		menu := func(m *ui.Menu) {
+			m.EditItems()
+			if tree := a.jsonTrees[side]; !tree.ndjson && tree.rawRoot == nil {
+				a.jsonFieldMenu(m, customColumn{Source: jsonSide[side], Name: row.node.path}, row.node.value, nil)
+			}
+		}
+		line := ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Padding(0, t.Space(uikit.SpaceL)), s.MinHeight(uikit.HeightRow), s.Align(s.Center), s.Hover(s.Background(t.SurfaceHover)))
+		uikit.ContextMenu(line, menu)
+		line.Children(func() {
 			searching := a.bodyQuery[side] != ""
 			if !searching && row.depth > 0 {
 				// Each guide continues through the centre of its parent's disclosure button.
@@ -1384,7 +1392,7 @@ func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Them
 			}
 			if searching {
 				path := nodePath(row.node)
-				uikit.Tip(uikit.DataBody(path).Style(s.TextColor(keyColor), s.MaxWidth(s.Percent(60)), s.SingleLine(true)).Selectable(), path)
+				uikit.ContextMenu(uikit.Tip(uikit.DataBody(path).Style(s.TextColor(keyColor), s.MaxWidth(s.Percent(60)), s.SingleLine(true)).Selectable(), path), menu)
 				uikit.Hint(":")
 			} else if row.node.key != "" {
 				name := row.node.key
@@ -1406,7 +1414,7 @@ func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Them
 				if row.node.kind == "string" {
 					valueColor = stringColor
 				}
-				uikit.Tip(uikit.DataBody(row.node.value).Style(s.TextColor(valueColor), s.SingleLine(true), s.MinWidth(0), s.Shrink(1), s.Ellipsis("…")).Selectable(), row.node.value)
+				uikit.ContextMenu(uikit.Tip(uikit.DataBody(row.node.value).Style(s.TextColor(valueColor), s.SingleLine(true), s.MinWidth(0), s.Shrink(1), s.Ellipsis("…")).Selectable(), row.node.value), menu)
 			}
 		})
 	}).TrackScroll(bodyScrollState(&a.jsonScroll[side])).Style(s.Grow(1))

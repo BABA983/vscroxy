@@ -245,13 +245,13 @@ func (a *app) insightDetail(t *ui.Theme, card *insight, cards []*insight, width 
 			}
 			if len(request) > 0 {
 				uikit.BodyStrong(locales.RequestHeadersLabel()).Style(s.Padding(0, pad))
-				a.headerTable(request, headerContext{request: true, status: status, bothValidators: req.Get("If-None-Match") != "" && req.Get("If-Modified-Since") != ""}, false, "insight-req", nil, nil)
+				a.headerTable(request, headerContext{request: true, status: status, bothValidators: req.Get("If-None-Match") != "" && req.Get("If-Modified-Since") != ""}, false, "insight-req", sourceRequestHeader, nil)
 			}
 			if fields.hop > 0 {
 				a.hopTable(fields, pad)
 			} else if len(fields.response) > 0 {
 				uikit.BodyStrong(locales.ResponseHeadersLabel()).Style(s.Padding(0, pad))
-				a.headerTable(fields.response, headerContext{status: status}, false, "insight-res", nil, nil)
+				a.headerTable(fields.response, headerContext{status: status}, false, "insight-res", sourceResponseHeader, nil)
 			}
 		})
 	})
@@ -260,7 +260,7 @@ func (a *app) insightDetail(t *ui.Theme, card *insight, cards []*insight, width 
 func (a *app) hopTable(f *fieldLink, pad float32) {
 	label := fmt.Sprintf("#%d · %d", f.hop, f.status)
 	uikit.BodyStrong(locales.ResponseHeadersLabel() + " · " + label).Style(s.Padding(0, pad))
-	a.headerTable(f.response, headerContext{status: f.status}, false, "insight-hop-"+label, nil, nil)
+	a.headerTable(f.response, headerContext{status: f.status}, false, "insight-hop-"+label, "", nil)
 }
 
 // Preview only sanitized headers. A temporary hover wins

@@ -2165,7 +2165,7 @@ func (a *app) showArrivals(rows []int) {
 
 func (a *app) showArrivalRows(rows []int) {
 	a.columnRead.dirty = true
-	if view := a.views.activeView(); view != nil && strings.TrimSpace(view.body) != "" {
+	if a.views.activeView().hasBodyFilter() {
 		// A body condition reads spilled bodies off the UI thread: the
 		// full pass starts those reads and hides rows until they answer.
 		a.applyFilter()
@@ -2266,7 +2266,7 @@ func (a *app) shows(f *flow, match func(string) bool) bool {
 	matched, active := a.matchesContent(*f)
 	// An OR body alternative can match a row the immediate fields don't.
 	// narrow keeps only proven matches and schedules unknown full-body reads.
-	return matched || a.filterAny && (!active || strings.TrimSpace(a.views.bodyFilter()) != "")
+	return matched || a.filterAny && (!active || a.views.activeView().hasBodyFilter())
 }
 
 // restoreSelection maps the stable choice to the table's current row index.
@@ -5102,7 +5102,14 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown, inlin
 			}
 			cell := uikit.Tip(text(value).Style(style.TextColor(style.Palette.Text)), value)
 			if cc.header() {
-				uikit.ContextMenu(cell, a.headerFilterMenu(cc.Name, []string{value}))
+				uikit.ContextMenu(cell, func(m *ui.Menu) {
+					values := cc.headerValues(f)
+					selected := value
+					if cc.Source != sourceHeader && len(values) > 1 {
+						selected = "" // The cell joins several lines, not a single exact value.
+					}
+					a.headerFilterMenu(m, cc, selected, values)
+				})
 			}
 		}
 	})
@@ -6591,17 +6598,12 @@ func headerMatches(f flow, expr string) bool {
 	if name == "" {
 		return true
 	}
-	values := append(f.reqHeader.Values(name), f.respHeader.Values(name)...)
-	if len(values) == 0 {
-		return false
-	}
-	if !hasValue {
-		return true
-	}
 	value = strings.ToLower(strings.TrimSpace(value))
-	for _, have := range values {
-		if strings.Contains(strings.ToLower(have), value) {
-			return true
+	for _, headers := range []http.Header{f.reqHeader, f.respHeader} {
+		for _, have := range headers.Values(name) {
+			if !hasValue || strings.Contains(strings.ToLower(have), value) {
+				return true
+			}
 		}
 	}
 	return false
