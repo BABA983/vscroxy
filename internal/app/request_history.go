@@ -13,6 +13,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 var historyStatuses = []string{"", "2xx", "3xx", "4xx", "5xx", "No response"}
@@ -128,7 +129,7 @@ func (a *app) rightSidebarRuns(t *ui.Theme) {
 					}
 				})
 				row.OnClick(act(func() {
-					d.historyPick, d.historyReader = r.ID, nil
+					d.selectRun(r.ID)
 				}))
 			})
 		})
@@ -171,17 +172,75 @@ func (a *app) rightSidebarExamples(t *ui.Theme) {
 	})
 }
 
+type historyCursor struct{ pick, older, newer, baseline int }
+
+// Walk only this document's filtered records. A zero newer ID brings
+// the live pane back, including its unsent or failed state.
+func (a *app) historyCursor(d *requestDocument) historyCursor {
+	var c historyCursor
+	for i := range a.experiments.log.Records {
+		r := &a.experiments.log.Records[i]
+		if !r.belongsTo(d.debugKey, d.assetID) {
+			continue
+		}
+		if r.ID == a.experiments.log.Baseline {
+			c.baseline = r.ID
+		}
+		if !r.matchesHistory(d.historyStatus, d.historySource) {
+			continue
+		}
+		if d.historyPick == 0 {
+			return historyCursor{older: r.ID}
+		}
+		if r.ID == d.historyPick {
+			c.pick = r.ID
+			c.older = 0
+			continue
+		}
+		if c.pick == 0 {
+			c.newer = r.ID
+		}
+		if c.older == 0 {
+			c.older = r.ID
+		}
+	}
+	if c.pick == 0 {
+		c.newer, c.baseline = 0, 0
+	}
+	return c
+}
+
+func (d *requestDocument) selectRun(id int) { d.historyPick, d.historyReader = id, nil }
+
+func (c historyCursor) buttons(d *requestDocument) {
+	uikit.RowIconButton(locales.OlderRun(), locales.OlderRun(), lucide.ChevronLeft()).Disabled(c.older == 0).OnClick(act(func() { d.selectRun(c.older) }))
+	if c.pick != 0 {
+		uikit.RowIconButton(locales.NewerRun(), locales.NewerRun(), lucide.ChevronRight()).OnClick(act(func() { d.selectRun(c.newer) }))
+	}
+}
+
+func (r experimentRecord) historyRequestText() string {
+	f := r.compared("")
+	body, notice := f.bodyPreview(false)
+	if notice != "" && body != "" {
+		body = "••••"
+	} else {
+		body = redactReproBody(body)
+	}
+	return f.method + " " + redactReproURL(f.url) + "\n" + redactReproHeaders(f.reqHeaders) + "\n\n" + body + notice
+}
+
 // historyResponse shows a retained run where the response goes, read-only,
 // until the reader goes back to the latest response or sends again.
-func (a *app) historyResponse(t *ui.Theme, d *requestDocument, r *experimentRecord) {
+func (a *app) historyResponse(t *ui.Theme, d *requestDocument, r *experimentRecord, c historyCursor) {
+	showRequest := ui.NewSignal(false)
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center), s.BorderWidth(0), s.BorderWidth(0, 0, 1, 0), s.BorderColor(t.Border)).Children(func() {
-			uikit.Body(locales.RunNumber(r.ID, runTime(r.At))).Style(s.FontWeight(500), s.FontFeatures("tnum"), s.SingleLine(true))
-			uikit.Meta(locales.ReadOnly()).Style(s.Grow(1))
+			c.buttons(d)
+			uikit.Body(locales.RunNumber(r.ID, runTime(r.At))).Style(s.FontWeight(500), s.FontFeatures("tnum"), s.SingleLine(true), s.MinWidth(0), s.Grow(1))
+			uikit.Meta(locales.ReadOnly())
 			if f := r.Exchange; f != nil && f.Status != 0 {
 				uikit.StatusPill(strconv.Itoa(f.Status), uikit.StatusColor(f.Status, t))
-				uikit.Meta(fmt.Sprintf("%d ms", f.Millis)).Style(s.FontFeatures("tnum"))
-				uikit.Meta(humanBytes(f.Bytes)).Style(s.FontFeatures("tnum"))
 			}
 			uikit.Tip(uikit.CompactButton(locales.OpenAsDraft()), locales.OpenThisRunAsA()).OnClick(act(func() {
 				a.openRecord(*r)
@@ -189,7 +248,7 @@ func (a *app) historyResponse(t *ui.Theme, d *requestDocument, r *experimentReco
 		})
 		ui.Row().Style(s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
 			uikit.Tip(uikit.CompactButton(locales.ShowLatestResponse()), locales.BackToThisRequestS()).OnClick(act(func() {
-				d.historyPick, d.historyReader = 0, nil
+				d.selectRun(0)
 			}))
 			uikit.Tip(uikit.CompactButton(locales.RunDetails()), locales.NotesBaselineAndComparisonIn()).OnClick(act(func() {
 				a.openSendHistory(d)
@@ -199,14 +258,42 @@ func (a *app) historyResponse(t *ui.Theme, d *requestDocument, r *experimentReco
 			ui.Spacer()
 			bodyToolButton(locales.FindInText(), locales.FindInText(), searchIcon, false, false, func() { d.historyReader.Run(editor.Find) })
 		})
-		if r.Outcome != "" || r.Summary != "" {
-			uikit.Tip(uikit.Meta(r.Summary).Style(s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.SingleLine(true)), r.Summary)
-		}
-		if d.historyReader == nil {
-			d.historyReader = &editor.State{Buffer: editor.NewBuffer(r.resultText()), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.RunNumberResult(r.ID),
+		ui.Row().Style(s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center)).Children(func() {
+			uikit.CompactButton(func() string {
+				if showRequest.Get() {
+					return locales.Response()
+				}
+				return locales.Request()
+			}).OnClick(act(func() { showRequest.Set(!showRequest.Peek()) }))
+			if c.baseline == r.ID {
+				uikit.Badge(locales.Baseline(), t.TextMuted)
+			} else {
+				uikit.CompactButton(locales.SetBaseline()).OnClick(act(func() { a.experiments.setBaseline(r.ID) }))
+			}
+			other := c.baseline
+			if other == 0 || other == r.ID {
+				other = cmp.Or(c.older, c.newer)
+			}
+			if other != 0 {
+				uikit.CompactButton(locales.CompareRuns() + fmt.Sprintf(" #%d", other)).OnClick(act(func() {
+					if left := a.experiments.record(other); left != nil {
+						a.compareTwo(runTarget(*left), runTarget(*r))
+					}
+				}))
+			}
+			uikit.Tip(uikit.Meta(r.Summary).Style(s.MinWidth(0), s.Grow(1), s.SingleLine(true), s.Ellipsis("…")), r.Summary)
+		})
+		ui.DynamicOn(showRequest.Get, func(show bool) {
+			var text, label string
+			if show {
+				text, label = r.historyRequestText(), locales.Request()
+			} else {
+				text, label = r.resultText(), locales.RunNumberResult(r.ID)
+			}
+			d.historyReader = &editor.State{Buffer: editor.NewBuffer(text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: label,
 				RenderFindBar: func(bar ui.Element, find *editor.FindBar) { a.bodyFindBar(bar, find, 0) }}
-		}
-		requestCodeEditor(d.historyReader)
+			requestCodeEditor(d.historyReader)
+		})
 	})
 }
 

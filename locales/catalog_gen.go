@@ -55630,13 +55630,13 @@ func (msgs Messages) ReferencesOf(name string, scope string) string {
 	return Catalog.Format(msgs.locale, "referencesOf", map[string]any{"name": name, "scope": scope})
 }
 
-// ReferenceCount says "{count} references"
+// ReferenceCount says "{count, plural, one {# reference} other {# references}}"
 // in the language the app shows.
 func ReferenceCount(count int) string {
 	return Catalog.Say("referenceCount", map[string]any{"count": count})
 }
 
-// ReferenceCount says "{count} references"
+// ReferenceCount says "{count, plural, one {# reference} other {# references}}"
 // in the language of msgs.
 func (msgs Messages) ReferenceCount(count int) string {
 	return Catalog.Format(msgs.locale, "referenceCount", map[string]any{"count": count})
@@ -58716,6 +58716,54 @@ func VariableOverrides(scopes string) string {
 // in the language of msgs.
 func (msgs Messages) VariableOverrides(scopes string) string {
 	return Catalog.Format(msgs.locale, "variableOverrides", map[string]any{"scopes": scopes})
+}
+
+// VariableImpact says "Affected references"
+// in the language the app shows.
+func VariableImpact() string {
+	return Catalog.Say("variableImpact", nil)
+}
+
+// VariableImpact says "Affected references"
+// in the language of msgs.
+func (msgs Messages) VariableImpact() string {
+	return Catalog.Format(msgs.locale, "variableImpact", nil)
+}
+
+// VariableImpactHint says "Only uses that resolve to this scope in the current environment are listed. Other definitions are excluded."
+// in the language the app shows.
+func VariableImpactHint() string {
+	return Catalog.Say("variableImpactHint", nil)
+}
+
+// VariableImpactHint says "Only uses that resolve to this scope in the current environment are listed. Other definitions are excluded."
+// in the language of msgs.
+func (msgs Messages) VariableImpactHint() string {
+	return Catalog.Format(msgs.locale, "variableImpactHint", nil)
+}
+
+// OlderRun says "Older run"
+// in the language the app shows.
+func OlderRun() string {
+	return Catalog.Say("olderRun", nil)
+}
+
+// OlderRun says "Older run"
+// in the language of msgs.
+func (msgs Messages) OlderRun() string {
+	return Catalog.Format(msgs.locale, "olderRun", nil)
+}
+
+// NewerRun says "Newer run"
+// in the language the app shows.
+func NewerRun() string {
+	return Catalog.Say("newerRun", nil)
+}
+
+// NewerRun says "Newer run"
+// in the language of msgs.
+func (msgs Messages) NewerRun() string {
+	return Catalog.Format(msgs.locale, "newerRun", nil)
 }
 
 // EditVariableNamed says "Edit variable: {name}"

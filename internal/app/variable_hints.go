@@ -24,6 +24,7 @@ type variableHint struct {
 	Scope      string // Environment · Local, Collection · Shop, Global, Dynamic, Vault
 	Origin     string // current or initial; empty for Dynamic and Vault
 	Overridden string // lower-priority scope names only, never their values
+	Chain string // the hover also distinguishes current from initial within a scope
 	Defined    bool
 	Sensitive  bool
 	Dynamic    bool
@@ -163,6 +164,13 @@ func (a *app) variableHintSet(collection string) variableSet {
 				h.Overridden = variableScopeName(prev.Scope)
 				if prev.Overridden != "" {
 					h.Overridden += ", " + prev.Overridden
+				}
+			}
+			h.Chain = prev.Chain
+			if prev.Scope != h.Scope || prev.Origin != h.Origin {
+				h.Chain = prev.source()
+				if prev.Chain != "" {
+					h.Chain += " → " + prev.Chain
 				}
 			}
 		}
@@ -330,8 +338,8 @@ func (a *app) variablePreview(collection, name string) string {
 		return text
 	}
 	text := fmt.Sprintf("%s\n%s\n%s", name, hint.source(), hint.display())
-	if hint.Overridden != "" {
-		text += "\n" + locales.VariableOverrides(hint.Overridden)
+	if hint.Chain != "" {
+		text += "\n" + locales.VariableOverrides(hint.Chain)
 	}
 	return text
 }

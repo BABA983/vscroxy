@@ -443,7 +443,7 @@ func (a *app) wireGraphQLQueryEditor(d *requestDocument) {
 	state.OnHover = func(r editor.HoverRequest) {
 		text := state.Buffer.String()
 		if ref, ok := request.VariableAt(text, r.Offset); ok {
-			state.ShowHover(ref.Start, ref.End, a.variablePreview(d.composeCollection, ref.Name), nil)
+			a.variableHover(state, d.composeCollection, ref.Name, ref.Start, ref.End)
 			return
 		}
 		schema := d.graphqlSchema()

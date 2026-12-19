@@ -216,6 +216,8 @@ func (a *app) compareSourceOf(t compareTarget) (compareSource, bool) {
 	} else {
 		s.req.size, s.res.size = len(r.RequestBody), len(r.ResponseBody)
 	}
+	s.url = redactReproURL(s.url)
+	s.reqHeaders = redactReproHeaders(s.reqHeaders)
 	return s, true
 }
 

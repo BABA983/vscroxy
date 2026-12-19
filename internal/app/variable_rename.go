@@ -22,6 +22,7 @@ type variableRenameState struct {
 // variableReferencesState is the References view of one variable name.
 type variableReferencesState struct {
 	open    bool
+	impact  bool
 	target  variableTarget
 	matches []variableMatch
 	current int
@@ -51,10 +52,17 @@ func (a *app) openVariableRename(target variableTarget) {
 func (a *app) openVariableReferences(target variableTarget) {
 	a.variableRename.open = false
 	s := &a.variableRefs
-	s.open, s.target = true, target
+	s.open, s.target, s.impact = true, target, false
 	s.matches, s.current = a.variableMatches(target.Name), 0
 	s.reveal = variableReveal{}
 	a.invalidate()
+}
+
+func (a *app) openVariableImpact(target variableTarget) {
+	a.openVariableReferences(target)
+	s := &a.variableRefs
+	s.impact = true
+	s.matches = slices.DeleteFunc(s.matches, func(m variableMatch) bool { return m.Kind == "definition" || m.Scope != target.Scope })
 }
 
 // prepareVariableRename validates the new name and builds the preview. The

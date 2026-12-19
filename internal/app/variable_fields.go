@@ -174,45 +174,85 @@ func (a *app) attachVariablesArea(in *ui.TextAreaElement, value *string, sig ui.
 // the field rather than the rune under the pointer; editor hovers are exact.
 // mask hides every value, for a password or private-key field. An unresolved
 // name also carries the quick fixes offered by the Problems panel.
-func (a *app) variableTipBody(tip ui.Element, marks []variableMark, mask bool, set variableSet, collection string) {
+func (a *app) variableTipBody(tip ui.Element, marks []variableMark, mask bool, set variableSet, collection string, closeCard func()) {
 	t := ui.Untrack(ui.Current().Theme)
 	uikit.TipSurface(tip)
 	tip.Style(s.Width(360)).Children(func() {
-		for i, mark := range marks {
-			if i > 0 {
-				ui.Box().Style(s.Height(1), s.Width(s.Fill), s.Background(uikit.Colors(t).Border))
-			}
-			ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
-				uikit.DataMeta("{{" + mark.Ref.Name + "}}").Style(s.TextColor(s.Palette.Text))
+		ui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(400), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			seen := map[string]bool{}
+			for i, mark := range marks {
+				if seen[mark.Ref.Name] {
+					continue
+				}
+				seen[mark.Ref.Name] = true
+				if i > 0 {
+					ui.Box().Style(s.Height(1), s.Width(s.Fill), s.Background(uikit.Colors(t).Border))
+				}
+				ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
+					uikit.DataMeta("{{" + mark.Ref.Name + "}}").Style(s.TextColor(s.Palette.Text))
+					if mark.Defined {
+						uikit.Meta(mark.Hint.source()).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"))
+					} else {
+						uikit.ErrorText(locales.VariableUndefined()).Style(s.Grow(1))
+					}
+				})
+				value := locales.StaysLiteralWhenSent()
 				if mark.Defined {
-					uikit.Meta(mark.Hint.source()).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"))
-				} else {
-					uikit.ErrorText(locales.VariableUndefined()).Style(s.Grow(1))
-				}
-			})
-			value := locales.StaysLiteralWhenSent()
-			if mark.Defined {
-				if mask {
-					value = "••••••"
-				} else {
-					value = mark.Hint.display()
-				}
-			}
-			uikit.DataMeta(value).Style(s.TextColor(s.Palette.Text), s.SingleLine(true), s.Ellipsis("…"))
-			if mark.Hint.Overridden != "" {
-				uikit.Meta(locales.VariableOverrides(mark.Hint.Overridden))
-			}
-			if !mark.Defined {
-				proposals := a.variableFixProposals(set, collection, mark.Ref.Name)
-				if len(proposals) > 0 {
-					uikit.Meta(locales.VariableQuickFixesTitle()).Style(s.TextColor(s.Palette.Text), s.FontWeight(uikit.WeightMedium))
-					for _, proposal := range proposals {
-						uikit.Meta(proposal.label).Style(s.TextColor(s.Palette.TextMuted))
+					if mask {
+						value = "••••••"
+					} else {
+						value = mark.Hint.display()
 					}
 				}
+				uikit.DataMeta(value).Style(s.TextColor(s.Palette.Text), s.SingleLine(true), s.Ellipsis("…"))
+				if mark.Hint.Chain != "" {
+					uikit.Meta(locales.VariableOverrides(mark.Hint.Chain))
+				}
+				a.variableLinks(collection, mark.Ref.Name, set, closeCard)
 			}
+		})
+	})
+}
+
+func (a *app) variableLinks(collection, name string, set variableSet, closeCard func()) {
+	h, known := set.hint(name)
+	target := variableTarget{Name: name, Collection: collection, Scope: scopeFromString(h.Scope), Defined: known}
+	link := func(label string, run func()) { uikit.LinkButton(label).OnClick(act(func() { closeCard(); run() })) }
+	ui.Row().Style(s.Gap(ui.Untrack(ui.Current().Theme).Space(uikit.SpaceM))).Children(func() {
+		if edit := a.scopeEditor(h.Scope, name); edit != nil {
+			link(locales.Definition(), edit)
+		}
+		link(locales.FindAllReferences(), func() { a.openVariableReferences(target) })
+		if known && !h.Dynamic && !h.Vault {
+			link(locales.VariableImpact(), func() { a.openVariableImpact(target) })
 		}
 	})
+	if !known && !strings.HasPrefix(name, "vault:") {
+		for _, p := range a.variableFixProposals(set, collection, name) {
+			if p.add == nil {
+				uikit.Meta(p.label)
+				continue
+			}
+			link(p.label, func() {
+				if _, exists := a.variableHint(collection, name); exists {
+					return
+				}
+				if err := p.add(name); err != nil {
+					a.fail(locales.Variables(), err)
+					return
+				}
+				if created, ok := a.variableHint(collection, name); ok {
+					if edit := a.scopeEditor(created.Scope, name); edit != nil {
+						edit()
+					}
+				}
+			})
+		}
+	}
+}
+
+func (a *app) variableHover(state *editor.State, collection, name string, start, end int) {
+	state.ShowHover(start, end, a.variablePreview(collection, name), func() { a.variableLinks(collection, name, a.variableHintSet(collection), func() {}) })
 }
 
 // variableCompletionToken names one unterminated {{token in one field, so an
@@ -637,11 +677,11 @@ func (a *app) wireVariableEditor(state *editor.State, collection string) {
 	state.OnHover = func(r editor.HoverRequest) {
 		text := state.Buffer.String()
 		if ref, ok := request.VariableAt(text, r.Offset); ok {
-			state.ShowHover(ref.Start, ref.End, a.variablePreview(collection, ref.Name), nil)
+			a.variableHover(state, collection, ref.Name, ref.Start, ref.End)
 			return
 		}
 		if ref, ok := scriptVariableAt(text, r.Offset); ok && ref.Start < ref.End {
-			state.ShowHover(ref.Start, ref.End, a.variablePreview(collection, ref.Name), nil)
+			a.variableHover(state, collection, ref.Name, ref.Start, ref.End)
 		}
 	}
 }

@@ -9300,7 +9300,7 @@
       }
     }
   },
-  "referenceCount": "{count} references",
+  "referenceCount": "{count, plural, one {# reference} other {# references}}",
   "noVariableUses": "No references in the saved library",
   "@openVariableReference": {
     "placeholders": {
@@ -9866,6 +9866,10 @@
   "variablesInRequest": "Variables in request",
   "@variableOverrides": {"placeholders": {"scopes": {"type": "String"}}},
   "variableOverrides": "Overrides: {scopes}",
+  "variableImpact": "Affected references",
+  "variableImpactHint": "Only uses that resolve to this scope in the current environment are listed. Other definitions are excluded.",
+  "olderRun": "Older run",
+  "newerRun": "Newer run",
   "@editVariableNamed": {"placeholders": {"name": {"type": "String"}}},
   "editVariableNamed": "Edit variable: {name}",
   "@authOverrideSource": {"placeholders": {"authType": {"type": "String"}, "path": {"type": "String"}}},

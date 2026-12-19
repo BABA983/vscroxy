@@ -134,10 +134,6 @@ func (a *app) fieldMarks(ranges func(func() []ui.TextRange), el ui.Element, valu
 		if h := highlights(); len(h) > 0 {
 			return unicodeTipDescription(raw, h, masked)
 		}
-		if found, _ := marks(); len(found) > 0 && !a.problems.fixMenuOpen {
-			// A code-action menu must not sit behind a value preview.
-			return locales.Variables()
-		}
 		return ""
 	}
 	// The tip's text names it, and an empty text hides it; its body is made
@@ -145,13 +141,21 @@ func (a *app) fieldMarks(ranges func(func() []ui.TextRange), el ui.Element, valu
 	// Bare: the tip's text and body follow the live value; uikit.Tip takes a fixed body.
 	ui.TooltipBase(el, derive(text).Get, func(tip ui.Element) {
 		raw := value()
-		if h := highlights(); len(h) > 0 {
-			unicodeTipBody(tip, raw, h, masked)
+		unicodeTipBody(tip, raw, highlights(), masked)
+	})
+	// Unlike a tooltip the card stays open across the gap to its actions.
+	open := ui.NewSignal(false)
+	ui.PreviewCardBase(el, func(panel ui.Element) {
+		found, set := marks()
+		if len(found) == 0 || len(highlights()) != 0 || a.problems.fixMenuOpen {
 			return
 		}
-		found, set := marks()
-		a.variableTipBody(tip, found, masked, set, collection())
-	})
+		a.variableTipBody(panel, found, masked, set, collection(), func() {
+			open.Set(false)
+			// Creating a definition changes chip colors without editing the text.
+			el.Repaint()
+		})
+	}, ui.PreviewCardOptions{Open: open})
 }
 
 // installUnicodeHover offers a fix on a diagnostic's hover. MyGo's editor has

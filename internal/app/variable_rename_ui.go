@@ -67,9 +67,15 @@ func (a *app) referencesModal(t *ui.Theme) {
 	height := c.Size()
 	uikit.Modal(bindField(&s.open), locales.FindAllReferences(), func() {
 		uikit.DialogColumn(uikit.DialogLarge).Style(style.Height(func() float32 { return min(620, height.Get().Height-80) })).Children(func() {
-			uikit.DialogTitle(locales.FindAllReferences())
+			if s.impact {
+				uikit.DialogTitle(locales.VariableImpact())
+			} else {
+				uikit.DialogTitle(locales.FindAllReferences())
+			}
 			uikit.Meta(locales.ReferencesOf(s.target.Name, s.target.Scope.label()))
-			uikit.Hint(locales.VariableScopeExplanation())
+			if s.impact {
+				uikit.Hint(locales.VariableImpactHint())
+			}
 			uikit.Caption(locales.ReferenceCount(len(s.matches)))
 			ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 				if len(s.matches) == 0 {
@@ -84,7 +90,7 @@ func (a *app) referencesModal(t *ui.Theme) {
 					if m.Resource != resource {
 						resource, field = m.Resource, ""
 						ui.Row().Key("ref-resource-"+resource).Style(style.Height(uikit.HeightRow), style.Width(style.Fill), style.Align(style.Center)).Children(func() {
-							uikit.BodyStrong(observeValue(func() string { return resource }).Get).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
+							uikit.BodyStrong(m.Resource).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
 						})
 					}
 					if m.Field != field {

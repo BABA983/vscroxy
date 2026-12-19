@@ -1048,9 +1048,9 @@ func (a *app) composeDocument(t *ui.Theme, d *requestDocument) {
 			// The split is made once: the run the reader picks in the
 			// history must remake the pane it reads, not the one the first
 			// build chose.
-			ui.DynamicOn(observeField(&d.historyPick).Get, func(int) {
-				if r := a.experiments.record(d.historyPick); r != nil {
-					a.historyResponse(t, d, r)
+			ui.DynamicOn(derive(func() historyCursor { return a.historyCursor(d) }).Get, func(cursor historyCursor) {
+				if r := a.experiments.record(cursor.pick); r != nil {
+					a.historyResponse(t, d, r, cursor)
 					return
 				}
 				a.requestResponse(t, d)
@@ -2814,6 +2814,13 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 	history := do("response.history", locales.OpenRequestHistory(), func() { a.showRightSidebarRuns() }).
 		when(d.assetID != "" || d.origin != nil || d.experimentID != 0, locales.NotSentYet())
 	drawHistory := func(room *paneRoom) {
+		if cursor := a.historyCursor(d); cursor.older != 0 && !d.comparing && !d.composeWaiting {
+			if room.fits(uikit.HeightControlSmall) {
+				cursor.buttons(d)
+			} else {
+				leftOut = append(leftOut, do("response.older", locales.OlderRun(), func() { d.selectRun(cursor.older) }))
+			}
+		}
 		if !room.fits(uikit.HeightControlSmall) {
 			leftOut = append(leftOut, history)
 			return

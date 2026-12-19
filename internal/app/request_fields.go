@@ -1303,17 +1303,13 @@ func (a *app) authEditor(d *requestDocument, t *ui.Theme) {
 
 					func(key string) {
 						parent, from := a.inheritance(d.composeCollection).InheritAuth(request.Auth{Type: request.AuthInherit})
+						a.authSources(d, from)
 						if d.auth.Type == request.AuthInherit {
 							text := locales.NoAuthSet()
 							if from != "" {
 								text = locales.UsesAuthFrom(optionLabel(parent.Type), from)
 							}
-							ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Start)).Children(func() {
-								uikit.Hint(text)
-								if path := cmp.Or(from, d.composeCollection); path != "" {
-									uikit.LinkButton(settingsLabel(path)).OnClick(act(func() { a.openFolder(path) }))
-								}
-							})
+							uikit.Hint(text)
 							ui.Column().Disabled(true).Children(func() {
 								ui.Form(func() { a.authFieldRows(&parent, d.composeCollection, &d.asapExpiryText, d.unicodeHandle) })
 							})

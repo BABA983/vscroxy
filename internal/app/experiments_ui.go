@@ -228,6 +228,11 @@ func (s *experimentWorkbench) record(id int) *experimentRecord {
 	return nil
 }
 
+func (s *experimentWorkbench) setBaseline(id int) {
+	s.log.Baseline, s.left = id, id
+	s.persist()
+}
+
 func (s *experimentWorkbench) pick(id int) {
 	s.picked, s.reader, s.comparison.diff = id, nil, nil
 	s.revealVars = false
@@ -572,8 +577,7 @@ func (a *app) experimentRunDetail(t *ui.Theme, r *experimentRecord) {
 		uikit.SecondaryButton(locales.SaveToCollection()).OnClick(act(func() { a.saveRunCopy(*r) }))
 		s.favoriteButton(r.ID)
 		uikit.SecondaryButton(locales.SetBaseline()).OnClick(act(func() {
-			s.log.Baseline, s.left = r.ID, r.ID
-			s.persist()
+			s.setBaseline(r.ID)
 		}))
 		uikit.MoreMenu(locales.RunActions(), func(m *ui.Menu) {
 			origin := a.findWorkingCopy(r.DraftKey, "")
