@@ -4513,6 +4513,8 @@ func (a *app) emptyCapture(t *ui.Theme, view *captureView) {
 type trafficTableKey struct {
 	fit   int
 	shape string
+	mode  trafficMode
+	owner *captureView
 }
 
 // trafficTableFor draws the traffic table of one capture group, whose view it
@@ -4575,8 +4577,20 @@ func (a *app) trafficTableFor(t *ui.Theme, view *captureView, region ui.Reader[u
 		}
 		return b.String()
 	}
-	ui.DynamicOn(derive(func() trafficTableKey { return trafficTableKey{fit: fit(), shape: shape()} }).Get, func(key trafficTableKey) {
-		a.trafficTableAt(t, key.fit, view)
+	current := func() *captureView {
+		if a.views.split {
+			return view
+		}
+		return a.views.activeView()
+	}
+	ui.DynamicOn(derive(func() trafficTableKey {
+		owner := current()
+		if owner != nil && owner.traffic.mode != (trafficMode{}) {
+			return trafficTableKey{owner: owner, mode: owner.traffic.mode, fit: fit()}
+		}
+		return trafficTableKey{fit: fit(), shape: shape()}
+	}).Get, func(key trafficTableKey) {
+		a.trafficTableAt(t, key.fit, current())
 	})
 }
 
@@ -4686,7 +4700,7 @@ func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 	picked := ui.NewSignal(*id)
 	ui.Watch(observeValue(func() int { return *id }).Get, func(v, _ int) { picked.Set(v) })
 	ui.Watch(picked.Get, func(v, _ int) {
-		if *id == v {
+		if *id == v || v < 0 {
 			return
 		}
 		*id = v
@@ -4699,6 +4713,10 @@ func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 		}
 		changed()
 	})
+	if view != nil && view.traffic.mode != (trafficMode{}) {
+		a.trafficList(t, view, visible, picked, chosen, width)
+		return
+	}
 	// Order and widths are the table's, kept in a signal: the user's drags
 	// and sorts write it, and the app writes the layout it saved.
 	layout := ui.NewSignalFunc(a.columns, ui.TableLayout.Equal)

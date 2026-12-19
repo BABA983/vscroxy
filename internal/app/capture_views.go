@@ -246,7 +246,8 @@ type captureColumns struct {
 // captureView is one tab over the capture list: the same traffic, its own
 // conditions.
 type captureView struct {
-	id int
+	id      int
+	traffic trafficPresentation
 	// name is what the user called the view, and outranks every name the
 	// view can give itself.
 	name string

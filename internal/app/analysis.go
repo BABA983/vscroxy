@@ -96,6 +96,9 @@ func (a *app) inspectCapture(id int) {
 	a.pickedID = id
 	a.openPageTab(pageLive, tabOpen{})
 	a.restoreSelection()
+	if view := a.views.activeView(); view != nil && a.picked >= 0 && a.picked < len(a.visible) {
+		view.traffic.expand(&a.flows[a.visible[a.picked]])
+	}
 	if view := a.views.activeView(); view != nil && view.list.Valid() {
 		// Keep the list in sight; the chosen row is the one the table shows
 		// as picked.

@@ -153,7 +153,7 @@ func (a *app) desktopContent() {
 				view := a.views.activeView()
 				if view != nil && view.list.Valid() && !c.FocusTakesText() && !a.dialogShown() {
 					view.list.Focus()
-					view.rows.ScrollTo(a.picked, 0)
+					view.rows.ScrollTo(view.traffic.position(a.visible, a.picked), 0)
 				}
 			})
 		}
@@ -778,6 +778,9 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 				actions := a.captureActions(stripCount())
 				if toolbarWidth() < 900 {
 					actions = append(a.quickFilters(a.filterStatus, a.filterTriage.Duration), actions...)
+				}
+				if current := a.views.activeView(); current != nil {
+					actions = append(current.traffic.actions(), actions...)
 				}
 				actionMenu(m, actions)
 			})

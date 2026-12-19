@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/imports"
@@ -360,6 +361,15 @@ func (a *app) addCaptureImport(result imports.Capture, source string) {
 	a.reportImport(locales.ImportedExchanges(filepath.Base(source), len(result.Flows)), result.Warnings)
 }
 
+// HAR, Charles and Proxyman report starts. Live capture and HAR export
+// use completion timestamps. Normalize once when adding imported traffic.
+func importedFinish(start time.Time, millis int) time.Time {
+	if start.IsZero() || millis <= 0 {
+		return start
+	}
+	return start.Add(time.Duration(millis) * time.Millisecond)
+}
+
 // captureFlow turns a parsed exchange into the table's row. Bodies stay byte
 // strings, so binary payloads reach the inspector and session export intact.
 func captureFlow(captured imports.CaptureFlow) (flow, []frame) {
@@ -383,7 +393,7 @@ func captureFlow(captured imports.CaptureFlow) (flow, []frame) {
 		reqSize:    captured.ReqSize,
 		resSize:    captured.ResSize,
 		resProto:   cmp.Or(captured.ResProto, captured.ReqProto),
-		at:         captured.At,
+		at:         importedFinish(captured.At, captured.Millis),
 		kind:       captured.Kind,
 		process:    captured.Process,
 		note:       captured.Note,

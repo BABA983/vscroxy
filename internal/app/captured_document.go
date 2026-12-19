@@ -172,7 +172,16 @@ func (a *app) stepCapture(delta int) {
 	if view := a.views.activeView(); view != nil {
 		view.picked, view.pickedID = row, a.pickedID
 		if view.rows != nil && view.rows.Valid() {
-			view.rows.Reveal(row, 0, uikit.HeightRow)
+			if view.traffic.mode.group == trafficFlat {
+				view.rows.Reveal(row, 0, uikit.HeightRow)
+				return
+			}
+			view.traffic.expand(&a.flows[a.visible[row]])
+			ui.Current().Post(func() {
+				if view == a.views.activeView() && view.rows.Valid() {
+					view.rows.Reveal(view.traffic.position(a.visible, a.picked), 0, uikit.HeightRow)
+				}
+			})
 		}
 	}
 }

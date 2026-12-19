@@ -1,5 +1,13 @@
 {
   "@@locale": "zh-Hans",
+  "trafficGroup": "分组方式",
+  "trafficFlat": "不分组",
+  "trafficEndpoint": "端点",
+  "trafficMinute": "时间 · 每分钟",
+  "trafficWaterfall": "网络瀑布图",
+  "trafficTable": "表格",
+  "trafficMissingTime": "缺少开始时间",
+  "trafficScale": "从筛选结果的最早开始时间起 · {span}",
   "negotiationTitle": "内容协商",
   "negotiationHint": "q 是客户端的偏好权重，默认 1，0 表示不接受。权重不能说明服务端有哪些可选版本。",
   "negotiationMissing": "未声明",

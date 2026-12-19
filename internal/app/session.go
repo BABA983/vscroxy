@@ -779,6 +779,7 @@ func (a *app) addHARFlows(flows []flow) {
 	first := a.reserveFlowIDs(len(flows))
 	for i := range flows {
 		flows[i].id = first + i
+		flows[i].at = importedFinish(flows[i].at, flows[i].millis)
 	}
 	a.flows = append(a.flows, flows...)
 	a.recomputeDecryptedHTTPS()

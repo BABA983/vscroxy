@@ -382,7 +382,7 @@ func (a *app) overviewView(t *ui.Theme) {
 						c.Post(func() {
 							view := a.views.activeView()
 							if a.page == pageLive && a.pickedID == row.id && view != nil && view.rows != nil && view.rows.Valid() {
-								view.rows.ScrollTo(a.picked, style.Center)
+								view.rows.ScrollTo(view.traffic.position(a.visible, a.picked), style.Center)
 							}
 						})
 					})

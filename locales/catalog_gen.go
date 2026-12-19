@@ -34,6 +34,102 @@ type Messages struct{ locale string }
 // source language.
 func In(locale string) Messages { return Messages{locale} }
 
+// TrafficGroup says "Group by"
+// in the language the app shows.
+func TrafficGroup() string {
+	return Catalog.Say("trafficGroup", nil)
+}
+
+// TrafficGroup says "Group by"
+// in the language of msgs.
+func (msgs Messages) TrafficGroup() string {
+	return Catalog.Format(msgs.locale, "trafficGroup", nil)
+}
+
+// TrafficFlat says "No grouping"
+// in the language the app shows.
+func TrafficFlat() string {
+	return Catalog.Say("trafficFlat", nil)
+}
+
+// TrafficFlat says "No grouping"
+// in the language of msgs.
+func (msgs Messages) TrafficFlat() string {
+	return Catalog.Format(msgs.locale, "trafficFlat", nil)
+}
+
+// TrafficEndpoint says "Endpoint"
+// in the language the app shows.
+func TrafficEndpoint() string {
+	return Catalog.Say("trafficEndpoint", nil)
+}
+
+// TrafficEndpoint says "Endpoint"
+// in the language of msgs.
+func (msgs Messages) TrafficEndpoint() string {
+	return Catalog.Format(msgs.locale, "trafficEndpoint", nil)
+}
+
+// TrafficMinute says "Time · minute"
+// in the language the app shows.
+func TrafficMinute() string {
+	return Catalog.Say("trafficMinute", nil)
+}
+
+// TrafficMinute says "Time · minute"
+// in the language of msgs.
+func (msgs Messages) TrafficMinute() string {
+	return Catalog.Format(msgs.locale, "trafficMinute", nil)
+}
+
+// TrafficWaterfall says "Network Waterfall"
+// in the language the app shows.
+func TrafficWaterfall() string {
+	return Catalog.Say("trafficWaterfall", nil)
+}
+
+// TrafficWaterfall says "Network Waterfall"
+// in the language of msgs.
+func (msgs Messages) TrafficWaterfall() string {
+	return Catalog.Format(msgs.locale, "trafficWaterfall", nil)
+}
+
+// TrafficTable says "Table"
+// in the language the app shows.
+func TrafficTable() string {
+	return Catalog.Say("trafficTable", nil)
+}
+
+// TrafficTable says "Table"
+// in the language of msgs.
+func (msgs Messages) TrafficTable() string {
+	return Catalog.Format(msgs.locale, "trafficTable", nil)
+}
+
+// TrafficMissingTime says "Start time unavailable"
+// in the language the app shows.
+func TrafficMissingTime() string {
+	return Catalog.Say("trafficMissingTime", nil)
+}
+
+// TrafficMissingTime says "Start time unavailable"
+// in the language of msgs.
+func (msgs Messages) TrafficMissingTime() string {
+	return Catalog.Format(msgs.locale, "trafficMissingTime", nil)
+}
+
+// TrafficScale says "From the first visible start · {span}"
+// in the language the app shows.
+func TrafficScale(span string) string {
+	return Catalog.Say("trafficScale", map[string]any{"span": span})
+}
+
+// TrafficScale says "From the first visible start · {span}"
+// in the language of msgs.
+func (msgs Messages) TrafficScale(span string) string {
+	return Catalog.Format(msgs.locale, "trafficScale", map[string]any{"span": span})
+}
+
 // NegotiationTitle says "Content negotiation"
 // in the language the app shows.
 func NegotiationTitle() string {
