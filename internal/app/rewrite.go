@@ -11,7 +11,6 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/condition"
-	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
 	yaml "github.com/oasdiff/yaml3"
 )
@@ -213,15 +212,7 @@ func (e *ruleEditor) finishRewrite() {
 	e.chosen.Clear()
 }
 
-func previewFlow(text string, f flow) (capture.RewriteResult, error) {
-	w, err := capture.CompileRewrite(text)
-	if err != nil {
-		return capture.RewriteResult{}, err
-	}
-	return previewSample(w, f), nil
-}
-
-func previewSample(w capture.Rewrite, f flow) capture.RewriteResult {
+func previewExchange(f flow) condition.Exchange {
 	x := exchangeOf(&f)
 	// One sample may use the same spilled body in when, if and replace.
 	var bodies [2]*string
@@ -239,11 +230,20 @@ func previewSample(w capture.Rewrite, f flow) capture.RewriteResult {
 		}
 		return *bodies[side], false, nil
 	}
-	return w.Preview(x, rewriteDisplayValue)
+	return x
 }
 
-func rewriteDisplayValue(path, raw string) string {
-	if len(raw) > 96 || request.IsSensitiveHeader(path) || looksSecret(raw) {
+func (secrets searchSecrets) rewriteDisplayValue(path, raw string) string {
+	if len(raw) > 96 {
+		return "••••"
+	}
+	plain := raw
+	if rewriteJSONTarget(path) && strings.HasPrefix(raw, `"`) {
+		if err := json.Unmarshal([]byte(raw), &plain); err != nil {
+			return "••••"
+		}
+	}
+	if !secrets.safeField(path, plain) {
 		return "••••"
 	}
 	if _, name, ok := strings.Cut(path, ".header."); ok {

@@ -42,7 +42,7 @@ func (a *app) controlRules(command control.Command) (any, error) {
 			f := a.flows[i]
 			f.reqHeader, f.respHeader = f.reqHeader.Clone(), f.respHeader.Clone()
 			return controlWork(func(context.Context) (any, error) {
-				return previewFlow(p.Document, f)
+				return capture.PreviewRewrite(p.Document, previewExchange(f))
 			}), nil
 		}
 		return nil, errors.New("live capture not found")

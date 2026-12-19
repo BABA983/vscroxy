@@ -25,6 +25,18 @@ func (a *app) editHeaderMenu(el ui.Element, row *request.Field) {
 
 // A filter chip and a column are visible outside the inspector, even after a restart.
 func (a *app) safeField(name, value string) bool {
+	return a.fieldSecrets().safeField(name, value)
+}
+
+func (a *app) fieldSecrets() searchSecrets {
+	d := a.requestDocument
+	if d == nil {
+		d = &requestDocument{}
+	}
+	return newSearchSecrets(a.secretValues(d))
+}
+
+func (secrets searchSecrets) safeField(name, value string) bool {
 	if len(value) > 4096 || request.IsSensitiveHeader(name) || sensitiveVariable(name) || looksSecret(value) || strings.Contains(value, "{{") {
 		return false
 	}
@@ -32,11 +44,6 @@ func (a *app) safeField(name, value string) bool {
 	if strings.HasPrefix(lower, "bearer ") || strings.HasPrefix(lower, "basic ") {
 		return false
 	}
-	d := a.requestDocument
-	if d == nil {
-		d = &requestDocument{}
-	}
-	secrets := newSearchSecrets(a.secretValues(d))
 	return secrets.safe(name) && secrets.safe(value)
 }
 

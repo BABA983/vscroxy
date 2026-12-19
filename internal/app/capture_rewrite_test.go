@@ -81,8 +81,12 @@ func TestCaptureRewriteJSON(t *testing.T) {
 			if err != nil || len(rules) != 1 {
 				t.Fatal("missing saved JSON rule", err)
 			}
-			r, err := previewFlow(rules[0].Target, a.flows[0])
-			if err != nil || r.Applied != 1 || r.Changes[0].After != "456" {
+			plan, err := capture.CompileRewrite(rules[0].Target)
+			if err != nil {
+				t.Fatal(err)
+			}
+			r := plan.Preview(previewExchange(a.flows[0]), a.fieldSecrets().rewriteDisplayValue)
+			if r.Applied != 1 || r.Changes[0].After != "456" {
 				t.Fatal("saved rule did not preserve the numeric replacement", err)
 			}
 		})
@@ -91,16 +95,24 @@ func TestCaptureRewriteJSON(t *testing.T) {
 
 func TestCaptureRewriteSensitive(t *testing.T) {
 	a := workspaceApp()
+	secrets := newSearchSecrets([]string{"vault-example"})
 	for path, old := range map[string]string{
 		"request.header.Authorization": "private", "response.header.Set-Cookie": "private",
 		"request.json.session.id": `"private"`, "response.json.apiKey": `"private"`,
 		"response.json.id": `"Bearer private"`, "request.header.X-Test": "{{private}}",
+		"request.json.pwd": `"private"`, "response.json.cookie": `"private"`,
 	} {
+		if secrets.rewriteDisplayValue(path, old) != "••••" {
+			t.Errorf("unmasked preview for %s", path)
+		}
 		a.rewriteFromValue(a.flows[0], path, old)
 		d := &a.ruleUI.rewrite
 		if len(d.when) != 2 || d.rows[0].value != "" {
 			t.Errorf("copied sensitive field %s", path)
 		}
+	}
+	if secrets.rewriteDisplayValue("request.json.name", `"vault-example"`) != "••••" {
+		t.Fatal("exposed a known secret in an ordinary field")
 	}
 }
 

@@ -39,6 +39,7 @@ func (a *app) newRewritePreview() (*ui.Signal[*rewritePreview], func(bool)) {
 			return
 		}
 		draft := a.ruleUI.rewrite
+		secrets := a.fieldSecrets()
 		draft.when = slices.Clone(draft.when)
 		draft.rows = slices.Clone(draft.rows)
 		for i := range draft.rows {
@@ -61,7 +62,7 @@ func (a *app) newRewritePreview() (*ui.Signal[*rewritePreview], func(bool)) {
 				var plan capture.Rewrite
 				plan, err = capture.CompileRewrite(text)
 				if err == nil && ctx.Err() == nil {
-					result.rows = trials(ctx, plan, flows)
+					result.rows = rewriteTrials(ctx, plan, flows, secrets)
 				}
 			}
 			if ctx.Err() != nil {

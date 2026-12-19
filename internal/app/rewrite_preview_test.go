@@ -31,7 +31,7 @@ then:
 	flows[2].resFile = file + ".gone"
 	flows[3].resSize = 1<<20 + 1
 	flows[4].resBinary = true
-	rows := trials(t.Context(), p, flows)
+	rows := rewriteTrials(t.Context(), p, flows, searchSecrets{})
 	if rows[0].unknown || !rows[0].matched || rows[0].result.Delay != time.Minute || rows[0].result.Applied != 2 {
 		t.Fatal("replacement must feed the guard without waiting")
 	}

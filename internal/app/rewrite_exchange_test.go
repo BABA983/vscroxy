@@ -32,8 +32,12 @@ then:
     delay: 1s`
 	f := flow{status: 500, method: "POST", reqHeader: http.Header{"Content-Type": {"application/json"}},
 		reqError: "incomplete", resBody: `{"name":"david","session":"private"}`}
-	r, err := previewFlow(doc, f)
-	if err != nil || r.Applied != 2 || len(r.Changes) != 3 || r.Delay != 0 || r.Changes[2].Reason != "body unavailable" {
+	plan, err := capture.CompileRewrite(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := plan.Preview(previewExchange(f), searchSecrets{}.rewriteDisplayValue)
+	if r.Applied != 2 || len(r.Changes) != 3 || r.Delay != 0 || r.Changes[2].Reason != "body unavailable" {
 		t.Fatal("an unreadable request must not suppress a proven match or satisfy NOT", err)
 	}
 	if r.Changes[0].Before != `"david"` || r.Changes[0].After != `"lucy"` || r.Changes[1].Before != "••••" || r.Changes[1].After != "••••" {

@@ -19,7 +19,7 @@ func unknownRewriteReason(reason string) bool {
 	return reason == "body unavailable" || reason == "body too large"
 }
 
-func trials(ctx context.Context, plan capture.Rewrite, flows []flow) []rewriteTrial {
+func rewriteTrials(ctx context.Context, plan capture.Rewrite, flows []flow, secrets searchSecrets) []rewriteTrial {
 	rows := make([]rewriteTrial, len(flows))
 	var next atomic.Int64
 	var group sync.WaitGroup
@@ -33,7 +33,7 @@ func trials(ctx context.Context, plan capture.Rewrite, flows []flow) []rewriteTr
 				f := flows[i]
 				r := rewriteTrial{id: f.id, unknown: true}
 				if f.status != 0 || !plan.NeedsResponse() {
-					r.result = previewSample(plan, f)
+					r.result = plan.Preview(previewExchange(f), secrets.rewriteDisplayValue)
 					r.matched, r.unknown = r.result.Matched, false
 					for _, c := range r.result.Changes {
 						if unknownRewriteReason(c.Reason) {
