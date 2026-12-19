@@ -28,8 +28,13 @@ type exchangeDebug struct {
 	strike bool
 	// scripts are the Script rules whose onResponse waits for the response;
 	// locals are the exchange's pm.variables.
-	scripts []Rule
+	scripts []responseHook
 	locals  map[string]string
+}
+
+type responseHook struct {
+	rule       Rule
+	requestHit bool
 }
 
 func (s *Server) startDebug(f *proxy.Flow) {

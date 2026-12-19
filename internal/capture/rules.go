@@ -45,10 +45,10 @@ func (r Rule) matchReason(req rules.Request) string {
 		if err != nil {
 			return err.Error()
 		}
-		if w.when.NeedsResponse() || w.when.NeedsBody() {
+		if w.when.NeedsResponse() || w.when.NeedsBody() || w.when.UsesField("request.size") {
 			return "requires a captured exchange"
 		}
-		if ok, _ := w.when.Match(requestExchange(req, "")); !ok {
+		if ok, _ := w.when.Match(requestExchange(req, 0)); !ok {
 			return "condition mismatch"
 		}
 		return strings.Join(reasons, "; ")

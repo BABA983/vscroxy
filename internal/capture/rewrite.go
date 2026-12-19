@@ -177,8 +177,10 @@ func compileStep(a RewriteAction) (rewriteStep, bool, error) {
 	panic("missing field")
 }
 
-func requestExchange(req rules.Request, body string) condition.Exchange {
-	x := condition.Exchange{URL: req.URL, Host: req.Host, Method: req.Method, RequestHeader: req.Header, RequestBody: body, RequestSize: len(body), ClientApp: req.App, Operations: req.Operations}
+var errUnreadableBody = errors.New("body unavailable")
+
+func requestExchange(req rules.Request, size int) condition.Exchange {
+	x := condition.Exchange{URL: req.URL, Host: req.Host, Method: req.Method, RequestHeader: req.Header, RequestSize: size, ClientApp: req.App, Operations: req.Operations}
 	if u, err := url.Parse(req.URL); err == nil {
 		x.Scheme, x.Host, x.Path, x.RawQuery = u.Scheme, u.Hostname(), u.EscapedPath(), u.RawQuery
 	}
@@ -186,10 +188,15 @@ func requestExchange(req rules.Request, body string) condition.Exchange {
 }
 
 type RewriteResult struct {
-	Applied int           `json:"applied"`
-	Skipped int           `json:"skipped"`
-	Removed []string      `json:"removed,omitempty"`
-	Delay   time.Duration `json:"-"`
+	Changes []RewriteChange `json:"-"`
+	Applied int             `json:"applied"`
+	Skipped int             `json:"skipped"`
+	Removed []string        `json:"removed,omitempty"`
+	Delay   time.Duration   `json:"-"`
+}
+
+type RewriteChange struct {
+	Path, Before, After, Reason string
 }
 
 // PreviewRewrite never mutates capture headers, waits, or returns captured values.
@@ -229,23 +236,29 @@ func (w rewrite) apply(x *condition.Exchange, response bool, result *RewriteResu
 			result.Delay += s.delay
 		case s.header != "":
 			name := s.header
-			found := false
-			for k := range *h {
+			count := 0
+			for k, values := range *h {
 				if strings.EqualFold(k, name) {
-					found = true
+					count += len(values)
 					if k != name {
 						delete(*h, k)
 					}
 				}
 			}
-			if !found && s.replace {
+			if count == 0 && s.replace {
 				continue
+			}
+			if preview {
+				result.Changes = append(result.Changes, RewriteChange{Path: s.path, Before: fmt.Sprintf("%d values", count), After: "1 value"})
 			}
 			if *h == nil {
 				*h = http.Header{}
 			}
 			(*h).Set(name, s.value)
 		default:
+			if !textBody([]byte(x.ResponseBody), "") {
+				continue
+			}
 			start, end := jsonRange(x.ResponseBody, s.keys)
 			if end == 0 {
 				continue

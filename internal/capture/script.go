@@ -1,12 +1,15 @@
 package capture
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -115,8 +118,40 @@ func textBody(body []byte, encoding string) bool {
 	return encoding == "" && len(body) <= maxScriptBody && utf8.Valid(body) && !strings.ContainsRune(string(body), 0)
 }
 
-func (s *Server) rewriteExchange(f *proxy.Flow) condition.Exchange {
-	x := requestExchange(s.ruleRequest(f), string(f.Request.Body))
+func (s *Server) rewriteExchange(f *proxy.Flow) *condition.Exchange {
+	x := requestExchange(s.ruleRequest(f), len(f.Request.Body))
+	readRequest := sync.OnceValues(func() (string, error) {
+		body := f.Request.Body
+		encoding := strings.Join(x.RequestHeader.Values("Content-Encoding"), ",")
+		if !identityEncoding(encoding) {
+			dec, err := newDecoder(encoding, bytes.NewReader(body))
+			if err != nil {
+				return "", errUnreadableBody
+			}
+			defer dec.Close()
+			body, err = io.ReadAll(io.LimitReader(dec, maxScriptBody+1))
+			if err != nil {
+				return "", errUnreadableBody
+			}
+		}
+		if !textBody(body, "") {
+			return "", errUnreadableBody
+		}
+		return string(body), nil
+	})
+	x.ReadBody = func(response bool, contains string) (string, bool, error) {
+		text := x.ResponseBody
+		if !response {
+			var err error
+			text, err = readRequest()
+			if err != nil {
+				return "", false, err
+			}
+		} else if !textBody([]byte(text), "") {
+			return "", false, errUnreadableBody
+		}
+		return text, contains != "" && strings.Contains(strings.ToLower(text), contains), nil
+	}
 	if cc := f.ConnContext; cc != nil {
 		if c := cc.ClientConn; c != nil && c.Conn != nil {
 			x.ClientIP, _, _ = net.SplitHostPort(c.Conn.RemoteAddr().String())
@@ -126,7 +161,7 @@ func (s *Server) rewriteExchange(f *proxy.Flow) condition.Exchange {
 		}
 	}
 	x.Color = debugOf(f).color
-	return x
+	return &x
 }
 
 // runRequestScripts runs the onRequest hooks of the Script rules that match
@@ -148,15 +183,15 @@ func (s *Server) runRequestScripts(f *proxy.Flow) {
 			}
 			x := s.rewriteExchange(f)
 			if !r.rewrite.when.NeedsResponse() {
-				if ok, _ := r.rewrite.when.Match(x); !ok {
+				if ok, _ := r.rewrite.when.Match(*x); !ok {
 					continue
 				}
 			}
-			if len(r.rewrite.response) > 0 {
-				d.scripts = append(d.scripts, r)
-			}
 			var result RewriteResult
-			r.rewrite.apply(&x, false, &result, false)
+			r.rewrite.apply(x, false, &result, false)
+			if len(r.rewrite.response) > 0 {
+				d.scripts = append(d.scripts, responseHook{rule: r, requestHit: result.Applied > 0})
+			}
 			if result.Applied > 0 {
 				f.Request.Header = x.RequestHeader
 				s.hit(r)
@@ -182,7 +217,7 @@ func (s *Server) runRequestScripts(f *proxy.Flow) {
 			recordAction(f, "Scenario · "+r.Scenario)
 		}
 		if onResponse {
-			d.scripts = append(d.scripts, r)
+			d.scripts = append(d.scripts, responseHook{rule: r})
 		}
 		if !onRequest {
 			continue
@@ -231,7 +266,8 @@ func (s *Server) runResponseScripts(f *proxy.Flow, body []byte) (ran, bodyEdited
 		return false, false
 	}
 	binary := !textBody(body, "")
-	for _, r := range d.scripts {
+	for _, hook := range d.scripts {
+		r := hook.rule
 		if r.Type == RuleRewrite {
 			x := s.rewriteExchange(f)
 			x.Status, x.ResponseHeader, x.ResponseBody, x.ResponseSize = f.Response.StatusCode, f.Response.Header, string(body), len(body)
@@ -240,12 +276,12 @@ func (s *Server) runResponseScripts(f *proxy.Flow, body []byte) (ran, bodyEdited
 			s.mu.Unlock()
 			x.Duration = int(time.Since(start).Milliseconds())
 			if r.rewrite.when.NeedsResponse() {
-				if ok, _ := r.rewrite.when.Match(x); !ok {
+				if ok, _ := r.rewrite.when.Match(*x); !ok {
 					continue
 				}
 			}
 			var result RewriteResult
-			r.rewrite.apply(&x, true, &result, false)
+			r.rewrite.apply(x, true, &result, false)
 			if result.Delay > 0 {
 				_ = networkWait(s.scriptContext(f), s.closed, nil, result.Delay)
 			}
@@ -255,7 +291,9 @@ func (s *Server) runResponseScripts(f *proxy.Flow, body []byte) (ran, bodyEdited
 					body, bodyEdited = []byte(x.ResponseBody), true
 				}
 				ran = true
-				s.hit(r)
+				if !hook.requestHit {
+					s.hit(r)
+				}
 				markFlow(f, r.Color, false)
 				recordAction(f, "Rewrite response")
 			}
