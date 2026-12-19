@@ -2,8 +2,6 @@ package condition
 
 import (
 	"encoding/json"
-	"errors"
-	"fmt"
 	"net/textproto"
 	"slices"
 	"strconv"
@@ -37,16 +35,18 @@ type node struct {
 func Parse(lines ...string) (*Expr, error) {
 	e := new(Expr)
 	if len(lines) == 0 {
-		return nil, errors.New("missing condition")
+		return nil, &Error{Message: "missing condition"}
 	}
 	for i, s := range lines {
-		p := parser{rest: s, expr: e}
+		p := parser{scanner: NewScanner(s), expr: e}
+		p.scanner.line = i + 1
+		p.advance()
 		n, err := p.parse(0, 0)
-		if err == nil && strings.TrimSpace(p.rest) != "" {
-			err = errors.New("expected AND or OR")
+		if err == nil && p.token.Kind != TokenEOF {
+			err = p.problem("expected AND or OR")
 		}
 		if err != nil {
-			return nil, fmt.Errorf("condition %d: %w", i+1, err)
+			return nil, err
 		}
 		e.clauses = append(e.clauses, n)
 	}
@@ -54,25 +54,30 @@ func Parse(lines ...string) (*Expr, error) {
 }
 
 type parser struct {
-	rest string
-	expr *Expr
+	scanner *Scanner
+	token   Token
+	err     error
+	expr    *Expr
+}
+
+func (p *parser) advance() {
+	p.token, p.err = p.scanner.Next()
+}
+
+func (p *parser) problem(message string) error {
+	return &Error{Line: p.scanner.line, Span: p.token.Span, Message: message}
 }
 
 func (p *parser) take(word string) bool {
-	s := strings.TrimSpace(p.rest)
-	n := len(word)
-	if len(s) < n || !strings.EqualFold(s[:n], word) {
+	if !strings.EqualFold(p.token.Text, word) {
 		return false
 	}
-	if n > 1 && len(s) > n && !strings.ContainsRune(" \t\r\n()", rune(s[n])) {
-		return false
-	}
-	p.rest = s[n:]
+	p.advance()
 	return true
 }
 func (p *parser) parse(prec, depth int) (*node, error) {
 	if depth > 64 {
-		return nil, errors.New("condition nested too deeply")
+		return nil, p.problem("condition nested too deeply")
 	}
 	if prec < 2 {
 		op := []string{"OR", "AND"}[prec]
@@ -91,19 +96,17 @@ func (p *parser) parse(prec, depth int) (*node, error) {
 	if p.take("(") {
 		n, err := p.parse(0, depth+1)
 		if err == nil && !p.take(")") {
-			err = errors.New("missing )")
+			err = p.problem("missing )")
 		}
 		return n, err
 	}
-	s := strings.TrimSpace(p.rest)
-	i := strings.IndexAny(s, " \t\r\n:=<>()")
-	if i <= 0 {
-		return nil, errors.New("expected field and comparison")
+	if p.token.Kind != TokenField {
+		return nil, p.problem("expected field and comparison")
 	}
-	path := s[:i]
+	path := p.token.Text
 	f, ok := Lookup(path)
 	if !ok {
-		return nil, errors.New("unknown field")
+		return nil, p.problem("unknown field")
 	}
 	n := &node{path: path, field: f}
 	p.expr.fields = append(p.expr.fields, f.Path)
@@ -112,7 +115,7 @@ func (p *parser) parse(prec, depth int) (*node, error) {
 	if strings.HasSuffix(f.Path, ".header.") {
 		key := path[len(f.Path):]
 		if !httpguts.ValidHeaderFieldName(key) {
-			return nil, errors.New("invalid header name")
+			return nil, p.problem("invalid header name")
 		}
 		n.path = f.Path + textproto.CanonicalMIMEHeaderKey(key)
 	}
@@ -120,46 +123,31 @@ func (p *parser) parse(prec, depth int) (*node, error) {
 		var err error
 		n.keys, err = JSONPath(strings.TrimPrefix(path[len(f.Path)-1:], "."))
 		if err != nil {
-			return nil, err
+			return nil, p.problem(err.Error())
 		}
 	}
-	s = strings.TrimSpace(s[i:])
-	for _, op := range []string{">=", "<=", "=", ":", ">", "<"} {
-		if strings.HasPrefix(s, op) {
-			n.op = op
-			s = strings.TrimSpace(s[len(op):])
-			break
-		}
+	p.advance()
+	if p.token.Kind != TokenOperator {
+		return nil, p.problem("expected comparison and value")
 	}
-	if n.op == "" || s == "" || strings.ContainsRune("=:<>()", rune(s[0])) {
-		return nil, errors.New("expected comparison and value")
+	n.op = p.token.Text
+	p.advance()
+	if p.err != nil {
+		return nil, p.err
 	}
-	quoted := s[0] == '"'
-	if quoted {
-		dec := json.NewDecoder(strings.NewReader(s))
-		if err := dec.Decode(&n.value); err != nil {
-			return nil, errors.New("invalid quoted value")
-		}
-		p.rest = s[dec.InputOffset():]
-	} else {
-		end := strings.IndexAny(s, " \t\r\n()")
-		if end < 0 {
-			end = len(s)
-		}
-		n.value = s[:end]
-		p.rest = s[end:]
-		if strings.ContainsRune(n.value, '"') {
-			return nil, errors.New("invalid quote")
-		}
+	if p.token.Kind != TokenValue {
+		return nil, p.problem("expected comparison and value")
 	}
+	quoted := p.token.Quoted
+	n.value = p.token.Text
 	if f.Numeric {
 		num, err := strconv.ParseInt(n.value, 10, 64)
 		if err != nil || num < 0 || n.op == ":" || quoted {
-			return nil, errors.New("expected numeric comparison, e.g. response.status >= 400")
+			return nil, p.problem("expected numeric comparison, e.g. response.status >= 400")
 		}
 		n.number = num
 	} else if n.op != ":" && n.op != "=" {
-		return nil, errors.New("expected : or =")
+		return nil, p.problem("expected : or =")
 	}
 	if n.op == ":" {
 		n.value = strings.ToLower(n.value)
@@ -170,9 +158,10 @@ func (p *parser) parse(prec, depth int) (*node, error) {
 			d := json.NewDecoder(strings.NewReader(n.value))
 			d.UseNumber()
 			if err := d.Decode(&n.literal); err != nil {
-				return nil, err
+				return nil, p.problem("invalid JSON value")
 			}
 		}
 	}
+	p.advance()
 	return n, nil
 }
