@@ -14,6 +14,7 @@ type Expr struct {
 	clauses        []*node
 	fields         []string
 	response, body bool
+	rewriteErr     *Error
 }
 
 // UsesField reports dependencies by Field.Path, including inside NOT and OR.
@@ -21,6 +22,14 @@ func (e *Expr) UsesField(path string) bool { return slices.Contains(e.fields, pa
 
 func (e *Expr) NeedsResponse() bool { return e.response }
 func (e *Expr) NeedsBody() bool     { return e.body }
+
+// ValidateRewrite rejects capture-only dependencies even in unreachable branches.
+func (e *Expr) ValidateRewrite() error {
+	if e.rewriteErr != nil {
+		return e.rewriteErr
+	}
+	return nil
+}
 
 type node struct {
 	op, path, value string
@@ -109,6 +118,9 @@ func (p *parser) parse(prec, depth int) (*node, error) {
 		return nil, p.problem("unknown field")
 	}
 	n := &node{path: path, field: f}
+	if f.Phase == PhaseCapture && p.expr.rewriteErr == nil {
+		p.expr.rewriteErr = &Error{Line: p.scanner.line, Span: p.token.Span, Message: f.Path + " is only available after capture and cannot be used in rewrites"}
+	}
 	p.expr.fields = append(p.expr.fields, f.Path)
 	p.expr.response = p.expr.response || f.Response
 	p.expr.body = p.expr.body || f.Body
@@ -131,6 +143,13 @@ func (p *parser) parse(prec, depth int) (*node, error) {
 		return nil, p.problem("expected comparison and value")
 	}
 	n.op = p.token.Text
+	const numericError = "expected numeric comparison, e.g. response.status >= 400"
+	if !slices.Contains(f.Operators, n.op) {
+		if f.Numeric {
+			return nil, p.problem(numericError)
+		}
+		return nil, p.problem("expected : or =")
+	}
 	p.advance()
 	if p.err != nil {
 		return nil, p.err
@@ -142,12 +161,10 @@ func (p *parser) parse(prec, depth int) (*node, error) {
 	n.value = p.token.Text
 	if f.Numeric {
 		num, err := strconv.ParseInt(n.value, 10, 64)
-		if err != nil || num < 0 || n.op == ":" || quoted {
-			return nil, p.problem("expected numeric comparison, e.g. response.status >= 400")
+		if err != nil || num < 0 || quoted {
+			return nil, p.problem(numericError)
 		}
 		n.number = num
-	} else if n.op != ":" && n.op != "=" {
-		return nil, p.problem("expected : or =")
 	}
 	if n.op == ":" {
 		n.value = strings.ToLower(n.value)
