@@ -511,6 +511,8 @@ func (a *app) responsePane(f flow, bar *ui.Memo[captureBar]) {
 		Method: f.method, URL: f.url, Status: f.status, RequestHeader: f.reqHeader, ResponseHeader: f.respHeader,
 		Conn:          capture.ConnInfo{Proto: f.conn.proto, Flows: f.conn.flows, Reused: f.conn.reused, TLS: f.conn.tls},
 		ResponseProto: f.resProto, Timing: f.timing,
+		At: f.at, RequestBody: f.reqBody, RequestBodyFile: f.reqFile, RequestBodySize: f.reqSize, RequestBodyError: f.reqError,
+		ResponseBody: f.resBody, ResponseBodyFile: f.resFile,
 		Bytes: f.bytes, ResponseBodySize: f.resSize, ResponseBodyBinary: f.resBinary, ResponseBodyError: f.resError,
 	}
 	pane := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Background(s.Palette.Background), s.Overflow(s.Clip)).Ref(&a.inspectorRespPane)

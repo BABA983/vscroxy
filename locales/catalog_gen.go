@@ -1462,6 +1462,378 @@ func (msgs Messages) StatusMeaningUnsupportedType() string {
 	return Catalog.Format(msgs.locale, "statusMeaningUnsupportedType", nil)
 }
 
+// FindingObserved says "Observed"
+// in the language the app shows.
+func FindingObserved() string {
+	return Catalog.Say("findingObserved", nil)
+}
+
+// FindingObserved says "Observed"
+// in the language of msgs.
+func (msgs Messages) FindingObserved() string {
+	return Catalog.Format(msgs.locale, "findingObserved", nil)
+}
+
+// FindingCalculated says "Calculated"
+// in the language the app shows.
+func FindingCalculated() string {
+	return Catalog.Say("findingCalculated", nil)
+}
+
+// FindingCalculated says "Calculated"
+// in the language of msgs.
+func (msgs Messages) FindingCalculated() string {
+	return Catalog.Format(msgs.locale, "findingCalculated", nil)
+}
+
+// FindingInferred says "Inferred"
+// in the language the app shows.
+func FindingInferred() string {
+	return Catalog.Say("findingInferred", nil)
+}
+
+// FindingInferred says "Inferred"
+// in the language of msgs.
+func (msgs Messages) FindingInferred() string {
+	return Catalog.Format(msgs.locale, "findingInferred", nil)
+}
+
+// FindingUnknown says "Insufficient evidence"
+// in the language the app shows.
+func FindingUnknown() string {
+	return Catalog.Say("findingUnknown", nil)
+}
+
+// FindingUnknown says "Insufficient evidence"
+// in the language of msgs.
+func (msgs Messages) FindingUnknown() string {
+	return Catalog.Format(msgs.locale, "findingUnknown", nil)
+}
+
+// FindingExplore says "Explore topics"
+// in the language the app shows.
+func FindingExplore() string {
+	return Catalog.Say("findingExplore", nil)
+}
+
+// FindingExplore says "Explore topics"
+// in the language of msgs.
+func (msgs Messages) FindingExplore() string {
+	return Catalog.Format(msgs.locale, "findingExplore", nil)
+}
+
+// FindingEvidence says "Evidence"
+// in the language the app shows.
+func FindingEvidence() string {
+	return Catalog.Say("findingEvidence", nil)
+}
+
+// FindingEvidence says "Evidence"
+// in the language of msgs.
+func (msgs Messages) FindingEvidence() string {
+	return Catalog.Format(msgs.locale, "findingEvidence", nil)
+}
+
+// FindingClock says "Exchange time"
+// in the language the app shows.
+func FindingClock() string {
+	return Catalog.Say("findingClock", nil)
+}
+
+// FindingClock says "Exchange time"
+// in the language of msgs.
+func (msgs Messages) FindingClock() string {
+	return Catalog.Format(msgs.locale, "findingClock", nil)
+}
+
+// FindingRate says "Rate limit"
+// in the language the app shows.
+func FindingRate() string {
+	return Catalog.Say("findingRate", nil)
+}
+
+// FindingRate says "Rate limit"
+// in the language of msgs.
+func (msgs Messages) FindingRate() string {
+	return Catalog.Format(msgs.locale, "findingRate", nil)
+}
+
+// FindingRetry says "Retry guidance"
+// in the language the app shows.
+func FindingRetry() string {
+	return Catalog.Say("findingRetry", nil)
+}
+
+// FindingRetry says "Retry guidance"
+// in the language of msgs.
+func (msgs Messages) FindingRetry() string {
+	return Catalog.Format(msgs.locale, "findingRetry", nil)
+}
+
+// FindingLimited says "HTTP 429 · Too many requests"
+// in the language the app shows.
+func FindingLimited() string {
+	return Catalog.Say("findingLimited", nil)
+}
+
+// FindingLimited says "HTTP 429 · Too many requests"
+// in the language of msgs.
+func (msgs Messages) FindingLimited() string {
+	return Catalog.Format(msgs.locale, "findingLimited", nil)
+}
+
+// FindingWait says "Suggested wait: {seconds} s"
+// in the language the app shows.
+func FindingWait(seconds string) string {
+	return Catalog.Say("findingWait", map[string]any{"seconds": seconds})
+}
+
+// FindingWait says "Suggested wait: {seconds} s"
+// in the language of msgs.
+func (msgs Messages) FindingWait(seconds string) string {
+	return Catalog.Format(msgs.locale, "findingWait", map[string]any{"seconds": seconds})
+}
+
+// FindingNoWait says "No reliable retry delay"
+// in the language the app shows.
+func FindingNoWait() string {
+	return Catalog.Say("findingNoWait", nil)
+}
+
+// FindingNoWait says "No reliable retry delay"
+// in the language of msgs.
+func (msgs Messages) FindingNoWait() string {
+	return Catalog.Format(msgs.locale, "findingNoWait", nil)
+}
+
+// FindingRetryLearn says "Retry-After gives seconds or an HTTP date. The delay is relative to this exchange. It does not guarantee the next req…"
+// in the language the app shows.
+func FindingRetryLearn() string {
+	return Catalog.Say("findingRetryLearn", nil)
+}
+
+// FindingRetryLearn says "Retry-After gives seconds or an HTTP date. The delay is relative to this exchange. It does not guarantee the next req…"
+// in the language of msgs.
+func (msgs Messages) FindingRetryLearn() string {
+	return Catalog.Format(msgs.locale, "findingRetryLearn", nil)
+}
+
+// FindingRetryNext says "Reduce concurrency and check that repeating the operation is safe before retrying."
+// in the language the app shows.
+func FindingRetryNext() string {
+	return Catalog.Say("findingRetryNext", nil)
+}
+
+// FindingRetryNext says "Reduce concurrency and check that repeating the operation is safe before retrying."
+// in the language of msgs.
+func (msgs Messages) FindingRetryNext() string {
+	return Catalog.Format(msgs.locale, "findingRetryNext", nil)
+}
+
+// FindingChallenge says "Authentication required"
+// in the language the app shows.
+func FindingChallenge() string {
+	return Catalog.Say("findingChallenge", nil)
+}
+
+// FindingChallenge says "Authentication required"
+// in the language of msgs.
+func (msgs Messages) FindingChallenge() string {
+	return Catalog.Format(msgs.locale, "findingChallenge", nil)
+}
+
+// FindingNoChallenge says "No recognized challenge scheme"
+// in the language the app shows.
+func FindingNoChallenge() string {
+	return Catalog.Say("findingNoChallenge", nil)
+}
+
+// FindingNoChallenge says "No recognized challenge scheme"
+// in the language of msgs.
+func (msgs Messages) FindingNoChallenge() string {
+	return Catalog.Format(msgs.locale, "findingNoChallenge", nil)
+}
+
+// FindingAuthLearn says "WWW-Authenticate lists server challenges. Proxy-Authenticate applies to the proxy. A challenge alone cannot explain w…"
+// in the language the app shows.
+func FindingAuthLearn() string {
+	return Catalog.Say("findingAuthLearn", nil)
+}
+
+// FindingAuthLearn says "WWW-Authenticate lists server challenges. Proxy-Authenticate applies to the proxy. A challenge alone cannot explain w…"
+// in the language of msgs.
+func (msgs Messages) FindingAuthLearn() string {
+	return Catalog.Format(msgs.locale, "findingAuthLearn", nil)
+}
+
+// FindingAuthNext says "Compare the requested scheme and access scope with the client configuration."
+// in the language the app shows.
+func FindingAuthNext() string {
+	return Catalog.Say("findingAuthNext", nil)
+}
+
+// FindingAuthNext says "Compare the requested scheme and access scope with the client configuration."
+// in the language of msgs.
+func (msgs Messages) FindingAuthNext() string {
+	return Catalog.Format(msgs.locale, "findingAuthNext", nil)
+}
+
+// FindingJWT says "JWT times · unverified"
+// in the language the app shows.
+func FindingJWT() string {
+	return Catalog.Say("findingJWT", nil)
+}
+
+// FindingJWT says "JWT times · unverified"
+// in the language of msgs.
+func (msgs Messages) FindingJWT() string {
+	return Catalog.Format(msgs.locale, "findingJWT", nil)
+}
+
+// FindingJWTLearn says "Decoded locally. Signature and claims are unverified. iat marks issuance, nbf the earliest use and exp the expiry bou…"
+// in the language the app shows.
+func FindingJWTLearn() string {
+	return Catalog.Say("findingJWTLearn", nil)
+}
+
+// FindingJWTLearn says "Decoded locally. Signature and claims are unverified. iat marks issuance, nbf the earliest use and exp the expiry bou…"
+// in the language of msgs.
+func (msgs Messages) FindingJWTLearn() string {
+	return Catalog.Format(msgs.locale, "findingJWTLearn", nil)
+}
+
+// FindingJWTMissing says "Cannot compare JWT times with this exchange."
+// in the language the app shows.
+func FindingJWTMissing() string {
+	return Catalog.Say("findingJWTMissing", nil)
+}
+
+// FindingJWTMissing says "Cannot compare JWT times with this exchange."
+// in the language of msgs.
+func (msgs Messages) FindingJWTMissing() string {
+	return Catalog.Format(msgs.locale, "findingJWTMissing", nil)
+}
+
+// FindingExpired says "At or past exp at response time"
+// in the language the app shows.
+func FindingExpired() string {
+	return Catalog.Say("findingExpired", nil)
+}
+
+// FindingExpired says "At or past exp at response time"
+// in the language of msgs.
+func (msgs Messages) FindingExpired() string {
+	return Catalog.Format(msgs.locale, "findingExpired", nil)
+}
+
+// FindingEarly says "Before nbf at response time"
+// in the language the app shows.
+func FindingEarly() string {
+	return Catalog.Say("findingEarly", nil)
+}
+
+// FindingEarly says "Before nbf at response time"
+// in the language of msgs.
+func (msgs Messages) FindingEarly() string {
+	return Catalog.Format(msgs.locale, "findingEarly", nil)
+}
+
+// FindingGraphPartial says "HTTP 200 · Partial GraphQL failure"
+// in the language the app shows.
+func FindingGraphPartial() string {
+	return Catalog.Say("findingGraphPartial", nil)
+}
+
+// FindingGraphPartial says "HTTP 200 · Partial GraphQL failure"
+// in the language of msgs.
+func (msgs Messages) FindingGraphPartial() string {
+	return Catalog.Format(msgs.locale, "findingGraphPartial", nil)
+}
+
+// FindingGraphErrors says "HTTP 200 · GraphQL errors"
+// in the language the app shows.
+func FindingGraphErrors() string {
+	return Catalog.Say("findingGraphErrors", nil)
+}
+
+// FindingGraphErrors says "HTTP 200 · GraphQL errors"
+// in the language of msgs.
+func (msgs Messages) FindingGraphErrors() string {
+	return Catalog.Format(msgs.locale, "findingGraphErrors", nil)
+}
+
+// FindingGraphUnknown says "Cannot assess GraphQL response"
+// in the language the app shows.
+func FindingGraphUnknown() string {
+	return Catalog.Say("findingGraphUnknown", nil)
+}
+
+// FindingGraphUnknown says "Cannot assess GraphQL response"
+// in the language of msgs.
+func (msgs Messages) FindingGraphUnknown() string {
+	return Catalog.Format(msgs.locale, "findingGraphUnknown", nil)
+}
+
+// FindingGraphLimit says "Analysis requires a complete, readable JSON response in memory (up to 128 KiB)."
+// in the language the app shows.
+func FindingGraphLimit() string {
+	return Catalog.Say("findingGraphLimit", nil)
+}
+
+// FindingGraphLimit says "Analysis requires a complete, readable JSON response in memory (up to 128 KiB)."
+// in the language of msgs.
+func (msgs Messages) FindingGraphLimit() string {
+	return Catalog.Format(msgs.locale, "findingGraphLimit", nil)
+}
+
+// FindingGraphLearn says "HTTP 200 describes transport success. GraphQL can return data alongside errors. Each path points into data, with list…"
+// in the language the app shows.
+func FindingGraphLearn() string {
+	return Catalog.Say("findingGraphLearn", nil)
+}
+
+// FindingGraphLearn says "HTTP 200 describes transport success. GraphQL can return data alongside errors. Each path points into data, with list…"
+// in the language of msgs.
+func (msgs Messages) FindingGraphLearn() string {
+	return Catalog.Format(msgs.locale, "findingGraphLearn", nil)
+}
+
+// FindingGraphNext says "Check the affected fields against the query and handle missing values before using data."
+// in the language the app shows.
+func FindingGraphNext() string {
+	return Catalog.Say("findingGraphNext", nil)
+}
+
+// FindingGraphNext says "Check the affected fields against the query and handle missing values before using data."
+// in the language of msgs.
+func (msgs Messages) FindingGraphNext() string {
+	return Catalog.Format(msgs.locale, "findingGraphNext", nil)
+}
+
+// FindingPathMissing says "No usable path"
+// in the language the app shows.
+func FindingPathMissing() string {
+	return Catalog.Say("findingPathMissing", nil)
+}
+
+// FindingPathMissing says "No usable path"
+// in the language of msgs.
+func (msgs Messages) FindingPathMissing() string {
+	return Catalog.Format(msgs.locale, "findingPathMissing", nil)
+}
+
+// FindingPathLimit says "Showing the first 8 errors."
+// in the language the app shows.
+func FindingPathLimit() string {
+	return Catalog.Say("findingPathLimit", nil)
+}
+
+// FindingPathLimit says "Showing the first 8 errors."
+// in the language of msgs.
+func (msgs Messages) FindingPathLimit() string {
+	return Catalog.Format(msgs.locale, "findingPathLimit", nil)
+}
+
 // NegotiationTitle says "Content negotiation"
 // in the language the app shows.
 func NegotiationTitle() string {

@@ -37,11 +37,35 @@ func (a *app) insightPage(t *ui.Theme, width float32, cards []*insight, req, res
 			ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Background(uikit.P.Window), s.Padding(gap), s.Gap(gap)).Children(func() {
 				var charts, tiles []*insight
 				for _, item := range cards {
-					if len(item.layers) > 0 || item.decoded > item.wire {
+					if item.finding != nil {
+						item.highlight(t, item.title, item.finding.kind, item.summary, item.preview, func() { selected.Set(item) })
+					} else if len(item.layers) > 0 || item.decoded > item.wire {
 						charts = append(charts, item)
 					} else {
 						tiles = append(tiles, item)
 					}
+				}
+				if len(charts)+len(tiles) == len(cards) && len(cards) > 1 {
+					lead := cards[0]
+					for _, item := range cards {
+						if item.ink == t.Danger || item.ink == t.Warning && lead.ink != t.Danger {
+							lead = item
+						}
+					}
+					kind := locales.FindingObserved()
+					if lead.wire > 0 || lead.title == "CORS" {
+						kind = locales.FindingCalculated()
+					}
+					if lead.badge == locales.RedirectProposed() {
+						kind = locales.FindingInferred()
+					}
+					if lead.badge == locales.Unknown() {
+						kind = locales.FindingUnknown()
+					}
+					lead.highlight(t, locales.LearnMore()+" · "+lead.title, kind, cmp.Or(lead.preview, lead.summary, locales.NegotiationMissing()), lead.badge, func() { selected.Set(lead) })
+				}
+				if len(cards) > 1 && len(charts)+len(tiles) > 0 {
+					uikit.Meta(locales.FindingExplore())
 				}
 				grid := func(items []*insight, columns int) {
 					for row := range slices.Chunk(items, columns) {
@@ -67,6 +91,21 @@ func (a *app) insightPage(t *ui.Theme, width float32, cards []*insight, req, res
 		}
 		a.insightDetail(t, card, cards, width, req, res, status, selected, jump)
 		jump = insightJump{}
+	})
+}
+
+func (item *insight) highlight(t *ui.Theme, label, kind, summary, detail string, open func()) {
+	gap := t.Space(uikit.SpaceM)
+	uikit.RowButton(label).Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceL)), s.Gap(gap), s.Background(t.Background), s.Radius(uikit.RadiusPanel), s.BorderWidth(uikit.HairlineWidth), s.BorderColor(item.ink.Alpha(.45)), s.Hover(s.Background(uikit.P.MutedHover))).OnClick(open).Children(func() {
+		ui.Icon(item.icon).Style(s.Width(uikit.IconLarge), s.Height(uikit.IconLarge), s.TextColor(item.ink))
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
+			uikit.Meta(kind+" · "+label).Style(s.Width(s.Fill), s.TextColor(item.ink))
+			uikit.Heading(summary).Style(s.Width(s.Fill))
+			if detail != "" {
+				uikit.Small(detail).Style(s.Width(s.Fill))
+			}
+		})
+		ui.Icon(lucide.ChevronRight()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(t.TextMuted))
 	})
 }
 
@@ -141,18 +180,22 @@ func (a *app) insightDetail(t *ui.Theme, card *insight, cards []*insight, width 
 			uikit.IconButton(locales.Overview(), locales.Overview(), lucide.ArrowLeft()).OnClick(func() { selected.Set(nil) })
 		}
 		uikit.BodyStrong(card.title).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"))
-		if width >= 380 && len(cards) > 1 {
+		if width >= max(380, 240+float32(len(cards))*(uikit.HeightRow+gap)) && len(cards) > 1 {
 			for _, other := range cards {
 				uikit.RowIconButton(other.title, other.title, other.icon).Checked(other == card).Style(s.When(other == card, s.Background(uikit.P.MutedHover))).OnClick(func() { selected.Set(other) })
 			}
 		}
-		if hasFields {
+		if hasFields || card.finding != nil {
+			caption := locales.InsightEvidence()
+			if card.finding != nil {
+				caption = locales.FindingEvidence()
+			}
 			ui.DynamicOn(showing, func(show bool) {
-				label := locales.InsightEvidence()
+				label := caption
 				if show {
 					label = locales.Back()
 				}
-				uikit.CompactButton(label).Style(s.MinWidth(paneTextWidth(locales.InsightEvidence(), uikit.TextSmall, 500) + 2*gap)).OnClick(func() {
+				uikit.CompactButton(label).Style(s.MinWidth(paneTextWidth(caption, uikit.TextSmall, 500) + 2*gap)).OnClick(func() {
 					if show {
 						evidence.Set(nil)
 					} else {
@@ -190,6 +233,12 @@ func (a *app) insightDetail(t *ui.Theme, card *insight, cards []*insight, width 
 		request := fields.request
 		ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Gap(gap), s.Padding(pad, 0)).Children(func() {
 			if fields == all {
+				if card.finding != nil {
+					uikit.BodyStrong("HTTP " + strconv.Itoa(status)).Style(s.Padding(0, pad))
+					for _, line := range card.finding.evidence {
+						uikit.Mono(line).Style(s.Width(s.Fill), s.Padding(0, pad)).Selectable()
+					}
+				}
 				for _, hop := range card.hops {
 					a.hopTable(hop, pad)
 				}
@@ -416,7 +465,7 @@ func (card *insight) related(headers http.Header) http.Header {
 					entries = append(entries, layer.publicEntry())
 				}
 				v = cmp.Or(strings.Join(entries, ", "), locales.MaskedValue())
-			case "CF-Ray", "X-Vercel-Id", "X-Amz-Cf-Id", "Set-Cookie":
+			case "Authorization", "WWW-Authenticate", "Proxy-Authenticate", "CF-Ray", "X-Vercel-Id", "X-Amz-Cf-Id", "Set-Cookie":
 				v = locales.MaskedValue()
 			}
 			result.Add(name, v)

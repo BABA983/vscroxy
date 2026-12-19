@@ -26,6 +26,7 @@ type insight struct {
 	fields                string
 	preview               string
 	weights               []string
+	finding               *finding
 }
 
 func (card *insight) describe(icon *ui.SVG, title, summary, badge string, ink s.Color, body func(*fieldLinks)) {
@@ -68,7 +69,7 @@ func responseTopics(t *ui.Theme, r *capture.Flow) ([]*insight, http.Header) {
 		negotiation.negotiationView(t, req, res)
 		transfer.transferView(t, r)
 	}
-	var cards []*insight
+	cards := responseFindings(t, r, method, target, req)
 	for _, card := range []*insight{&cache, &transfer, &cors, &negotiation, &cookie, &redirect} {
 		if card.body != nil {
 			cards = append(cards, card)
@@ -88,7 +89,7 @@ func responseLinks(t *ui.Theme, r *capture.Flow, navigate func(insightJump)) fun
 	for _, card := range cards {
 		for name := range strings.FieldsSeq(card.fields) {
 			switch name {
-			case "If-Match", "If-Unmodified-Since", "If-Range", "Range", "If-None-Match", "If-Modified-Since", "Origin", "Access-Control-Request-Method", "Access-Control-Request-Headers", "Accept", "Accept-Language", "Accept-Encoding":
+			case "Authorization", "If-Match", "If-Unmodified-Since", "If-Range", "Range", "If-None-Match", "If-Modified-Since", "Origin", "Access-Control-Request-Method", "Access-Control-Request-Headers", "Accept", "Accept-Language", "Accept-Encoding":
 				continue
 			}
 			key := http.CanonicalHeaderKey(name)
