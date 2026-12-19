@@ -16,6 +16,7 @@ import (
 	"uuid"
 
 	"github.com/baba983/vscroxy/internal/capture"
+	"github.com/baba983/vscroxy/internal/condition"
 	"github.com/baba983/vscroxy/internal/control"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/runner"
@@ -209,11 +210,20 @@ func (a *app) controlValue(command control.Command) (any, error) {
 		return nil, errors.New("unknown action")
 	}
 	switch command.Action {
-	case "status", "collections.list", "rules.list":
+	case "status", "collections.list", "rules.list", "conditions.fields":
 		if _, err := controlParams[struct{}](command); err != nil {
 			return nil, err
 		}
 		switch command.Action {
+		case "conditions.fields":
+			fields := make([]map[string]any, 0, len(condition.Fields))
+			for _, f := range condition.Fields {
+				fields = append(fields, map[string]any{
+					"path": f.Path, "type": f.Type, "phase": f.Phase, "cost": f.Cost,
+					"description": f.Description, "operators": f.Operators, "values": f.Values,
+				})
+			}
+			return fields, nil
 		case "status":
 			value := map[string]any{"proxyRunning": a.srv != nil && a.srv.Running(), "recording": !a.recordingPaused, "environment": a.activeEnv, "requests": len(a.requests), "flows": len(a.flows)}
 			// The capture address and public certificate paths are not

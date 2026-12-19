@@ -459,6 +459,7 @@ the [mock server](#mock-server) section.
 | `system-proxy.get` | Poll OS-read snapshot; optional `refresh` starts a new read-only check |
 | `system-proxy.set-enabled` | Required boolean `enabled`; returns `accepted:true` and snapshot, then poll `system-proxy.get` |
 | `collections.list` | Runnable saved collection/folder names |
+| `conditions.fields` | No arguments. Lists supported condition paths, types, operators, descriptions, costs and suggested values. `phase` is the earliest available phase: `request`, `response` or `capture` (search only). A trailing dot takes a name or JSON path. No captured data or extra permissions needed. |
 | `requests.list` | Optional `collection` (descendants included; explicit empty selects unfiled requests) |
 | `requests.get` | Saved `id`; optional `details` (raw saved request; needs `--allow-sensitive` in MCP) |
 | `requests.save` | Required live HTTP `flowId`; optional `name` (default: unique `METHOD host/path`), `collection` (existing path from `collections.list`; empty saves at the root); returns `id`, `name`, `collection` |
@@ -925,8 +926,8 @@ desktop is not running, so a client can read the workflows before its first
 tool call. Settings → AI agents can install the same bytes into a client's
 user skills directory.
 
-The default catalog contains twenty-three read-only tools, named like desktop actions:
-`status`, `certificates.get`, `collection-recording.get`, `collections.list`,
+The default catalog contains twenty-four read-only tools, named like desktop actions:
+`status`, `certificates.get`, `collection-recording.get`, `collections.list`, `conditions.fields`,
 `flows.export-har`, `flows.get`, `flows.list`, `mock.get`, `requests.get`, `requests.list`, `rules.get`, `rules.list`, `rules.preview`,
 `runs.get`, `sessions.list`, `settings.get`, `settings.list`, `ssl.get`, `system-proxy.get`, `token-links.analyze`,
 `token-links.get`, and `token-links.prepare`. Analyze/prepare replace ephemeral
@@ -961,7 +962,7 @@ Two **independent startup capabilities**, never tool parameters, widen access:
   remaining desktop/system writes: `system-proxy.set-enabled`, `ssl.update`,
   `settings.set`, `rules.import`, `rules.set-enabled`, `rules.update` (any rule
   type), `sessions.save`, `sessions.open`, `sessions.close`, `flows.clear`, and
-  `token-links.apply` (49 tools in total). Clearing, annotating, replaying, saving a captured
+  `token-links.apply` (50 tools in total). Clearing, annotating, replaying, saving a captured
   request, resolving breakpoints, changing HTTPS inspection domains and rules
   change what the desktop captures or sends; `sessions.save` writes captured
   bodies to a local file. `settings.set` changes saved non-secret settings;

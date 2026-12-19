@@ -19,6 +19,7 @@ var actions = []Action{
 	{"requests.list", "List saved requests, optionally by collection"},
 	{"requests.get", "Read one saved request; details needs --allow-sensitive"},
 	{"requests.save", "Save a live captured flow as a request (write)"},
+	{"conditions.fields", "List search and rewrite fields, operators and availability"},
 	{"flows.list", "List live flows; before/after cursor, filters"},
 	{"flows.get", "Read one live flow; body:\"text\" for safe text bodies"},
 	{"flows.replay", "Replay a live HTTP flow (write, sends traffic)"},

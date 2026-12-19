@@ -20,7 +20,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-var queries = []string{"breakpoints.list", "certificates.get", "collection-recording.get", "collections.list", "flows.export-har", "flows.get", "flows.list", "mock.get", "requests.get", "requests.list", "rules.get", "rules.list", "rules.preview", "runs.get", "sessions.list", "settings.get", "settings.list", "ssl.get", "status", "system-proxy.get", "token-links.analyze", "token-links.get", "token-links.prepare"}
+var queries = []string{"breakpoints.list", "certificates.get", "collection-recording.get", "collections.list", "conditions.fields", "flows.export-har", "flows.get", "flows.list", "mock.get", "requests.get", "requests.list", "rules.get", "rules.list", "rules.preview", "runs.get", "sessions.list", "settings.get", "settings.list", "ssl.get", "status", "system-proxy.get", "token-links.analyze", "token-links.get", "token-links.prepare"}
 var writes = []string{"breakpoints.resolve", "capture.recording", "collection-recording.start", "collection-recording.stop", "collection.load", "collection.run", "flows.annotate", "flows.clear", "flows.replay", "mock.start", "mock.stop", "request.run", "requests.save", "rules.create", "rules.delete", "rules.import", "rules.set-enabled", "rules.update", "runs.cancel", "sessions.close", "sessions.open", "sessions.save", "settings.set", "ssl.update", "system-proxy.set-enabled", "token-links.apply"}
 
 func writeScope(write bool) mcpserver.WriteScope {
@@ -295,6 +295,7 @@ func TestQueryJSONValues(t *testing.T) {
 		{"system-proxy.get", nil, `{"action":"system-proxy.get","params":{}}`, false},
 		{"system-proxy.get", map[string]any{"refresh": true}, `{"action":"system-proxy.get","params":{"refresh":true}}`, false},
 		{"collections.list", nil, `["sample"]`, false},
+		{"conditions.fields", nil, `{"action":"conditions.fields","params":{}}`, false},
 		{"requests.list", nil, `{"action":"requests.list","params":{}}`, false},
 		{"requests.list", map[string]any{"collection": ""}, `{"action":"requests.list","params":{"collection":""}}`, false},
 		{"requests.list", map[string]any{"collection": "sample"}, `{"action":"requests.list","params":{"collection":"sample"}}`, false},

@@ -68,7 +68,7 @@ func TestDesktopControlQueriesRedactionAndPaging(t *testing.T) {
 		{id: 2, live: true}, {id: 9}, {id: 5, live: true},
 	}
 	client := desktopClient(t, a)
-	for _, action := range []string{"requests.list", "requests.get", "flows.list", "flows.get"} {
+	for _, action := range []string{"requests.list", "requests.get", "flows.list", "flows.get", "conditions.fields"} {
 		params := map[string]any{}
 		if action == "requests.get" {
 			params["id"] = "saved"
@@ -468,6 +468,28 @@ func TestDesktopControlRuleEditsUseFingerprintsAndNormalize(t *testing.T) {
 	desktopCall(t, client, "rules.update", map[string]any{"rule": rule, "index": 1, "key": keyAt(1), "confirm": true})
 	if saved, err := capture.LoadRules(a.rulesPath); err != nil || len(saved) != 2 || saved[1].Target != rule.Target {
 		t.Fatalf("rewrite update not persisted: %v", err)
+	}
+}
+
+func TestControlConditionDiscovery(t *testing.T) {
+	client := desktopClient(t, &app{})
+	var rows []struct {
+		Path      string   `json:"path"`
+		Phase     string   `json:"phase"`
+		Operators []string `json:"operators"`
+	}
+	if err := json.Unmarshal(desktopCall(t, client, "conditions.fields", nil), &rows); err != nil {
+		t.Fatal(err)
+	}
+	phases := map[string]string{}
+	for _, row := range rows {
+		phases[row.Path] = row.Phase
+		if slices.Contains(row.Operators, ">=") != slices.Contains([]string{"request.size", "response.size", "response.status", "duration"}, row.Path) {
+			t.Errorf("incorrect comparisons for %s", row.Path)
+		}
+	}
+	if phases["note"] != "capture" || phases["response.status"] != "response" || phases["request.json."] != "request" {
+		t.Fatal("missing or incorrect field availability", phases)
 	}
 }
 
