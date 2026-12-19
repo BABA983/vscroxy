@@ -248,6 +248,9 @@ type captureColumns struct {
 type captureView struct {
 	id      int
 	traffic trafficPresentation
+	focus   []focusStep
+	// Levels converted to a view survive Escape, but can still be removed explicitly.
+	fixedDepth int
 	// name is what the user called the view, and outranks every name the
 	// view can give itself.
 	name string
@@ -1170,6 +1173,9 @@ func (v *captureViews) clearFilters(a *app) {
 }
 
 func (v *captureViews) resetFilters(a *app) {
+	if view := v.activeView(); view != nil {
+		view.focus, view.fixedDepth = nil, 0
+	}
 	a.query, a.filter, a.chip = "", "all", 0
 	a.queryProblem = ""
 	a.activity = activityRange{}

@@ -141,6 +141,10 @@ func (a *app) desktopContent() {
 		if a.page == pageAPI {
 			k.apiChoice = a.apiChoice
 		}
+		if k.split {
+			// Each split toolbar and table is bound to its own view pointer.
+			k.groups = a.views.groups
+		}
 		return k
 	})
 
@@ -186,6 +190,7 @@ func (a *app) desktopContent() {
 			a.settingsPage(ui.Untrack(c.Theme))
 		default:
 			ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
+				ui.Shortcut(0, ui.KeyEscape, act(a.popFocus))
 				if w.focused && !a.inspectorDetached {
 					ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, ui.Untrack(c.Theme).Space(uikit.SpaceL)), style.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 						a.actionButton("view.focus-inspector", locales.BackToList())
@@ -292,6 +297,7 @@ func (a *app) desktopContent() {
 // contentKey is what the main screen's shape follows.
 type contentKey struct {
 	page                                     page
+	groups                                   [2]int
 	focused, detached, guide, noFlows, split bool
 	sideBySide, protobuf                     bool
 	// apiChoice is the contract the API screen shows: switching contracts
@@ -397,6 +403,7 @@ func (a *app) trafficShortcuts(t *ui.Theme, view *captureView) {
 
 func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 	view := a.views.activeView()
+	a.focusBar(t, view)
 	// Both fields outlive the draw pass that lent their group the app's
 	// fields. Only the single-pane toolbar follows the current view.
 	readQuery := func() string {

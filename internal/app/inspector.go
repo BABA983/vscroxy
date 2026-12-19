@@ -214,9 +214,7 @@ func (a *app) detailBody(t *ui.Theme) {
 		}
 		a.replayLinks(f)
 		if len(f.actions) > 0 {
-			// A note about what rules did, not a state: the accent is ink
-			// now, so it would read as ordinary body text.
-			uikit.Tip(uikit.Meta(locales.AppliedActions(strings.Join(f.actions, " · "))).Style(s.Padding(4, 14), s.SingleLine(true)), strings.Join(f.actions, "\n"))
+			a.ruleChain(t, f)
 		}
 		switch shape.pane {
 		case inspectorDiff:

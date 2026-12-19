@@ -2248,6 +2248,9 @@ func (a *app) shows(f *flow, match func(string) bool) bool {
 		return false
 	}
 	// A tree branch is a scope, even when content conditions use OR.
+	if view := a.views.activeView(); view != nil && !view.inFocus(f) {
+		return false
+	}
 	if folder := a.filterTriage.Folder; folder != "" {
 		host, _, _ := strings.Cut(folder, "/")
 		if f.kind == "connect" || f.host != host || !strings.HasPrefix(f.sourcePath(), folder[len(host):]) {
@@ -4049,6 +4052,9 @@ func (a *app) relatedSourceRows(t *ui.Theme, apps bool, parent string) {
 		}
 		chosen := derive(func() bool { return a.filterTriage.Host == host && a.filterTriage.Client == textToken(client) }).Get
 		row := uikit.SidebarItem(prefix+d.name, icon, d.name, chosen, observeValue(func() bool { return !a.windowBehind }).Get)
+		uikit.ContextMenu(row, func(m *ui.Menu) {
+			actionMenu(m, []action{a.focusAction(focusStep{kind: focusApp, value: client}), a.focusAction(focusStep{kind: focusHost, value: host})})
+		})
 		uikit.Tip(row.Level(2), client+" → "+host).Children(func() {
 			uikit.Meta(derive(func() string { return strconv.Itoa((*counts)[d.name]) }).Get).Style(style.FontFeatures("tnum"))
 		})
@@ -4143,6 +4149,13 @@ func (a *app) sourcePathRows(t *ui.Theme, host string) {
 			chosen := observeValue(func() bool { return a.filterTriage.Endpoint == endpoint }).Get
 			row = uikit.SidebarPath("endpoint:"+endpoint, d.label, chosen, observeValue(func() bool { return !a.windowBehind }).Get)
 		}
+		uikit.ContextMenu(row, func(m *ui.Menu) {
+			kind := focusPath
+			if d.folder {
+				kind = focusFolder
+			}
+			actionMenu(m, []action{a.focusAction(focusStep{kind: kind, host: host, value: d.name})})
+		})
 		indent := float32(1+min(d.depth, 4)) * t.Space(uikit.SpaceS)
 		uikit.Tip(row.Level(2+d.depth).Style(style.MarginStart(indent)), endpoint).Children(func() {
 			if d.folder {
@@ -4183,6 +4196,7 @@ func (a *app) hostRow(d domain) {
 	}
 	uikit.ContextMenu(uikit.Tip(row.Style(style.Grow(1), style.MinWidth(0)), tip), func(m *ui.Menu) {
 		actionMenu(m, []action{
+			a.focusAction(focusStep{kind: focusHost, value: d.name}).in("open"),
 			a.decryptHostAction(d.name),
 			do("collection.from-host", locales.CreateCollection(), func() { a.openCollectionWizard(a.collectionScope(d.name, "")) }).in("edit"),
 			do("collection.record-host", locales.RecordIntoCollection(), func() { a.openCollectionRecording("", d.name, "") }).in("edit"),
@@ -4274,6 +4288,7 @@ func (a *app) clientActions(name string, apps []capture.SSLApp) []action {
 		actions = append(actions, submenu(locales.HttpsInspectionByExecutable(), executables...))
 	}
 	return append(append([]action{
+		a.focusAction(focusStep{kind: focusApp, value: name}).in("open"),
 		do("https.rules", locales.ViewHttpsRules(), func() { a.sslOpen = true }).in("open"),
 	}, actions...),
 		do("collection.from-app", locales.CreateCollection(), func() { a.openCollectionWizard(a.collectionScope("", name)) }).in("edit"),
@@ -5952,6 +5967,7 @@ func (a *app) flowActionsForCell(f flow, cell string) []action {
 		note(locales.CaptureNumberMethodURL(f.id, f.method, f.path)),
 		pick(requests, "flow.copy-url").in("copy"),
 		submenu(locales.Copy(), copyItems...).in("copy"),
+		a.focusMenu(f).in("keep"),
 		submenu(locales.FilterCaptures(), filters...).in("keep"),
 		pick(requests, "flow.pin"),
 		markSubmenu(requests),

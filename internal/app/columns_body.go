@@ -77,7 +77,7 @@ func (a *app) syncColumnValues() {
 		columns := slices.DeleteFunc(slices.Clone(a.customColumns), func(cc customColumn) bool {
 			return slices.Contains(a.hiddenColumns, cc.id())
 		})
-		if a.filterTriage.Operation != "" && !slices.ContainsFunc(columns, func(cc customColumn) bool { return cc.Source == sourceGraphQL }) {
+		if (a.filterTriage.Operation != "" || a.views.focusesOperation()) && !slices.ContainsFunc(columns, func(cc customColumn) bool { return cc.Source == sourceGraphQL }) {
 			columns = append(slices.Clone(columns), graphqlColumn)
 		}
 		for _, cc := range columns {

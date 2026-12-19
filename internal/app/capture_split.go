@@ -272,6 +272,7 @@ func (v *captureViews) splitRight(a *app) {
 	saved := current.savedFilter()
 	view := v.addView(a, saved, current.body)
 	view.name = current.name
+	view.focus, view.fixedDepth = slices.Clone(current.focus), current.fixedDepth
 	v.groups[0], v.groups[1] = current.id, view.id
 	v.split, v.focus = true, 1
 	v.active = len(v.views) - 1

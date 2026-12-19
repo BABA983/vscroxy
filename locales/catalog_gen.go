@@ -1834,6 +1834,102 @@ func (msgs Messages) FindingPathLimit() string {
 	return Catalog.Format(msgs.locale, "findingPathLimit", nil)
 }
 
+// CaptureFocus says "Focus"
+// in the language the app shows.
+func CaptureFocus() string {
+	return Catalog.Say("captureFocus", nil)
+}
+
+// CaptureFocus says "Focus"
+// in the language of msgs.
+func (msgs Messages) CaptureFocus() string {
+	return Catalog.Format(msgs.locale, "captureFocus", nil)
+}
+
+// FocusGraphQL says "GraphQL · {name}"
+// in the language the app shows.
+func FocusGraphQL(name string) string {
+	return Catalog.Say("focusGraphQL", map[string]any{"name": name})
+}
+
+// FocusGraphQL says "GraphQL · {name}"
+// in the language of msgs.
+func (msgs Messages) FocusGraphQL(name string) string {
+	return Catalog.Format(msgs.locale, "focusGraphQL", map[string]any{"name": name})
+}
+
+// FocusIntoView says "Move focus to new view"
+// in the language the app shows.
+func FocusIntoView() string {
+	return Catalog.Say("focusIntoView", nil)
+}
+
+// FocusIntoView says "Move focus to new view"
+// in the language of msgs.
+func (msgs Messages) FocusIntoView() string {
+	return Catalog.Format(msgs.locale, "focusIntoView", nil)
+}
+
+// FocusBack says "Back one level (Esc)"
+// in the language the app shows.
+func FocusBack() string {
+	return Catalog.Say("focusBack", nil)
+}
+
+// FocusBack says "Back one level (Esc)"
+// in the language of msgs.
+func (msgs Messages) FocusBack() string {
+	return Catalog.Format(msgs.locale, "focusBack", nil)
+}
+
+// RuleChain says "Rule chain"
+// in the language the app shows.
+func RuleChain() string {
+	return Catalog.Say("ruleChain", nil)
+}
+
+// RuleChain says "Rule chain"
+// in the language of msgs.
+func (msgs Messages) RuleChain() string {
+	return Catalog.Format(msgs.locale, "ruleChain", nil)
+}
+
+// ChainRule says "Open current rule"
+// in the language the app shows.
+func ChainRule() string {
+	return Catalog.Say("chainRule", nil)
+}
+
+// ChainRule says "Open current rule"
+// in the language of msgs.
+func (msgs Messages) ChainRule() string {
+	return Catalog.Format(msgs.locale, "chainRule", nil)
+}
+
+// ChainDiff says "Compare previous response"
+// in the language the app shows.
+func ChainDiff() string {
+	return Catalog.Say("chainDiff", nil)
+}
+
+// ChainDiff says "Compare previous response"
+// in the language of msgs.
+func (msgs Messages) ChainDiff() string {
+	return Catalog.Format(msgs.locale, "chainDiff", nil)
+}
+
+// ChainHint says "Recorded order. Links open current rules. Response comparisons are between captures, not before and after a rule."
+// in the language the app shows.
+func ChainHint() string {
+	return Catalog.Say("chainHint", nil)
+}
+
+// ChainHint says "Recorded order. Links open current rules. Response comparisons are between captures, not before and after a rule."
+// in the language of msgs.
+func (msgs Messages) ChainHint() string {
+	return Catalog.Format(msgs.locale, "chainHint", nil)
+}
+
 // NegotiationTitle says "Content negotiation"
 // in the language the app shows.
 func NegotiationTitle() string {
