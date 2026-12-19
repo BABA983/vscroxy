@@ -203,6 +203,14 @@ func TestDescriptorAwareMessagesAndSchemaRoundTrip(t *testing.T) {
 	}
 }
 
+func TestGRPCBudget(t *testing.T) {
+	for raw, want := range map[string]string{"": "—", "1M": "1 min", "1500m": "1500 ms", "99999999H": "99999999 h", "3u": "3 µs", "1S": "1 s", "9n": "9 ns", "1s": locales.RpcInvalidTimeout(), "-1m": locales.RpcInvalidTimeout(), "123456789S": locales.RpcInvalidTimeout()} {
+		if got := grpcBudget(raw); got != want {
+			t.Errorf("grpc-timeout %q: got %q, want %q", raw, got, want)
+		}
+	}
+}
+
 func TestGRPCMultipleMessagesCompressionAndFramingErrors(t *testing.T) {
 	var compressed bytes.Buffer
 	zw := gzip.NewWriter(&compressed)
@@ -216,6 +224,9 @@ func TestGRPCMultipleMessagesCompressionAndFramingErrors(t *testing.T) {
 	r := inspectProto(t.Context(), f, true, nil, "")
 	if r.problem != "" || len(r.messages) != 3 || !r.messages[1].compressed || !strings.Contains(r.messages[1].text, "compressed second") || r.messages[2].text != "(empty message)" {
 		t.Fatalf("all frames, including gzip and empty: %+v", r)
+	}
+	if r.messages[0].compressed || r.messages[0].encoded != 2 || r.messages[1].encoded != compressed.Len() || r.messages[1].size != 19 || r.messages[2].encoded != 0 {
+		t.Fatalf("payload sizes or flags: %+v", r.messages)
 	}
 	for _, test := range []struct {
 		name     string

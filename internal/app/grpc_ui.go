@@ -227,6 +227,7 @@ func (a *app) sendGRPC(d *requestDocument) {
 		return
 	}
 	g.session = openGRPCSession(ctx, cancel, r, in, vars, req, g.schema, method, proxy, tlsConfig, func() { a.workerReady(grpcReady) })
+	g.session.methodKind, g.session.budget = grpcMethodKind(method), seconds
 	g.problem, g.readerKey, g.reader, g.selected = "", "", nil, 0
 	d.composeWaiting, d.sendCancel, d.sendCancelling = true, cancel, false
 	d.historyPick, d.comparing = 0, false
@@ -497,23 +498,35 @@ func (a *app) grpcResponse(t *ui.Theme, d *requestDocument) {
 			// reader keeps its own state across ticks.
 			ui.DynamicOn(derive(func() string {
 				g := d.grpcState()
-				return fmt.Sprintf("%d|%d|%d", g.responseTab, g.selected, len(g.session.snapshot().events))
+				s := g.session.snapshot()
+				return fmt.Sprintf("%p|%d|%d|%d|%s|%t|%d", g.session, g.responseTab, g.selected, len(s.events), s.state, s.finished, len(s.header))
 			}).Get, func(string) {
 				g := d.grpcState()
 				s := g.session.snapshot()
 				if g.responseTab != 0 {
-					text := stateLabel(s.state) + "\n" + s.problem + "\n\n" + s.details
-					if g.responseTab == 1 {
-						text = locales.GrpcMetadataSections(grpcMetadataText(s.header), grpcMetadataText(s.trailer))
-					}
-					ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceL))).Children(func() { uikit.DataBody(text) })
+					ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceL))).Children(func() {
+						ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+							if g.responseTab == 1 {
+								uikit.Hint(locales.RpcMetadata())
+								uikit.DataBody(locales.GrpcMetadataSections(grpcMetadataText(s.header), grpcMetadataText(s.trailer)))
+								return
+							}
+							uikit.DataBody(stateLabel(s.state) + "\n" + s.problem + "\n\n" + s.details)
+							if g.session.budget > 0 {
+								uikit.Body(fmt.Sprintf("%s · Deadline %d s", g.session.methodKind, g.session.budget))
+								uikit.Hint(locales.RpcBudget())
+								uikit.Hint(locales.RpcShape())
+								uikit.Hint(locales.RpcSessionSizes())
+							}
+						})
+					})
 					return
 				}
 				ui.Show(derive(func() bool { return d.grpcState().session.snapshot().problem != "" }), func() {
 					uikit.ErrorText(derive(func() string { return d.grpcState().session.snapshot().problem }).Get).
 						Style(style.MaxHeight(55), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
 				})
-				uikit.Meta(locales.RetainedPreviewMethods(len(s.events), s.evicted)).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
+				uikit.Meta("JSON · " + locales.RetainedPreviewMethods(len(s.events), s.evicted)).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
 				events := collectionValues(func() []grpcEvent { return d.grpcState().session.snapshot().events })
 				sel := g.eventSelection()
 				uikit.Split(bindField(&g.split), func() {
@@ -614,6 +627,7 @@ func (a *app) sendUnaryGRPC(d *requestDocument) {
 		result := requestResult{document: d, run: runKey, environment: env, summary: runSummary(got), outcome: executionOutcome(got), err: got.Err,
 			response: got.Response, tests: got.Tests, console: got.Console, varsBefore: vars, vars: got.Vars, writes: got.Writes,
 			grpc: grpcSessionFromExecution(got)}
+		result.grpc.methodKind, result.grpc.budget = locales.Unary(), seconds
 		a.mu.Lock()
 		a.requestResults = append(a.requestResults, result)
 		a.mu.Unlock()

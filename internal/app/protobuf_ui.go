@@ -143,11 +143,19 @@ func (p *protoInspector) view(a *app, f flow, side int) {
 	})
 	ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
 		p.controls(a, p)
-		if grpcContentType(f.contentType(response)) {
-			t := ui.Untrack(ui.Current().Theme)
-			uikit.Meta(grpcStatus(f)).Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)))
+		page := ui.NewSignal(0)
+		if grpcContentType(f.contentType(response)) && !strings.HasPrefix(f.contentType(response), "application/grpc-web") {
+			grpcInspectorHeader(f, page)
 		}
-		ui.DynamicOn(derive(func() string { return p.resultKey(a) }).Get, func(string) { p.resultView(a) })
+		ui.DynamicOn(derive(func() string { return p.resultKey(a) }).Get, func(string) {
+			ui.DynamicOn(page.Get, func(index int) {
+				if index == 1 {
+					p.grpcInsights(f, response)
+					return
+				}
+				p.resultView(a)
+			})
+		})
 	})
 }
 
@@ -248,7 +256,7 @@ func (p *protoInspector) resultView(a *app) {
 			message := p.result.messages[visible[i]]
 			note := fmt.Sprintf("#%d · %s", visible[i]+1, humanBytes(message.size))
 			if message.compressed {
-				note += " · gzip"
+				note = fmt.Sprintf("#%d · gzip %d → %d B", visible[i]+1, message.encoded, message.size)
 			}
 			uikit.Caption(note).Style(s.TextColor(s.Palette.Text), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.SingleLine(true)).
 				Label(locales.MessageIndexName(visible[i]+1, humanBytes(message.size)))

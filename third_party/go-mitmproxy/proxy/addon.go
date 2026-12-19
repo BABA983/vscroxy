@@ -52,6 +52,8 @@ type Addon interface {
 	// ends with the connection; history is not a current-message API.
 	WebSocketMessage(context.Context, *Flow, *WebSocketMessage)
 	WebSocketEnd(*Flow)
+	// StreamControl reports observations without passing control traffic to message hooks.
+	StreamControl(*Flow, string, int)
 
 	// Server-Sent Events hooks
 	// SSE stream started (detected text/event-stream content type)
@@ -86,6 +88,7 @@ func (addon *BaseAddon) AccessProxyServer(req *http.Request, res http.ResponseWr
 func (addon *BaseAddon) WebSocketStart(*Flow)                                         {}
 func (addon *BaseAddon) WebSocketMessage(context.Context, *Flow, *WebSocketMessage)   {}
 func (addon *BaseAddon) WebSocketEnd(*Flow)                                           {}
+func (addon *BaseAddon) StreamControl(*Flow, string, int)                             {}
 func (addon *BaseAddon) SSEStart(*Flow)                                               {}
 func (addon *BaseAddon) SSEMessage(*Flow)                                             {}
 func (addon *BaseAddon) SSEEnd(*Flow)                                                 {}

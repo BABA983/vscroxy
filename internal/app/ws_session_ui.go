@@ -209,12 +209,7 @@ func (a *app) socketModal(t *ui.Theme) {
 						uikit.SelectLabels(bindField(&s.encoding), []string{"Text", "Hex", "Base64"}, optionLabel).Label(locales.WebsocketMessageEncoding()).Style(style.Width(110))
 						uikit.Input(bindField(&s.message)).Placeholder(locales.TextHexBytesOrPadded()).Label(locales.WebsocketMessage()).
 							Style(style.Grow(1), style.MinWidth(0), style.Font(uikit.FontMono))
-						var send ui.Element
-						if active() {
-							send = uikit.PrimaryButton(locales.SendText()).Disabled(observeField(&s.sending).Get)
-						} else {
-							send = uikit.SecondaryButton(locales.SendText()).Disabled(true)
-						}
+						send := uikit.PrimaryButton(locales.SendText()).Disabled(derive(func() bool { return state() != "Connected" || s.sending }).Get)
 						send.Label(derive(func() string {
 							if s.encoding != "Text" {
 								return locales.SendBinary()
@@ -251,6 +246,10 @@ func (a *app) socketModal(t *ui.Theme) {
 						}))
 					})
 					var list *ui.ListElement[wsListEvent, int]
+					ui.DynamicOn(derive(func() streamStats {
+						_, events, _ := snapshot()
+						return wsStats(events)
+					}).Get, func(stats streamStats) { streamChart(stats, false) })
 					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true)).Children(func() {
 						uikit.Input(bindField(&s.query)).Placeholder(locales.SearchRetainedPayloadsAndEvents()).Label(locales.SearchSessionMessages()).
 							Style(style.Grow(1), style.MinWidth(uikit.WidthField))

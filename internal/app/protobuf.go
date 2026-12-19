@@ -175,6 +175,7 @@ func hexBytes(data []byte) string {
 type protoMessage struct {
 	text       string
 	size       int
+	encoded    int
 	compressed bool
 }
 
@@ -328,6 +329,7 @@ func inspectProto(ctx context.Context, f flow, response bool, schema *protoSchem
 			compressed = data[0] == 1
 			payload, data = data[5:5+length], data[5+length:]
 		}
+		encoded := len(payload)
 		limit := min(16<<20, remaining)
 		if compressed {
 			if !strings.EqualFold(header.Get("Grpc-Encoding"), "gzip") {
@@ -354,7 +356,7 @@ func inspectProto(ctx context.Context, f flow, response bool, schema *protoSchem
 			result.problem = locales.MessageError(index, fmt.Sprint(err))
 			return result
 		}
-		result.messages = append(result.messages, protoMessage{text: text, size: len(payload), compressed: compressed})
+		result.messages = append(result.messages, protoMessage{text: text, size: len(payload), encoded: encoded, compressed: compressed})
 		if !grpcContentType(ct) || len(data) == 0 {
 			return result
 		}

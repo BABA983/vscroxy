@@ -264,6 +264,30 @@ func (h *webSocketHandler) forwardMessages(clientWS, serverWS *websocket.Conn, f
 		}
 	})
 	forward := func(src, dst *websocket.Conn, fromClient bool) {
+		observe := func(kind string, value int) {
+			for _, addon := range h.proxy.Addons {
+				addon.StreamControl(f, kind, value)
+			}
+		}
+		ping, pong, closeFrame := src.PingHandler(), src.PongHandler(), src.CloseHandler()
+		src.SetPingHandler(func(data string) error {
+			observe("ping", 1)
+			return ping(data)
+		})
+		src.SetPongHandler(func(data string) error {
+			observe("pong", 1)
+			return pong(data)
+		})
+		src.SetCloseHandler(func(code int, reason string) error {
+			if code != websocket.CloseNoStatusReceived {
+				if fromClient {
+					observe("client-close", code)
+				} else {
+					observe("server-close", code)
+				}
+			}
+			return closeFrame(code, reason)
+		})
 		messages := make(chan *WebSocketMessage)
 		// One bounded lookahead keeps reading control/close frames while a
 		// message hook waits. A busy sender then gets normal TCP backpressure.

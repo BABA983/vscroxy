@@ -340,8 +340,10 @@ func (sr *sseReader) parseEvent(text string) (*SSEEvent, bool) {
 
 	var data strings.Builder
 	hasData := false
+	comments, lastRetry := 0, -1
 	for line := range strings.FieldsFuncSeq(text, func(r rune) bool { return r == '\r' || r == '\n' }) {
 		if strings.HasPrefix(line, ":") {
+			comments++
 			continue
 		}
 
@@ -357,9 +359,17 @@ func (sr *sseReader) parseEvent(text string) (*SSEEvent, bool) {
 		case "id":
 			event.ID = value
 		case "retry":
-			if retry, err := strconv.Atoi(value); err == nil {
-				event.Retry = retry
+			if retry, err := strconv.ParseUint(value, 10, strconv.IntSize-1); err == nil {
+				event.Retry, lastRetry = int(retry), int(retry)
 			}
+		}
+	}
+	for _, addon := range sr.proxy.Addons {
+		if comments > 0 {
+			addon.StreamControl(sr.flow, "comment", comments)
+		}
+		if lastRetry >= 0 {
+			addon.StreamControl(sr.flow, "retry", lastRetry)
 		}
 	}
 	event.Data = strings.TrimSuffix(data.String(), "\n")

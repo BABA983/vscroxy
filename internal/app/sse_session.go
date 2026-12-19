@@ -32,11 +32,13 @@ type sseSession struct {
 }
 
 type sseSessionEvent struct {
-	seq                 int
-	at                  time.Time
-	eventType, id, data string
-	size                int
-	detail              string
+	seq                   int
+	at                    time.Time
+	eventType, id, data   string
+	size                  int
+	detail                string
+	comment, reconnecting bool
+	retryMS               string
 	// failed marks a lifecycle event that reports a failure, so its row can
 	// carry the error mark rather than the connection one.
 	failed bool
@@ -55,7 +57,11 @@ func openSSESession(proxy string, req *request.Prepared, ca []byte, certificates
 				return
 			}
 			e := sseSessionEvent{}
-			if u.Event != nil {
+			if u.Comment {
+				e.comment, e.detail = true, locales.StreamComment()
+			} else if u.RetryMS != "" {
+				e.retryMS, e.detail = u.RetryMS, "retry: "+u.RetryMS+" ms"
+			} else if u.Event != nil {
 				e.eventType, e.id, e.data, e.size = u.Event.Type, u.Event.ID, u.Event.Data, len(u.Event.Data)
 			} else {
 				s.state = u.State
@@ -63,6 +69,7 @@ func openSSESession(proxy string, req *request.Prepared, ca []byte, certificates
 				case "Connected":
 					e.detail = locales.ConnectedDotURL(u.URL) + "\n\n" + request.HeaderBlock(u.Header)
 				case "Reconnecting":
+					e.reconnecting = true
 					e.detail = locales.ReconnectingInLastEventID(u.Retry.String(), u.LastEventID)
 				case "Stopped":
 					e.detail = locales.Http204ServerStoppedThe()

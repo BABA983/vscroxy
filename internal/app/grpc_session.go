@@ -50,9 +50,11 @@ type grpcSession struct {
 	header, trailer metadata.MD
 	// Inputs are immutable snapshots. Later messages use the original host,
 	// auth and variable scopes, not another environment selected mid-call.
-	input request.Request
-	scope request.Context
-	vars  map[string]string
+	input      request.Request
+	methodKind string
+	budget     int
+	scope      request.Context
+	vars       map[string]string
 }
 
 type grpcSnapshot struct {

@@ -27,6 +27,10 @@ type SSEEvent struct {
 // SSEUpdate reports connection transitions and events serially on the caller's
 // goroutine. Header belongs to this update; callbacks must return promptly.
 type SSEUpdate struct {
+	// Control lines are not dispatched events. RetryMS is the server value,
+	// before the client's retry limits, including an explicit zero.
+	Comment                 bool
+	RetryMS                 string
 	State, URL, LastEventID string
 	Header                  http.Header
 	Retry                   time.Duration
@@ -61,7 +65,7 @@ func ReceiveSSE(ctx context.Context, proxy string, req *Prepared, ca []byte, cer
 	header.Set("Accept", "text/event-stream")
 	header.Set("Cache-Control", "no-cache")
 	header.Del("Content-Length")
-	decoder := sseDecoder{retry: 3 * time.Second, lastID: header.Get("Last-Event-ID")}
+	decoder := sseDecoder{retry: 3 * time.Second, lastID: header.Get("Last-Event-ID"), control: emit}
 	for {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -127,8 +131,9 @@ const maxSSEEvent = 1 << 20
 var errSSELimit = errors.New("SSE line or event exceeds 1 MiB")
 
 type sseDecoder struct {
-	lastID string
-	retry  time.Duration
+	control func(SSEUpdate)
+	lastID  string
+	retry   time.Duration
 }
 
 // read follows WHATWG event-stream framing, including lone CR, empty data,
@@ -165,6 +170,10 @@ func (d *sseDecoder) read(ctx context.Context, r io.Reader, emit func(SSEEvent))
 		field, value, _ := strings.Cut(text, ":")
 		value = strings.TrimPrefix(value, " ")
 		switch field {
+		case "":
+			if d.control != nil {
+				d.control(SSEUpdate{Comment: true})
+			}
 		case "data":
 			if data.Len()+len(value)+1 > maxSSEEvent+1 {
 				return errSSELimit
@@ -180,6 +189,9 @@ func (d *sseDecoder) read(ctx context.Context, r io.Reader, emit func(SSEEvent))
 		case "retry":
 			if value != "" && !strings.ContainsFunc(value, func(r rune) bool { return r < '0' || r > '9' }) {
 				if ms, err := strconv.ParseUint(value, 10, 64); err == nil {
+					if d.control != nil {
+						d.control(SSEUpdate{RetryMS: strconv.FormatUint(ms, 10)})
+					}
 					// Avoid overflow and zero-delay retry loops on a busy endpoint.
 					d.retry = time.Duration(max(100, min(ms, 300_000))) * time.Millisecond
 				}

@@ -296,7 +296,7 @@ func (m messageView) headline() string {
 	if m.seq > 0 {
 		place = fmt.Sprintf("#%d", m.seq)
 	}
-	parts := []string{place, m.arrow(), m.label(), humanBytes(m.size)}
+	parts := []string{place, m.arrow(), m.label(), messageBytes(m.size)}
 	if stamp := m.stamp(); stamp != "" {
 		parts = append(parts, stamp)
 	}
@@ -357,7 +357,7 @@ func (m messageView) row() {
 		uikit.Tip(label, m.kindLine())
 		preview := uikit.DataBody(m.preview()).Style(s.TextColor(s.Palette.Text), s.SingleLine(true), s.Grow(1))
 		uikit.Tip(preview, m.preview())
-		uikit.Caption(humanBytes(m.size)).Style(s.FontFeatures("tnum"), s.TextColor(s.Palette.TextMuted), s.Width(48), s.SingleLine(true))
+		uikit.Caption(messageBytes(m.size)).Style(s.FontFeatures("tnum"), s.TextColor(s.Palette.TextMuted), s.Width(48), s.SingleLine(true))
 	})
 }
 
@@ -497,6 +497,7 @@ type messagePanel struct {
 	panes      ui.Element
 	paused     bool
 	frozen     []messageView
+	frozenEnd  capture.StreamEnd
 	exportOpen bool
 
 	// loaded caches the chosen message's payload, so a spilled one is read
@@ -560,6 +561,7 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 				p.paused = !p.paused
 				if p.paused {
 					p.frozen = slices.Clone(list)
+					p.frozenEnd = f.streamEnd
 					p.follow = false
 				} else {
 					p.frozen = nil
@@ -643,9 +645,16 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 	frame.Children(func() {
 		ui.DynamicOn(shape.Get, func(shape messageBody) {
 			current := list
+			end := f.streamEnd
 			if p.paused {
 				current = p.frozen
+				end = p.frozenEnd
 			}
+			stats := streamSummary(current, end)
+			if id := f.reqHeader.Get("Last-Event-ID"); f.kind == "sse" && id != "" {
+				stats.controls = strings.TrimPrefix(stats.controls+" · Last-Event-ID: "+clamp(id, 40), " · ")
+			}
+			streamChart(stats, f.kind == "sse")
 			visible := p.matching(current)
 			p.searchMessages(a, current)
 			if p.follow && len(visible) > 0 {

@@ -320,6 +320,32 @@ func TestMessagesPaneShowsBinaryAsHex(t *testing.T) {
 	}
 }
 
+func TestStreamRatesUseDataAndOneClock(t *testing.T) {
+	at := time.Unix(100, 0)
+	list := []messageView{
+		{kind: "text", direction: "out", at: at, size: 7},
+		{kind: "binary", direction: "in", at: at.Add(time.Second), size: 9},
+		{kind: "binary", direction: "in", at: at.Add(1900 * time.Millisecond), size: 0},
+		{kind: "ping", direction: "in", at: at.Add(2 * time.Second), size: 1},
+		{kind: "dropped text", direction: "out", at: at.Add(time.Hour), size: 4},
+		{kind: "text", direction: "out", at: at.Add(16 * time.Second), size: 1},
+	}
+	got := streamSummary(list, capture.StreamEnd{})
+	if got.bucket != 2*time.Second || got.in.bars[0] != 2 || got.in.peak != 2 || got.in.bytes != 9 || got.in.gap != 900*time.Millisecond || got.out.bars[0] != 1 || got.out.bars[8] != 1 || got.out.bytes != 8 || got.out.gap != 16*time.Second || got.controls != "Ping 1 · Pong 0" {
+		t.Fatalf("rates: %+v", got)
+	}
+	list[1].at = time.Time{}
+	if got := streamSummary(list, capture.StreamEnd{}); got.bucket != 0 || got.in.count != 2 || got.in.peak != 0 {
+		t.Fatalf("invented timing: %+v", got)
+	}
+	if got := sseStats([]sseSessionEvent{{comment: true}, {retryMS: "0"}, {eventType: "message", at: at}, {reconnecting: true}}); got.in.count != 1 || got.out.count != 0 || !strings.Contains(got.controls, "retry: 0 ms") || !strings.Contains(got.controls, locales.StreamRetryWait()) {
+		t.Fatalf("SSE: %+v", got)
+	}
+	if got := wsStats([]wsSessionEvent{{Detail: "ping"}, {Failed: true}, {Direction: "In", At: at, Size: 3}}); got.in.count != 1 || got.controls != "" {
+		t.Fatalf("invented controls: %+v", got)
+	}
+}
+
 // TestMessagesSurviveASessionRoundTrip covers what saving and reopening a
 // session does to messages: the whole retained payload comes back, with the
 // metadata that says what it is and how many are not there.
@@ -339,7 +365,7 @@ func TestMessagesSurviveASessionRoundTrip(t *testing.T) {
 	}})
 	flows := []flow{{id: 7, method: "WS", scheme: "wss", host: "api.example.com", path: "/stream",
 		url: "wss://api.example.com/stream", status: 101, kind: "ws",
-		streamEnd: capture.StreamEnd{At: at.Add(time.Second), Messages: 6}}}
+		streamEnd: capture.StreamEnd{At: at.Add(time.Second), Messages: 6, Pings: 2, ServerClose: 1001}}}
 	path := filepath.Join(t.TempDir(), "session.json")
 	if err := writeSession(path, flows, map[int][]frame{7: list}); err != nil {
 		t.Fatalf("write: %v", err)

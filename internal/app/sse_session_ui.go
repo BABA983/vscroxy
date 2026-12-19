@@ -150,6 +150,10 @@ func (a *app) sseModal(t *ui.Theme) {
 					}))
 				})
 			})
+			ui.DynamicOn(derive(func() streamStats {
+				_, _, events, _ := snapshot()
+				return sseStats(events)
+			}).Get, func(stats streamStats) { streamChart(stats, true) })
 			ui.Row().Style(style.Grow(1), style.MinHeight(84), style.Gap(t.Space(uikit.SpaceXL)), style.Align(style.Stretch)).Children(func() {
 				shown := collectionValues(func() []sseListEvent {
 					_, _, events, _ := snapshot()

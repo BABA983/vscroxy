@@ -2183,13 +2183,13 @@ func TestWebSocketFrames(t *testing.T) {
 			return
 		}
 		defer conn.Close()
-		for {
-			kind, msg, err := conn.ReadMessage()
-			if err != nil {
-				return
-			}
-			_ = conn.WriteMessage(kind, append([]byte("echo:"), msg...))
+		kind, msg, err := conn.ReadMessage()
+		if err != nil {
+			return
 		}
+		_ = conn.WriteMessage(kind, append([]byte("echo:"), msg...))
+		_ = conn.WriteMessage(websocket.PingMessage, nil)
+		_ = conn.WriteMessage(websocket.CloseMessage, websocket.FormatCloseMessage(1001, ""))
 	}))
 	defer upstream.Close()
 
@@ -2218,6 +2218,7 @@ func TestWebSocketFrames(t *testing.T) {
 	if string(msg) != "echo:hello" {
 		t.Fatalf("message = %q", msg)
 	}
+	_, _, _ = conn.ReadMessage()
 	_ = conn.Close()
 
 	f := waitFlow(t, s)
@@ -2233,6 +2234,9 @@ func TestWebSocketFrames(t *testing.T) {
 		t.Fatalf("second frame = %+v", in)
 	}
 	waitStreamEnd(t, s, f.ID, 2)
+	if end := s.StreamEnd(f.ID); end.Pings != 1 || end.ServerClose != 1001 {
+		t.Fatalf("controls = %+v", end)
+	}
 }
 
 func waitMessageBreakpoint(t *testing.T, s *Server) Breakpoint {
@@ -2416,7 +2420,7 @@ func TestSSEEvents(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/event-stream")
 		w.WriteHeader(http.StatusOK)
-		fmt.Fprint(w, "id: 7\nevent: tick\ndata: one\n\n")
+		fmt.Fprint(w, ": keepalive\n\nretry: 0\nretry: -1\n\nid: 7\nevent: tick\ndata: one\n\n")
 		w.(http.Flusher).Flush()
 		fmt.Fprint(w, "data: two\n\n")
 		w.(http.Flusher).Flush()
@@ -2464,6 +2468,9 @@ func TestSSEEvents(t *testing.T) {
 		t.Errorf("second event = seq %d, want 2", second.Frame.Seq)
 	}
 	waitStreamEnd(t, s, f.ID, 2)
+	if end := s.StreamEnd(f.ID); end.Comments != 1 || end.RetryMS != "0" {
+		t.Fatalf("controls = %+v", end)
+	}
 }
 
 // A gzip SSE stream keeps forwarding the exact compressed bytes while its

@@ -3981,11 +3981,46 @@ func (s *Server) emitFrame(f *proxy.Flow, in frameInput) {
 	}
 }
 
-// StreamEnd is the end the engine observed, not a WebSocket close code or an
-// error classification: the underlying hooks supply neither.
+// StreamEnd also holds control observations while a stream is live. Neither
+// a Close frame nor a retry directive is proof of completion or reconnection.
 type StreamEnd struct {
-	At       time.Time `json:"at,omitzero"`
-	Messages int       `json:"messages,omitzero"`
+	At          time.Time `json:"at,omitzero"`
+	Messages    int       `json:"messages,omitzero"`
+	Pings       int       `json:"pings,omitempty"`
+	Pongs       int       `json:"pongs,omitempty"`
+	ServerClose int       `json:"serverClose,omitempty"`
+	ClientClose int       `json:"clientClose,omitempty"`
+	Comments    int       `json:"comments,omitempty"`
+	RetryMS     string    `json:"retryMS,omitempty"`
+}
+
+func (a *addon) StreamControl(f *proxy.Flow, kind string, value int) {
+	s := a.server
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	id, ok := s.flowIDs.Get(f.Id)
+	if !ok {
+		return
+	}
+	slot := &s.streamEnds[id%len(s.streamEnds)]
+	if slot.id != id {
+		slot.id, slot.end = id, StreamEnd{}
+	}
+	switch kind {
+	case "ping":
+		slot.end.Pings++
+	case "pong":
+		slot.end.Pongs++
+	case "client-close":
+		slot.end.ClientClose = value
+	case "server-close":
+		slot.end.ServerClose = value
+	case "comment":
+		slot.end.Comments += value
+	case "retry":
+		slot.end.RetryMS = strconv.Itoa(value)
+	}
+	s.noteStateChanged()
 }
 
 // StreamEnd returns bounded completion evidence. A zero time means no end was
@@ -4010,7 +4045,11 @@ func (s *Server) endFrames(f *proxy.Flow) {
 	// The end of a stream is also use: keep its ID for the completion evidence.
 	if id, ok := s.flowIDs.Get(f.Id); ok {
 		slot := &s.streamEnds[id%len(s.streamEnds)]
-		end := StreamEnd{At: time.Now(), Messages: s.frameSeq[f.Id]}
+		var end StreamEnd
+		if slot.id == id {
+			end = slot.end
+		}
+		end.At, end.Messages = time.Now(), s.frameSeq[f.Id]
 		// IDs follow the order requests began, so the newest completion is
 		// the later time, not the larger number.
 		if slot.id == id || !slot.end.At.After(end.At) {

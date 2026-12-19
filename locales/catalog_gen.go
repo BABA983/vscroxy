@@ -1030,6 +1030,162 @@ func (msgs Messages) PolicyUnclear() string {
 	return Catalog.Format(msgs.locale, "policyUnclear", nil)
 }
 
+// StreamComment says "SSE comment (possible heartbeat)"
+// in the language the app shows.
+func StreamComment() string {
+	return Catalog.Say("streamComment", nil)
+}
+
+// StreamComment says "SSE comment (possible heartbeat)"
+// in the language of msgs.
+func (msgs Messages) StreamComment() string {
+	return Catalog.Format(msgs.locale, "streamComment", nil)
+}
+
+// StreamRetryWait says "Reconnect waits"
+// in the language the app shows.
+func StreamRetryWait() string {
+	return Catalog.Say("streamRetryWait", nil)
+}
+
+// StreamRetryWait says "Reconnect waits"
+// in the language of msgs.
+func (msgs Messages) StreamRetryWait() string {
+	return Catalog.Format(msgs.locale, "streamRetryWait", nil)
+}
+
+// StreamPeerClose says "Peer Close"
+// in the language the app shows.
+func StreamPeerClose() string {
+	return Catalog.Say("streamPeerClose", nil)
+}
+
+// StreamPeerClose says "Peer Close"
+// in the language of msgs.
+func (msgs Messages) StreamPeerClose() string {
+	return Catalog.Format(msgs.locale, "streamPeerClose", nil)
+}
+
+// StreamRates says "Retained data · peak msg/s · last gap"
+// in the language the app shows.
+func StreamRates() string {
+	return Catalog.Say("streamRates", nil)
+}
+
+// StreamRates says "Retained data · peak msg/s · last gap"
+// in the language of msgs.
+func (msgs Messages) StreamRates() string {
+	return Catalog.Format(msgs.locale, "streamRates", nil)
+}
+
+// StreamTimeMissing says "Timing unavailable"
+// in the language the app shows.
+func StreamTimeMissing() string {
+	return Catalog.Say("streamTimeMissing", nil)
+}
+
+// StreamTimeMissing says "Timing unavailable"
+// in the language of msgs.
+func (msgs Messages) StreamTimeMissing() string {
+	return Catalog.Format(msgs.locale, "streamTimeMissing", nil)
+}
+
+// StreamBucket says "per bar"
+// in the language the app shows.
+func StreamBucket() string {
+	return Catalog.Say("streamBucket", nil)
+}
+
+// StreamBucket says "per bar"
+// in the language of msgs.
+func (msgs Messages) StreamBucket() string {
+	return Catalog.Format(msgs.locale, "streamBucket", nil)
+}
+
+// RpcBudget says "Deadline limits the whole call. grpc-timeout is the remaining budget, not elapsed time."
+// in the language the app shows.
+func RpcBudget() string {
+	return Catalog.Say("rpcBudget", nil)
+}
+
+// RpcBudget says "Deadline limits the whole call. grpc-timeout is the remaining budget, not elapsed time."
+// in the language of msgs.
+func (msgs Messages) RpcBudget() string {
+	return Catalog.Format(msgs.locale, "rpcBudget", nil)
+}
+
+// RpcMetadata says "Metadata travels in request and response headers. Final trailers can carry grpc-status, the RPC result. HTTP describe…"
+// in the language the app shows.
+func RpcMetadata() string {
+	return Catalog.Say("rpcMetadata", nil)
+}
+
+// RpcMetadata says "Metadata travels in request and response headers. Final trailers can carry grpc-status, the RPC result. HTTP describe…"
+// in the language of msgs.
+func (msgs Messages) RpcMetadata() string {
+	return Catalog.Format(msgs.locale, "rpcMetadata", nil)
+}
+
+// RpcShape says "Unary has one request and one reply on success. Streaming permits several on the indicated side. One message alone ca…"
+// in the language the app shows.
+func RpcShape() string {
+	return Catalog.Say("rpcShape", nil)
+}
+
+// RpcShape says "Unary has one request and one reply on success. Streaming permits several on the indicated side. One message alone ca…"
+// in the language of msgs.
+func (msgs Messages) RpcShape() string {
+	return Catalog.Format(msgs.locale, "rpcShape", nil)
+}
+
+// RpcCompression says "Each frame has a 5 B prefix. Only a set compression flag uses grpc-encoding. Sizes exclude the prefix and show encode…"
+// in the language the app shows.
+func RpcCompression() string {
+	return Catalog.Say("rpcCompression", nil)
+}
+
+// RpcCompression says "Each frame has a 5 B prefix. Only a set compression flag uses grpc-encoding. Sizes exclude the prefix and show encode…"
+// in the language of msgs.
+func (msgs Messages) RpcCompression() string {
+	return Catalog.Format(msgs.locale, "rpcCompression", nil)
+}
+
+// RpcSessionSizes says "Sizes here count JSON bytes. The client result is not a captured HTTP or grpc-status field. Check capture for wire si…"
+// in the language the app shows.
+func RpcSessionSizes() string {
+	return Catalog.Say("rpcSessionSizes", nil)
+}
+
+// RpcSessionSizes says "Sizes here count JSON bytes. The client result is not a captured HTTP or grpc-status field. Check capture for wire si…"
+// in the language of msgs.
+func (msgs Messages) RpcSessionSizes() string {
+	return Catalog.Format(msgs.locale, "rpcSessionSizes", nil)
+}
+
+// RpcObserved says "Decoded messages"
+// in the language the app shows.
+func RpcObserved() string {
+	return Catalog.Say("rpcObserved", nil)
+}
+
+// RpcObserved says "Decoded messages"
+// in the language of msgs.
+func (msgs Messages) RpcObserved() string {
+	return Catalog.Format(msgs.locale, "rpcObserved", nil)
+}
+
+// RpcInvalidTimeout says "Invalid grpc-timeout"
+// in the language the app shows.
+func RpcInvalidTimeout() string {
+	return Catalog.Say("rpcInvalidTimeout", nil)
+}
+
+// RpcInvalidTimeout says "Invalid grpc-timeout"
+// in the language of msgs.
+func (msgs Messages) RpcInvalidTimeout() string {
+	return Catalog.Format(msgs.locale, "rpcInvalidTimeout", nil)
+}
+
 // NegotiationTitle says "Content negotiation"
 // in the language the app shows.
 func NegotiationTitle() string {
@@ -7486,13 +7642,13 @@ func (msgs Messages) EndpointValue(endpoint string) string {
 	return Catalog.Format(msgs.locale, "endpointValue", map[string]any{"endpoint": endpoint})
 }
 
-// EngineNoCloseCodes says "{state}. The engine does not provide close codes or an end reason."
+// EngineNoCloseCodes says "{state}. End time alone does not establish a close code or reason."
 // in the language the app shows.
 func EngineNoCloseCodes(state string) string {
 	return Catalog.Say("engineNoCloseCodes", map[string]any{"state": state})
 }
 
-// EngineNoCloseCodes says "{state}. The engine does not provide close codes or an end reason."
+// EngineNoCloseCodes says "{state}. End time alone does not establish a close code or reason."
 // in the language of msgs.
 func (msgs Messages) EngineNoCloseCodes(state string) string {
 	return Catalog.Format(msgs.locale, "engineNoCloseCodes", map[string]any{"state": state})

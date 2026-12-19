@@ -252,6 +252,16 @@ upstream HTTP exchange now writes `vscroxy: <reason>` into the 502 body and
 records the same error in `ConnContext`, so authored sends and the inspector
 show why the request failed.
 
+## Stream control observations
+
+`StreamControl` reports ping and pong counts, the close code seen on each
+WebSocket leg, SSE comments and valid retry delays. It never forwards control
+payloads to message hooks or counts them as data. `websocket.go` delegates to
+the previous handlers so control replies keep their original behavior. A close
+code on one leg says nothing about the other leg. `sse.go` reports controls
+even for blocks without data. `TestWebSocketFrames` and `TestSSEEvents` in
+the desktop module exercise the hooks through the proxy.
+
 ## SSE completion
 
 `attacker.go` pairs `SSEStart` with a deferred `SSEEnd` when the request handler

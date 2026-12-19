@@ -87,7 +87,7 @@ func TestSSEReconnectIDsCookiesAnd204(t *testing.T) {
 	jar, _ := cookiejar.New(nil)
 	var got []SSEUpdate
 	err := ReceiveSSE(t.Context(), proxy.Addr(), &Prepared{URL: server.URL + "/start", Header: http.Header{"Last-Event-Id": {"initial"}}}, nil, certs.Settings{}, jar, true, func(u SSEUpdate) { got = append(got, u) })
-	if err != nil || calls.Load() != 2 || len(got) != 4 || got[1].Event == nil || got[1].Event.Data != "first" || got[2].State != "Reconnecting" || got[2].Retry != 100*time.Millisecond || got[3].State != "Stopped" {
+	if err != nil || calls.Load() != 2 || len(got) != 5 || got[1].Event == nil || got[1].Event.Data != "first" || got[2].RetryMS != "100" || got[3].State != "Reconnecting" || got[3].Retry != 100*time.Millisecond || got[4].State != "Stopped" {
 		t.Fatalf("updates=%+v calls=%d err=%v", got, calls.Load(), err)
 	}
 }
