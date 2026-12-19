@@ -146,12 +146,12 @@ func (a *app) quickRewrite(t *ui.Theme) {
 func (a *app) rewriteForm(t *ui.Theme) {
 	e := &a.ruleUI
 	d := &e.rewrite
-	preview := ui.NewSignal(a.rewritePreview())
+	preview, run := a.newRewritePreview()
 	field := func(value *string) *ui.Signal[string] {
 		text := ui.NewSignal(*value)
 		ui.Watch(text.Get, func(next, _ string) {
 			*value = next
-			preview.Set(a.rewritePreview())
+			run(false)
 		})
 		return text
 	}
@@ -273,6 +273,6 @@ func (a *app) rewriteForm(t *ui.Theme) {
 			}
 		}
 		ui.Divider()
-		uikit.Body(preview.Get)
+		previewPanel(t, preview, run)
 	})
 }

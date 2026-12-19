@@ -198,6 +198,7 @@ func requestExchange(req rules.Request, size int) condition.Exchange {
 }
 
 type RewriteResult struct {
+	Matched bool            `json:"-"`
 	Changes []RewriteChange `json:"-"`
 	Applied int             `json:"applied"`
 	Skipped int             `json:"skipped"`
@@ -226,10 +227,12 @@ func (w Rewrite) Preview(x condition.Exchange, display func(path, raw string) st
 	x.ResponseHeader = x.ResponseHeader.Clone()
 	p := newRewritePlan(x, true)
 	p.display = display
-	if p.run(w, false) {
-		p.run(w, true)
-	}
+	p.result.Matched = p.run(w, false) && p.run(w, true)
 	return p.result
+}
+
+func (w Rewrite) NeedsResponse() bool {
+	return w.when.NeedsResponse() || len(w.response) != 0
 }
 
 type rewritePlan struct {

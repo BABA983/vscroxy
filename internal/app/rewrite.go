@@ -4,7 +4,6 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
-	"fmt"
 	"net/url"
 	"slices"
 	"strconv"
@@ -246,27 +245,4 @@ func (a *app) rewriteSample() (flow, bool) {
 		return *f, true
 	}
 	return a.current()
-}
-
-func (a *app) rewritePreview() string {
-	f, ok := a.rewriteSample()
-	if !ok {
-		return locales.RewriteSample()
-	}
-	text, err := a.ruleUI.rewrite.document()
-	if err != nil {
-		return err.Error()
-	}
-	result, err := previewFlow(text, f)
-	if err != nil {
-		return rewriteProblem(err)
-	}
-	line := fmt.Sprintf("%s #%d · %s %d / %d", locales.Preview(), f.id, locales.RewriteHits(), result.Applied, result.Skipped)
-	if result.Delay > 0 {
-		line += " · " + result.Delay.String()
-	}
-	if len(result.Removed) > 0 {
-		line += "\n" + locales.RewriteRemoved() + ": " + strings.Join(result.Removed, ", ")
-	}
-	return line
 }

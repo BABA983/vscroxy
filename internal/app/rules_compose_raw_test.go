@@ -60,8 +60,9 @@ func TestQuickRewriteCompletesAndSaves(t *testing.T) {
 	tt.Type(`lucy`)
 	tt.Frame()
 	a.updates.trace = nil
-	if trace.scans != 0 || trace.syncs != 0 || trace.menuScans != 0 || !tt.HasText(locales.Preview()+" #1 · "+locales.RewriteHits()+" 1 / 0") {
-		t.Fatalf("preview lost its source or woke the workspace: %+v, %s", trace, a.rewritePreview())
+	waitInspection(t, tt, func() bool { return tt.HasText(locales.Preview() + " #1 · " + locales.RewriteHits() + " 1 / 0") })
+	if trace.scans != 0 || trace.syncs != 0 || trace.menuScans != 0 {
+		t.Fatalf("preview woke the workspace: %+v", trace)
 	}
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()

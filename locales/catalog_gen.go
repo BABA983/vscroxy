@@ -2206,6 +2206,222 @@ func (msgs Messages) RewriteHits() string {
 	return Catalog.Format(msgs.locale, "rewriteHits", nil)
 }
 
+// RewriteHistory says "Dry run on history"
+// in the language the app shows.
+func RewriteHistory() string {
+	return Catalog.Say("rewriteHistory", nil)
+}
+
+// RewriteHistory says "Dry run on history"
+// in the language of msgs.
+func (msgs Messages) RewriteHistory() string {
+	return Catalog.Format(msgs.locale, "rewriteHistory", nil)
+}
+
+// RewriteCurrent says "Current sample"
+// in the language the app shows.
+func RewriteCurrent() string {
+	return Catalog.Say("rewriteCurrent", nil)
+}
+
+// RewriteCurrent says "Current sample"
+// in the language of msgs.
+func (msgs Messages) RewriteCurrent() string {
+	return Catalog.Format(msgs.locale, "rewriteCurrent", nil)
+}
+
+// RewriteRunning says "Checking captures…"
+// in the language the app shows.
+func RewriteRunning() string {
+	return Catalog.Say("rewriteRunning", nil)
+}
+
+// RewriteRunning says "Checking captures…"
+// in the language of msgs.
+func (msgs Messages) RewriteRunning() string {
+	return Catalog.Format(msgs.locale, "rewriteRunning", nil)
+}
+
+// RewriteEmpty says "No captures in history."
+// in the language the app shows.
+func RewriteEmpty() string {
+	return Catalog.Say("rewriteEmpty", nil)
+}
+
+// RewriteEmpty says "No captures in history."
+// in the language of msgs.
+func (msgs Messages) RewriteEmpty() string {
+	return Catalog.Format(msgs.locale, "rewriteEmpty", nil)
+}
+
+// RewriteMatched says "Matched"
+// in the language the app shows.
+func RewriteMatched() string {
+	return Catalog.Say("rewriteMatched", nil)
+}
+
+// RewriteMatched says "Matched"
+// in the language of msgs.
+func (msgs Messages) RewriteMatched() string {
+	return Catalog.Format(msgs.locale, "rewriteMatched", nil)
+}
+
+// RewriteMiss says "No match"
+// in the language the app shows.
+func RewriteMiss() string {
+	return Catalog.Say("rewriteMiss", nil)
+}
+
+// RewriteMiss says "No match"
+// in the language of msgs.
+func (msgs Messages) RewriteMiss() string {
+	return Catalog.Format(msgs.locale, "rewriteMiss", nil)
+}
+
+// RewriteChanged says "Modified"
+// in the language the app shows.
+func RewriteChanged() string {
+	return Catalog.Say("rewriteChanged", nil)
+}
+
+// RewriteChanged says "Modified"
+// in the language of msgs.
+func (msgs Messages) RewriteChanged() string {
+	return Catalog.Format(msgs.locale, "rewriteChanged", nil)
+}
+
+// RewriteSkipped says "Skipped"
+// in the language the app shows.
+func RewriteSkipped() string {
+	return Catalog.Say("rewriteSkipped", nil)
+}
+
+// RewriteSkipped says "Skipped"
+// in the language of msgs.
+func (msgs Messages) RewriteSkipped() string {
+	return Catalog.Format(msgs.locale, "rewriteSkipped", nil)
+}
+
+// RewriteUnknown says "Unknown"
+// in the language the app shows.
+func RewriteUnknown() string {
+	return Catalog.Say("rewriteUnknown", nil)
+}
+
+// RewriteUnknown says "Unknown"
+// in the language of msgs.
+func (msgs Messages) RewriteUnknown() string {
+	return Catalog.Format(msgs.locale, "rewriteUnknown", nil)
+}
+
+// RewriteUnavailable says "Required capture data is unavailable or incomplete."
+// in the language the app shows.
+func RewriteUnavailable() string {
+	return Catalog.Say("rewriteUnavailable", nil)
+}
+
+// RewriteUnavailable says "Required capture data is unavailable or incomplete."
+// in the language of msgs.
+func (msgs Messages) RewriteUnavailable() string {
+	return Catalog.Format(msgs.locale, "rewriteUnavailable", nil)
+}
+
+// RewriteBodyUnavailable says "Body unavailable or incomplete"
+// in the language the app shows.
+func RewriteBodyUnavailable() string {
+	return Catalog.Say("rewriteBodyUnavailable", nil)
+}
+
+// RewriteBodyUnavailable says "Body unavailable or incomplete"
+// in the language of msgs.
+func (msgs Messages) RewriteBodyUnavailable() string {
+	return Catalog.Format(msgs.locale, "rewriteBodyUnavailable", nil)
+}
+
+// RewriteTooLarge says "Body too large"
+// in the language the app shows.
+func RewriteTooLarge() string {
+	return Catalog.Say("rewriteTooLarge", nil)
+}
+
+// RewriteTooLarge says "Body too large"
+// in the language of msgs.
+func (msgs Messages) RewriteTooLarge() string {
+	return Catalog.Format(msgs.locale, "rewriteTooLarge", nil)
+}
+
+// RewriteConditionMiss says "Condition mismatch"
+// in the language the app shows.
+func RewriteConditionMiss() string {
+	return Catalog.Say("rewriteConditionMiss", nil)
+}
+
+// RewriteConditionMiss says "Condition mismatch"
+// in the language of msgs.
+func (msgs Messages) RewriteConditionMiss() string {
+	return Catalog.Format(msgs.locale, "rewriteConditionMiss", nil)
+}
+
+// RewriteHeaderMissing says "Header missing"
+// in the language the app shows.
+func RewriteHeaderMissing() string {
+	return Catalog.Say("rewriteHeaderMissing", nil)
+}
+
+// RewriteHeaderMissing says "Header missing"
+// in the language of msgs.
+func (msgs Messages) RewriteHeaderMissing() string {
+	return Catalog.Format(msgs.locale, "rewriteHeaderMissing", nil)
+}
+
+// RewriteInvalidJSON says "Invalid JSON"
+// in the language the app shows.
+func RewriteInvalidJSON() string {
+	return Catalog.Say("rewriteInvalidJSON", nil)
+}
+
+// RewriteInvalidJSON says "Invalid JSON"
+// in the language of msgs.
+func (msgs Messages) RewriteInvalidJSON() string {
+	return Catalog.Format(msgs.locale, "rewriteInvalidJSON", nil)
+}
+
+// RewriteFieldMissing says "JSON field missing"
+// in the language the app shows.
+func RewriteFieldMissing() string {
+	return Catalog.Say("rewriteFieldMissing", nil)
+}
+
+// RewriteFieldMissing says "JSON field missing"
+// in the language of msgs.
+func (msgs Messages) RewriteFieldMissing() string {
+	return Catalog.Format(msgs.locale, "rewriteFieldMissing", nil)
+}
+
+// RewriteOffline says "Offline only. No requests, history changes or actual delays."
+// in the language the app shows.
+func RewriteOffline() string {
+	return Catalog.Say("rewriteOffline", nil)
+}
+
+// RewriteOffline says "Offline only. No requests, history changes or actual delays."
+// in the language of msgs.
+func (msgs Messages) RewriteOffline() string {
+	return Catalog.Format(msgs.locale, "rewriteOffline", nil)
+}
+
+// RewriteFuture says "After a request changes, the recorded response cannot predict the new response."
+// in the language the app shows.
+func RewriteFuture() string {
+	return Catalog.Say("rewriteFuture", nil)
+}
+
+// RewriteFuture says "After a request changes, the recorded response cannot predict the new response."
+// in the language of msgs.
+func (msgs Messages) RewriteFuture() string {
+	return Catalog.Format(msgs.locale, "rewriteFuture", nil)
+}
+
 // RewriteSample says "Select a capture to preview the changes."
 // in the language the app shows.
 func RewriteSample() string {
