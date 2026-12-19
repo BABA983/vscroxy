@@ -48,7 +48,7 @@ func TestQuickRewriteCompletesAndSaves(t *testing.T) {
 		t.Fatalf("Tab produced %q", a.ruleUI.rewrite.when)
 	}
 	n := parseJSON(a.flows[0].resBody).roots[0].children[0].children[0].children[0]
-	a.rewriteFromValue(a.flows[0], rewriteJSONPath(n), n.value)
+	a.rewriteFromValue(a.flows[0], rewriteJSONPath(n, false), n.value)
 	a.picked = 1
 	step(tt)
 	if err := tt.Click(locales.RewriteValue()); err != nil {

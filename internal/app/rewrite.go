@@ -153,7 +153,7 @@ func (a *app) rewriteFromValue(f flow, path, old string) {
 	}
 }
 
-func rewriteJSONPath(n *jsonNode) string {
+func rewriteJSONPath(n *jsonNode, requestSide bool) string {
 	var parts []string
 	for ; n.id.parent != nil; n = n.id.parent {
 		if n.id.parent.kind == "array" {
@@ -169,6 +169,9 @@ func rewriteJSONPath(n *jsonNode) string {
 		return ""
 	}
 	slices.Reverse(parts)
+	if requestSide {
+		return "request.json" + strings.Join(parts, "")
+	}
 	return "response.json" + strings.Join(parts, "")
 }
 

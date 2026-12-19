@@ -706,63 +706,41 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 						a.focusTraffic()
 					}
 				})
-				uikit.ComboboxPopup(cb, func(panel ui.Element) {
-					panel.Style(style.Padding(t.Space(uikit.SpaceXS)), style.Margin(t.Space(uikit.SpaceS), 0, 0, 0))
-					// The options follow the prefix under the caret as it is
-					// typed; a choice completes the whole query in place.
-					cursor := observeValue(func() int { at, _ := in.TextSelection(); return at })
-					ui.For(func() []queryChoice {
-						caret, text := cursor.Get(), query.Get()
-						if choices := shortcutChoices(text, caret); len(choices) > 0 {
-							return choices
+				queryPopup(t, cb, query, func(text string, r queryRange) []queryChoice {
+					caret, _ := in.TextSelection()
+					if choices := shortcutChoices(text, caret); len(choices) > 0 {
+						return choices
+					}
+					if mode.Get() != "" || strings.HasPrefix(text, "@") {
+						return nil
+					}
+					prefix := r.prefix
+					suggestions := a.querySuggestions(prefix, !cb.Filtering() || r.start > 0)
+					out := make([]queryChoice, 0, min(len(suggestions), maxQuerySuggestions))
+					// The combobox chooses its first item on Enter. A literal
+					// like "image" must remain searchable even with suggestions.
+					if prefix != "" && !isExpression(text) && prefix == text {
+						out = append(out, queryChoice{value: text, caret: caret, text: prefix, hint: locales.SearchEverywhere(), submit: true})
+						body := "body:" + queryValue(text)
+						suggestions = slices.Insert(suggestions, min(1, len(suggestions)), querySuggestion{body, locales.SearchBodyOnly()})
+					} else if len(suggestions) > 0 && isExpression(text) && problem.Get() == "" {
+						out = append(out, queryChoice{value: text, caret: caret, text: prefix, hint: locales.Apply(), submit: true})
+					}
+					return r.choices(text, suggestions, out)
+				}, func(choice queryChoice) func() {
+					if choice.submit {
+						return submit
+					}
+					return a.groupAction(view, func() {
+						a.query = choice.value
+						in.SetTextSelection(choice.caret, choice.caret)
+						// A middle edit leaves the rest of the expression editable.
+						if choice.caret < utf8.RuneCountInString(a.query) || queryNeedsValue(choice.text) || !a.commitQuery() {
+							a.applyQuery()
 						}
-						if mode.Get() != "" || strings.HasPrefix(text, "@") {
-							return nil
+						if queryNeedsValue(choice.text) {
+							cb.Suggest()
 						}
-						_, _, prefix := queryTokenAt(text, caret)
-						suggestions := a.querySuggestions(prefix, !cb.Filtering())
-						out := make([]queryChoice, 0, min(len(suggestions), maxQuerySuggestions))
-						// The combobox chooses its first item on Enter. A literal
-						// like "image" must remain searchable even with suggestions.
-						if prefix != "" && !isExpression(text) && prefix == text {
-							out = append(out, queryChoice{value: text, caret: caret, text: prefix, hint: locales.SearchEverywhere(), submit: true})
-							body := "body:" + queryValue(text)
-							suggestions = slices.Insert(suggestions, min(1, len(suggestions)), querySuggestion{body, locales.SearchBodyOnly()})
-						} else if len(suggestions) > 0 && isExpression(text) && problem.Get() == "" {
-							out = append(out, queryChoice{value: text, caret: caret, text: prefix, hint: locales.Apply(), submit: true})
-						}
-						for _, suggestion := range suggestions[:min(len(suggestions), maxQuerySuggestions-len(out))] {
-							q, at := completeQuery(text, caret, suggestion.text)
-							out = append(out, queryChoice{value: q, caret: at, text: suggestion.text, hint: suggestion.hint})
-						}
-						return out
-					}, func(choice queryChoice) string { return choice.value }, func(choice queryChoice) {
-						// The option reads as the whole query it completes
-						// to: the keyboard and assistive technology name the
-						// row by what choosing it writes.
-						item := cb.Item(choice.value).Label(choice.value).Style(
-							style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)),
-							style.Gap(t.Space(uikit.SpaceL)), style.Radius(uikit.RadiusInner), style.Align(style.Center),
-							style.Checked(style.Background(uikit.P.Accent), style.TextColor(style.Palette.Text)),
-							style.Hover(style.Background(style.Palette.SurfaceHover)))
-						item.Children(func() {
-							uikit.Mono(choice.text).Style(style.TextColor(t.Text), style.SingleLine(true), style.Grow(1))
-							uikit.Meta(choice.hint).Style(style.SingleLine(true))
-						})
-						if choice.submit {
-							item.OnClick(submit)
-							return
-						}
-						item.OnClick(a.groupAction(view, func() {
-							a.query = choice.value
-							in.SetTextSelection(choice.caret, choice.caret)
-							if queryNeedsValue(choice.text) || !a.commitQuery() {
-								a.applyQuery()
-							}
-							if queryNeedsValue(choice.text) {
-								cb.Suggest()
-							}
-						}))
 					})
 				})
 				in.OnChange(a.groupAction(view, func() {

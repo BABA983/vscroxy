@@ -60,16 +60,16 @@ func (a *app) captureRewriteModal(t *ui.Theme) {
 									refresh()
 								})
 							})
-							a.rewriteInput(t, field(&d.when[i]), false).Label(locales.CaptureRewriteOld())
+							a.rewriteInput(t, field(&d.when[i]), nil, false).Label(locales.CaptureRewriteOld())
 						})
 					} else {
-						a.rewriteInput(t, field(&d.when[i]), false).Label(locales.CaptureRewriteScope())
+						a.rewriteInput(t, field(&d.when[i]), nil, false).Label(locales.CaptureRewriteScope())
 					}
 				}
 				ui.Divider()
 				uikit.BodyStrong(locales.CaptureRewriteTarget())
 				path := field(&step.path)
-				target := a.rewriteInput(t, path, true)
+				target := a.rewriteInput(t, path, step, true)
 				target.Label(locales.CaptureRewriteTarget())
 				uikit.Meta(func() string {
 					if rewriteJSONTarget(path.Get()) {

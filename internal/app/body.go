@@ -1417,10 +1417,7 @@ func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Them
 				uikit.ContextMenu(value, menu)
 			}
 			if tree := a.jsonTrees[side]; source != nil && !tree.ndjson && tree.rawRoot == nil {
-				if path := rewriteJSONPath(row.node); path != "" {
-					if side == 1 {
-						path = "request" + strings.TrimPrefix(path, "response")
-					}
+				if path := rewriteJSONPath(row.node, side == 1); path != "" {
 					value.Style(s.Cursor(s.CursorPointer)).OnClick(act(func() {
 						a.rewriteFromValue(*source, path, row.node.value)
 					}))

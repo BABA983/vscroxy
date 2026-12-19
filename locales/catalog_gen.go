@@ -2098,6 +2098,102 @@ func (msgs Messages) RewritePlaceholder() string {
 	return Catalog.Format(msgs.locale, "rewritePlaceholder", nil)
 }
 
+// CompleteSubdomains says "Subdomains only"
+// in the language the app shows.
+func CompleteSubdomains() string {
+	return Catalog.Say("completeSubdomains", nil)
+}
+
+// CompleteSubdomains says "Subdomains only"
+// in the language of msgs.
+func (msgs Messages) CompleteSubdomains() string {
+	return Catalog.Format(msgs.locale, "completeSubdomains", nil)
+}
+
+// CompleteHostFamily says "Host and subdomains"
+// in the language the app shows.
+func CompleteHostFamily() string {
+	return Catalog.Say("completeHostFamily", nil)
+}
+
+// CompleteHostFamily says "Host and subdomains"
+// in the language of msgs.
+func (msgs Messages) CompleteHostFamily() string {
+	return Catalog.Format(msgs.locale, "completeHostFamily", nil)
+}
+
+// CompleteAtLeast says "At least"
+// in the language the app shows.
+func CompleteAtLeast() string {
+	return Catalog.Say("completeAtLeast", nil)
+}
+
+// CompleteAtLeast says "At least"
+// in the language of msgs.
+func (msgs Messages) CompleteAtLeast() string {
+	return Catalog.Format(msgs.locale, "completeAtLeast", nil)
+}
+
+// CompleteBelow says "Less than"
+// in the language the app shows.
+func CompleteBelow() string {
+	return Catalog.Say("completeBelow", nil)
+}
+
+// CompleteBelow says "Less than"
+// in the language of msgs.
+func (msgs Messages) CompleteBelow() string {
+	return Catalog.Format(msgs.locale, "completeBelow", nil)
+}
+
+// CompleteNumber says "Number"
+// in the language the app shows.
+func CompleteNumber() string {
+	return Catalog.Say("completeNumber", nil)
+}
+
+// CompleteNumber says "Number"
+// in the language of msgs.
+func (msgs Messages) CompleteNumber() string {
+	return Catalog.Format(msgs.locale, "completeNumber", nil)
+}
+
+// CompleteAbove says "Greater than"
+// in the language the app shows.
+func CompleteAbove() string {
+	return Catalog.Say("completeAbove", nil)
+}
+
+// CompleteAbove says "Greater than"
+// in the language of msgs.
+func (msgs Messages) CompleteAbove() string {
+	return Catalog.Format(msgs.locale, "completeAbove", nil)
+}
+
+// CompleteAtMost says "At most"
+// in the language the app shows.
+func CompleteAtMost() string {
+	return Catalog.Say("completeAtMost", nil)
+}
+
+// CompleteAtMost says "At most"
+// in the language of msgs.
+func (msgs Messages) CompleteAtMost() string {
+	return Catalog.Format(msgs.locale, "completeAtMost", nil)
+}
+
+// CompleteYAML says "Tab completes a condition or target. ↑ ↓ select a suggestion. Esc dismisses it."
+// in the language the app shows.
+func CompleteYAML() string {
+	return Catalog.Say("completeYAML", nil)
+}
+
+// CompleteYAML says "Tab completes a condition or target. ↑ ↓ select a suggestion. Esc dismisses it."
+// in the language of msgs.
+func (msgs Messages) CompleteYAML() string {
+	return Catalog.Format(msgs.locale, "completeYAML", nil)
+}
+
 // RewriteHelp says "Tab completes a field. Use = for an exact match, : for text containing a value, and OR for alternatives."
 // in the language the app shows.
 func RewriteHelp() string {

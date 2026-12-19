@@ -1,9 +1,6 @@
 package app
 
 import (
-	"maps"
-	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 
@@ -15,110 +12,43 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-func (a *app) rewriteSuggestions(input string, target bool) []string {
-	var out []string
-	prefix, partial := "", input
-	for _, op := range []string{" AND ", " OR ", "NOT ", "("} {
-		if i := strings.LastIndex(partial, op); i >= 0 {
-			prefix += partial[:i+len(op)]
-			partial = partial[i+len(op):]
+func needsResponse(lines capture.Conditions) bool {
+	for _, line := range lines {
+		if expr, err := condition.Parse(line); err == nil && expr.NeedsResponse() {
+			return true
 		}
 	}
-	needle := strings.ToLower(partial)
-	add := func(v string) {
-		candidate := strings.ToLower(v)
-		if len(out) < 8 && partial != v && (strings.HasPrefix(candidate, needle) || strings.Contains(candidate, "."+needle) || strings.Contains(candidate, " = "+needle) || strings.Contains(candidate, ":"+needle)) && !slices.Contains(out, prefix+v) {
-			out = append(out, prefix+v)
-		}
-	}
-	field := func(path string) {
-		if !target && !strings.HasSuffix(path, ".") {
-			path += " = "
-		}
-		add(path)
-	}
-	if !target {
-		if host, ok := strings.CutPrefix(partial, "request.host = "); ok && host != "" && !strings.ContainsAny(host, " *\t\"") {
-			out = append(out, prefix+"request.host = *."+host, prefix+partial+" OR request.host = *."+host)
-		}
-		for i := len(a.flows) - 1; i >= max(0, len(a.flows)-100) && len(out) < 5; i-- {
-			if u, err := url.Parse(a.flows[i].url); err == nil && u.Hostname() != "" {
-				add("request.host = " + u.Hostname())
-				add("request.path = " + u.EscapedPath())
-			}
-		}
-		for _, f := range condition.Fields {
-			field(f.Path)
-			if strings.HasPrefix(partial, f.Path) {
-				for _, v := range f.Values {
-					add(f.Path + " = " + v)
-				}
-				if f.Numeric {
-					add(f.Path + " >= ")
-					add(f.Path + " < ")
-				}
-			}
-		}
-		for _, v := range condition.ContentTypes {
-			add("response.header.Content-Type:" + v)
-		}
-	} else {
-		field("request.header.")
-		field("response.header.")
-		field("response.json.")
-	}
-	if f, ok := a.rewriteSample(); ok {
-		for i, h := range []http.Header{f.reqHeader, f.respHeader} {
-			for _, name := range slices.Sorted(maps.Keys(h)) {
-				field([]string{"request.header.", "response.header."}[i] + name)
-			}
-		}
-		if len(partial) >= 2 && !strings.ContainsAny(partial, " =:") && len(out) < 8 && len(f.resBody) <= 256<<10 && !f.resBinary {
-			var visit func(*jsonNode)
-			visit = func(n *jsonNode) {
-				if len(out) >= 8 {
-					return
-				}
-				if path := rewriteJSONPath(n); path != "" {
-					field(path)
-				}
-				for _, child := range n.children {
-					visit(child)
-				}
-			}
-			for _, root := range parseJSON(f.resBody).roots {
-				visit(root)
-			}
-		}
-	}
-	for _, name := range condition.HeaderNames {
-		field("request.header." + name)
-		field("response.header." + name)
-	}
-	return out
+	return false
 }
 
-func (a *app) rewriteInput(t *ui.Theme, text *ui.Signal[string], target bool) *ui.TextInputElement {
+func (d *rewriteDraft) completionScope(step *rewriteRow, target bool) completionScope {
+	if target {
+		return completionScope{target: step.action, responseOnly: needsResponse(d.when) || needsResponse(step.guard)}
+	}
+	request := func(row rewriteRow) bool { return strings.HasPrefix(row.path, "request.") }
+	if step != nil {
+		return completionScope{rule: true, requestOnly: request(*step)}
+	}
+	return completionScope{rule: true, requestOnly: slices.ContainsFunc(d.rows, request)}
+}
+
+func (a *app) rewriteInput(t *ui.Theme, text *ui.Signal[string], step *rewriteRow, target bool) *ui.TextInputElement {
 	cb := uikit.ComboboxBase(text)
 	in := cb.Input
 	in.Label(locales.QuickRewrite()).FocusRing(false).Style(style.Width(style.Fill), style.Height(uikit.HeightControl), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
 	uikit.TextInset(in.Element, uikit.Scaled(uikit.ControlPaddingX))
 	uikit.FieldFace(in.Element)
 	in.AutoComplete(ui.AutoCompleteList)
-	in.OnKey(func(k ui.KeyEvent) bool {
-		if k.Mods == 0 && k.Key == ui.KeyTab && cb.Open() {
-			if s, ok := cb.Highlighted(); ok {
-				in.ReplaceText(0, len(text.Peek()), s)
+	queryPopup(t, cb, text, func(q string, r queryRange) []queryChoice {
+		scope := a.ruleUI.rewrite.completionScope(step, target)
+		return r.choices(q, a.scopedSuggestions(r.prefix, true, scope), nil)
+	}, func(c queryChoice) func() {
+		return func() {
+			in.SetTextSelection(c.caret, c.caret)
+			if queryNeedsValue(c.text) {
 				cb.Suggest()
-				return true
 			}
 		}
-		return false
-	})
-	uikit.ComboboxPopup(cb, func(panel ui.Element) {
-		ui.For(func() []string { return a.rewriteSuggestions(text.Get(), target) }, func(s string) string { return s }, func(s string) {
-			cb.Item(s).Label(s).Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusInner), style.Checked(style.Background(uikit.P.Accent)), style.Hover(style.Background(style.Palette.SurfaceHover))).OnClick(cb.Suggest).Children(func() { uikit.Body(s).Style(style.Font(uikit.FontMono), style.SingleLine(true)) })
-		})
 	})
 	return in
 }
@@ -158,21 +88,22 @@ func (a *app) rewriteForm(t *ui.Theme) {
 	row := func(draw func()) {
 		ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceS))).Children(draw)
 	}
-	input := func(value *ui.Signal[string], target bool) {
+	input := func(value *ui.Signal[string], step *rewriteRow, target bool) {
 		ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-			in := a.rewriteInput(t, value, target)
+			in := a.rewriteInput(t, value, step, target)
 			if !target {
 				in.Placeholder(locales.RewritePlaceholder())
 			}
 		})
 	}
-	lines := func(list *capture.Conditions, global bool) {
+	lines := func(list *capture.Conditions, step *rewriteRow) {
+		global := step == nil
 		for i, line := range *list {
 			row(func() {
 				if !global {
 					uikit.Meta("if")
 				}
-				input(field(&(*list)[i]), false)
+				input(field(&(*list)[i]), step, false)
 				remove := act(func() { *list = slices.Delete(*list, i, i+1); e.draftRev++ })
 				if global && len(*list) > 1 && strings.HasPrefix(line, "request.path = ") && !strings.ContainsAny(strings.TrimPrefix(line, "request.path = "), " \t") {
 					uikit.LinkButton(locales.RewriteHost()).OnClick(remove)
@@ -216,9 +147,9 @@ func (a *app) rewriteForm(t *ui.Theme) {
 			}))
 		})
 		if d.raw {
-			uikit.TextArea(field(&d.text), "YAML").Style(style.Width(style.Fill), style.Height(uikit.HeightRow*9), style.Font(uikit.FontMono))
+			a.rewriteYAML(t, field(&d.text))
 		} else {
-			lines(&d.when, true)
+			lines(&d.when, nil)
 			uikit.Meta(locales.RewriteHelp())
 			ui.Divider()
 			row(func() {
@@ -244,7 +175,7 @@ func (a *app) rewriteForm(t *ui.Theme) {
 						}
 					})
 					if step.action != "delay" {
-						input(path, true)
+						input(path, step, true)
 						uikit.Meta("→")
 					}
 					v := uikit.Input(field(&step.value))
@@ -258,7 +189,7 @@ func (a *app) rewriteForm(t *ui.Theme) {
 						uikit.RowIconButton(locales.Remove(), locales.Remove(), closeIcon).OnClick(act(func() { d.rows = slices.Delete(d.rows, i, i+1); e.draftRev++ }))
 					}
 				})
-				lines(&step.guard, false)
+				lines(&step.guard, step)
 				switch step.action {
 				case "set":
 					uikit.Meta(locales.RewriteAdded())
