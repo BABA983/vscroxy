@@ -41,7 +41,7 @@ func (r Rule) matchReason(req rules.Request) string {
 	}
 	m := r.matcher()
 	if r.Type == RuleRewrite {
-		w, err := parseRewrite(r)
+		w, err := CompileRewrite(r.Target)
 		if err != nil {
 			return err.Error()
 		}
@@ -482,7 +482,7 @@ func ValidateRules(rules []Rule) error {
 			if r.Match != "" || r.Method != "" || r.MatchMode != "" || len(r.Apps)+len(r.When) > 0 || r.Operation != "" {
 				return fail("put rewrite conditions in when")
 			}
-			if _, err := parseRewrite(r); err != nil {
+			if _, err := CompileRewrite(r.Target); err != nil {
 				return fail(err.Error())
 			}
 		case RuleScript, RuleCodeMock:

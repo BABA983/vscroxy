@@ -309,7 +309,7 @@ var errDropped = errors.New("connection dropped by a Block rule")
 // first-match order; breakpoints match independently at their own phase.
 // An empty Method matches all methods. Old files remain enabled by default.
 type Rule struct {
-	rewrite  *rewrite    // compiled only on the server
+	rewrite  *Rewrite    // compiled only on the server
 	Name     string      `json:"name,omitempty"`
 	Type     RuleType    `json:"type"`
 	Match    string      `json:"match"`
@@ -1106,7 +1106,7 @@ func (s *Server) SetRules(rules []Rule) error {
 	s.rules = cloneRules(rules)
 	for i, r := range s.rules {
 		if r.Type == RuleRewrite {
-			w, _ := parseRewrite(r)
+			w, _ := CompileRewrite(r.Target)
 			s.rules[i].rewrite = &w
 		}
 	}

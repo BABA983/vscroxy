@@ -62,7 +62,7 @@ then:
 		t.Fatal("preview leaked values or mutated the original")
 	}
 	data, err := json.Marshal(result)
-	if err != nil || string(data) != `{"applied":4,"skipped":1}` {
+	if err != nil || string(data) != `{"applied":4,"skipped":1,"removed":["request.json[0].data.old"]}` {
 		t.Fatal("preview exposed local details")
 	}
 	resp, err := clientFor(t, s, nil).Do(req)
@@ -240,7 +240,7 @@ then:
       response.json.count: "3"
   - replace:
       response.json.list: [1, false, null]`
-	w, err := parseRewrite(Rule{Target: text})
+	w, err := CompileRewrite(text)
 	if err != nil {
 		t.Fatal(err)
 	}

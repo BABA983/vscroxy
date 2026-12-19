@@ -81,7 +81,9 @@ func validRuleNode(n *yaml.Node, depth int) bool {
 	return true
 }
 
-type rewrite struct {
+// Rewrite is an immutable rule shared by the two proxy phases and by all
+// samples in a historical preview. Each exchange gets its own rewritePlan.
+type Rewrite struct {
 	when              *condition.Expr
 	request, response []rewriteStep
 }
@@ -93,9 +95,9 @@ type rewriteStep struct {
 	delay               time.Duration
 }
 
-func parseRewrite(r Rule) (rewrite, error) {
-	var w rewrite
-	doc, err := ReadRewrite(r.Target)
+func CompileRewrite(text string) (Rewrite, error) {
+	var w Rewrite
+	doc, err := ReadRewrite(text)
 	if err != nil {
 		return w, err
 	}
@@ -183,7 +185,8 @@ var errUnreadableBody = errors.New("body unavailable")
 func requestExchange(req rules.Request, size int) condition.Exchange {
 	x := condition.Exchange{URL: req.URL, Host: req.Host, Method: req.Method, RequestHeader: req.Header, RequestSize: size, ClientApp: req.App, Operations: req.Operations}
 	if u, err := url.Parse(req.URL); err == nil {
-		x.Scheme, x.Host, x.Path, x.RawQuery = u.Scheme, u.Hostname(), u.EscapedPath(), u.RawQuery
+		x.Scheme, x.Host = u.Scheme, u.Hostname()
+		x.Path, x.RawQuery, _ = strings.Cut(u.RequestURI(), "?")
 	}
 	return x
 }
@@ -192,7 +195,7 @@ type RewriteResult struct {
 	Changes []RewriteChange `json:"-"`
 	Applied int             `json:"applied"`
 	Skipped int             `json:"skipped"`
-	Removed []string        `json:"-"`
+	Removed []string        `json:"removed,omitempty"`
 	Delay   time.Duration   `json:"-"`
 }
 
@@ -203,21 +206,29 @@ type RewriteChange struct {
 // PreviewRewrite takes decoded text and wire sizes. A ReadBody callback can
 // supply text lazily or signal that a complete body is unavailable.
 func PreviewRewrite(text string, x condition.Exchange) (RewriteResult, error) {
-	w, err := parseRewrite(Rule{Target: text})
+	w, err := CompileRewrite(text)
 	if err != nil {
 		return RewriteResult{}, err
 	}
+	return w.Preview(x, nil), nil
+}
+
+// Preview never sends requests or waits. Without a local display formatter
+// it reports only types and counts, never captured values.
+func (w Rewrite) Preview(x condition.Exchange, display func(path, raw string) string) RewriteResult {
 	x.RequestHeader = x.RequestHeader.Clone()
 	x.ResponseHeader = x.ResponseHeader.Clone()
 	p := newRewritePlan(x, true)
+	p.display = display
 	if p.run(w, false) {
 		p.run(w, true)
 	}
-	return p.result, nil
+	return p.result
 }
 
 type rewritePlan struct {
 	condition.Exchange
+	display                                func(path, raw string) string
 	result                                 RewriteResult
 	preview, requestEdited, responseEdited bool
 }
@@ -259,7 +270,7 @@ func mismatch(e *condition.Expr, x condition.Exchange) string {
 }
 
 // run checks when once, in the earliest phase with all required fields.
-func (p *rewritePlan) run(w rewrite, response bool) bool {
+func (p *rewritePlan) run(w Rewrite, response bool) bool {
 	steps := w.request
 	if response {
 		steps = w.response
@@ -321,9 +332,11 @@ func (p *rewritePlan) apply(s rewriteStep, response bool, c *RewriteChange) {
 		c.After = s.delay.String()
 	case s.header != "":
 		count := 0
+		var first string
 		for k, values := range *h {
-			if strings.EqualFold(k, s.header) {
+			if strings.EqualFold(k, s.header) && len(values) > 0 {
 				count += len(values)
+				first = values[0]
 			}
 		}
 		if count == 0 && s.replace {
@@ -334,6 +347,12 @@ func (p *rewritePlan) apply(s rewriteStep, response bool, c *RewriteChange) {
 			c.Before, c.After = fmt.Sprintf("%d values", count), "1 value"
 			if count == 1 {
 				c.Before = "1 value"
+			}
+			if p.display != nil {
+				if count == 1 {
+					c.Before = p.display(s.path, first)
+				}
+				c.After = p.display(s.path, s.value)
 			}
 		}
 		if *h == nil {
@@ -366,7 +385,11 @@ func (p *rewritePlan) apply(s rewriteStep, response bool, c *RewriteChange) {
 		}
 		if p.preview {
 			removedFields(s.path, text[start:end], s.value, &p.result.Removed)
-			c.Before, c.After = jsonSummary(text[start:end]), jsonSummary(s.value)
+			if p.display == nil {
+				c.Before, c.After = jsonSummary(text[start:end]), jsonSummary(s.value)
+			} else {
+				c.Before, c.After = p.display(s.path, text[start:end]), p.display(s.path, s.value)
+			}
 		}
 		*body = text[:start] + s.value + text[end:]
 		*size, *edited = len(*body), true
