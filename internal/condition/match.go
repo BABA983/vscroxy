@@ -21,14 +21,32 @@ type Exchange struct {
 	Status, RequestSize, ResponseSize, Duration int
 	ClientApp, ClientIP, ServerIP, Note, Color  string
 	Operations                                  []string
+	// ResolveOperations optionally supplies operation names instead of Operations.
+	// Match passes the full request text for POST and an empty string otherwise.
+	ResolveOperations func(body string) []string
 	// Optional for disk-backed captures. A non-empty contains argument asks
 	// for a streaming substring search; otherwise return the full text.
 	ReadBody func(response bool, contains string) (text string, found bool, err error)
 }
 
+// Keep lazy values local to one Match: compiled expressions can be shared
+// across workers, and successive rewrite guards may see different bodies.
+type evaluation struct {
+	Exchange
+	request, response bodyCache
+}
+
+type bodyCache struct {
+	loaded, decoded bool
+	text            string
+	err             error
+	root            any
+}
+
 func (e *Expr) Match(x Exchange) (bool, error) {
+	eval := evaluation{Exchange: x}
 	for _, n := range e.clauses {
-		ok, err := n.match(&x)
+		ok, err := n.match(&eval)
 		if err != nil || !ok {
 			return false, err
 		}
@@ -36,7 +54,7 @@ func (e *Expr) Match(x Exchange) (bool, error) {
 	return true, nil
 }
 
-func (n *node) match(x *Exchange) (bool, error) {
+func (n *node) match(x *evaluation) (bool, error) {
 	switch n.op {
 	case "NOT":
 		ok, err := n.left.match(x)
@@ -125,6 +143,18 @@ func (n *node) match(x *Exchange) (bool, error) {
 	case "server.ip":
 		value = x.ServerIP
 	case "graphql.operation":
+		if x.ResolveOperations != nil {
+			var body string
+			if x.Method == http.MethodPost {
+				b := x.fullBody(false)
+				if b.err != nil {
+					return false, b.err
+				}
+				body = b.text
+			}
+			x.Operations = x.ResolveOperations(body)
+			x.ResolveOperations = nil
+		}
 		return slices.ContainsFunc(x.Operations, n.text), nil
 	case "note":
 		value = x.Note
@@ -157,32 +187,42 @@ func (n *node) compare(value int) bool {
 		return v == n.number
 	}
 }
-func (n *node) body(x *Exchange, response bool) (bool, error) {
-	text := x.RequestBody
+
+func (x *evaluation) fullBody(response bool) *bodyCache {
+	b, text := &x.request, x.RequestBody
 	if response {
-		text = x.ResponseBody
+		b, text = &x.response, x.ResponseBody
 	}
-	if x.ReadBody != nil {
-		if n.keys == nil && n.op == ":" && n.value != "" {
-			_, ok, err := x.ReadBody(response, n.value)
-			return ok, err
+	if !b.loaded {
+		b.loaded, b.text = true, text
+		if x.ReadBody != nil {
+			b.text, _, b.err = x.ReadBody(response, "")
 		}
-		raw, _, err := x.ReadBody(response, "")
-		if err != nil {
-			return false, err
-		}
-		text = raw
+	}
+	return b
+}
+
+func (n *node) body(x *evaluation, response bool) (bool, error) {
+	if x.ReadBody != nil && n.keys == nil && n.op == ":" && n.value != "" {
+		_, ok, err := x.ReadBody(response, n.value)
+		return ok && err == nil, err
+	}
+	b := x.fullBody(response)
+	if b.err != nil {
+		return false, b.err
 	}
 	if n.keys == nil {
-		return n.text(text), nil
+		return n.text(b.text), nil
 	}
-	var v any
-	d := json.NewDecoder(strings.NewReader(text))
-	d.UseNumber()
-	if d.Decode(&v) != nil || strings.TrimSpace(text[d.InputOffset():]) != "" {
-		return false, nil
+	if !b.decoded {
+		b.decoded = true
+		d := json.NewDecoder(strings.NewReader(b.text))
+		d.UseNumber()
+		if d.Decode(&b.root) != nil || strings.TrimSpace(b.text[d.InputOffset():]) != "" {
+			b.root = nil
+		}
 	}
-	v, ok := JSONValue(v, n.keys)
+	v, ok := JSONValue(b.root, n.keys)
 	if !ok {
 		return false, nil
 	}

@@ -134,6 +134,9 @@ func (j bodyJob) match(ctx context.Context) (captureHit, error) {
 			use, field, head, file, size, failure = resText, "response.body", j.resHead, j.resFile, j.resSize, j.resError
 		}
 		if !use {
+			if term == "" {
+				return "", false, errors.New("body text unavailable")
+			}
 			return "", false, nil
 		}
 		if failure != "" {
@@ -202,20 +205,14 @@ func (j bodyJob) match(ctx context.Context) (captureHit, error) {
 	if expr := j.terms.expr; expr != nil {
 		x := *j.exchange
 		x.ReadBody = read
-		if expr.UsesField("graphql.operation") {
-			var body string
-			if x.Method == http.MethodPost {
-				var err error
-				body, _, err = read(false, "")
-				if err != nil {
-					return captureHit{}, err
-				}
-			}
-			if ops, err := graphql.RequestOperations(x.Method, x.URL, j.reqType, body); err == nil {
+		x.ResolveOperations = func(body string) []string {
+			var names []string
+			if ops, err := graphql.RequestOperations(j.exchange.Method, j.exchange.URL, j.reqType, body); err == nil {
 				for _, op := range ops {
-					x.Operations = append(x.Operations, op.Name)
+					names = append(names, op.Name)
 				}
 			}
+			return names
 		}
 		if ok, err := expr.Match(x); !ok || err != nil {
 			return captureHit{}, err
