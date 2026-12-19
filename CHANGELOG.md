@@ -17,11 +17,24 @@ The first public release. Everything below is in this version; the items under
 - Host profiles, including subscriptions, and remote-IP attribution.
 - Sessions saved to disk; HAR, Charles and Proxyman session import; `.http`
   import and export.
+- Focus on an app, host, path, endpoint or GraphQL operation. Press Escape
+  to step back, or open the selection in its own view. Each view can group
+  traffic and show a network waterfall. Recorded actions link to a current
+  rule only when the match is unambiguous.
+- Right-click a header or JSON scalar to filter its exact value or add a
+  column. Compare repeated requests and inspect possible retries, polling
+  intervals and cache revalidation.
+- Protocol insights for rate limits, authentication challenges, GraphQL
+  errors, connection reuse, ranges, preconditions and browser policies.
+  Inspect WebSocket control frames, SSE activity and gRPC status and sizes.
 
 ### Requests and collections
 
 - A request editor with params, headers, every body kind, auth, cookies,
   variables, scripts, checks, examples and code generation.
+- Preview resolved inputs without running scripts or sending a request.
+  Inspect variable sources and inherited auth, compare previous runs and
+  turn response fields into checks, local variables or references.
 - Requests, sessions, contracts and runs open in tabs beside a fixed Live tab,
   with preview tabs, unsaved marks and Reopen Closed Tab. Saved requests and
   contracts reopen in their tabs after a restart.

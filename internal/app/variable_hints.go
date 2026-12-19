@@ -24,7 +24,7 @@ type variableHint struct {
 	Scope      string // Environment · Local, Collection · Shop, Global, Dynamic, Vault
 	Origin     string // current or initial; empty for Dynamic and Vault
 	Overridden string // lower-priority scope names only, never their values
-	Chain string // the hover also distinguishes current from initial within a scope
+	Chain      string // the hover also distinguishes current from initial within a scope
 	Defined    bool
 	Sensitive  bool
 	Dynamic    bool
