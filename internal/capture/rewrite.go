@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/baba983/vscroxy/internal/condition"
 	"github.com/baba983/vscroxy/internal/rules"
@@ -133,7 +134,7 @@ func compileStep(a RewriteAction) (rewriteStep, bool, error) {
 		if err != nil || d <= 0 || d > time.Minute {
 			return s, false, errors.New("delay must be positive and at most 1m")
 		}
-		s.delay = d
+		s.path, s.delay = "delay", d
 		return s, true, nil
 	}
 	if a.Delay != "" || (a.Set == nil) == (a.Replace == nil) || len(a.Set)+len(a.Replace) != 1 {
@@ -147,21 +148,21 @@ func compileStep(a RewriteAction) (rewriteStep, bool, error) {
 	for path, v := range fields {
 		s.path = path
 		f, ok := condition.Lookup(path)
-		if ok && f.Path == "response.json." && s.replace {
-			keys, err := condition.JSONPath(strings.TrimPrefix(path[len("response.json"):], "."))
+		if ok && strings.HasSuffix(f.Path, ".json.") && s.replace {
+			keys, err := condition.JSONPath(strings.TrimPrefix(path[len(f.Path)-1:], "."))
 			if err != nil {
-				return s, true, err
+				return s, f.Response, err
 			}
 			s.keys = keys
-			raw, err := json.Marshal(v)
+			raw, err := json.Marshal(v, json.Deterministic(true))
 			if err != nil {
-				return s, true, errors.New("invalid JSON replacement")
+				return s, f.Response, errors.New("invalid JSON replacement")
 			}
 			s.value = string(raw)
-			return s, true, nil
+			return s, f.Response, nil
 		}
 		if !ok || !strings.HasSuffix(f.Path, ".header.") {
-			return s, false, errors.New("set or replace a header, or replace a response.json field")
+			return s, false, errors.New("set or replace a header, or replace a request.json or response.json field")
 		}
 		s.header = http.CanonicalHeaderKey(path[len(f.Path):])
 		s.value, ok = v.(string)
@@ -191,7 +192,7 @@ type RewriteResult struct {
 	Changes []RewriteChange `json:"-"`
 	Applied int             `json:"applied"`
 	Skipped int             `json:"skipped"`
-	Removed []string        `json:"removed,omitempty"`
+	Removed []string        `json:"-"`
 	Delay   time.Duration   `json:"-"`
 }
 
@@ -199,7 +200,8 @@ type RewriteChange struct {
 	Path, Before, After, Reason string
 }
 
-// PreviewRewrite never mutates capture headers, waits, or returns captured values.
+// PreviewRewrite takes decoded text and wire sizes. A ReadBody callback can
+// supply text lazily or signal that a complete body is unavailable.
 func PreviewRewrite(text string, x condition.Exchange) (RewriteResult, error) {
 	w, err := parseRewrite(Rule{Target: text})
 	if err != nil {
@@ -207,71 +209,178 @@ func PreviewRewrite(text string, x condition.Exchange) (RewriteResult, error) {
 	}
 	x.RequestHeader = x.RequestHeader.Clone()
 	x.ResponseHeader = x.ResponseHeader.Clone()
-	if ok, err := w.when.Match(x); !ok || err != nil {
-		return RewriteResult{Skipped: len(w.request) + len(w.response)}, err
+	p := newRewritePlan(x, true)
+	if p.run(w, false) {
+		p.run(w, true)
 	}
-	var result RewriteResult
-	w.apply(&x, false, &result, true)
-	w.apply(&x, true, &result, true)
-	return result, nil
+	return p.result, nil
 }
 
-func (w rewrite) apply(x *condition.Exchange, response bool, result *RewriteResult, preview bool) {
-	steps, h := w.request, &x.RequestHeader
-	if response {
-		steps, h = w.response, &x.ResponseHeader
-	}
-	if len(steps) == 0 {
-		return
-	}
-	result.Skipped += len(steps)
-	for _, s := range steps {
-		if s.guard != nil {
-			if ok, err := s.guard.Match(*x); !ok || err != nil {
-				continue
-			}
+type rewritePlan struct {
+	condition.Exchange
+	result                                 RewriteResult
+	preview, requestEdited, responseEdited bool
+}
+
+func newRewritePlan(x condition.Exchange, preview bool) *rewritePlan {
+	p := &rewritePlan{Exchange: x, preview: preview}
+	// A later guard must see the edited text, even with a lazy source.
+	p.ReadBody = func(response bool, contains string) (string, bool, error) {
+		text, edited, size, header := p.RequestBody, p.requestEdited, p.RequestSize, p.RequestHeader
+		if response {
+			text, edited, size, header = p.ResponseBody, p.responseEdited, p.ResponseSize, p.ResponseHeader
 		}
-		switch {
-		case s.delay > 0:
-			result.Delay += s.delay
-		case s.header != "":
-			name := s.header
-			count := 0
-			for k, values := range *h {
-				if strings.EqualFold(k, name) {
-					count += len(values)
-					if k != name {
-						delete(*h, k)
-					}
+		if !edited && x.ReadBody != nil {
+			var err error
+			text, _, err = x.ReadBody(response, "")
+			if err != nil {
+				return "", false, errUnreadableBody
+			}
+		} else if size > len(text) && (text == "" || identityEncoding(contentEncoding(header))) {
+			return "", false, errUnreadableBody
+		}
+		if len(text) > maxScriptBody || !utf8.ValidString(text) || strings.ContainsRune(text, 0) {
+			return "", false, errUnreadableBody
+		}
+		return text, contains != "" && strings.Contains(strings.ToLower(text), contains), nil
+	}
+	return p
+}
+
+func mismatch(e *condition.Expr, x condition.Exchange) string {
+	ok, err := e.Match(x)
+	if err != nil {
+		return "body unavailable"
+	}
+	if !ok {
+		return "condition mismatch"
+	}
+	return ""
+}
+
+// run checks when once, in the earliest phase with all required fields.
+func (p *rewritePlan) run(w rewrite, response bool) bool {
+	steps := w.request
+	if response {
+		steps = w.response
+	}
+	if response == w.when.NeedsResponse() {
+		if reason := mismatch(w.when, p.Exchange); reason != "" {
+			for _, group := range [][]rewriteStep{w.request, w.response} {
+				for _, s := range group {
+					p.record(RewriteChange{Path: s.path, Reason: reason})
 				}
 			}
-			if count == 0 && s.replace {
-				continue
-			}
-			if preview {
-				result.Changes = append(result.Changes, RewriteChange{Path: s.path, Before: fmt.Sprintf("%d values", count), After: "1 value"})
-			}
-			if *h == nil {
-				*h = http.Header{}
-			}
-			(*h).Set(name, s.value)
-		default:
-			if !textBody([]byte(x.ResponseBody), "") {
-				continue
-			}
-			start, end := jsonRange(x.ResponseBody, s.keys)
-			if end == 0 {
-				continue
-			}
-			if preview {
-				removedFields(s.path, x.ResponseBody[start:end], s.value, &result.Removed)
-			}
-			x.ResponseBody = x.ResponseBody[:start] + s.value + x.ResponseBody[end:]
-			x.ResponseSize = len(x.ResponseBody)
+			return false
 		}
-		result.Skipped--
-		result.Applied++
 	}
+	for _, s := range steps {
+		c := RewriteChange{Path: s.path}
+		if s.guard != nil {
+			c.Reason = mismatch(s.guard, p.Exchange)
+		}
+		if c.Reason == "" {
+			p.apply(s, response, &c)
+		}
+		p.record(c)
+	}
+	return true
+}
+
+func (p *rewritePlan) record(c RewriteChange) {
+	if c.Reason == "" {
+		p.result.Applied++
+	} else {
+		p.result.Skipped++
+	}
+	if p.preview {
+		c.Path = previewPath(c.Path)
+		p.result.Changes = append(p.result.Changes, c)
+	}
+}
+
+func previewPath(path string) string {
+	if len(path) <= 160 {
+		return path
+	}
+	end := 157
+	for !utf8.RuneStart(path[end]) {
+		end--
+	}
+	return path[:end] + "…"
+}
+
+func (p *rewritePlan) apply(s rewriteStep, response bool, c *RewriteChange) {
+	h, body, size, edited := &p.RequestHeader, &p.RequestBody, &p.RequestSize, &p.requestEdited
+	if response {
+		h, body, size, edited = &p.ResponseHeader, &p.ResponseBody, &p.ResponseSize, &p.responseEdited
+	}
+	switch {
+	case s.delay > 0:
+		p.result.Delay += s.delay
+		c.After = s.delay.String()
+	case s.header != "":
+		count := 0
+		for k, values := range *h {
+			if strings.EqualFold(k, s.header) {
+				count += len(values)
+			}
+		}
+		if count == 0 && s.replace {
+			c.Reason = "header missing"
+			return
+		}
+		if p.preview {
+			c.Before, c.After = fmt.Sprintf("%d values", count), "1 value"
+			if count == 1 {
+				c.Before = "1 value"
+			}
+		}
+		if *h == nil {
+			*h = http.Header{}
+		}
+		for k := range *h {
+			if k != s.header && strings.EqualFold(k, s.header) {
+				delete(*h, k)
+			}
+		}
+		(*h).Set(s.header, s.value)
+	default:
+		text, _, err := p.ReadBody(response, "")
+		if err != nil {
+			c.Reason = "body unavailable"
+			return
+		}
+		if !jsontext.Value(text).IsValid() {
+			c.Reason = "invalid JSON"
+			return
+		}
+		start, end := jsonRange(text, s.keys)
+		if end == 0 {
+			c.Reason = "JSON field missing"
+			return
+		}
+		if len(text)-(end-start)+len(s.value) > maxScriptBody {
+			c.Reason = "body too large"
+			return
+		}
+		if p.preview {
+			removedFields(s.path, text[start:end], s.value, &p.result.Removed)
+			c.Before, c.After = jsonSummary(text[start:end]), jsonSummary(s.value)
+		}
+		*body = text[:start] + s.value + text[end:]
+		*size, *edited = len(*body), true
+		if *h == nil {
+			*h = http.Header{}
+		}
+		setEditedBodyHeaders(*h, int64(*size))
+	}
+}
+
+// Describe the type and length only. Even an innocuous field can hold secrets.
+func jsonSummary(raw string) string {
+	kind := map[jsontext.Kind]string{'{': "object", '[': "array", '"': "string", '0': "number", 't': "boolean", 'f': "boolean", 'n': "null"}[jsontext.Value(raw).Kind()]
+	return fmt.Sprintf("%s (%d bytes)", kind, len(raw))
 }
 
 func removedFields(path, old, next string, out *[]string) {
@@ -282,7 +391,7 @@ func removedFields(path, old, next string, out *[]string) {
 	_ = json.Unmarshal([]byte(next), &after)
 	for k, v := range before {
 		if n, ok := after[k]; !ok {
-			*out = append(*out, path+"."+k)
+			*out = append(*out, previewPath(path+"."+k))
 		} else if v.Kind() == '{' {
 			removedFields(path+"."+k, string(v), string(n), out)
 		}
@@ -292,9 +401,6 @@ func removedFields(path, old, next string, out *[]string) {
 
 // Locate just the selected value, preserving whitespace and numeric precision elsewhere.
 func jsonRange(body string, keys []any) (int, int) {
-	if !jsontext.Value(body).IsValid() {
-		return 0, 0
-	}
 	d := jsontext.NewDecoder(strings.NewReader(body))
 	for _, key := range keys {
 		open, err := d.ReadToken()

@@ -134,23 +134,17 @@ func (s *Server) rewriteExchange(f *proxy.Flow) *condition.Exchange {
 				return "", errUnreadableBody
 			}
 		}
-		if !textBody(body, "") {
+		if len(body) > maxScriptBody {
 			return "", errUnreadableBody
 		}
 		return string(body), nil
 	})
-	x.ReadBody = func(response bool, contains string) (string, bool, error) {
-		text := x.ResponseBody
-		if !response {
-			var err error
-			text, err = readRequest()
-			if err != nil {
-				return "", false, err
-			}
-		} else if !textBody([]byte(text), "") {
-			return "", false, errUnreadableBody
+	x.ReadBody = func(response bool, _ string) (string, bool, error) {
+		if response {
+			return x.ResponseBody, false, nil
 		}
-		return text, contains != "" && strings.Contains(strings.ToLower(text), contains), nil
+		text, err := readRequest()
+		return text, false, err
 	}
 	if cc := f.ConnContext; cc != nil {
 		if c := cc.ClientConn; c != nil && c.Conn != nil {
@@ -181,22 +175,21 @@ func (s *Server) runRequestScripts(f *proxy.Flow) {
 			if r.Disabled || r.Scenario != "" && !r.ScenarioActive {
 				continue
 			}
-			x := s.rewriteExchange(f)
-			if !r.rewrite.when.NeedsResponse() {
-				if ok, _ := r.rewrite.when.Match(*x); !ok {
-					continue
-				}
+			p := newRewritePlan(*s.rewriteExchange(f), false)
+			if !p.run(*r.rewrite, false) {
+				continue
 			}
-			var result RewriteResult
-			r.rewrite.apply(x, false, &result, false)
 			if len(r.rewrite.response) > 0 {
-				d.scripts = append(d.scripts, responseHook{rule: r, requestHit: result.Applied > 0})
+				d.scripts = append(d.scripts, responseHook{rule: r, requestHit: p.result.Applied > 0})
 			}
-			if result.Applied > 0 {
-				f.Request.Header = x.RequestHeader
+			if p.result.Applied > 0 {
+				f.Request.Header = p.RequestHeader
+				if p.requestEdited {
+					f.Request.Body = []byte(p.RequestBody)
+				}
 				s.hit(r)
 				markFlow(f, r.Color, false)
-				recordAction(f, "Rewrite request header")
+				recordAction(f, "Rewrite request")
 			}
 			continue
 		}
@@ -275,20 +268,15 @@ func (s *Server) runResponseScripts(f *proxy.Flow, body []byte) (ran, bodyEdited
 			start := s.started[f.Id]
 			s.mu.Unlock()
 			x.Duration = int(time.Since(start).Milliseconds())
-			if r.rewrite.when.NeedsResponse() {
-				if ok, _ := r.rewrite.when.Match(*x); !ok {
-					continue
-				}
+			p := newRewritePlan(*x, false)
+			p.run(*r.rewrite, true)
+			if p.result.Delay > 0 {
+				_ = networkWait(s.scriptContext(f), s.closed, nil, p.result.Delay)
 			}
-			var result RewriteResult
-			r.rewrite.apply(x, true, &result, false)
-			if result.Delay > 0 {
-				_ = networkWait(s.scriptContext(f), s.closed, nil, result.Delay)
-			}
-			if result.Applied > 0 {
-				f.Response.Header = x.ResponseHeader
-				if !binary && x.ResponseBody != string(body) {
-					body, bodyEdited = []byte(x.ResponseBody), true
+			if p.result.Applied > 0 {
+				f.Response.Header = p.ResponseHeader
+				if p.responseEdited {
+					body, bodyEdited = []byte(p.ResponseBody), true
 				}
 				ran = true
 				if !hook.requestHit {

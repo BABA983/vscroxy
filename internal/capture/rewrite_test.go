@@ -3,6 +3,8 @@ package capture
 import (
 	"bytes"
 	"encoding/json/jsontext"
+	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -10,9 +12,103 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/baba983/vscroxy/internal/condition"
 )
+
+func TestRewriteRequestJSONThroughProxy(t *testing.T) {
+	const original = `[ {"id":9007199254740993,"data":{"old":"private-input"},"flag":0} ]`
+	const want = `[ {"id":9007199254740993,"data":[true,null,3,"三"],"flag":true} ]`
+	wire := encodedCaptureBody(t, "gzip", []byte(original))
+	rule := Rule{Type: RuleRewrite, Target: fmt.Sprintf(`when: request.method = POST
+then:
+  - replace: {"request.json[0].data": [true,null,3,"三"]}
+  - if: request.json[0].data[2] = 3
+    replace: {"request.json[0].flag": true}
+  - if: request.size = %d AND request.json[0].flag = true
+    set: {request.header.X-Mode: private-output}
+  - replace: {"request.json[1]": null}
+  - if: request.json[0].flag = true
+    set: {response.header.X-Result: success}`, len(want))}
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got, err := io.ReadAll(r.Body)
+		if err != nil || string(got) != want || r.ContentLength != int64(len(want)) || r.Header.Get("Content-Encoding") != "" || r.Header.Get("Digest") != "" || r.Header.Get("X-Mode") != "private-output" {
+			t.Error("wrong request text, headers or framing")
+		}
+	}))
+	defer upstream.Close()
+	s, _ := startServer(t)
+	if err := s.SetRules([]Rule{rule}); err != nil {
+		t.Fatal(err)
+	}
+	req, err := http.NewRequest("POST", upstream.URL, bytes.NewReader(wire))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Encoding", "gzip")
+	req.Header.Set("Digest", "obsolete")
+	x := condition.Exchange{Method: req.Method, RequestHeader: req.Header, RequestSize: len(wire), ResponseHeader: http.Header{}, ReadBody: func(response bool, _ string) (string, bool, error) {
+		if response {
+			t.Error("unnecessary response body read")
+		}
+		return original, false, nil
+	}}
+	result, err := PreviewRewrite(rule.Target, x)
+	if err != nil || result.Applied != 4 || result.Skipped != 1 || len(result.Changes) != 5 || result.Changes[3].Reason == "" || result.Changes[0].Reason != "" || !strings.HasPrefix(result.Changes[0].After, "array") {
+		t.Fatal("wrong preview", err)
+	}
+	if strings.Contains(fmt.Sprint(result), "private-") || len(req.Header) != 2 || len(x.ResponseHeader) != 0 || s.RuleHits(rule) != 0 {
+		t.Fatal("preview leaked values or mutated the original")
+	}
+	data, err := json.Marshal(result)
+	if err != nil || string(data) != `{"applied":4,"skipped":1}` {
+		t.Fatal("preview exposed local details")
+	}
+	resp, err := clientFor(t, s, nil).Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.Header.Get("X-Result") != "success" || s.RuleHits(rule) != 1 {
+		t.Error("response guard did not see the edited request or double counted it")
+	}
+}
+
+func TestRewriteUnavailablePreview(t *testing.T) {
+	const text = `when: request.method = POST
+then:
+  - if: NOT request.body:missing
+    set: {request.header.X-Test: wrong}
+  - replace: {request.json.id: 9}
+  - delay: 1m`
+	for _, x := range []condition.Exchange{
+		{RequestBody: "\x00"}, {RequestBody: `{"id":1}`, RequestSize: 100},
+		{ReadBody: func(bool, string) (string, bool, error) { return "", false, errors.New("private-error") }},
+	} {
+		x.Method = "POST"
+		result, err := PreviewRewrite(text, x)
+		if err != nil || result.Applied != 1 || result.Skipped != 2 || len(result.Changes) != 3 || result.Changes[0].Reason != "body unavailable" || result.Changes[1].Reason != "body unavailable" || result.Delay != time.Minute {
+			t.Fatal("unavailable body was not skipped")
+		}
+	}
+}
+
+func TestRewritePreviewSkippedPaths(t *testing.T) {
+	text := `when: NOT request.body:missing
+then:
+  - replace: {request.json.` + strings.Repeat("名", 100) + `: 9}
+  - delay: 1s`
+	result, err := PreviewRewrite(text, condition.Exchange{RequestBody: "\xff"})
+	if err != nil || result.Skipped != 2 || len(result.Changes) != 2 || result.Delay != 0 {
+		t.Fatal("unreadable request should skip both phases")
+	}
+	for _, c := range result.Changes {
+		if c.Reason == "" || c.Path == "" || !utf8.ValidString(c.Path) || len(c.Path) > 160 {
+			t.Error("expected a bounded path and skip reason")
+		}
+	}
+}
 
 func TestRewriteEncodedConditionsThroughProxy(t *testing.T) {
 	plain := []byte(`{"id":7}`)
@@ -69,9 +165,9 @@ then:
 	if s.RuleHits(rule) != 1 || s.RuleHits(bad) != 0 {
 		t.Error("expected one hit across both phases")
 	}
-	x := condition.Exchange{RequestSize: len(wire), RequestBody: string(plain), RequestHeader: http.Header{"x-mode": {"a"}, "X-Mode": {"b", "c"}}}
+	x := condition.Exchange{RequestSize: len(wire), RequestBody: string(plain), RequestHeader: http.Header{"Content-Encoding": {"gzip"}, "x-mode": {"a"}, "X-Mode": {"b", "c"}}}
 	result, err := PreviewRewrite(rule.Target, x)
-	if err != nil || len(result.Changes) == 0 || result.Changes[0].Before != "3 values" || result.Changes[0].After != "1 value" || len(x.RequestHeader) != 2 {
+	if err != nil || len(result.Changes) == 0 || result.Changes[0].Before != "3 values" || result.Changes[0].After != "1 value" || len(x.RequestHeader) != 3 {
 		t.Fatal(result, err)
 	}
 }
@@ -149,14 +245,15 @@ then:
 		t.Fatal(err)
 	}
 	x := condition.Exchange{Host: "example.com", ResponseBody: `{"data":[{},1],"count":3,"list":null}`}
-	var result RewriteResult
-	w.apply(&x, true, &result, false)
-	got := jsontext.Value(x.ResponseBody)
+	p := newRewritePlan(x, false)
+	p.run(w, true)
+	result := p.result
+	got := jsontext.Value(p.ResponseBody)
 	if err := got.Format(jsontext.ReorderRawObjects(true)); err != nil {
 		t.Fatal(err)
 	}
 	if result.Applied != 4 || result.Skipped != 1 || string(got) != `{"count":"3","data":[{"active":true,"id":9007199254740993,"roles":["editor"]},null],"list":[1,false,null]}` {
-		t.Fatal(x.ResponseBody, result)
+		t.Fatal(p.ResponseBody, result)
 	}
 }
 
