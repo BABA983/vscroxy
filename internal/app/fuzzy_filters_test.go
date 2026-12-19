@@ -263,11 +263,11 @@ func TestFuzzySessionExchangesAndProtoMessages(t *testing.T) {
 func TestFuzzySuggestionsRankForIntelliSense(t *testing.T) {
 	a := workspaceApp()
 	a.domains = []domain{{name: "alphabet.example.com", n: 3}, {name: "api.example.com", n: 5}}
-	got := a.querySuggestions("host:ap", false)
-	if len(got) == 0 || got[0].text != "host:api.example.com" {
-		t.Fatalf("suggestions = %+v, want host:api.example.com first", got)
+	got := a.querySuggestions("request.host = ap", false)
+	if len(got) == 0 || got[0].text != "request.host = api.example.com" {
+		t.Fatalf("suggestions = %+v, want request.host = api.example.com first", got)
 	}
-	if fuzzy := a.querySuggestions("host:exmpl", false); len(fuzzy) == 0 {
+	if fuzzy := a.querySuggestions("request.host = exmpl", false); len(fuzzy) == 0 {
 		t.Fatalf("fuzzy value suggestion did not match: %+v", fuzzy)
 	}
 }

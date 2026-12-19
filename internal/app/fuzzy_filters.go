@@ -289,26 +289,6 @@ func fuzzyShiftMatches(matches []fuzzy.Match, by int) []fuzzy.Match {
 	return out
 }
 
-// fuzzyTextMatches is the stateless scoring path for lists whose model owns
-// the filter (a saved session's exchanges), where there is no app generation
-// to key a result cache on. The prefilter and the scored head still bound the
-// work per row to a short scan.
-func fuzzyTextMatches(query, text string) bool {
-	query = strings.TrimSpace(query)
-	if query == "" {
-		return true
-	}
-	prepared := fuzzy.PrepareQuery(query)
-	item := fuzzyListItem{label: text}
-	if !fuzzyListPossible(item, prepared) {
-		return false
-	}
-	if score, _ := fuzzyListScoreText(text, prepared, nil); score != 0 {
-		return true
-	}
-	return fuzzyListLiteral(item, prepared)
-}
-
 func (a *app) fuzzyListCache() *linkedmap.LRUCache[fuzzyListKey, fuzzyListCacheValue] {
 	if a.fuzzyLists == nil {
 		a.fuzzyLists = linkedmap.NewLRUCache[fuzzyListKey, fuzzyListCacheValue](fuzzyListCacheLimit)

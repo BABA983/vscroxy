@@ -338,6 +338,9 @@ func TestSensitiveOptIn(t *testing.T) {
 	for _, write := range []bool{false, true} {
 		for _, sensitive := range []bool{false, true} {
 			cs := connect(t, path, mcpserver.Options{AllowWrite: writeScope(write), AllowSensitive: sensitive}, "2025-11-25")
+			if result := call(t, cs, "flows.list", map[string]any{"expression": "body:42819"}); result.IsError == sensitive {
+				t.Fatal("unexpected capture expression permissions")
+			}
 			for _, name := range []string{"requests.get", "flows.get", "flows.export-har"} {
 				var id any = "request-id"
 				if name == "flows.get" {

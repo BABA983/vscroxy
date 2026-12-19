@@ -233,7 +233,7 @@ func TestFilterHistoryRecordsEnterAndBlur(t *testing.T) {
 	a.views.init(a, "")
 	tt := newTester(t, a.view, 1280, 700)
 	tt.Frame()
-	if err := tt.Click("Search host or path"); err != nil {
+	if err := tt.Click("Search traffic"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Type("login")
@@ -243,7 +243,7 @@ func TestFilterHistoryRecordsEnterAndBlur(t *testing.T) {
 		t.Fatalf("filter history after Enter = %v", a.filterHistory.entries)
 	}
 
-	if err := tt.Click("Search host or path"); err != nil {
+	if err := tt.Click("Search traffic"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Key(ui.Cmd, ui.KeyA)
@@ -263,14 +263,12 @@ func TestFilterHistoryYieldsToOpenSuggestions(t *testing.T) {
 	a.filterHistory.add("https://first.example")
 	tt := newTester(t, a.view, 1280, 700)
 	tt.Frame()
-	if err := tt.Click("Search host or path"); err != nil {
+	if err := tt.Click("Search traffic"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Type("sta")
 	tt.Frame()
-	// The list is the field's own suggestion panel: "status:" is what "sta"
-	// completes to in this app's query language.
-	if !tt.HasText("status:") {
+	if !tt.HasText("response.status =") {
 		t.Fatalf("the filter suggestion list did not open: %v", tt.Texts())
 	}
 	for _, key := range []ui.Key{ui.KeyUp, ui.KeyDown} {
@@ -290,15 +288,15 @@ func TestFilterHistoryIgnoresASuggestionPick(t *testing.T) {
 	a.views.init(a, "")
 	tt := newTester(t, a.view, 1280, 700)
 	tt.Frame()
-	if err := tt.Click("Search host or path"); err != nil {
+	if err := tt.Click("Search traffic"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Type("sta")
 	tt.Frame()
-	// Typing highlights the first suggestion, "status:"; Enter picks it.
+	tt.Key(0, ui.KeyDown)
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	if a.query != "status:" {
+	if a.query != "response.status = " {
 		t.Fatalf("suggestion pick left query %q", a.query)
 	}
 	if len(a.filterHistory.entries) != 0 {

@@ -23,7 +23,7 @@ func TestActivityBrushFiltersWithoutLosingContext(t *testing.T) {
 	a.flows = append(a.flows, flow{id: 7, at: start.Add(100 * time.Second), host: "other.test"})
 	a.applyFilter()
 	tt := newTester(t, a.view, 1920, 800)
-	if err := tt.Click("Search host or path"); err != nil {
+	if err := tt.Click("Search traffic"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Type("example")

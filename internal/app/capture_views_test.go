@@ -4,15 +4,17 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"github.com/baba983/vscroxy/internal/uikit"
+	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/baba983/vscroxy/internal/store"
+	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -116,6 +118,152 @@ func visibleIDs(a *app) []int {
 	return ids
 }
 
+func TestCaptureSearchAcrossExchange(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "response")
+	data := strings.Repeat("x", bodyChunk-2) + "订单-428"
+	if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ query, want string }{
+		{"订单-428", "[1 2 3 4 5]"},
+		{"request.body:订单-428", "[2]"},
+		{"response.body:订单-428", "[3]"},
+		{"request.method = POST AND response.status = 201 AND body:订单-428", "[2]"},
+		{`request.body:订单-428 AND response.body:"Order saved"`, "[2]"},
+		{"body:订单-428", "[2 3]"},
+		{"response.body:订单-428 AND request.body:trace", "[]"},
+		{"response.body:订单-428 AND body:428", "[3]"},
+		{`response.json.data[0].name = david`, "[7]"},
+		{`response.json.data[0].name = David`, "[]"},
+		{`response.json.data[1].name = David OR response.status >= 201`, "[2 7]"},
+		{`graphql.operation = ListOrders AND response.body:ready`, "[8]"},
+		{"TRACE", "[4]"},
+		{"201", "[2]"},
+	} {
+		t.Run(tc.query, func(t *testing.T) {
+			a := workspaceApp()
+			a.flows = []flow{
+				{id: 1, path: "/订单-428"},
+				{id: 2, method: "POST", status: 201, reqBody: "订单-428", resBody: "order SAVED"},
+				{id: 3, resFile: path, resSize: len(data)},
+				{id: 4, reqHeader: http.Header{"X-Trace": {"订单-428"}}},
+				{id: 5, respHeader: http.Header{"X-Order": {"订单-428"}}},
+				{id: 6, resBody: "订单-428", respHeader: http.Header{"Content-Type": {"image/png"}}},
+				{id: 7, resBody: `{"data":[{"name":"david"},{"name":"David"}]}`},
+				{id: 8, method: "POST", reqHeader: http.Header{"Content-Type": {"application/json"}}, reqBody: `{"query":"query ListOrders { orders }"}`, resBody: "ready"},
+			}
+			a.views.init(a, "")
+			t.Cleanup(a.views.stopSearch)
+			a.query = tc.query
+			if !a.commitQuery() {
+				a.applyFilter()
+			}
+			settle(t, a, &a.views)
+			if got := fmt.Sprint(visibleIDs(a)); got != tc.want {
+				t.Fatalf("shown %s, want %s", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestCaptureSearchAnnotationDuringRead(t *testing.T) {
+	a := workspaceApp()
+	a.views.init(a, "")
+	t.Cleanup(a.views.stopSearch)
+	a.query = `note:review OR response.body:projects`
+	a.applyQuery()
+	run := a.views.activeView().run
+	// Worker snapshots already exist, but their answers haven't been applied.
+	a.editAnnotations([]int{1}, annotationEdit{note: new("review")})
+	waitAppSignal(t, a, func() bool {
+		a.applyWorkerResults(a.readyWorkers.Swap(0))
+		return len(a.visible) == 2
+	}, nil, func() string { return fmt.Sprint("stale note snapshot: ", visibleIDs(a)) })
+	if done, total := run.progress(); done != 3 || total != 3 {
+		t.Fatalf("expected two initial reads and only one replacement, got %d/%d", done, total)
+	}
+	a.markFlows(a.flows, "Blue")
+	if _, total := run.progress(); total != 3 || len(a.visible) != 2 {
+		t.Fatal("unrelated color edit invalidated the search")
+	}
+}
+
+func TestCaptureSearchFocusedGroupReceivesBodyResults(t *testing.T) {
+	a := splitTestApp(t)
+	t.Cleanup(a.views.stopSearch)
+	view := a.views.activeView()
+	a.query = "response.body:projects"
+	a.applyQuery()
+	if len(view.visible) != 0 {
+		t.Fatal("pending rows should not be visible")
+	}
+	settle(t, a, &a.views)
+	if len(view.visible) != 1 || a.flows[view.visible[0]].id != 1 {
+		t.Fatal("the active table did not receive its search results", view.visible)
+	}
+}
+
+func TestCaptureSearchQuitStopsReaders(t *testing.T) {
+	a := workspaceApp()
+	a.views.init(a, "")
+	a.views.activeView().body = "projects"
+	started := make(chan struct{}, len(a.flows))
+	a.views.search = func(ctx context.Context, _ bodyJob, _ string) (bool, error) {
+		started <- struct{}{}
+		<-ctx.Done()
+		return false, ctx.Err()
+	}
+	a.applyFilter()
+	t.Cleanup(a.views.stopSearch)
+	for range a.flows {
+		select {
+		case <-started:
+		case <-time.After(5 * time.Second):
+			t.Fatal("body reader did not start")
+		}
+	}
+	workers := slices.Clone(a.closingWorkers)
+	a.cancelQuitRequests()
+	if len(workers) != 2 || a.views.activeView().run != nil {
+		t.Fatal("shutdown lost track of capture readers")
+	}
+	for _, done := range workers {
+		select {
+		case <-done:
+		default:
+			t.Fatal("quit returned before the cancelled reader finished")
+		}
+	}
+}
+
+func TestCaptureSearchHitsFollowGroupAndUnmount(t *testing.T) {
+	a := splitTestApp(t)
+	left, right := a.views.groupViews()[0], a.views.groupViews()[1]
+	groupFilter(a, 0, "all", "projects")
+	groupFilter(a, 1, "all", "application/json")
+	var first, second ui.Reader[captureHit]
+	tt := newTester(t, func() {
+		first = a.views.observeHit(left, 1)
+		second = a.views.observeHit(right, 1)
+	}, 400, 200)
+	tt.Frame()
+	if first.Get().field != "url" || second.Get().field != locales.RequestHeader() {
+		t.Fatal("same flow should have independent hit locations")
+	}
+	before := a.rowOrderVersion
+	a.query = "Browser"
+	a.applyQuery()
+	a.views.sync(a)
+	tt.Frame()
+	if a.rowOrderVersion != before+1 || first.Get().field != "url" || second.Get().field != locales.Client() {
+		t.Fatal("one query edit should update only its group in one pass")
+	}
+	tt.Close()
+	if len(a.views.mountedHits) != 0 {
+		t.Fatal("unmounted cells retained their search subscriptions")
+	}
+}
+
 // The search field's syntax carries the three ways it used to match: plain
 // words are a substring, a word in slashes is a regular expression, and one
 // with * or ? is a wildcard over the whole host and path.
@@ -134,7 +282,7 @@ func TestCaptureSearchSyntax(t *testing.T) {
 		{"regex preserves case override", `/(?-i)LOGIN$/`, "[2]", false},
 		{"regex uppercase escape", `/\D+$/`, "[2 3 4 5 6]", false},
 		{"regex defaults to ignore case", `/LOGIN$/`, "[2 3]", false},
-		{"regex beside a chip", `/LOGIN$/ status:401`, "[2]", false},
+		{"regex beside a chip", `/LOGIN$/`, "[2]", false},
 		{"a slash inside a word stays text", "v1/", "[1 4]", false},
 		{"regex empty", "//", "[1 2 3 4 5 6]", false},
 		{"regex invalid", "/[/", "[]", true},
@@ -153,8 +301,11 @@ func TestCaptureSearchSyntax(t *testing.T) {
 				{id: 5, host: "other.test", path: "/literal*/a.b"},
 				{id: 6, host: "other.test", path: "/aXb"},
 			}
+			if tc.name == "regex beside a chip" {
+				a.query = "response.status = 401"
+				a.commitQuery()
+			}
 			a.query = tc.query
-			a.commitQuery(true)
 			a.applyFilter()
 			if got := fmt.Sprint(visibleIDs(a)); got != tc.want || (a.searchProblem != "") != tc.problem {
 				t.Fatalf("shown %s (want %s), problem %q", got, tc.want, a.searchProblem)
@@ -170,10 +321,7 @@ func TestCaptureSearchSyntax(t *testing.T) {
 	}
 }
 
-// A text field holds conditions for one field: a bare value is exact for host,
-// app and ip and contains for query and note; a leading operator chooses the
-// test, and ! negates it. Positive conditions on one field are OR, negative
-// ones must all hold, and fields combine as the view's AND/OR mode says.
+// Capture search and rules use the same expression, including grouping.
 func TestTextConditions(t *testing.T) {
 	flows := []flow{
 		{id: 1, host: "api.example.com", path: "/v1/projects?expand=1", process: "Google Chrome", conn: conn{client: "127.0.0.1:5000", remote: "10.0.0.1"}},
@@ -184,36 +332,32 @@ func TestTextConditions(t *testing.T) {
 		name, query, want string
 		problem           bool
 	}{
-		{"equals ignores case", "host:=API.EXAMPLE.COM", "[1 3]", false},
-		{"equals is not a prefix", "host:=api", "[]", false},
-		{"bare value is exact", "host:other.test", "[2]", false},
-		{"starts with", "host:^api", "[1 3]", false},
-		{"starts with is not contains", "host:^test", "[]", false},
-		{"contains", "host:~test", "[2]", false},
-		{"negated contains", "host:!~example", "[2]", false},
-		{"negated equals", "host:!=api.example.com", "[2]", false},
-		{"negated starts with", "app:!^goo", "[2 3]", false},
-		{"positive conditions on one field are OR", "app:=curl app:=safari", "[2 3]", false},
-		{"negative conditions on one field all hold", "app:!=curl app:!=safari", "[1]", false},
-		{"positive OR with a negative", "host:~example host:!=other.test", "[1 3]", false},
-		{"quoted value keeps its space", `app:"Google Chrome"`, "[1]", false},
-		{"negated regex", "app:!/chrome|safari/", "[2]", false},
-		{"regex ignores case by default", "app:/CHROME/", "[1]", false},
-		{"query string is searched", "query:x=2", "[3]", false},
-		{"ip matches the client without its port", "ip:10.1.2.3", "[2]", false},
-		{"ip matches the upstream address", "ip:10.0.0.1", "[1]", false},
-		{"ip is an IPv6 client without brackets", "ip:::1", "[3]", false},
-		{"negated starts with, on the client or upstream", "ip:!^10.", "[3]", false},
-		{"free text still narrows with a condition", "login host:^api", "[3]", false},
-		{"a bad regex keeps the table and says why", "host:/[/", "[1 2 3]", true},
-		{"a condition without a value says why", "host:!", "[1 2 3]", true},
+		{"equals ignores host case", "request.host = API.EXAMPLE.COM", "[1 3]", false},
+		{"exact excludes subdomains", "request.host = example.com", "[]", false},
+		{"explicit wildcard", "request.host = *.example.com", "[1 3]", false},
+		{"contains", "request.host:test", "[2]", false},
+		{"negated contains", "NOT request.host:example", "[2]", false},
+		{"negated equals", "NOT request.host = api.example.com", "[2]", false},
+		{"OR", "client.app = curl OR client.app = Safari", "[2 3]", false},
+		{"grouped NOT", "NOT (client.app = curl OR client.app = Safari)", "[1]", false},
+		{"combined", "request.host:example AND NOT request.path = /LOGIN", "[1]", false},
+		{"quoted value keeps its space", `client.app = "Google Chrome"`, "[1]", false},
+		{"case insensitive contains", "client.app:CHROME", "[1]", false},
+		{"query string is searched", "request.query:x=2", "[3]", false},
+		{"named parameter", "request.query.x = 2", "[3]", false},
+		{"client without port", "client.ip = 10.1.2.3", "[2]", false},
+		{"upstream", "server.ip = 10.0.0.1", "[1]", false},
+		{"IPv6", `client.ip = "::1"`, "[3]", false},
+		{"incomplete group", "(request.host:x", "[]", true},
+		{"missing value", "request.host =", "[]", true},
+		{"no flat alias", "host:other.test", "[]", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			a := workspaceApp()
 			a.flows = flows
 			a.recount()
 			a.query = tc.query
-			a.commitQuery(true)
+			a.commitQuery()
 			a.applyFilter()
 			if got := fmt.Sprint(visibleIDs(a)); got != tc.want || (a.queryProblem != "") != tc.problem {
 				t.Fatalf("shown %s (want %s), problem %q", got, tc.want, a.queryProblem)
@@ -385,10 +529,10 @@ func TestCaptureFolderControls(t *testing.T) {
 	if fmt.Sprint(visibleIDs(a)) != "[1 2]" {
 		t.Fatalf("folder with status: %v", visibleIDs(a))
 	}
-	a.query = "endpoint:a:80/shop/"
-	a.commitQuery(true)
-	if a.filterTriage.Folder != "" || fmt.Sprint(visibleIDs(a)) != "[1]" {
-		t.Fatalf("exact path should replace the folder: %v", visibleIDs(a))
+	a.query = "request.host = a AND request.path = /shop/"
+	a.commitQuery()
+	if a.filterTriage.Folder != "a:80/shop/" || fmt.Sprint(visibleIDs(a)) != "[1]" {
+		t.Fatalf("exact path should narrow the folder: %v", visibleIDs(a))
 	}
 }
 

@@ -2,6 +2,7 @@ package app
 
 import (
 	"cmp"
+	"context"
 	"encoding/base64"
 	"io"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/baba983/vscroxy/internal/condition"
 	"github.com/baba983/vscroxy/internal/control"
 )
 
@@ -23,20 +25,21 @@ const (
 )
 
 type flowParams struct {
-	ID       int    `json:"id"`
-	Limit    int    `json:"limit"`
-	Before   int    `json:"before"`
-	After    int    `json:"after"`
-	Details  bool   `json:"details"`
-	Body     string `json:"body"`
-	MaxBytes int    `json:"maxBytes"`
-	Host     string `json:"host"`
-	Method   string `json:"method"`
-	App      string `json:"app"`
-	Path     string `json:"path"`
-	Status   int    `json:"status"`
-	Since    string `json:"since"`
-	Until    string `json:"until"`
+	Expression string `json:"expression"`
+	ID         int    `json:"id"`
+	Limit      int    `json:"limit"`
+	Before     int    `json:"before"`
+	After      int    `json:"after"`
+	Details    bool   `json:"details"`
+	Body       string `json:"body"`
+	MaxBytes   int    `json:"maxBytes"`
+	Host       string `json:"host"`
+	Method     string `json:"method"`
+	App        string `json:"app"`
+	Path       string `json:"path"`
+	Status     int    `json:"status"`
+	Since      string `json:"since"`
+	Until      string `json:"until"`
 }
 
 func flowInvalid(field, message, hint string) error {
@@ -98,6 +101,9 @@ func (a *app) controlFlows(command control.Command) (any, error) {
 		return nil, err
 	}
 	if command.Action == "flows.get" {
+		if p.Expression != "" {
+			return nil, flowInvalid("expression", "expression is a list filter", "use flows.list")
+		}
 		if p.ID <= 0 {
 			return nil, flowInvalid("id", "id must be a positive flow ID", "list ids with flows.list")
 		}
@@ -121,6 +127,31 @@ func (a *app) controlFlows(command control.Command) (any, error) {
 		}
 	}
 
+	if p.Expression == "" {
+		return p.page(context.Background(), a.flows, nil)
+	}
+	expr, err := condition.Parse(p.Expression)
+	if err != nil {
+		return nil, flowInvalid("expression", err.Error(), "use a capture condition, e.g. response.status >= 400")
+	}
+	if !needsCaptureBody(expr) {
+		return p.page(context.Background(), a.flows, expr)
+	}
+	// The control worker can read spilled bodies without blocking the UI.
+	flows := slices.Clone(a.flows)
+	for i := range flows {
+		f := &flows[i]
+		if !f.live {
+			continue
+		}
+		f.reqHeader = f.reqHeader.Clone()
+		f.respHeader = f.respHeader.Clone()
+		f.columnData = nil
+	}
+	return controlWork(func(ctx context.Context) (any, error) { return p.page(ctx, flows, expr) }), nil
+}
+
+func (p flowParams) page(ctx context.Context, flows []flow, expr *condition.Expr) (any, error) {
 	// Times are inclusive and compared with each flow's start time.
 	var since, until time.Time
 	if p.Since != "" {
@@ -131,8 +162,8 @@ func (a *app) controlFlows(command control.Command) (any, error) {
 	}
 	// Concurrent captures can be delivered out of ID order. Cursor paging
 	// must use ID order, independent of arrival or the table's sort.
-	indices := make([]int, 0, len(a.flows))
-	for i, f := range a.flows {
+	indices := make([]int, 0, len(flows))
+	for i, f := range flows {
 		if f.live {
 			indices = append(indices, i)
 		}
@@ -140,15 +171,15 @@ func (a *app) controlFlows(command control.Command) (any, error) {
 	ascending := p.After != 0
 	slices.SortFunc(indices, func(i, j int) int {
 		if ascending {
-			return cmp.Compare(a.flows[i].id, a.flows[j].id)
+			return cmp.Compare(flows[i].id, flows[j].id)
 		}
-		return cmp.Compare(a.flows[j].id, a.flows[i].id)
+		return cmp.Compare(flows[j].id, flows[i].id)
 	})
 	limit := cmp.Or(p.Limit, 50)
 	rows := make([]map[string]any, 0, min(limit, len(indices)))
 	last, next := 0, 0
 	for _, i := range indices {
-		f := a.flows[i]
+		f := flows[i]
 		if ascending {
 			if f.id <= p.After {
 				continue
@@ -158,6 +189,30 @@ func (a *app) controlFlows(command control.Command) (any, error) {
 		}
 		if !p.matches(f, since, until) {
 			continue
+		}
+		if expr != nil {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+			x := exchangeOf(&f)
+			var ok bool
+			var err error
+			if needsCaptureBody(expr) {
+				job := bodyJobOf(f)
+				job.exchange = &x
+				job.terms.expr = expr
+				var hit captureHit
+				hit, err = job.match(ctx)
+				ok = hit.field != ""
+			} else {
+				ok, err = expr.Match(x)
+			}
+			if err != nil {
+				return nil, controlFaultf("flow-body-unavailable", "expression", "captured body unavailable", "narrow the selection or retry with a complete capture")
+			}
+			if !ok {
+				continue
+			}
 		}
 		// Find one match beyond the page. Without it, an exact-limit page is
 		// also the last page, so the next cursor stays zero.

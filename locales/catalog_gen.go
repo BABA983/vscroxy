@@ -14110,13 +14110,13 @@ func (msgs Messages) ScriptsEmptyHint() string {
 	return Catalog.Format(msgs.locale, "scriptsEmptyHint", nil)
 }
 
-// SearchHostAndPathIncluding says "Search host and path (including query) · key:value chips narrow it · /regex/ and * wildcards match the whole field …"
+// SearchHostAndPathIncluding says "Search URLs, headers, text bodies and metadata · Enter searches, ↓ selects a suggestion · /regex/ and wildcards s…"
 // in the language the app shows.
 func SearchHostAndPathIncluding() string {
 	return Catalog.Say("searchHostAndPathIncluding", nil)
 }
 
-// SearchHostAndPathIncluding says "Search host and path (including query) · key:value chips narrow it · /regex/ and * wildcards match the whole field …"
+// SearchHostAndPathIncluding says "Search URLs, headers, text bodies and metadata · Enter searches, ↓ selects a suggestion · /regex/ and wildcards s…"
 // in the language of msgs.
 func (msgs Messages) SearchHostAndPathIncluding() string {
 	return Catalog.Format(msgs.locale, "searchHostAndPathIncluding", nil)
@@ -45262,13 +45262,13 @@ func (msgs Messages) SearchEveryActionCtrlCmd() string {
 	return Catalog.Format(msgs.locale, "searchEveryActionCtrlCmd", nil)
 }
 
-// SearchHostOrPath says "Search host or path"
+// SearchHostOrPath says "Search traffic"
 // in the language the app shows.
 func SearchHostOrPath() string {
 	return Catalog.Say("searchHostOrPath", nil)
 }
 
-// SearchHostOrPath says "Search host or path"
+// SearchHostOrPath says "Search traffic"
 // in the language of msgs.
 func (msgs Messages) SearchHostOrPath() string {
 	return Catalog.Format(msgs.locale, "searchHostOrPath", nil)
@@ -45382,13 +45382,13 @@ func (msgs Messages) SearchOrRunACommand() string {
 	return Catalog.Format(msgs.locale, "searchOrRunACommand", nil)
 }
 
-// SearchPlaceholder says "Search host or path, or status:>=400…"
+// SearchPlaceholder says "Search URLs, headers and bodies…"
 // in the language the app shows.
 func SearchPlaceholder() string {
 	return Catalog.Say("searchPlaceholder", nil)
 }
 
-// SearchPlaceholder says "Search host or path, or status:>=400…"
+// SearchPlaceholder says "Search URLs, headers and bodies…"
 // in the language of msgs.
 func (msgs Messages) SearchPlaceholder() string {
 	return Catalog.Format(msgs.locale, "searchPlaceholder", nil)
@@ -55976,6 +55976,42 @@ func SearchEverywhere() string {
 // in the language of msgs.
 func (msgs Messages) SearchEverywhere() string {
 	return Catalog.Format(msgs.locale, "searchEverywhere", nil)
+}
+
+// SearchImageResponses says "Image responses"
+// in the language the app shows.
+func SearchImageResponses() string {
+	return i18n.Say(func(l string) string { return In(l).SearchImageResponses() })
+}
+
+// SearchImageResponses says "Image responses"
+// in the language of msgs.
+func (msgs Messages) SearchImageResponses() string {
+	return Catalog.Format(msgs.locale, "searchImageResponses", nil)
+}
+
+// SearchBodyOnly says "Body only"
+// in the language the app shows.
+func SearchBodyOnly() string {
+	return i18n.Say(func(l string) string { return In(l).SearchBodyOnly() })
+}
+
+// SearchBodyOnly says "Body only"
+// in the language of msgs.
+func (msgs Messages) SearchBodyOnly() string {
+	return Catalog.Format(msgs.locale, "searchBodyOnly", nil)
+}
+
+// SearchCreateRule says "Create rule"
+// in the language the app shows.
+func SearchCreateRule() string {
+	return i18n.Say(func(l string) string { return In(l).SearchCreateRule() })
+}
+
+// SearchCreateRule says "Create rule"
+// in the language of msgs.
+func (msgs Messages) SearchCreateRule() string {
+	return Catalog.Format(msgs.locale, "searchCreateRule", nil)
 }
 
 // SearchAcrossAssets says "Search requests, variables and traffic"

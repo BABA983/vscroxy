@@ -239,6 +239,13 @@ func TestFieldBodyCacheAndSavedFilter(t *testing.T) {
 	check()
 	view.any = true
 	check(1, 2)
+	// The search bar scopes both alternatives, including a spilled JSON hit.
+	view.query = "response.json.id = 42.0"
+	check(1)
+	view.query = "response.body:needle"
+	check(2)
+	view.query = ""
+	check(1, 2)
 	saved := view.saved("ID")
 	if err := writeCaptureFilters(a.file(v.path), []savedCaptureFilter{saved}); err != nil {
 		t.Fatal(err)

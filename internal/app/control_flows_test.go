@@ -215,7 +215,7 @@ func TestFlowsListAfterCursorExactLimitAndFilters(t *testing.T) {
 	at := time.Date(2026, 11, 27, 10, 0, 0, 0, time.UTC)
 	a := &app{chosen: ui.NewSet[int](), flows: []flow{
 		{id: 1, live: true, method: "GET", host: "api.example.com", path: "/v1/items", process: "Browser", at: at},
-		{id: 3, live: true, method: "POST", host: "api.example.com", path: "/v1/items/3", process: "Browser", at: at.Add(time.Minute)},
+		{id: 3, live: true, method: "POST", host: "api.example.com", path: "/v1/items/3", process: "Browser", at: at.Add(time.Minute), resBody: `{"data":[{"id":7}]}`},
 		{id: 5, live: true, method: "GET", host: "other.test", path: "/v1/other", process: "curl", at: at.Add(2 * time.Minute)},
 		{id: 7, live: true, method: "GET", host: "api.example.com", path: "/v1/items/7", process: "Browser", at: at.Add(3 * time.Minute)},
 		{id: 9, live: false, method: "GET", host: "api.example.com", path: "/ignored", at: at.Add(4 * time.Minute)},
@@ -244,6 +244,9 @@ func TestFlowsListAfterCursorExactLimitAndFilters(t *testing.T) {
 		t.Fatalf("default order = %v", got)
 	}
 	// after is exclusive and ascending.
+	if _, got := ids(desktopCall(t, client, "flows.list", map[string]any{"expression": "request.host = api.example.com AND response.json.data[0].id = 7"})); !slices.Equal(got, []int{3}) {
+		t.Fatalf("expression = %v", got)
+	}
 	p, got := ids(desktopCall(t, client, "flows.list", map[string]any{"after": 3}))
 	if !slices.Equal(got, []int{5, 7}) || p.NextAfter == nil || *p.NextAfter != 0 {
 		t.Fatalf("after 3 = %v, nextAfter %v", got, p.NextAfter)
@@ -287,6 +290,7 @@ func TestFlowsListAfterCursorExactLimitAndFilters(t *testing.T) {
 		field  string
 	}{
 		{map[string]any{"before": 1, "after": 7}, "before, after"},
+		{map[string]any{"expression": "host:example.com"}, "expression"},
 		{map[string]any{"limit": 201}, "limit"},
 		{map[string]any{"status": 42}, "status"},
 		{map[string]any{"since": "yesterday"}, "since"},

@@ -546,41 +546,40 @@ captured and shown rows. Feedback appears in full in temporary toasts rather
 than staying in the footer indefinitely. The proxy indicator in the title bar
 opens Proxy settings.
 
-The search field matches **host and path (including query) only**, not the
-scheme, headers or bodies; Ctrl/Cmd+F focuses it. Its mode selector defaults to
-**Text**: case-insensitive literal contains, with the existing `key:value`
-chips. **Wildcard** matches the whole host + path: `*` is any text (including
-slashes), `?` is one Unicode character, and all other characters are literal.
-For example, `*.example.com/projects*` matches that path on subdomains;
-`projects` alone is not a whole-host/path wildcard. **Regex** searches anywhere
-using Go/RE2 syntax, for example `/(projects|login)$`; it defaults to ignoring
-case, with `(?-i)` available for case-sensitive expressions. Backreferences and
-lookaround are unsupported. Both pattern modes treat the entire field as one
-expression: spaces, quotes and `status:` are not chip syntax. A malformed or
-over-4096-byte pattern shows an error and no results, never a fallback literal
-search. Empty patterns impose no search restriction. Modes and expressions stay
-with each independent view and saved filter; **Reset all** restores Text.
-Editing an existing content chip in pattern mode opens Filters without
-overwriting the expression. Compact windows scroll the protocol tabs to keep
-search and chip controls usable.
+Press Ctrl/Cmd+F to search traffic. Plain text matches a case-insensitive
+substring in the URL, request or response headers, metadata (including method,
+status, client and notes), or captured text bodies. Large bodies are searched
+in the background. Use `request.body:42819`, `response.body:42819` or
+`body:42819` to search only the request, response or either body. Binary
+content is skipped. Press Enter to keep plain text, or select a suggestion
+with the arrow keys and Enter. Pick **Body only** to restrict a plain search
+to text bodies. Enter applies a complete expression as one editable chip;
+spaces let you keep typing a comparison or add another clause.
 
-Text conditions cover host, app, client or upstream IP, query string and note.
-Type them in the search field as `key:value` chips; **Filters…** edits host,
-app and note with the same syntax. A bare value is exact for host, app and IP, and a
-contains match for query and note. A leading operator chooses the test: `=`
-is exact ignoring case, `^` starts with, `~` contains, and `/…/` is a
-case-insensitive regular expression (Go/RE2, at most 4096 bytes). A `!` before
-the operator negates it: `host:!~example` hides hosts containing "example", and
-`app:!/chrome|safari/` hides both browsers. Each condition is its own chip, so
-one can be removed or edited without the others. Positive conditions on one
-field match when any of them does (`app:=curl app:=safari`); every negative
-condition must hold. A value with spaces is quoted, as in `app:"Google Chrome"`.
-Saved filters keep the text as written, so a value with spaces typed without
-quotes before this syntax reads as two conditions and needs quoting again. The
-IP condition matches the client's address without its port, or the upstream
-address the proxy reached. `query:` searches the text after `?`, and
-`reqsize:` takes the request body in bytes, as `size:` takes the response. The
-⋯ menu's protocol and content chips are Form (a form-encoded or multipart
+Patterns search **host and path (including query) only**. Use `*` for any
+text and `?` for one character, matching the entire host and path, as in
+`*.example.com/projects*`. Wrap a Go/RE2 expression in slashes to search
+anywhere, as in `/projects|login/`. Both ignore case and accept up to 4096
+bytes. Patterns can be combined with chips.
+
+Capture search and rules share these conditions. `:` means case-insensitive
+contains, `=` means equality. Quote values containing spaces. `NOT` binds
+before `AND`, then `OR`; parentheses override that order.
+
+| Example | Matches |
+| --- | --- |
+| `request.host = example.com` | Only that host, ignoring case and port |
+| `request.host = *.example.com` | Subdomains only, at any depth |
+| `(request.method = GET OR request.method = POST) AND NOT request.path = /health` | Either method, except the exact path, ignoring query parameters |
+| `request.query.page = 2` | A decoded query parameter |
+| `response.status >= 500 AND duration > 250` | Status at least 500 and duration over 250 ms |
+| `request.size < 1024 AND response.size >= 4096` | Sizes in bytes |
+| `response.json.data[0].name = david` | First item only, case-sensitive |
+| `request.json.id = "7"` | A JSON string, not the number 7 |
+| `client.app = "Google Chrome" AND note:checkout` | Application and note |
+| `client.ip = 127.0.0.1 OR server.ip = 10.0.0.1` | Client or upstream IP |
+
+The ⋯ menu's protocol and content chips are Form (a form-encoded or multipart
 request), XML, JS, CSS, Media, and h1 or h2 for the HTTP version the client
 spoke.
 
@@ -589,6 +588,13 @@ Add **≥1 s** to find slow responses, or click an active shortcut again to
 remove just that condition. A custom status or duration disables the matching
 shortcut until you remove that condition. Durations of one second or more
 appear in amber.
+
+For image responses, click `response.header.Content-Type:image` in the search
+suggestions or type `im` and pick that suggestion. Type `res` or `req` to complete
+`response.header.` or `request.header.`, then pick a header and a common value.
+`request.header.Content-Type:image` finds image uploads. Join the two with
+`OR` to check either side. For example, `image/png` and `application/x-IMAGE`
+both contain `image`.
 
 Use **Filters…** for headers, bodies and status codes. Status accepts comma-separated
 alternatives (for example `4xx, 5xx`) and validates malformed expressions before

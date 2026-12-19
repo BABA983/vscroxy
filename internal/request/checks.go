@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"math/big"
 	"net/http"
 	"slices"
 	"strconv"
@@ -14,6 +13,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/capture"
+	"github.com/baba983/vscroxy/internal/condition"
 	"golang.org/x/net/http/httpguts"
 )
 
@@ -242,21 +242,7 @@ func equalJSONScalar(a, b jsontext.Value) bool {
 		return false
 	}
 	if a.Kind() == '0' {
-		// Do not round large IDs to float64, nor confuse 42 with "42".
-		for _, raw := range []jsontext.Value{a, b} {
-			if len(raw) > 1024 {
-				return false
-			}
-			if _, exp, ok := strings.Cut(strings.ToLower(string(raw)), "e"); ok {
-				n, err := strconv.Atoi(exp)
-				if err != nil || n < -10000 || n > 10000 {
-					return false
-				}
-			}
-		}
-		x, ok := new(big.Rat).SetString(string(a))
-		y, valid := new(big.Rat).SetString(string(b))
-		return ok && valid && x.Cmp(y) == 0
+		return condition.EqualJSONNumber(string(a), string(b))
 	}
 	var x, y any
 	return json.Unmarshal(a, &x) == nil && json.Unmarshal(b, &y) == nil && x == y

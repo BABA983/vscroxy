@@ -191,6 +191,9 @@ func (a *app) listCounts() {
 	}
 	a.domains = list(a.tally.hosts, a.domains)
 	a.clients = list(a.tally.clients, a.clients)
+	if a.views.sourceCounts != nil {
+		a.views.sourceCounts.Notify()
+	}
 	a.sourcePaths = list(a.tally.paths, a.sourcePaths)
 	a.relatedClients = list(a.tally.relatedClients, a.relatedClients)
 	a.relatedHosts = list(a.tally.relatedHosts, a.relatedHosts)

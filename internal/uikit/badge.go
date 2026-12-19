@@ -30,18 +30,18 @@ func QueryChip(text string, edit, remove func()) ui.Element {
 	t := ui.Untrack(c.Theme)
 	return ui.Row().Key("query-chip:"+text).Style(s.Height(HeightChip), s.NoShrink(true), s.Padding(0, t.Space(SpaceHair)), s.Gap(0), s.Align(s.Center), s.Radius(RadiusInner), s.Background(P.Muted)).Children(func() {
 		label := func() {
-			ui.Text(text).Style(s.Font(FontMono), s.FontSize(Scaled(TextData)), s.TextColor(s.Palette.Text), s.SingleLine(true))
+			ui.Text(text).Style(s.Font(FontMono), s.FontSize(Scaled(TextData)), s.TextColor(s.Palette.Text), s.SingleLine(true), s.MinWidth(0), s.Ellipsis("…")).TruncateMiddle()
 		}
 		if edit == nil {
 			ui.Row().Style(s.Padding(0, t.Space(SpaceXS))).Children(label)
 		} else {
 			b := Tip(ui.ButtonBase().Label(locales.QueryEditLabel(text)), locales.QueryEditTip(text)).
-				Style(s.Height(HeightChip), s.Padding(0, t.Space(SpaceXS)), s.Radius(RadiusInner), s.Align(s.Center), s.Hover(s.Background(P.MutedHover)))
+				Style(s.Height(HeightChip), s.MinWidth(0), s.Shrink(1), s.Padding(0, t.Space(SpaceXS)), s.Radius(RadiusInner), s.Align(s.Center), s.Hover(s.Background(P.MutedHover)))
 			b.Children(label)
 			b.OnClick(edit)
 		}
 		x := Tip(ui.ButtonBase().Label(locales.QueryRemoveLabel(text)), locales.QueryRemoveTip(text)).
-			Style(s.Width(HeightChip), s.Height(HeightChip), s.Radius(RadiusInner), s.Justify(s.Center), s.Align(s.Center), s.TextColor(s.Palette.TextMuted),
+			Style(s.Width(HeightChip), s.NoShrink(true), s.Height(HeightChip), s.Radius(RadiusInner), s.Justify(s.Center), s.Align(s.Center), s.TextColor(s.Palette.TextMuted),
 				s.Hover(s.Background(P.MutedHover)))
 		x.Children(func() { ui.Icon(closeIcon).Style(s.Width(IconInline), s.Height(IconInline)) })
 		x.OnClick(remove)

@@ -132,9 +132,8 @@ type app struct {
 	clientApps map[string][]capture.SSLApp
 	tally      tally
 
-	// query is the search field: free host/path text and query syntax not
-	// yet turned into chips (query.go). queryProblem says why a token was
-	// not taken.
+	// The draft stays editable while a complete condition previews results.
+	compiled      compiledSearch
 	query         string
 	queryProblem  string
 	searchProblem string
@@ -2165,12 +2164,6 @@ func (a *app) showArrivals(rows []int) {
 
 func (a *app) showArrivalRows(rows []int) {
 	a.columnRead.dirty = true
-	if a.views.activeView().hasBodyFilter() {
-		// A body condition reads spilled bodies off the UI thread: the
-		// full pass starts those reads and hides rows until they answer.
-		a.applyFilter()
-		return
-	}
 	match := a.captureSearch()
 	fresh := rows[:0]
 	for _, at := range rows {
@@ -2178,6 +2171,7 @@ func (a *app) showArrivalRows(rows []int) {
 			fresh = append(fresh, at)
 		}
 	}
+	fresh = a.views.narrowView(a, a.views.activeView(), fresh)
 	if len(fresh) == 0 {
 		return
 	}
@@ -2262,6 +2256,11 @@ func (a *app) shows(f *flow, match func(host, path string) bool) bool {
 	}
 	if !match(f.host, f.path) {
 		return false
+	}
+	if expr := a.compiled.expr; expr != nil && (!needsCaptureBody(expr) || a.views.activeView() == nil) {
+		if ok, err := expr.Match(exchangeOf(f)); err != nil || !ok {
+			return false
+		}
 	}
 	matched, active := a.matchesContent(f)
 	// An OR body alternative can match a row the immediate fields don't.
@@ -2839,7 +2838,6 @@ func (a *app) syncCaptureSelection(c *ui.Context) {
 		a.applyFilter()
 	}
 	a.syncColumnValues()
-	a.views.drain(a)
 	a.views.sync(a)
 	// The run reader follows its filters the same way, before the page reads
 	// the choice.
@@ -4376,13 +4374,13 @@ type emptyCaptureKey struct {
 }
 
 func (a *app) emptyCaptureState(view *captureView) emptyCaptureKey {
-	key := emptyCaptureKey{count: len(a.flows), problem: a.searchProblem, err: a.errText, cleared: a.captureCleared, guide: a.guide,
+	key := emptyCaptureKey{count: len(a.flows), problem: cmp.Or(a.queryProblem, a.searchProblem), err: a.errText, cleared: a.captureCleared, guide: a.guide,
 		unavailable: a.srv == nil, running: a.srv != nil && a.srv.Running(), paused: a.recordingPaused}
 	if key.running {
 		key.addr = a.srv.Addr()
 	}
 	if a.views.split {
-		key.problem = view.searchProblem
+		key.problem = cmp.Or(view.queryProblem, view.searchProblem)
 		key.restore = view.canRestoreMatch(view.captureConditions)
 	} else {
 		view = a.views.activeView()
@@ -4769,7 +4767,7 @@ func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 			if at >= 0 && at < len(a.flows) {
 				id = a.flows[at].id
 			}
-			a.captureCell(t, cols, remoteShown, inlineHost, at, col, id)
+			a.captureCell(t, view, cols, remoteShown, inlineHost, at, col, id)
 		})
 		table.Select(picked).SelectMany(chosen)
 		// A press on a group's table gives that group the keyboard, even when
@@ -4876,7 +4874,7 @@ func (a *app) sortSignal(order *ui.SortOrder) *ui.Signal[ui.SortOrder] {
 
 // captureCell draws one cell of the traffic table. It is made again as the
 // flow behind its row changes, which happens while a capture streams.
-func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown, inlineHost bool, at, col, id int) {
+func (a *app) captureCell(t *ui.Theme, view *captureView, cols []ui.TableColumn, remoteShown, inlineHost bool, at, col, id int) {
 	if at < 0 || at >= len(a.flows) || col < 0 || col >= len(cols) {
 		return
 	}
@@ -4886,6 +4884,10 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown, inlin
 	var derived ui.Reader[columnDisplay]
 	if cc, ok := a.customColumnAt(cols[col].ID); ok && cc.derived() {
 		derived = a.observeColumn(id, cc.id())
+	}
+	var location ui.Reader[captureHit]
+	if cols[col].ID == "url" {
+		location = a.views.observeHit(view, id)
 	}
 	ui.Dynamic(func() {
 		marks := state.Get()
@@ -4935,6 +4937,20 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown, inlin
 		case "url":
 			row := ui.Row().Style(style.MinWidth(0), style.Grow(1), style.Gap(t.Space(uikit.SpaceXS)))
 			row.Children(func() {
+				var pathMatch string
+				if hit := location.Get(); hit.field == "url" {
+					pathMatch = hit.term
+				} else if hit.term != "" {
+					field := hit.field
+					switch field {
+					case "request.body":
+						field = locales.RequestBody()
+					case "response.body":
+						field = locales.ResponseBody()
+					}
+					uikit.Badge(field, uikit.Colors(t).Primary).Style(style.FixedLineHeight(uikit.HeightBadge))
+					uikit.Meta(hit.term).Style(style.TextColor(t.Text), style.Background(uikit.Colors(t).Warning.Alpha(0.25)), style.MaxWidth(uikit.WidthNarrow), style.SingleLine(true), style.Ellipsis("…"))
+				}
 				glyph := func(icon *ui.SVG) ui.Element {
 					return uikit.Glyph(icon).Style(style.Width(uikit.IconMark), style.Height(uikit.IconMark))
 				}
@@ -4985,6 +5001,26 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown, inlin
 					})
 				}
 				path := cmp.Or(f.path, "/")
+				if pathMatch != "" {
+					if inlineHost || !strings.Contains(strings.ToLower(path), pathMatch) {
+						path = cmp.Or(f.url, f.host+path)
+					}
+					lower := strings.ToLower(path)
+					if at := strings.Index(lower, pathMatch); at >= 0 {
+						end := at + len(pathMatch)
+						if lower != path && utf8.RuneCountInString(path) != len(path) {
+							// Lowercasing can change the byte width of a rune.
+							runes := []rune(path)
+							at = len(string(runes[:utf8.RuneCountInString(lower[:at])]))
+							end = len(string(runes[:utf8.RuneCountInString(lower[:end])]))
+						}
+						label := ui.Spans([]ui.Span{
+							{Text: path[:at]}, {Text: path[at:end], Style: style.Background(uikit.Colors(t).Warning.Alpha(0.25))}, {Text: path[end:]},
+						}).Label(f.host+f.path).Style(style.FontSize(uikit.Scaled(uikit.TextSmall)), line, style.MinWidth(0), style.Ellipsis("…"), style.Strikethrough(f.strike)).TruncateMiddle()
+						uikit.CardTip(label, captureCard(f))
+						return
+					}
+				}
 				name, _, _ := strings.Cut(path, "?")
 				detail := path[len(name):]
 				if inlineHost && f.host != "" {
@@ -6599,14 +6635,15 @@ func headerMatches(f flow, expr string) bool {
 		return true
 	}
 	value = strings.ToLower(strings.TrimSpace(value))
-	for _, headers := range []http.Header{f.reqHeader, f.respHeader} {
-		for _, have := range headers.Values(name) {
+	matches := func(values []string) bool {
+		for _, have := range values {
 			if !hasValue || strings.Contains(strings.ToLower(have), value) {
 				return true
 			}
 		}
+		return false
 	}
-	return false
+	return matches(f.respHeader.Values(name)) || matches(f.reqHeader.Values(name))
 }
 
 // sortVisible orders the shown rows; applyFilter restores selection by ID.

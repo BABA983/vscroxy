@@ -86,7 +86,7 @@ func TestOverviewInspectFilteredAndHistoricalRequests(t *testing.T) {
 		}
 		step(tt)
 	}
-	click("Search host or path")
+	click("Search traffic")
 	tt.Type("login")
 	step(tt)
 	click("Overview")

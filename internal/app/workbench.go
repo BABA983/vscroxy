@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -418,6 +419,21 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 		c, body := a.toolbarConditions(view)
 		return c.active(body)
 	}
+	// The rules editor is integrated separately. Only offer a handoff when
+	// it can represent the entire scope of this pane.
+	editor, hasEditor := any(a).(interface{ ruleFromSearch(string) })
+	ruleSource := func() string {
+		group := view
+		if !a.views.split {
+			group = a.views.activeView()
+		}
+		if !hasEditor || group != nil && len(group.focus) != 0 {
+			return ""
+		}
+		c, body := a.toolbarConditions(view)
+		return c.ruleExpression(body)
+	}
+	canCreate := derive(func() bool { return ruleSource() != "" })
 	width := a.contentWidth()
 	// The list's own width, not the window's: with the inspector beside the
 	// table, the toolbar ends at the table's edge.
@@ -435,6 +451,12 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 		}
 		return rowWidth
 	}
+	inlineRule := func() bool { return toolbarWidth() >= 620 && canCreate.Get() }
+	createRule := a.groupAction(view, func() {
+		if source := ruleSource(); source != "" {
+			editor.ruleFromSearch(source)
+		}
+	})
 	// Keep the stored indexes: the extended strip runs through Media, with
 	// HTTP versions remaining in the menu. Only rebuild the type control.
 	shortWidth, fullWidth := protocolChipsWidth(captureProtocols), protocolChipsWidth(captureKinds[:13])
@@ -485,6 +507,9 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 		if c.query != "" {
 			room -= uikit.WidthWide - uikit.WidthField
 		}
+		if inlineRule() {
+			room -= uikit.WidthField
+		}
 		if c.activity.active() {
 			room -= uikit.WidthField
 		}
@@ -533,13 +558,12 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 					// input leaves it; its thumb sits on the field's edge, under
 					// the chips' text rather than over their buttons.
 					ui.ScrollView().Style(style.Direction(style.Horizontal), style.Overflow(style.ScrollX), style.Shrink(1), style.MinWidth(0), style.Height(style.Fill)).ScrollbarInsets(style.Edges{Top: 0, Right: 0, Bottom: -4, Left: 0}).Children(func() {
-						a.captureConditions(view)
+						a.captureConditions(view, boxSize)
 					})
 				})
 				// The query field carries its own tokens and completion popup,
 				// so it takes the combobox base rather than the ready-made field.
-				query := ui.NewSignal(readQuery())
-				ui.Watch(derive(readQuery).Get, func(text, _ string) { query.Set(text) })
+				query := observeValue(readQuery)
 				cb := uikit.ComboboxBase(query)
 				// The long placeholder steps down to the short one once the
 				// field is laid out too narrow for it.
@@ -568,27 +592,26 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 				}
 				in.Label(locales.SearchHostOrPath())
 				inputMin := derive(func() float32 {
-
-					if toolbarWidth() < 440 && conditionsActive() && readQuery() == "" {
+					// Keep the chip's remove button visible before reserving placeholder space.
+					if conditionsActive() && readQuery() == "" {
 						return uikit.HeightRowAction
 					}
 					return min(120, toolbarWidth()/6)
 				}).Get
 
-				search := uikit.Tip(in.Element, cmp.Or(a.queryProblem, a.searchProblem, locales.SearchHostAndPathIncluding())).
+				problem := observeValue(func() string {
+					if a.views.split {
+						return cmp.Or(view.queryProblem, view.searchProblem)
+					}
+					return cmp.Or(a.queryProblem, a.searchProblem)
+				})
+				search := uikit.Tip(in.Element, func() string { return cmp.Or(problem.Get(), locales.SearchHostAndPathIncluding()) }).
 					Style(style.Height(uikit.HeightPaneSearch), style.Padding(0, t.Space(uikit.SpaceXS)), style.Grow(1), style.MinWidth(inputMin), style.BorderWidth(0)).
 					FocusRing(false)
 				search.OnShortcut(0, ui.KeyEscape, a.groupAction(view, a.clearQuery))
-				ui.Show(derive(func() bool {
-					if a.views.split {
-						return view.queryProblem != "" || view.searchProblem != ""
-					}
-					return a.queryProblem != "" || a.searchProblem != ""
-				}).Get,
-
-					func() {
-						search.Style(style.TextColor(t.Danger))
-					})
+				ui.Show(func() bool { return problem.Get() != "" }, func() {
+					search.Style(style.TextColor(t.Danger))
+				})
 				// A caret asked for by a chip or another view's handoff lands
 				// here once the field shows. The field takes the model's text
 				// after the bindings run, so the caret follows the text: set
@@ -620,22 +643,40 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 					}
 					return false
 				})
+				submit := a.groupAction(view, func() {
+					a.query = query.Peek()
+					a.rememberFilterHistory(a.query)
+					a.commitQuery()
+					query.Set(a.query)
+					if a.queryProblem == "" && a.searchProblem == "" {
+						a.focusTraffic()
+					}
+				})
 				uikit.ComboboxPopup(cb, func(panel ui.Element) {
 					panel.Style(style.Padding(t.Space(uikit.SpaceXS)), style.Margin(t.Space(uikit.SpaceS), 0, 0, 0))
 					// The options follow the prefix under the caret as it is
 					// typed; a choice completes the whole query in place.
-					ui.For(collectionValues(func() []queryChoice {
-						caret, _ := in.TextSelection()
-						text := readQuery()
+					cursor := observeValue(func() int { at, _ := in.TextSelection(); return at })
+					ui.For(func() []queryChoice {
+						caret, text := cursor.Get(), query.Get()
 						_, _, prefix := queryTokenAt(text, caret)
 						suggestions := a.querySuggestions(prefix, !cb.Filtering())
 						out := make([]queryChoice, 0, min(len(suggestions), maxQuerySuggestions))
-						for _, suggestion := range suggestions[:min(len(suggestions), maxQuerySuggestions)] {
+						// The combobox chooses its first item on Enter. A literal
+						// like "image" must remain searchable even with suggestions.
+						if prefix != "" && !isExpression(text) && prefix == text {
+							out = append(out, queryChoice{value: text, caret: caret, text: prefix, hint: locales.SearchEverywhere(), submit: true})
+							body := "body:" + queryValue(text)
+							suggestions = slices.Insert(suggestions, min(1, len(suggestions)), querySuggestion{body, locales.SearchBodyOnly()})
+						} else if len(suggestions) > 0 && isExpression(text) && problem.Get() == "" {
+							out = append(out, queryChoice{value: text, caret: caret, text: prefix, hint: locales.Apply(), submit: true})
+						}
+						for _, suggestion := range suggestions[:min(len(suggestions), maxQuerySuggestions-len(out))] {
 							q, at := completeQuery(text, caret, suggestion.text)
 							out = append(out, queryChoice{value: q, caret: at, text: suggestion.text, hint: suggestion.hint})
 						}
 						return out
-					}), func(choice queryChoice) string { return choice.value }, func(choice queryChoice) {
+					}, func(choice queryChoice) string { return choice.value }, func(choice queryChoice) {
 						// The option reads as the whole query it completes
 						// to: the keyboard and assistive technology name the
 						// row by what choosing it writes.
@@ -648,35 +689,27 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 							uikit.Mono(choice.text).Style(style.TextColor(t.Text), style.SingleLine(true), style.Grow(1))
 							uikit.Meta(choice.hint).Style(style.SingleLine(true))
 						})
+						if choice.submit {
+							item.OnClick(submit)
+							return
+						}
 						item.OnClick(a.groupAction(view, func() {
 							a.query = choice.value
 							in.SetTextSelection(choice.caret, choice.caret)
-							if !a.commitQuery(false) {
-								a.applyFilter()
+							if queryNeedsValue(choice.text) || !a.commitQuery() {
+								a.applyQuery()
+							}
+							if queryNeedsValue(choice.text) {
+								cb.Suggest()
 							}
 						}))
 					})
 				})
 				in.OnChange(a.groupAction(view, func() {
-					// The field's signal holds what was typed; the model
-					// follows it on the next tick, after this handler.
 					a.query = query.Peek()
-					if !a.commitQuery(false) {
-						a.applyFilter()
-					}
-					// commitQuery keeps only the tokens still to commit;
-					// the field shows that text, not what was typed.
-					query.Set(a.query)
+					a.applyQuery()
 				}))
-				in.OnSubmit(a.groupAction(view, func() {
-					a.query = query.Peek()
-					a.rememberFilterHistory(a.query)
-					a.commitQuery(true)
-					query.Set(a.query)
-					if a.queryProblem == "" && a.searchProblem == "" {
-						a.focusTraffic()
-					}
-				}))
+				in.OnSubmit(submit)
 				// Leaving the field applies what was typed, as Enter does:
 				// once it is gone its text could hold a filter nothing commits.
 				in.OnFocusLeave(act(func() { a.rememberFilterHistory(readQuery()) }))
@@ -699,6 +732,11 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 				// fields, the time range -- open from the field's end, so the
 				// search is the one way to narrow the list.
 				uikit.RowIconButton(locales.Filters(), locales.StatusHeaderBodyMethodDuration(), filterIcon).OnClick(a.groupAction(view, a.openFilter))
+			})
+			ui.Show(inlineRule, func() {
+				button := uikit.ToolbarButton(locales.SearchCreateRule(), "", false).Style(style.NoShrink(true))
+				button.Children(func() { uikit.Caption(locales.SearchCreateRule()) })
+				button.OnClick(createRule)
 			})
 			// The strip and its type control are chosen from the bar's width
 			// and the conditions the field holds: either one changes, and the
@@ -782,6 +820,9 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 			}))
 			uikit.MoreButton(locales.MoreCaptureOptions(), locales.MoreCaptureOptions(), func(m *ui.Menu) {
 				a.focusCaptureView(view)
+				if !inlineRule() && ruleSource() != "" {
+					m.Item(locales.SearchCreateRule()).OnClick(createRule)
+				}
 				actions := a.captureActions(stripCount())
 				if toolbarWidth() < 900 {
 					actions = append(a.quickFilters(a.filterStatus, a.filterTriage.Duration), actions...)
@@ -844,7 +885,7 @@ func (a *app) followButton(t *ui.Theme, wide func() bool, labelWidth float32) {
 // than adding another toolbar row. Content fields use the view's AND/OR mode;
 // scope conditions always narrow. A chip the query syntax can write turns back
 // into text at the end of the field, so it can be changed and committed again.
-func (a *app) captureConditions(view *captureView) {
+func (a *app) captureConditions(view *captureView, box ui.Reader[ui.Size]) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	type chips struct {
@@ -905,6 +946,7 @@ func (a *app) captureConditions(view *captureView) {
 			fields := queryFields{&s.triage, &s.status, &s.header, &s.body}
 			for _, key := range queryKeys {
 				value := *key.field(fields)
+				name := key.name
 				if value == "" {
 					continue
 				}
@@ -918,21 +960,31 @@ func (a *app) captureConditions(view *captureView) {
 						}
 					}
 					uikit.QueryChip(text, commit(func() {
+						if name != "expression" {
+							a.openFilter()
+							return
+						}
 						clear()
-						a.query = strings.TrimSpace(strings.TrimSpace(a.query) + " " + text)
+						a.query = text
 						a.queryCaret = new(utf8.RuneCountInString(a.query))
 						a.search.Focus()
-					}), commit(clear))
+					}), commit(clear)).Style(style.MaxWidth(func() float32 {
+						return max(uikit.HeightChip*3, box.Get().Width-uikit.HeightControl*4)
+					}))
 				}
 				if key.text {
 					// Each condition of a text field is its own chip, so one can be
 					// removed or edited without the others.
 					for _, token := range tokenizeQuery(value) {
-						editable(key.name+":"+token.raw, token.raw)
+						editable(name+":"+token.raw, token.raw)
 					}
 					continue
 				}
-				editable(queryChip(key.name, value), "")
+				if name == "expression" {
+					editable(value, "")
+				} else {
+					editable(name+":"+value, "")
+				}
 			}
 		})
 	})
@@ -1116,18 +1168,17 @@ func (a *app) clearQuery() {
 		return
 	}
 	a.query, a.queryProblem = "", ""
-	a.views.capture(a)
-	a.applyFilter()
-	changed()
+	a.applyQuery()
 }
 
 // queryChoice is one completion row of the capture search: the whole query
 // it completes to, and the caret it leaves.
 type queryChoice struct {
-	value string
-	caret int
-	text  string
-	hint  string
+	submit bool
+	value  string
+	caret  int
+	text   string
+	hint   string
 }
 
 // paletteRow is one palette entry with its place in the list.

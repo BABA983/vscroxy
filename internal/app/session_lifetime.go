@@ -18,14 +18,7 @@ func (a *app) stopDocumentWorkers(d *requestDocument) {
 		d.publishSend()
 	}
 	d.structured.stop()
-	a.closingWorkers = slices.DeleteFunc(a.closingWorkers, func(done <-chan struct{}) bool {
-		select {
-		case <-done:
-			return true
-		default:
-			return false
-		}
-	})
+	a.pruneFinishedWorkers()
 	track := func(done <-chan struct{}) {
 		if done != nil {
 			a.closingWorkers = append(a.closingWorkers, done)
@@ -56,6 +49,17 @@ func (a *app) stopDocumentWorkers(d *requestDocument) {
 			track(u.session.done)
 		}
 	}
+}
+
+func (a *app) pruneFinishedWorkers() {
+	a.closingWorkers = slices.DeleteFunc(a.closingWorkers, func(done <-chan struct{}) bool {
+		select {
+		case <-done:
+			return true
+		default:
+			return false
+		}
+	})
 }
 
 // All workers share one shutdown deadline, even with many open tabs.

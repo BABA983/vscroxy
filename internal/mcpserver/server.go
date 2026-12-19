@@ -204,16 +204,17 @@ type requestGetParams struct {
 }
 
 type flowsListParams struct {
-	Limit  int    `json:"limit,omitzero" jsonschema:"Maximum summaries, 1–200; defaults to 50"`
-	Before int    `json:"before,omitzero" jsonschema:"Optional exclusive flow ID cursor; returns older flows newest first"`
-	After  int    `json:"after,omitzero" jsonschema:"Optional exclusive flow ID cursor; returns newer flows oldest first with nextAfter"`
-	Host   string `json:"host,omitzero" jsonschema:"Optional host or host:port filter, case-insensitive"`
-	Method string `json:"method,omitzero" jsonschema:"Optional HTTP method filter, case-insensitive"`
-	App    string `json:"app,omitzero" jsonschema:"Optional exact sidebar app label filter, case-insensitive"`
-	Path   string `json:"path,omitzero" jsonschema:"Optional case-insensitive substring of the request path"`
-	Status int    `json:"status,omitzero" jsonschema:"Optional exact response status, 100–999"`
-	Since  string `json:"since,omitzero" jsonschema:"Optional RFC 3339 start time; flows starting at or after it"`
-	Until  string `json:"until,omitzero" jsonschema:"Optional RFC 3339 end time; flows starting at or before it"`
+	Expression string `json:"expression,omitzero" jsonschema:"Capture condition such as response.status >= 500 AND response.header.Content-Type:json. Requires --allow-sensitive because matching can inspect raw values."`
+	Limit      int    `json:"limit,omitzero" jsonschema:"Maximum summaries, 1–200; defaults to 50"`
+	Before     int    `json:"before,omitzero" jsonschema:"Optional exclusive flow ID cursor; returns older flows newest first"`
+	After      int    `json:"after,omitzero" jsonschema:"Optional exclusive flow ID cursor; returns newer flows oldest first with nextAfter"`
+	Host       string `json:"host,omitzero" jsonschema:"Optional host or host:port filter, case-insensitive"`
+	Method     string `json:"method,omitzero" jsonschema:"Optional HTTP method filter, case-insensitive"`
+	App        string `json:"app,omitzero" jsonschema:"Optional exact sidebar app label filter, case-insensitive"`
+	Path       string `json:"path,omitzero" jsonschema:"Optional case-insensitive substring of the request path"`
+	Status     int    `json:"status,omitzero" jsonschema:"Optional exact response status, 100–999"`
+	Since      string `json:"since,omitzero" jsonschema:"Optional RFC 3339 start time; flows starting at or after it"`
+	Until      string `json:"until,omitzero" jsonschema:"Optional RFC 3339 end time; flows starting at or before it"`
 }
 
 type flowsReplayParams struct {
@@ -541,6 +542,9 @@ func register[In any](c *catalog, action, description string, annotations *mcp.T
 		}
 		if string(params["details"]) == "true" && !options.AllowSensitive {
 			return nil, nil, errors.New("mcp: raw details require startup --allow-sensitive")
+		}
+		if action == "flows.list" && params["expression"] != nil && !options.AllowSensitive {
+			return nil, nil, errors.New("mcp: capture expressions require startup --allow-sensitive")
 		}
 		if !annotations.ReadOnlyHint {
 			// Mutation tools exist only with the startup capability. Confirmation

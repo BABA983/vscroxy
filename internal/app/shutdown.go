@@ -75,6 +75,7 @@ func (a *app) installShutdown() shutdownCleanup {
 // cancelQuitRequests stops work that can still publish into the closing views.
 func (a *app) cancelQuitRequests() {
 	a.stopSearch()
+	a.views.stopSearch()
 	a.columnRead.stop()
 	a.resetJSONReaders()
 	a.protobuf.stop()

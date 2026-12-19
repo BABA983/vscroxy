@@ -113,17 +113,6 @@ func textToken(value string) string {
 	return value
 }
 
-// addTextCondition appends one condition to a field's text, unless the field
-// already holds the same condition.
-func addTextCondition(field, condition string) string {
-	for _, t := range tokenizeQuery(field) {
-		if t.raw == condition {
-			return field
-		}
-	}
-	return strings.TrimSpace(field + " " + condition)
-}
-
 // removeTextCondition drops the first condition of a field that is raw.
 func removeTextCondition(field, raw string) string {
 	var kept []string

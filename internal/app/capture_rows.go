@@ -2,6 +2,38 @@ package app
 
 import "github.com/egoist/mygo/ui"
 
+// The same flow can match in different places in two capture groups. Only
+// mounted URL cells need that group's result, independently of row marks.
+type hitBinding struct {
+	view *captureView
+	id   int
+}
+
+func (v *captureViews) observeHit(view *captureView, id int) ui.Reader[captureHit] {
+	if !v.split {
+		view = v.activeView()
+	}
+	var hit captureHit
+	if view != nil {
+		hit = view.cache.hits[id]
+	}
+	s := ui.NewSignal(hit)
+	if v.mountedHits == nil {
+		v.mountedHits = make(map[*ui.Signal[captureHit]]hitBinding)
+	}
+	v.mountedHits[s] = hitBinding{view, id}
+	ui.OnCleanup(func() { delete(v.mountedHits, s) })
+	return s
+}
+
+func (v *captureViews) publishHits(view *captureView) {
+	for s, b := range v.mountedHits {
+		if !v.split || b.view == view {
+			s.Set(view.cache.hits[b.id])
+		}
+	}
+}
+
 type columnDisplay struct {
 	value, problem string
 	pending        bool

@@ -3,6 +3,8 @@ package app
 import (
 	"slices"
 	"strings"
+
+	"github.com/baba983/vscroxy/internal/condition"
 )
 
 // Menus and the note dialog can outlive a sort, eviction or session change.
@@ -36,6 +38,10 @@ type annotationEdit struct {
 type annotationChange struct {
 	rows                []int
 	pinned, color, note bool
+}
+
+func (c annotationChange) affects(e *condition.Expr) bool {
+	return e != nil && (c.note && e.UsesField("note") || c.color && e.UsesField("color"))
 }
 
 // Resolve once on the UI thread. A mixed selection toggles on, based on
@@ -107,6 +113,23 @@ func (a *app) editAnnotations(rows []int, edit annotationEdit) int {
 	if len(change.rows) == 0 {
 		return 0
 	}
+	// Hidden views can reuse their body results when reopened. Retire only
+	// snapshots that included the changed annotation, even if still in flight.
+	if change.note || change.color {
+		for _, view := range a.views.views {
+			cache := &view.cache
+			if cache.terms.free == "" && !change.affects(cache.terms.expr) {
+				continue
+			}
+			for _, i := range change.rows {
+				id := a.flows[i].id
+				delete(cache.pending, id)
+				delete(cache.matches, id)
+				delete(cache.errs, id)
+				delete(cache.hits, id)
+			}
+		}
+	}
 	a.updateAnnotationOrder(change)
 	if a.views.split {
 		focused := a.views.activeView()
@@ -129,6 +152,11 @@ func (a *app) updateAnnotationOrder(change annotationChange) {
 	filter := change.pinned && a.filter == "pinned" ||
 		change.note && a.filterTriage.Note != "" ||
 		change.color && a.filterTriage.Color != ""
+	if change.note || change.color {
+		if view := a.views.activeView(); view != nil {
+			filter = filter || view.cache.terms.free != "" || change.affects(view.compiled.expr)
+		}
+	}
 	reorder := change.pinned || change.note && a.sort.Column == "comment"
 	if !filter && !reorder {
 		return

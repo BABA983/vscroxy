@@ -764,7 +764,7 @@ func snapshotStates(t *testing.T) []snapshot {
 		{name: "capture-edited", setup: edited, want: "Edited"},
 		{name: "capture-sent", setup: func(a *app) { edited(a); sent(a) }, want: "Last sent · GET /projects?page=2"},
 		{name: "capture-no-matches", act: func(t *testing.T, tt *ui.Tester) {
-			click("Search host or path")(t, tt)
+			click("Search traffic")(t, tt)
 			tt.Type("no-match")
 		}, want: "No matching requests"},
 		{name: "capture-multiple", setup: func(a *app) { a.chosen.Add(2) }, want: "2 selected"},
@@ -811,23 +811,24 @@ func snapshotStates(t *testing.T) []snapshot {
 			click("Apply")(t, tt)
 		}, want: "1 of 2"},
 		{name: "capture-query", act: func(t *testing.T, tt *ui.Tester) {
-			click("Search host or path")(t, tt)
-			tt.Type("status:2xx app:Browser projects method:")
-		}, want: "Remove condition: status:2xx"},
+			click("Search traffic")(t, tt)
+			tt.Type("response.status = 200 AND client.app:Browser")
+			tt.Key(0, ui.KeyEnter)
+		}, want: "Remove condition: response.status = 200 AND client.app:Browser"},
 		{name: "capture-query-suggest", act: func(t *testing.T, tt *ui.Tester) {
-			click("Search host or path")(t, tt)
-			tt.Type("status:4xx st")
+			click("Search traffic")(t, tt)
+			tt.Type("request.method = GET AND sta")
 			tt.Frame()
-		}, want: "status:"},
+		}, want: "response.status ="},
 		{name: "capture-query-values", act: func(t *testing.T, tt *ui.Tester) {
-			click("Search host or path")(t, tt)
-			tt.Type("method:")
+			click("Search traffic")(t, tt)
+			tt.Type("request.method = ")
 			tt.Frame()
-		}, want: "method:POST"},
+		}, want: "request.method = POST"},
 		{name: "capture-query-invalid", act: func(t *testing.T, tt *ui.Tester) {
-			click("Search host or path")(t, tt)
-			tt.Type("host:api.example.com status:abc ")
-		}, want: "Remove condition: host:api.example.com"},
+			click("Search traffic")(t, tt)
+			tt.Type("request.host = api.example.com AND response.status = abc")
+		}, want: "expected numeric comparison"},
 		{name: "capture-timing-hover", setup: func(a *app) {
 			f := &a.flows[0]
 			f.millis, f.wait, f.download = 300, 240, 60
@@ -1744,7 +1745,7 @@ func snapshotStates(t *testing.T) []snapshot {
 			a.query = "projects"
 			a.views.capture(a)
 			a.applyFilter()
-		}, want: "Search host or path"},
+		}, want: "Search traffic"},
 		{name: "capture-search-wildcard", setup: func(a *app) {
 			a.views.init(a, "")
 			a.query = "*.example.com/projects*"
@@ -1765,11 +1766,11 @@ func snapshotStates(t *testing.T) []snapshot {
 		}, want: "Invalid search pattern"},
 		{name: "capture-search-text-conditions", setup: func(a *app) {
 			a.views.init(a, "")
-			a.query = `host:!~example app:=curl app:=safari`
-			a.commitQuery(true)
+			a.query = `NOT request.host:example AND (client.app = curl OR client.app = Safari)`
+			a.commitQuery()
 			a.views.capture(a)
 			a.applyFilter()
-		}, want: "app:=safari"},
+		}, want: "client.app = Safari"},
 		{name: "tools-graphql-rule", setup: func(a *app) {
 			r := capture.Rule{Name: "Search only", Type: capture.RuleBlock, Match: "/graphql", Operation: "Search"}
 			a.rules = []capture.Rule{r}

@@ -3693,7 +3693,7 @@
   "scriptModulesAbout": "Modules rule scripts import, and request scripts require, by name.",
   "scriptRulesAbout": "Script rules edit traffic; Code Mock rules answer locally.",
   "scriptsEmptyHint": "Change requests and responses with JavaScript and the pm API, for the traffic a Script rule matches.",
-  "searchHostAndPathIncluding": "Search host and path (including query) · key:value chips narrow it · /regex/ and * wildcards match the whole field · Ctrl/Cmd+F",
+  "searchHostAndPathIncluding": "Search URLs, headers, text bodies and metadata · Enter searches, ↓ selects a suggestion · /regex/ and wildcards search host and path · Ctrl/Cmd+F",
   "searchPatternsAreLimitedTo": "Search patterns are limited to 4096 bytes",
   "searchSomeBodiesIncomplete": "Some bodies could not be searched in full; matches may be missing.",
   "@searchingIn": {
@@ -8106,7 +8106,7 @@
   "searchCommandsRequestsEnvironments": "Search commands, requests, environments…",
   "searchEventOrPayload": "Search event or payload",
   "searchEveryActionCtrlCmd": "Search every action · Ctrl/Cmd+K",
-  "searchHostOrPath": "Search host or path",
+  "searchHostOrPath": "Search traffic",
   "searchKindNameOrPayload": "Search kind, name or payload",
   "searchMcpTimeline": "Search MCP timeline",
   "searchMessages": "Search messages",
@@ -8116,7 +8116,7 @@
   "searchResponseHeaders": "Search header names and values…",
   "searchMqttMessages": "Search MQTT messages",
   "searchOrRunACommand": "Search or run a command",
-  "searchPlaceholder": "Search host or path, or status:>=400…",
+  "searchPlaceholder": "Search URLs, headers and bodies…",
   "searchProtobufMessages": "Search protobuf messages",
   "searchRetainedPayloadsAndEvents": "Search retained payloads and events",
   "searchSession": "Search session",
@@ -9217,6 +9217,9 @@
   "restoreVersionDetail": "The current file is copied to local history first, so this can be undone.",
   "restoredVersion": "Restored the version saved {time}",
   "searchEverywhere": "Search Everywhere",
+  "searchImageResponses": "Image responses",
+  "searchBodyOnly": "Body only",
+  "searchCreateRule": "Create rule",
   "searchAcrossAssets": "Search requests, variables and traffic",
   "@searchResultCount": {
     "placeholders": {

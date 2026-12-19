@@ -184,7 +184,7 @@ func clickChip(tt *ui.Tester, label string) error {
 		// The strip ends where the search input begins: a point just before
 		// the input is inside the strip, however far the chip sits past it.
 		x := max(0, r.X-20)
-		if input, found := tt.Find("Search host or path"); found {
+		if input, found := tt.Find("Search traffic"); found {
 			x = max(0, input.X-10)
 		}
 		tt.Scroll(ui.Point{X: x, Y: r.Y + r.H/2}, dx, 0)
@@ -2823,7 +2823,7 @@ func TestCaptureStartsBelowThreeBars(t *testing.T) {
 	const height = 800
 	tt := newTester(t, a.view, 1600, height)
 	tt.Frame() // Let the measured table width replace the initial estimate.
-	search, ok := tt.Find("Search host or path")
+	search, ok := tt.Find("Search traffic")
 	if !ok || search.H != uikit.HeightPaneSearch || search.Y < uikit.HeightBar {
 		t.Fatalf("the filter bar's field is not a control under the title bar: %v", search)
 	}
@@ -4592,7 +4592,7 @@ func TestCaptureDraftComparisonKeepsTheTrafficContextAndLastSend(t *testing.T) {
 	if got := copyText("New text"); !strings.Contains(got, "X-Marker: from-script") || strings.Contains(got, "after-send") {
 		t.Fatalf("compared mutated headers: %q", got)
 	}
-	if a.query != "original" || !tt.HasText("Remove condition: status:503") || !tt.HasText("Remove condition: HTTP") || !tt.HasText("POST http://"+a.flows[0].host+"/items?variant=original") || !tt.HasText("Edited") {
+	if a.query != "original" || !tt.HasText("Remove condition: response.status:503") || !tt.HasText("Remove condition: HTTP") || !tt.HasText("POST http://"+a.flows[0].host+"/items?variant=original") || !tt.HasText("Edited") {
 		t.Fatalf("editing changed capture conditions or the inspected source: %v", tt.Texts())
 	}
 	// Returning to Live restores both original panes, without losing the comparison.
@@ -4633,7 +4633,7 @@ func TestCaptureDraftComparisonKeepsTheTrafficContextAndLastSend(t *testing.T) {
 	}
 	tt.Key(ui.Cmd, ui.Key1)
 	step(tt)
-	if a.query != "original" || !tt.HasText("Remove condition: status:503") {
+	if a.query != "original" || !tt.HasText("Remove condition: response.status:503") {
 		t.Fatal("sending reset the live view")
 	}
 }
@@ -6769,7 +6769,7 @@ func TestSetupGuideHidesTrafficChromeAndStartsCapture(t *testing.T) {
 	tt := newTester(t, a.view, 960, 600)
 	tt.Frame()
 	// The guide is the page, not a card laid over the traffic list.
-	for _, chrome := range []string{"Captured requests", "Protocol and content type", "Search host or path, or status:>=400…"} {
+	for _, chrome := range []string{"Captured requests", "Protocol and content type", "Search URLs, headers and bodies…"} {
 		if tt.HasText(chrome) {
 			t.Fatalf("the guide still shows the traffic list chrome %q: %v", chrome, tt.Texts())
 		}
@@ -7316,7 +7316,7 @@ func TestCaptureSelectionShowsListAndWindowFocus(t *testing.T) {
 			tt.SetFocused(true)
 			check(true)
 			tt.Key(ui.Cmd, ui.KeyF)
-			if !tt.Focused("Search host or path") {
+			if !tt.Focused("Search traffic") {
 				t.Fatal("search shortcut did not move focus out of the list")
 			}
 			check(false)
@@ -7652,23 +7652,23 @@ func TestCaptureCompactLayoutKeepsSearchUsableAcrossEmptyResults(t *testing.T) {
 			if second.Y-first.Y != 24 {
 				t.Fatalf("traffic rows are not 24px: %v, %v", first, second)
 			}
-			search, _ := tt.Find("Search host or path")
+			search, _ := tt.Find("Search traffic")
 			for _, label := range []string{"Protocol and content type: All", "Filters…", "Breakpoints", "More capture options"} {
 				control, ok := tt.Find(label)
 				if !ok || control.Y >= search.Y+search.H || control.Y+control.H <= search.Y {
 					t.Fatalf("%s escaped the single toolbar row: %v", label, control)
 				}
 			}
-			if err := tt.Click("Search host or path"); err != nil {
+			if err := tt.Click("Search traffic"); err != nil {
 				t.Fatal(err)
 			}
 			tt.Type("no-match")
-			if !tt.Focused("Search host or path") || !tt.HasText("No matching requests") || tt.HasText("Request inspector") {
+			if !tt.Focused("Search traffic") || !tt.HasText("No matching requests") || tt.HasText("Request inspector") {
 				t.Fatal("empty results lost input focus or left the full inspector open")
 			}
 			tt.Key(ui.Cmd, ui.KeyA)
 			tt.Type("login")
-			if !tt.Focused("Search host or path") || len(a.visible) != 1 || !tt.HasText("POST https://api.example.com/login") {
+			if !tt.Focused("Search traffic") || len(a.visible) != 1 || !tt.HasText("POST https://api.example.com/login") {
 				t.Fatal("search could not restore the table and matching inspector")
 			}
 			if err := tt.Click("More capture options"); err != nil {
@@ -7846,15 +7846,15 @@ func TestRestoreLastMatchingCaptureFilters(t *testing.T) {
 	check(8)
 	click("JSON")
 	check(6)
-	click("Search host or path")
+	click("Search traffic")
 	tt.Type("orders")
 	tt.Key(0, ui.KeyEnter)
 	check(2)
 	click("shop.test")
 	check(1)
-	click("Search host or path")
-	tt.Key(0, ui.KeyEnd)
-	tt.Type(" status:404")
+	click("Search traffic")
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("request.path:orders AND response.status = 404")
 	tt.Key(0, ui.KeyEnter)
 	check(0)
 	click(locales.RestoreMatchingFilters())
@@ -7876,16 +7876,16 @@ func TestFilterTokensRemoveOnlyTheirOwnCondition(t *testing.T) {
 	a.filterTriage.Method = "POST"
 	a.applyFilter()
 	tt := newTester(t, a.view, 960, 600)
-	if err := tt.Click("Remove condition: status:4xx"); err != nil {
+	if err := tt.Click("Remove condition: response.status:4xx"); err != nil {
 		t.Fatal(err)
 	}
-	if a.query != "login" || !tt.HasText("Remove condition: method:POST") || tt.HasText("status:4xx") || len(a.visible) != 1 {
+	if a.query != "login" || !tt.HasText("Remove condition: request.method:POST") || tt.HasText("response.status:4xx") || len(a.visible) != 1 {
 		t.Fatal("removing status cleared other conditions or left a stale token")
 	}
 	if err := tt.Click("Reset all"); err != nil {
 		t.Fatal(err)
 	}
-	if len(a.visible) != 2 || a.query != "" || tt.HasText("method:POST") {
+	if len(a.visible) != 2 || a.query != "" || tt.HasText("request.method:POST") {
 		t.Fatal("reset did not remove all capture conditions")
 	}
 	// Full-body conditions live on the view, not the URL search model.
@@ -7919,7 +7919,7 @@ func TestCapturePatternSearchSyntax(t *testing.T) {
 			}
 			edit := func(text string) {
 				t.Helper()
-				click("Search host or path")
+				click("Search traffic")
 				tt.Key(ui.Cmd, ui.KeyA)
 				tt.Type(text)
 				tt.Frame()
@@ -7928,16 +7928,17 @@ func TestCapturePatternSearchSyntax(t *testing.T) {
 			if len(a.visible) != 2 {
 				t.Fatal("a case-insensitive regular expression did not apply")
 			}
-			edit(`/projects/ status:4xx`)
+			edit(`response.status >= 400`)
 			tt.Key(0, ui.KeyEnter)
 			tt.Frame()
-			if a.query != "/projects/" || a.filterStatus != "4xx" || len(a.visible) != 0 {
+			edit(`/projects/`)
+			if a.query != "/projects/" || a.filterTriage.Expression != "response.status >= 400" || len(a.visible) != 0 {
 				t.Fatalf("a pattern beside a chip: query %q, status %q", a.query, a.filterStatus)
 			}
 			click("Reset all")
 			edit("/[/")
 			tt.Key(0, ui.KeyEnter)
-			if !tt.HasText("Invalid search pattern") || len(a.visible) != 0 || !tt.Focused("Search host or path") {
+			if !tt.HasText("Invalid search pattern") || len(a.visible) != 0 || !tt.Focused("Search traffic") {
 				t.Fatal("an invalid regular expression was not explained or stole editing focus")
 			}
 			edit("/LOGIN$/")
@@ -7950,14 +7951,15 @@ func TestCapturePatternSearchSyntax(t *testing.T) {
 			}
 			a.filterStatus = "4xx"
 			step(tt)
-			// A chip turns back into text at the end of the field, where a
-			// pattern cannot swallow it.
-			if err := clickChip(tt, "Edit condition: status:4xx"); err != nil {
+			// A dialog chip must not overwrite the pattern.
+			if err := clickChip(tt, "Edit condition: response.status:4xx"); err != nil {
 				t.Fatal(err)
 			}
-			if a.views.filterOpen || a.filterStatus != "" || a.query != "*/login status:4xx" {
+			if !a.views.filterOpen || a.filterStatus != "4xx" || a.query != "*/login" {
 				t.Fatalf("editing a condition: dialog %t, status %q, query %q", a.views.filterOpen, a.filterStatus, a.query)
 			}
+			tt.Key(0, ui.KeyEscape)
+			tt.Frame()
 			click("Reset all")
 			if a.query != "" || a.filtersActive() || len(a.visible) != 2 {
 				t.Fatal("reset did not clear the field")
@@ -7973,108 +7975,159 @@ func TestCapturePatternSearchSyntax(t *testing.T) {
 	}
 }
 
-func TestQuerySyntaxTurnsFinishedTokensIntoChips(t *testing.T) {
+func TestQueryCommitsWholeExpression(t *testing.T) {
 	a := workspaceApp()
 	a.views.init(a, "")
 	tt := newTester(t, a.view, 1280, 700)
-	if err := tt.Click("Search host or path"); err != nil {
+	if err := tt.Click("Search traffic"); err != nil {
 		t.Fatal(err)
 	}
-	// A token still being typed is neither a condition nor URL text.
-	tt.Type("login status:4")
+	tt.Type("response.status >= abc")
 	tt.Frame()
-	if got := fmt.Sprint(visibleIDs(a)); a.filterStatus != "" || got != "[2]" {
-		t.Fatalf("pending token filtered: status %q, visible %s", a.filterStatus, got)
+	if a.queryProblem == "" || a.filterTriage.Expression != "" {
+		t.Fatal("invalid input must stay editable")
 	}
-	tt.Type("xx ")
-	tt.Frame()
-	if got := fmt.Sprint(visibleIDs(a)); a.filterStatus != "4xx" || a.query != "login " || got != "[2]" || !tt.HasText("Remove condition: status:4xx") {
-		t.Fatalf("finished token: status %q, query %q, visible %s", a.filterStatus, a.query, got)
-	}
-	// Unknown keys are text; an invalid value stays in the field with why.
 	tt.Key(ui.Cmd, ui.KeyA)
-	tt.Type("localhost:8080 status:abc ")
+	const source = `(request.method = GET OR request.method = POST) AND NOT request.path = /health AND response.status >= 400`
+	tt.Type(source)
 	tt.Frame()
-	if a.query != "localhost:8080 status:abc " || a.filterStatus != "4xx" || a.queryProblem == "" {
-		t.Fatalf("query %q, status %q, problem %q", a.query, a.filterStatus, a.queryProblem)
+	if a.query != source || fmt.Sprint(visibleIDs(a)) != "[2]" {
+		t.Fatalf("preview: %q %v", a.query, visibleIDs(a))
 	}
-	// Enter takes the last token too; quotes keep a value's spaces.
-	tt.Key(ui.Cmd, ui.KeyA)
-	tt.Type(`slow app:"Google Chrome" method:post operation:Search`)
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	if a.query != "" || a.filterTriage.Client != `"Google Chrome"` || a.filterTriage.Method != "POST" || a.filterTriage.Duration != ">=1000" || a.filterTriage.Operation != "Search" ||
-		!tt.HasText(`Remove condition: app:"Google Chrome"`) || !tt.HasText("Remove condition: slow") {
+	if a.query != "" || conditionsOf(a).ruleExpression("") != source || conditionsOf(a).ruleExpression("extra") != "" || !tt.HasText("Remove condition: "+source) {
 		t.Fatalf("query %q, triage %+v", a.query, a.filterTriage)
 	}
 	// A chip's text comes back exactly, ready to change and commit again.
-	if err := clickChip(tt, "Edit condition: status:4xx"); err != nil {
+	if err := clickChip(tt, "Edit condition: "+source); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if a.filterStatus != "" || a.query != "status:4xx" || !tt.Focused("Search host or path") {
+	if a.filterTriage.Expression != "" || a.query != source || !tt.Focused("Search traffic") {
 		t.Fatalf("edit: status %q, query %q", a.filterStatus, a.query)
 	}
 }
 
+func TestQueryResponseHeaderShortcut(t *testing.T) {
+	a := workspaceApp()
+	a.flows[0].respHeader.Set("Content-Type", "application/x-IMAGE")
+	a.flows[1].reqHeader = http.Header{"Content-Type": {"image/jpeg"}}
+	a.views.init(a, "")
+	tt := newTester(t, a.view, 1280, 700)
+	if err := tt.Click("Search traffic"); err != nil {
+		t.Fatal(err)
+	}
+	const imageFilter = "response.header.Content-Type:image"
+	tt.Frame()
+	if !tt.HasText(imageFilter) {
+		t.Fatal("missing image shortcut on open")
+	}
+	tt.Type("im")
+	tt.Frame()
+	tt.Key(0, ui.KeyDown)
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if !tt.HasText("Remove condition: "+imageFilter) || fmt.Sprint(visibleIDs(a)) != "[1]" {
+		t.Fatalf("query %q, header %q, visible %v", a.query, a.filterHeader, visibleIDs(a))
+	}
+}
+
+func TestQueryExactHeaderCompletion(t *testing.T) {
+	a := workspaceApp()
+	a.flows[0].respHeader.Set("Content-Type", "application/json; charset=utf-8")
+	a.flows[1].respHeader = http.Header{"Content-Type": {"application/json"}}
+	a.views.init(a, "")
+	tt := newTester(t, a.view, 1280, 700)
+	if err := tt.Click("Search traffic"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("response.header.Content-Type = js")
+	tt.Frame()
+	if err := tt.Click("response.header.Content-Type = application/json"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if fmt.Sprint(visibleIDs(a)) != "[2]" {
+		t.Fatalf("exact completion matched %v", visibleIDs(a))
+	}
+}
+
+func TestQueryRequestHeaderCompletion(t *testing.T) {
+	a := workspaceApp()
+	a.flows[1].reqHeader = http.Header{"Content-Type": {"application/json"}}
+	a.views.init(a, "")
+	tt := newTester(t, a.view, 1280, 700)
+	for _, label := range []string{"Search traffic", "request.header.", "request.header.Content-Type:", "request.header.Content-Type:json"} {
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	}
+	if !tt.HasText("Remove condition: request.header.Content-Type:json") || fmt.Sprint(visibleIDs(a)) != "[2]" {
+		t.Fatalf("query %q, header %q, visible %v", a.query, a.filterHeader, visibleIDs(a))
+	}
+}
+
 func TestQueryAutocompleteCompletesKeysAndValuesWithoutTakingEnterOrDown(t *testing.T) {
-	t.Skip("needs egoist/mygo#3178: picking keeps completing and arrows work after Escape")
 	a := workspaceApp()
 	a.views.init(a, "")
 	tt := newTester(t, a.view, 1280, 700)
 	search := func() {
 		t.Helper()
-		if err := tt.Click("Search host or path"); err != nil {
+		if err := tt.Click("Search traffic"); err != nil {
 			t.Fatal(err)
 		}
 		tt.Key(ui.Cmd, ui.KeyA)
 		tt.Key(0, ui.KeyBackspace)
 		tt.Frame()
 	}
-	// Free text is still a search on Enter. MyGo 1.0 highlights the first
-	// suggestion as the user types, so a term no suggestion matches is what
-	// shows that Enter falls through to the search.
+	// Enter must keep the original text even when it matches a shortcut.
 	search()
-	tt.Type("login")
+	tt.Type("json")
+	tt.Frame()
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	if a.query != "login" || !tt.Focused("Captured requests") {
+	if a.query != "json" || a.filterHeader != "" || !tt.Focused("Captured requests") {
 		t.Fatalf("Enter after free text: query %q", a.query)
 	}
-	// Typing highlights the first key, "status:"; Enter picks it and the
-	// values follow, filtered.
+	// Down chooses a field instead; its values follow immediately.
 	search()
 	tt.Type("sta")
 	tt.Frame()
+	tt.Key(0, ui.KeyDown)
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	if a.query != "status:" || !tt.HasText("status:4xx") {
+	if a.query != "response.status = " || !tt.HasText("response.status = 401") {
 		t.Fatalf("key completion: query %q", a.query)
 	}
-	tt.Type("4")
+	tt.Type("401")
+	tt.Frame()
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	if a.query != "" || a.filterStatus != "4xx" || !tt.Focused("Search host or path") {
+	if a.query != "" || a.filterTriage.Expression != "response.status = 401" {
 		t.Fatalf("value completion: query %q, status %q", a.query, a.filterStatus)
 	}
 	// Values come from the capture, and a click takes one.
-	tt.Type("login app:b")
+	search()
+	tt.Type("client.app:b")
 	tt.Frame()
-	if err := tt.Click("app:Browser"); err != nil {
+	if err := tt.Click("client.app:Browser"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if a.query != "login " || a.filterTriage.Client != "Browser" || fmt.Sprint(visibleIDs(a)) != "[2]" {
+	const combined = "(response.status = 401) AND (client.app:Browser)"
+	if a.query != "" || a.filterTriage.Expression != combined || fmt.Sprint(visibleIDs(a)) != "[2]" {
 		t.Fatalf("clicked value: query %q, app %q, visible %v", a.query, a.filterTriage.Client, visibleIDs(a))
 	}
 	// A chip turned back into text leaves the caret after it.
-	if err := tt.Click("Edit condition: status:4xx"); err != nil {
+	if err := clickChip(tt, "Edit condition: "+combined); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	tt.Type(" ")
+	tt.Type(" AND request.path:login")
 	tt.Frame()
-	if a.query != "login " || a.filterStatus != "4xx" {
+	if a.query != combined+" AND request.path:login" || a.filterTriage.Expression != "" {
 		t.Fatalf("edited chip: query %q, status %q", a.query, a.filterStatus)
 	}
 	// With no suggestions showing, Down still moves to the requests.
@@ -8329,7 +8382,7 @@ func TestCaptureFacetsIntersectAndResetOnlyTheActiveView(t *testing.T) {
 	if got := fmt.Sprint(visibleIDs(a)); got != "[2]" {
 		t.Fatalf("row filter replaced a facet: %s", got)
 	}
-	if err := clickChip(tt, "Remove condition: app:Browser"); err != nil {
+	if err := clickChip(tt, "Remove condition: client.app:Browser"); err != nil {
 		t.Fatal(err)
 	}
 	if got := fmt.Sprint(visibleIDs(a)); got != "[2 4]" || a.filterTriage.Host != "api.example.com" || a.filterStatus != "401" {
@@ -9057,7 +9110,7 @@ func TestEscapeClearsTheSearchText(t *testing.T) {
 	if a.query != "" || a.footerCountsText() != "" {
 		t.Fatalf("Escape left the search in place: %q", a.query)
 	}
-	if !tt.Focused("Search host or path") {
+	if !tt.Focused("Search traffic") {
 		t.Fatal("Escape moved the keys out of the search field")
 	}
 }
@@ -9102,7 +9155,7 @@ func TestFilteringHasOneEntry(t *testing.T) {
 			t.Fatal("the footer still offers a Filter of its own")
 		}
 	}
-	field, ok := tt.Find("Search host or path")
+	field, ok := tt.Find("Search traffic")
 	funnel, found := tt.Find("Filters…")
 	tabs, tabsFound := tt.Find("Protocol and content type")
 	if !ok || !found || !tabsFound {

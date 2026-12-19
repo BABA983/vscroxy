@@ -469,6 +469,7 @@ func (v *captureViews) rebuildOne(a *app, view *captureView) {
 func (v *captureViews) narrowBorrowed(a *app) {
 	if v != &a.views {
 		v.narrow(a)
+		a.activityRows = append(a.activityRows[:0], a.visible...)
 		a.restoreSelection()
 	}
 }

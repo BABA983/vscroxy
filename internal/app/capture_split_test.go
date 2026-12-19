@@ -257,30 +257,35 @@ func TestCaptureSplitSearchChipSurvivesFocusChange(t *testing.T) {
 	tt := newTester(t, a.view, 1760, 900)
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyF)
-	tt.Type("status:500 ")
+	tt.Type("response.status = 500")
+	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
 	if !slices.Equal(groupIDs(a, 1), []int{3}) {
 		t.Fatal("status chip did not narrow the right group")
 	}
 	tt.Key(ui.Cmd|ui.Alt, ui.Key1)
+	tt.Key(ui.Cmd, ui.KeyF)
 	tt.Type("health")
 	tt.Frame()
-	if err := tt.Click(locales.QueryEditLabel("status:500")); err != nil {
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if err := tt.Click(locales.QueryEditLabel("response.status = 500")); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if a.views.focus != 1 || a.query != "status:500" || a.filterStatus != "" || !slices.Equal(groupIDs(a, 0), []int{4}) {
-		t.Fatal("editing the right chip must put it back in the right field and leave the left search intact")
+	if a.views.focus != 1 || a.query != "response.status = 500" || a.filterTriage.Expression != "" || !slices.Equal(groupIDs(a, 0), []int{4}) {
+		t.Fatalf("editing right chip: focus %d, query %q, condition %q, left IDs %v", a.views.focus, a.query, a.filterTriage.Expression, groupIDs(a, 0))
 	}
 	tt.Resize(960, 600)
 	tt.Key(ui.Cmd, ui.KeyF)
 	tt.Key(ui.Cmd, ui.KeyA)
-	tt.Type("status:500 ")
+	tt.Type("response.status = 500")
+	tt.Key(0, ui.KeyEnter)
 	step(tt)
-	if err := tt.Click(locales.QueryRemoveLabel("status:500")); err != nil {
+	if err := tt.Click(locales.QueryRemoveLabel("response.status = 500")); err != nil {
 		t.Fatal(err)
 	}
-	if a.filterStatus != "" || !slices.Equal(groupIDs(a, 0), []int{4}) {
+	if a.filterTriage.Expression != "" || !slices.Equal(groupIDs(a, 0), []int{4}) {
 		t.Fatal("removing the narrow group's chip must leave the other group's search intact")
 	}
 }

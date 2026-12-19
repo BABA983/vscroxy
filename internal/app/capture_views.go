@@ -18,7 +18,6 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
-	"github.com/baba983/vscroxy/internal/uikit"
 	"io"
 	"net"
 	"os"
@@ -27,10 +26,13 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/baba983/vscroxy/internal/condition"
 	"github.com/baba983/vscroxy/internal/store"
+	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -71,6 +73,7 @@ type captureTriage struct {
 	Duration    string     `json:"duration,omitempty"`
 	Size        string     `json:"size,omitempty"`
 	RequestSize string     `json:"requestSize,omitempty"`
+	Expression  string     `json:"expression,omitempty"`
 	Color       string     `json:"color,omitempty"`
 	Note        string     `json:"note,omitempty"`
 	Operation   string     `json:"operation,omitempty"`
@@ -260,9 +263,10 @@ type captureColumns struct {
 // captureView is one tab over the capture list: the same traffic, its own
 // conditions.
 type captureView struct {
-	id      int
-	traffic trafficPresentation
-	focus   []focusStep
+	compiled compiledSearch
+	id       int
+	traffic  trafficPresentation
+	focus    []focusStep
 	// Levels converted to a view survive Escape, but can still be removed explicitly.
 	fixedDepth int
 	// name is what the user called the view, and outranks every name the
@@ -303,15 +307,19 @@ type captureView struct {
 // bodyJob is what a body search needs from a flow, copied on the UI thread so
 // the workers never read the flow list while a frame writes it.
 type bodyJob struct {
-	id       int
-	reqHead  string
-	reqFile  string
-	reqSize  int
-	reqError string
-	resHead  string
-	resFile  string
-	resSize  int
-	resError string
+	exchange         *condition.Exchange
+	terms            captureTerms
+	reqType, resType string
+	encoded          bool
+	id               int
+	reqHead          string
+	reqFile          string
+	reqSize          int
+	reqError         string
+	resHead          string
+	resFile          string
+	resSize          int
+	resError         string
 }
 
 // bodyJobOf takes one flow's bodies, the files they spilled to and how long
@@ -319,6 +327,7 @@ type bodyJob struct {
 func bodyJobOf(f flow) bodyJob {
 	return bodyJob{
 		id:      f.id,
+		reqType: f.bodyContentType(false), resType: f.bodyContentType(true), encoded: f.resBinary,
 		reqHead: f.reqBody, reqFile: f.reqFile, reqSize: f.reqSize,
 		resHead: f.resBody, resFile: f.resFile, resSize: f.resSize,
 		reqError: f.reqError, resError: f.resError,
@@ -328,6 +337,7 @@ func bodyJobOf(f flow) bodyJob {
 // bodyResult is one flow's answer: whether a side holds the needle, or why
 // neither could be read.
 type bodyResult struct {
+	hit     captureHit
 	id      int
 	matched bool
 	err     string
@@ -336,9 +346,10 @@ type bodyResult struct {
 // bodyCache is what the deep body search has answered for one query, so no
 // frame reads a file again.
 type bodyCache struct {
+	terms   captureTerms
+	pending map[int]captureTerms
+	hits    map[int]captureHit
 	query   string
-	field   fieldMatch
-	any     bool
 	matches map[int]bool
 	errs    map[int]string
 }
@@ -386,26 +397,29 @@ func (s *bodySearch) expect(n int) {
 // report keeps one answer and asks for a frame, so the UI thread can apply it.
 func (s *bodySearch) report(r bodyResult) {
 	s.mu.Lock()
+	wake := len(s.results) == 0
 	s.results = append(s.results, r)
 	s.mu.Unlock()
-	s.notify()
+	if wake {
+		s.notify()
+	}
 }
 
-// take hands over the answers the UI thread has not merged yet, with how far
-// the search has come.
-func (s *bodySearch) take() (fresh []bodyResult, done, total int) {
+// Transfer the batch to the UI without retaining past results for progress.
+func (s *bodySearch) take() []bodyResult {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	fresh = slices.Clone(s.results[s.taken:])
-	s.taken = len(s.results)
-	return fresh, len(s.results), s.total
+	fresh := s.results
+	s.results = nil
+	s.taken += len(fresh)
+	return fresh
 }
 
 // progress is how many answers have come back of how many are expected.
 func (s *bodySearch) progress() (done, total int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return len(s.results), s.total
+	return s.taken + len(s.results), s.total
 }
 
 // captureViews holds the capture views and the filters saved by name.
@@ -462,7 +476,9 @@ type captureViews struct {
 
 	// slotsCh bounds the body readers; it is made on the UI thread, before
 	// any worker starts.
-	slotsCh chan struct{}
+	slotsCh      chan struct{}
+	mountedHits  map[*ui.Signal[captureHit]]hitBinding
+	sourceCounts *ui.Signal[struct{}]
 	// search is the reader the workers use; nil is the real one. Tests set it
 	// to hold a search or fail it.
 	search func(ctx context.Context, job bodyJob, needle string) (bool, error)
@@ -577,7 +593,7 @@ func (v *captureView) summary() string {
 			parts = append(parts, client)
 		}
 	}
-	for _, part := range []string{c.status, c.header, c.triage.Host, c.triage.Endpoint, c.triage.Folder, c.triage.Client, v.body} {
+	for _, part := range []string{c.triage.Expression, c.status, c.header, c.triage.Host, c.triage.Endpoint, c.triage.Folder, c.triage.Client, v.body} {
 		if part = strings.TrimSpace(part); part != "" {
 			parts = append(parts, part)
 		}
@@ -618,8 +634,6 @@ func (v *captureViews) rememberMatch(a *app) {
 		view.lastMatch, view.lastBody = captureConditions{}, ""
 	} else if len(a.visible) > 0 {
 		view.lastMatch, view.lastBody = conditionsOf(a), view.body
-		// Uncommitted field tokens are not part of the matching search.
-		view.lastMatch.query = queryText(a.query)
 	}
 }
 
@@ -820,6 +834,7 @@ func (v *captureViews) closeView(a *app, i int) {
 		return
 	}
 	v.capture(a)
+	v.stopViewSearch(v.views[i])
 	v.views = slices.Delete(v.views, i, i+1)
 	if i < v.active {
 		v.active--
@@ -844,8 +859,7 @@ func (v *captureViews) applyFilter(a *app) {
 	// the deep one, so the app never sees it.
 	a.filterBody = ""
 	a.applyFilter()
-	v.narrow(a)
-	a.restoreSelection()
+	v.narrowBorrowed(a)
 }
 
 // narrow drops the rows the active view's body condition rules out from the
@@ -868,31 +882,56 @@ func (view *captureView) hasBodyFilter() bool {
 // narrowView filters candidates in place. An annotation supplies just the
 // edited rows, sharing the full pass's cache and outstanding reads.
 func (v *captureViews) narrowView(a *app, view *captureView, rows []int) []int {
-	if !view.hasBodyFilter() {
-		v.stopViewSearch(view)
-		if view != nil {
-			view.cache = bodyCache{}
-		}
+	if view == nil {
 		return rows
 	}
-	body := view.body
-	field := view.triage.Field
-	if !field.body() {
-		field = fieldMatch{}
-	}
-	if view.cache.query != body || view.cache.field != field || view.cache.any != view.any {
+	defer v.publishHits(view)
+	terms := a.captureTerms(view)
+	if terms.free == "" && !terms.hasBody() {
 		v.stopViewSearch(view)
-		view.cache = bodyCache{query: body, field: field, any: view.any, matches: make(map[int]bool), errs: make(map[int]string)}
+		view.cache = bodyCache{}
+		return rows
+	}
+	if view.cache.terms != terms {
+		v.stopViewSearch(view)
+		view.cache = bodyCache{terms: terms, hits: make(map[int]captureHit), matches: make(map[int]bool), errs: make(map[int]string)}
+		if terms.free != "" || terms.expr != nil {
+			view.cache.pending = make(map[int]captureTerms)
+		}
 	}
 	kept := rows[:0]
 	var jobs []bodyJob
+	// Resolve tiny captures during the same keystroke, but never read a
+	// file here or let the amount scanned grow with the size of a session.
+	inlineBytes := 32 << 10
 	for _, at := range rows {
 		f := &a.flows[at]
-		if view.any {
+		pending := terms
+		if terms.any && (terms.body != "" || terms.field.body()) {
 			if matched, _ := a.matchesContent(f); matched {
-				kept = append(kept, at)
-				continue
+				pending.body = ""
+				pending.field = fieldMatch{}
 			}
+		}
+		if terms.free != "" {
+			if hit := metadataHit(f, terms.free); hit.field != "" {
+				view.cache.hits[f.id] = hit
+				pending.free = ""
+			}
+		}
+		if pending.free == "" && !pending.hasBody() {
+			kept = append(kept, at)
+			continue
+		}
+		// Editing a note or another filter can change which terms still
+		// need a body match, even when the search text stays the same.
+		if view.run != nil && view.run.inflight[f.id] {
+			continue
+		}
+		if view.cache.pending != nil && view.cache.pending[f.id] != pending {
+			delete(view.cache.matches, f.id)
+			delete(view.cache.errs, f.id)
+			view.cache.pending[f.id] = pending
 		}
 		if matched, known := view.cache.matches[f.id]; known {
 			if matched {
@@ -903,44 +942,84 @@ func (v *captureViews) narrowView(a *app, view *captureView, rows []int) []int {
 		if _, unreadable := view.cache.errs[f.id]; unreadable {
 			continue
 		}
-		jobs = append(jobs, bodyJobOf(*f))
+		if pending.free != "" && !pending.hasBody() && f.reqFile == "" && f.resFile == "" && f.reqSize == 0 && f.resSize == 0 && f.reqBody == "" && f.resBody == "" && f.reqError == "" && f.resError == "" {
+			continue
+		}
+		job := bodyJobOf(*f)
+		job.terms = pending
+		if pending.expr != nil {
+			x := exchangeOf(f)
+			if f.live && pending.expr.UsesField("request.header.") {
+				x.RequestHeader = x.RequestHeader.Clone()
+			}
+			if f.live && pending.expr.UsesField("response.header.") {
+				x.ResponseHeader = x.ResponseHeader.Clone()
+			}
+			job.exchange = &x
+		}
+		if pending.free != "" && !pending.hasBody() && job.reqFile == "" && job.resFile == "" && len(rows) <= 64 && len(job.reqHead)+len(job.resHead) <= inlineBytes {
+			inlineBytes -= len(job.reqHead) + len(job.resHead)
+			hit, err := job.match(context.Background())
+			if err != nil {
+				view.cache.errs[f.id] = err.Error()
+			} else if hit.field != "" {
+				view.cache.hits[f.id] = hit
+				kept = append(kept, at)
+			}
+			continue
+		}
+		jobs = append(jobs, job)
 	}
-	v.startSearch(a, view, body, jobs)
+	v.startSearch(a, view, view.body, jobs)
 	return kept
 }
 
-// drain applies the answers the body readers have come back with, on the UI
-// thread. Call it once a frame, before sync. Every group with a search in
-// flight is drained, including the one not in the app's fields this frame.
+// Drain only a ready batch. Hidden views keep their cache but must not
+// publish into the current pane. A row may already match via a new note.
 func (v *captureViews) drain(a *app) {
-	var ready []*captureView
 	for _, view := range v.views {
 		s := view.run
 		if s == nil {
 			continue
 		}
-		fresh, done, total := s.take()
-		if len(fresh) > 0 {
-			for _, r := range fresh {
-				if r.err != "" {
-					view.cache.errs[r.id] = r.err
-					continue
-				}
-				view.cache.matches[r.id] = r.matched
+		var rows []int
+		for _, r := range s.take() {
+			delete(s.inflight, r.id)
+			i, ok := a.flowPosition(r.id)
+			if !ok {
+				continue
 			}
-			if view.body == s.query {
-				ready = append(ready, view)
+			rows = append(rows, i)
+			if _, current := view.cache.pending[r.id]; view.cache.pending != nil && !current {
+				continue // the annotation changed while this snapshot was being read
+			}
+			if r.err != "" {
+				view.cache.errs[r.id] = r.err
+				continue
+			}
+			view.cache.matches[r.id] = r.matched
+			if r.hit.field != "" {
+				view.cache.hits[r.id] = r.hit
 			}
 		}
-		if done < total {
-			a.invalidate()
+		if len(rows) == 0 || view.body != s.query || !slices.Contains(v.groupViews(), view) {
+			continue
 		}
-	}
-	for _, view := range ready {
-		v.rebuildOne(a, view)
-	}
-	if len(ready) > 0 {
-		// A borrowed group's count must not trigger a focused rebuild in sync.
+		v.withView(a, view, func() {
+			match, order := a.captureSearch(), a.rowOrder()
+			rows = slices.DeleteFunc(rows, func(i int) bool {
+				_, visible := slices.BinarySearchFunc(a.activityRows, i, order)
+				return visible || !a.shows(&a.flows[i], match)
+			})
+			if hits := v.narrowView(a, view, rows); len(hits) > 0 {
+				a.mergeVisibleRows(hits)
+			}
+		})
+		// withView writes back only borrowed groups. The focused table also
+		// reads its own slice, whose length just changed.
+		if v.split && view == v.activeView() {
+			v.captureGroupFields(a, view)
+		}
 		v.rows = len(a.visible)
 	}
 }
@@ -980,7 +1059,8 @@ func (v *captureViews) startSearch(a *app, view *captureView, query string, jobs
 	if s == nil || s.query != query {
 		v.stopViewSearch(view)
 		ctx, cancel := context.WithCancel(context.Background())
-		s = &bodySearch{query: query, ctx: ctx, cancel: cancel, notify: a.invalidate, inflight: make(map[int]bool)}
+		s = &bodySearch{query: query, ctx: ctx, cancel: cancel, inflight: make(map[int]bool),
+			notify: func() { a.workerReady(captureSearchReady) }}
 		view.run = s
 	}
 	jobs = s.begin(jobs)
@@ -989,22 +1069,33 @@ func (v *captureViews) startSearch(a *app, view *captureView, query string, jobs
 	}
 	s.expect(len(jobs))
 	slots := v.slots()
-	field, matchAny := view.cache.field, view.any
+	debounce := view.cache.terms.free != "" || view.cache.terms.expr != nil
 	var next atomic.Int64
+	a.pruneFinishedWorkers()
 	for range min(len(jobs), bodyWorkers) {
+		done := make(chan struct{})
+		a.closingWorkers = append(a.closingWorkers, done)
 		go guarded(func() {
+			defer close(done)
+			if debounce {
+				select {
+				case <-time.After(180 * time.Millisecond):
+				case <-s.ctx.Done():
+					return
+				}
+			}
 			for {
 				i := int(next.Add(1)) - 1
 				if i >= len(jobs) || s.ctx.Err() != nil {
 					return
 				}
 				job := jobs[i]
-				matched, err := v.read(s.ctx, job, query, field, matchAny, slots)
+				hit, err := v.read(s.ctx, job, query, slots)
 				if s.ctx.Err() != nil {
 					// The query changed under us: the answer is not wanted.
 					return
 				}
-				result := bodyResult{id: job.id, matched: matched}
+				result := bodyResult{id: job.id, matched: hit.field != "", hit: hit}
 				if err != nil {
 					result.err = err.Error()
 				}
@@ -1015,59 +1106,30 @@ func (v *captureViews) startSearch(a *app, view *captureView, query string, jobs
 }
 
 // read searches one flow's bodies, holding one of the readers' slots.
-func (v *captureViews) read(ctx context.Context, job bodyJob, needle string, field fieldMatch, matchAny bool, slots chan struct{}) (bool, error) {
+func (v *captureViews) read(ctx context.Context, job bodyJob, needle string, slots chan struct{}) (captureHit, error) {
 	select {
 	case slots <- struct{}{}:
 	case <-ctx.Done():
-		return false, ctx.Err()
+		return captureHit{}, ctx.Err()
 	}
 	defer func() { <-slots }()
 	if v.search != nil {
-		return v.search(ctx, job, needle)
+		ok, err := v.search(ctx, job, needle)
+		if ok {
+			return captureHit{"body", needle}, nil
+		}
+		return captureHit{}, err
 	}
-	if field.body() {
-		matched, err := field.matchJSON(ctx, job)
-		if strings.TrimSpace(needle) == "" || err == nil && matched == matchAny {
-			return matched, err
-		}
-		if err != nil && !matchAny {
-			return false, err
-		}
-		if err != nil {
-			if found, _ := searchBody(ctx, job, needle); found {
-				return true, nil
-			}
-			return false, err
-		}
-	}
-	return searchBody(ctx, job, needle)
+	return job.match(ctx)
 }
 
 // searchBody reports whether either side of the exchange holds needle. The
 // sides are searched one after the other, never joined: a needle that straddles
 // the end of the request and the start of the response does not match.
 func searchBody(ctx context.Context, job bodyJob, needle string) (bool, error) {
-	if job.reqError != "" || job.resError != "" {
-		return false, fmt.Errorf("incomplete body: request %q; response %q", job.reqError, job.resError)
-	}
-	sides := [2]struct {
-		head string
-		file string
-		size int
-	}{
-		{job.reqHead, job.reqFile, job.reqSize},
-		{job.resHead, job.resFile, job.resSize},
-	}
-	for _, side := range sides {
-		ok, err := bodySideContains(ctx, side.head, side.file, side.size, needle, bodyChunk)
-		if err != nil {
-			return false, err
-		}
-		if ok {
-			return true, nil
-		}
-	}
-	return false, nil
+	job.terms.body = needle
+	hit, err := job.match(ctx)
+	return hit.field != "", err
 }
 
 // bodySideContains searches one side of the exchange. A spilled side is read

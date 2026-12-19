@@ -43,6 +43,7 @@ const (
 	loadRunnerReady
 	hostsReady
 	messageSearchReady
+	captureSearchReady
 )
 
 func (a *app) workerReady(source uint32) {
@@ -94,5 +95,8 @@ func (a *app) applyWorkerResults(ready uint32) {
 	}
 	if ready&messageSearchReady != 0 {
 		a.messageUI.drainSearch()
+	}
+	if ready&captureSearchReady != 0 {
+		a.views.drain(a)
 	}
 }
