@@ -1,7 +1,5 @@
-// Package traycat draws the menu bar cat: the full cat with its tail, as the
-// approved prototype draws it (tray-tail.html). The prototype's geometry,
-// timings and amplitudes are the specification; this package only rasterizes
-// them, so every frame is reproducible from cat.svg and Go code.
+// Package traycat draws the menu bar cat with the app icon's silhouette and
+// the reaction timings from the tray-tail.html prototype.
 package traycat
 
 import (
@@ -124,10 +122,10 @@ func (r *Renderer) svg(f Frame, size image.Point) ([]byte, error) {
 			erx, ery := e.rx*(1+0.03*f.Dilation), e.ry*open
 			eye.RX, eye.RY = num(erx), num(ery)
 			prx, pry := lerp(e.slitW, e.wideW, f.Dilation), lerp(e.slitH, e.wideH, f.Dilation)
-			// The gaze points at the tail tip, pushed to the farthest point
-			// that keeps a rim of white around the pupil.
+			// Bias the gaze toward the arch of the tail so both eyes look
+			// up and right even when the hook curls between them.
 			angle := -e.rot * math.Pi / 180
-			vx, vy := tip[0]-e.cx, tip[1]-e.cy
+			vx, vy := tip[0]+480-e.cx, tip[1]-e.cy
 			lx := vx*math.Cos(angle) - vy*math.Sin(angle)
 			ly := vx*math.Sin(angle) + vy*math.Cos(angle)
 			m := math.Hypot(lx, ly)
@@ -153,10 +151,10 @@ func (r *Renderer) svg(f Frame, size image.Point) ([]byte, error) {
 			back := e.rot * math.Pi / 180
 			px := e.cx + ox*math.Cos(back) - oy*math.Sin(back)
 			py := e.cy + ox*math.Sin(back) + oy*math.Cos(back)
-			hr := lerp(10, 22, f.Dilation)
+			hr := lerp(15, 22, f.Dilation)
 			eye.PX, eye.PY = num(px), num(py)
 			eye.PRX, eye.PRY = num(prx), num(pry)
-			eye.PupilRot = num(lerp(8, 0, f.Dilation))
+			eye.PupilRot = num(lerp(18, 0, f.Dilation))
 			eye.HX = num(px - prx*lerp(.3, .38, f.Dilation))
 			eye.HY = num(py - pry*lerp(.45, .4, f.Dilation))
 			eye.HRX, eye.HRY = num(hr), num(hr*lerp(1.5, 1, f.Dilation))
@@ -199,15 +197,15 @@ type socket struct {
 }
 
 var sockets = []socket{
-	{id: "l", cx: 322, cy: 842, rx: 160, ry: 122, rot: -15, slitW: 30, slitH: 84, wideW: 84, wideH: 90},
-	{id: "r", cx: 706, cy: 798, rx: 144, ry: 128, rot: -18, slitW: 30, slitH: 82, wideW: 80, wideH: 94},
+	{id: "l", cx: 311, cy: 833, rx: 175, ry: 135, rot: -18, slitW: 49, slitH: 79, wideW: 92, wideH: 97},
+	{id: "r", cx: 683, cy: 790, rx: 149, ry: 131, rot: -28, slitW: 46, slitH: 76, wideW: 84, wideH: 94},
 }
 
 // The tail as a chain of joints, base (hidden behind the head) to hook, and
-// each joint's width, from the prototype.
+// each joint's width. The hook is heavier than the base at menu bar size.
 var (
-	joints    = [10][2]float64{{890, 760}, {900, 600}, {915, 450}, {915, 320}, {885, 205}, {820, 125}, {740, 105}, {670, 135}, {640, 200}, {650, 250}}
-	tailWidth = []float64{50, 70, 95, 120, 130, 130, 125, 115, 105, 100}
+	joints    = [10][2]float64{{838, 748}, {900, 582}, {942, 415}, {937, 280}, {887, 174}, {796, 106}, {680, 94}, {579, 128}, {525, 193}, {511, 252}}
+	tailWidth = []float64{86, 108, 138, 151, 157, 163, 166, 170, 174, 176}
 )
 
 const jointLag = 0.035 // seconds per joint: the base leads, the tip trails
