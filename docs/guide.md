@@ -556,6 +556,14 @@ with the arrow keys and Enter. Pick **Body only** to restrict a plain search
 to text bodies. Enter applies a complete expression as one editable chip;
 spaces let you keep typing a comparison or add another clause.
 
+Combine shortcuts with text: `projects @failed` finds failed exchanges
+containing “projects”. Type `@` for the list and Tab to complete a word.
+`@slow`, `@image`, `@json`, `@pinned`, `@websocket`, `@graphql` and
+`@modified` narrow the results further. `@modified` means a rule action
+was recorded, even if the payload did not change. Each view remembers its
+search mode. Choose Text to treat `?` and `*` literally or Regex to type
+a pattern without surrounding slashes.
+
 Patterns search **host and path (including query) only**. Use `*` for any
 text and `?` for one character, matching the entire host and path, as in
 `*.example.com/projects*`. Wrap a Go/RE2 expression in slashes to search
@@ -743,12 +751,18 @@ the same value again; any other form stays a header.
 
 ## Rules
 
-Click a captured header value or a value in the response JSON tree. Rules
-fills in the host, path and field. For a JSON scalar it also suggests an
-exact value condition. Header values are never copied into the draft.
-**All paths** removes just the path restriction. Or start in **Settings →
-Rules**. Tab accepts a suggestion. Enter in the new value saves the rule.
+Click a captured header value or a value in the request or response JSON
+tree. The inline editor fills in the host, path and field. Check the scope:
+it adds an exact condition for eligible scalar or header values, but omits
+detected secrets. Removing that condition matches other values too.
+Enter in the new value saves the rule. Open the draft in **Settings → Rules**
+for more actions. Tab accepts a suggestion in the form or YAML.
 Switch to **YAML** to share a document or paste one and review it visually.
+
+Preview the selected exchange or try the draft on capture history. The trial
+uses recorded responses, sends nothing and skips waiting for delays. It cannot
+predict how a server would respond to a changed request. An unavailable body
+can leave a result unknown. `note` and `color` are for search only.
 
 ```yaml
 when: request.host = example.com
@@ -768,7 +782,10 @@ text ignoring case. `=` matches exactly. A host excludes subdomains;
 `*.example.com` matches only subdomains. Paths exclude queries. Numeric
 fields such as `response.status` also accept `<`, `<=`, `>` and `>=`.
 
-`set` adds or overwrites a header. `replace` skips missing fields. JSON
+`set` adds or overwrites a header. `replace` skips missing fields. To change
+only a matching name in the first item of a request array, use
+`if: request.json[0].name = jack` with `replace` targeting
+`request.json[0].name`. JSON
 indexes start at zero and comparisons preserve type and case. Replacing
 an object removes any previous fields omitted from the new object. Keep
 quotes around strings that look like numbers. `delay: 2s` delays the
