@@ -3393,6 +3393,11 @@ func TestFooterActionsClearFilterAndFollow(t *testing.T) {
 	if !a.following() || a.picked != len(a.visible)-1 {
 		t.Fatal("the toolbar's Auto-select did not select the newest request")
 	}
+	click("Clear")
+	click("Clear unpinned requests")
+	if a.clearOpen || len(a.flows) != 0 {
+		t.Fatalf("after confirming, the question is open: %v, with %d requests left", a.clearOpen, len(a.flows))
+	}
 }
 
 // The response pane's own status row names the last result, so the footer does

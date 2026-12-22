@@ -643,7 +643,10 @@ func (a *app) scriptsPage(t *ui.Theme, top float32, active bool) {
 				Primary:       locales.Delete(),
 				Cancel:        locales.Cancel(),
 				PrimaryDanger: true,
-				OnPrimary:     act(func() { a.dropScript(s, s.choice) }),
+				OnPrimary: act(func() {
+					s.deleting = false
+					a.dropScript(s, s.choice)
+				}),
 			}
 		})
 	})

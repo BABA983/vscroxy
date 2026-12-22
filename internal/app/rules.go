@@ -808,6 +808,7 @@ func (a *app) rulesPage(t *ui.Theme, top float32, active bool) {
 			Cancel:        locales.Cancel(),
 			PrimaryDanger: true,
 			OnPrimary: act(func() {
+				e.deleting = false
 				next := slices.Delete(slices.Clone(a.rules), e.index, e.index+1)
 				if a.applyRuleChanges(next) {
 					e.open = false

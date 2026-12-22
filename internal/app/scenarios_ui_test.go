@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -489,5 +490,55 @@ func TestMockingAnExampleOpensARuleThatAnswersWithIt(t *testing.T) {
 	}
 	if len(a.rules) != 0 {
 		t.Fatal("the rule applied before it was saved")
+	}
+}
+
+// Confirming a deletion closes its question, so that a second press cannot
+// delete what the page shows next.
+func TestDeleteQuestionsCloseOnConfirm(t *testing.T) {
+	block := func(name, scenario string) capture.Rule {
+		return capture.Rule{Name: name, Type: capture.RuleBlock, Match: "/" + name, Scenario: scenario}
+	}
+	open := func(page string, list ...capture.Rule) (*app, *ui.Tester) {
+		a := workspaceApp()
+		a.rules, a.rulesPath = list, filepath.Join(t.TempDir(), "rules.json")
+		a.openTools(page)
+		tt := newTester(t, a.view, 1100, 650)
+		tt.Frame()
+		return a, tt
+	}
+	confirm := func(tt *ui.Tester) {
+		t.Helper()
+		step(tt)
+		if err := tt.Click("Delete"); err != nil {
+			t.Fatal(err)
+		}
+		step(tt)
+	}
+	a, tt := open("scenarios", block("a", "First"), block("b", "Second"))
+	a.scenarioUI.deleting = true
+	confirm(tt)
+	if a.scenarioUI.deleting || !slices.Equal(a.scenarioNames(), []string{"Second"}) {
+		t.Errorf("scenario: open %v, left %v", a.scenarioUI.deleting, a.scenarioNames())
+	}
+	a, tt = open("rules", block("a", ""))
+	a.editRule(0, a.rules[0])
+	a.ruleUI.deleting = true
+	confirm(tt)
+	if a.ruleUI.deleting || len(a.rules) != 0 {
+		t.Errorf("last rule: open %v, left %d", a.ruleUI.deleting, len(a.rules))
+	}
+	a, tt = open("scripts")
+	a.scripts.dir = t.TempDir()
+	for _, name := range []string{"one", "two"} {
+		if _, ok := a.newScript(&a.scripts, name, "export function onRequest() {}"); !ok {
+			t.Fatal("new script failed")
+		}
+	}
+	step(tt)
+	a.scripts.deleting = true
+	confirm(tt)
+	if a.scripts.deleting || len(a.scripts.names) != 1 {
+		t.Errorf("script: open %v, left %v", a.scripts.deleting, a.scripts.names)
 	}
 }

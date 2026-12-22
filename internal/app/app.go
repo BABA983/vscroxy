@@ -2617,7 +2617,10 @@ func (a *app) windowDialogs(t *ui.Theme) {
 			Primary:       locales.ClearUnpinnedRequests(),
 			Cancel:        locales.Cancel(),
 			PrimaryDanger: true,
-			OnPrimary:     act(a.clearCaptured),
+			OnPrimary: act(func() {
+				a.clearOpen = false
+				a.clearCaptured()
+			}),
 		}
 	})
 	a.factoryResetConfirm()
