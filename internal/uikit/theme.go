@@ -156,6 +156,10 @@ func Theme(dark bool) *ui.Theme {
 	// The keyboard ring is one point with no offset; MyGo defaults to two
 	// points one point out.
 	t.Selection, t.Focus = p.Accent, p.Ring
+	// MyGo repaints the selection in its own gray, at the wash's strength,
+	// while another window has the keyboard. The accent here is ink, not a
+	// color that needs to fade, so a window looks the same behind another.
+	t.InactiveAccent = s.Color{}
 	t.FocusRingWidth, t.FocusRingOffset = 1, 0
 	// Scroll bars follow VS Code's editor: a square 14-point thumb flush with
 	// its track's ends, and a thumb that darkens or lightens from the
