@@ -1,0 +1,66 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "resources/icons/plus.svg" as plus
+
+@variants(secondary)
+export primary = frame {
+  height: Sizes.heights.control,
+  layout: {
+    stack: {align-items: .center, justify-content: .center, item-gap: 6px}
+  },
+  padding: [0px, 12px],
+  corner-radius: Sizes.radii.control,
+  fill: Colors.colors.primary,
+  children: [glyph, label],
+
+  glyph = asset {
+    width: 14px,
+    height: 14px,
+    fill: Colors.colors.primary-foreground,
+    contents: plus
+  }
+
+  label = text {
+    contents: "新建规则",
+    font-style: "Medium",
+    font-size: Sizes.type-sizes.body,
+    fill: Colors.colors.primary-foreground
+  }
+}
+
+secondary = frame : primary {
+  top: 48px,
+  fill: Colors.colors.muted,
+
+  glyph {
+    fill: Colors.colors.foreground
+  }
+
+  label {
+    fill: Colors.colors.foreground
+  }
+}
+
+export quiet = frame {
+  top: 96px,
+  height: Sizes.heights.control-small,
+  layout: {stack: {align-items: .center, item-gap: 5px}},
+  children: [glyph, label],
+
+  glyph = asset {
+    width: 14px,
+    height: 14px,
+    fill: Colors.colors.muted-foreground,
+    contents: plus
+  }
+
+  label = text {
+    contents: "添加条件",
+    font-size: Sizes.type-sizes.small,
+    fill: Colors.colors.muted-foreground
+  }
+}

@@ -1,0 +1,83 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/toggle.elyx" as Toggle
+import "resources/icons/chevron-down.svg" as chevron-down
+import "resources/icons/chevron-right.svg" as chevron-right
+
+// A scenario and its switch. Turning one on turns the other off, so the
+// scenarios that are off fold to one line.
+@variants(closed, always)
+export open = frame {
+  width: 888px,
+  height: Sizes.heights.row,
+  children: [chevron, title, switch],
+
+  chevron = asset {
+    left: 4px,
+    top: 9px,
+    width: 14px,
+    height: 14px,
+    fill: Colors.colors.muted-foreground,
+    contents: chevron-down
+  }
+
+  title = frame {
+    left: 28px,
+    height: 100%,
+    layout: {stack: {align-items: .center, item-gap: 8px}},
+    children: [name, count],
+
+    name = text {
+      contents: "本地登录 IAM",
+      font-style: "Medium",
+      font-size: Sizes.type-sizes.body,
+      fill: Colors.colors.foreground
+    }
+
+    count = text {
+      contents: "3 条规则",
+      font-size: Sizes.type-sizes.small,
+      fill: Colors.colors.muted-foreground
+    }
+  }
+
+  switch = frame : Toggle.switch {
+    left: .nil,
+    right: 10px,
+    top: 7px
+  }
+}
+
+export closed = frame : open {
+  top: 48px,
+
+  chevron {
+    contents: chevron-right
+  }
+
+  switch {
+    fill: opacity(Colors.colors.ring, 40%),
+
+    thumb {
+      left: 2px
+    }
+  }
+}
+
+export always = frame : open {
+  top: 96px,
+
+  title {
+    name {
+      contents: "始终生效"
+    }
+  }
+
+  switch {
+    display: .none
+  }
+}

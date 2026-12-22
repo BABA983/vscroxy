@@ -1,0 +1,26 @@
+import "tokens/colors.elyx" as base
+
+// The dark values of the same roles.
+@context(appearance="dark")
+file {}
+
+export dark-colors = tokens : base.colors {
+  window: rgb(2.7451%, 3.9216%, 3.1373%),
+  background: rgb(6.2745%, 8.6275%, 7.0588%),
+  input: rgb(9.0196%, 12.1569%, 10.1961%),
+  border: rgb(10.5882%, 13.7255%, 14.1176%),
+  muted: rgb(96.4706%, 100%, 96.0784%, 7.0588%),
+  foreground: rgb(96.4706%, 100%, 96.0784%),
+  muted-foreground: rgb(61.1765%, 64.3137%, 61.1765%),
+  faint: rgb(42.7451%, 46.2745%, 43.1373%),
+  primary: rgb(91.7647%, 95.2941%, 91.3726%),
+  primary-foreground: rgb(4.3137%, 5.098%, 4.3137%),
+  ring: rgb(60.3922%, 65.8824%, 60.3922%),
+  switch-on: rgb(54.1176%, 60%, 54.1176%),
+  success: rgb(32.9412%, 72.1569%, 47.451%),
+  method-get: rgb(56.0784%, 70.1961%, 81.9608%),
+  method-post: rgb(70.9804%, 76.0784%, 47.8431%),
+  diff-added: rgb(29.4118%, 65.8824%, 43.1373%),
+  diff-removed: rgb(83.9216%, 46.2745%, 43.9216%),
+  menu-edge: rgb(100%, 100%, 100%, 10.1961%)
+}

@@ -1,0 +1,175 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/button.elyx" as Button
+import "blocks/groupHeader.elyx" as Group
+import "blocks/ruleRow.elyx" as Rule
+import "resources/icons/replace.svg" as replace-icon
+import "resources/icons/file-input.svg" as file-icon
+import "resources/icons/ban.svg" as ban-icon
+import "resources/icons/hourglass.svg" as delay-icon
+import "resources/icons/ellipsis.svg" as more-icon
+
+// The page's title and its three actions.
+export header = frame {
+  width: 888px,
+  height: Sizes.heights.control,
+  children: [title, actions],
+
+  title = text {
+    left: 4px,
+    height: 100%,
+    vertical-align: .center,
+    contents: "规则",
+    font-style: "Medium",
+    font-size: Sizes.type-sizes.title,
+    fill: Colors.colors.foreground
+  }
+
+  actions = frame {
+    right: 0px,
+    height: 100%,
+    layout: {stack: {align-items: .center, item-gap: 14px}},
+    children: [test, more, add],
+
+    test = text {
+      contents: "测试请求",
+      font-size: Sizes.type-sizes.small,
+      fill: Colors.colors.muted-foreground
+    }
+
+    more = asset {
+      width: 16px,
+      height: 16px,
+      fill: Colors.colors.muted-foreground,
+      contents: more-icon
+    }
+
+    add = frame : Button.primary {}
+  }
+}
+
+// Every rule in one list: the scenario that is on, the ones that are off,
+// then the rules that apply in every scenario.
+export list = frame {
+  top: 60px,
+  width: 888px,
+  layout: {stack: {direction: .column, item-gap: 8px}},
+  children: [login, payment, always],
+
+  login = frame {
+    width: 100%,
+    layout: {stack: {direction: .column}},
+    children: [head, user, api, web],
+
+    head = frame : Group.open {}
+
+    user = frame : Rule.row {
+      glyph {
+        contents: replace-icon
+      }
+
+      scope {
+        contents: "app.test.example.com/api/me"
+      }
+
+      effect {
+        contents: "name 改成 lucy，另改 1 处"
+      }
+
+      hits {
+        contents: "4 次"
+      }
+    }
+
+    api = frame : Rule.row {
+      scope {
+        contents: "app.test.example.com/api/*"
+      }
+
+      effect {
+        contents: "转发到 localhost:8080"
+      }
+
+      hits {
+        contents: "31 次"
+      }
+    }
+
+    web = frame : Rule.row {}
+  }
+
+  payment = frame : Group.closed {
+    title {
+      name {
+        contents: "支付失败演示"
+      }
+
+      count {
+        contents: "2 条规则"
+      }
+    }
+  }
+
+  always = frame {
+    width: 100%,
+    layout: {stack: {direction: .column}},
+    children: [head, script, ads, slow],
+
+    head = frame : Group.always {}
+
+    script = frame : Rule.row {
+      glyph {
+        contents: file-icon
+      }
+
+      scope {
+        contents: "cdn.example.com/app.js"
+      }
+
+      effect {
+        contents: "返回 ~/work/app/dist/app.js"
+      }
+
+      hits {
+        contents: "2 次"
+      }
+    }
+
+    ads = frame : Rule.row {
+      glyph {
+        contents: ban-icon
+      }
+
+      scope {
+        contents: "*.ads.example.net"
+      }
+
+      effect {
+        contents: "屏蔽"
+      }
+
+      hits {
+        contents: "58 次"
+      }
+    }
+
+    slow = frame : Rule.off {
+      glyph {
+        contents: delay-icon,
+        fill: Colors.colors.faint
+      }
+
+      scope {
+        contents: "api.example.com/search"
+      }
+
+      effect {
+        contents: "延迟 2 秒"
+      }
+    }
+  }
+}

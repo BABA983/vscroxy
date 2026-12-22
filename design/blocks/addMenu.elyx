@@ -1,0 +1,170 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/menuItem.elyx" as Menu
+import "resources/icons/arrow-right-left.svg" as arrow-right-left-icon
+import "resources/icons/replace.svg" as replace-icon
+import "resources/icons/file-input.svg" as file-input-icon
+import "resources/icons/ban.svg" as ban-icon
+import "resources/icons/hourglass.svg" as hourglass-icon
+import "resources/icons/octagon-pause.svg" as octagon-pause-icon
+import "resources/icons/scroll-text.svg" as scroll-text-icon
+import "resources/icons/plus.svg" as plus-icon
+
+// What 新建规则 opens: a purpose, not a rule type.
+export menu = frame {
+  width: 340px,
+  layout: {stack: {direction: .column}},
+  padding: 4px,
+  corner-radius: Sizes.radii.control,
+  fill: Colors.colors.background,
+  border: {color: Colors.colors.menu-edge, width: 1px},
+  shadow: [
+    {
+      drop-shadow: {
+        color: rgb(0%, 0%, 0%, 10.1961%),
+        offset: point(0px, 4px),
+        blur-radius: 6px,
+        spread: -1px
+      }
+    },
+    {
+      drop-shadow: {
+        color: rgb(0%, 0%, 0%, 10.1961%),
+        offset: point(0px, 10px),
+        blur-radius: 24px,
+        spread: -4px
+      }
+    }
+  ],
+  children: [forward, change, file, block, delay, pause, script, gap, scenario],
+
+  forward = frame : Menu.highlighted {
+    glyph {
+      contents: arrow-right-left-icon
+    }
+
+    label {
+      contents: "转发到…"
+    }
+
+    hint {
+      contents: "把请求发到另一台服务器"
+    }
+  }
+
+  change = frame : Menu.item {
+    glyph {
+      contents: replace-icon
+    }
+
+    label {
+      contents: "改内容…"
+    }
+
+    hint {
+      contents: "改参数、请求头、正文或状态码"
+    }
+  }
+
+  file = frame : Menu.item {
+    glyph {
+      contents: file-input-icon
+    }
+
+    label {
+      contents: "返回本地文件…"
+    }
+
+    hint {
+      contents: "用文件或文件夹应答"
+    }
+  }
+
+  block = frame : Menu.item {
+    glyph {
+      contents: ban-icon
+    }
+
+    label {
+      contents: "屏蔽…"
+    }
+
+    hint {
+      contents: "不让请求发出去"
+    }
+  }
+
+  delay = frame : Menu.item {
+    glyph {
+      contents: hourglass-icon
+    }
+
+    label {
+      contents: "延迟和弱网…"
+    }
+
+    hint {
+      contents: "模拟慢接口或差网络"
+    }
+  }
+
+  pause = frame : Menu.item {
+    glyph {
+      contents: octagon-pause-icon
+    }
+
+    label {
+      contents: "断点…"
+    }
+
+    hint {
+      contents: "停下请求，改完再放行"
+    }
+  }
+
+  script = frame : Menu.item {
+    glyph {
+      contents: scroll-text-icon
+    }
+
+    label {
+      contents: "运行脚本…"
+    }
+
+    hint {
+      contents: "用 JavaScript 处理"
+    }
+  }
+
+  gap = frame {
+    width: 100%,
+    height: 9px,
+    children: [line],
+
+    line = frame {
+      left: 0px,
+      top: 4px,
+      width: 100%,
+      height: 1px,
+      fill: Colors.colors.border
+    }
+  }
+
+  scenario = frame : Menu.item {
+    glyph {
+      contents: plus-icon
+    }
+
+    label {
+      contents: "新建场景…"
+    }
+
+    hint {
+      contents: "一组能一起开关的规则"
+    }
+  }
+}

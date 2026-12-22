@@ -1,7 +1,7 @@
 // Package gallery is vscroxy's design gallery: every foundation token, every
 // uikit component in every state it has, and every app screen, drawn from the
 // real code with fake data. cmd/vscroxy-gallery shows it in a window; the
-// export test writes one plate per entry and theme to docs/design.
+// export test writes one plate per entry and theme to a directory on request.
 package gallery
 
 import (

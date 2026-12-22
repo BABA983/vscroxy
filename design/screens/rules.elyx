@@ -1,0 +1,324 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/button.elyx" as Button
+import "blocks/window.elyx" as Window
+import "blocks/ruleList.elyx" as Rules
+import "blocks/addMenu.elyx" as Add
+import "blocks/ruleDetail.elyx" as Detail
+import "resources/icons/mouse-pointer-click.svg" as pointer-icon
+
+export list = frame {
+  doc: "规则页平时的样子。场景成组，一个开关管一组；同一时间只开一个，关掉的收成一行。",
+  left: 0px,
+  top: 0px,
+  width: 1120px,
+  height: 700px,
+  children: [shell, head, rules],
+
+  shell = frame : Window.window {}
+
+  head = frame : Rules.header {
+    left: 216px,
+    top: 134px
+  }
+
+  rules = frame : Rules.list {
+    left: 216px,
+    top: 176px
+  }
+}
+
+export add-menu = frame {
+  doc: "点「新建规则」：按想做的事来选，不用先懂规则类型。",
+  left: 1360px,
+  top: 0px,
+  width: 1120px,
+  height: 700px,
+  children: [shell, head, rules, menu],
+
+  shell = frame : Window.window {}
+
+  head = frame : Rules.header {
+    left: 216px,
+    top: 134px
+  }
+
+  rules = frame : Rules.list {
+    left: 216px,
+    top: 176px
+  }
+
+  menu = frame : Add.menu {
+    left: 764px,
+    top: 166px
+  }
+}
+
+export edit-forward = frame {
+  doc: "点一条规则，右边打开它。只有这条规则用得到的字段，下面是最近生效的请求。",
+  left: 0px,
+  top: 900px,
+  width: 1120px,
+  height: 700px,
+  children: [shell, head, rules, detail],
+
+  shell = frame : Window.window {}
+
+  head = frame : Rules.header {
+    left: 216px,
+    top: 134px,
+    width: 528px
+  }
+
+  rules = frame : Rules.list {
+    left: 216px,
+    top: 176px,
+    width: 528px,
+
+    login {
+      head {
+        width: 528px
+      }
+
+      user {
+        width: 528px,
+
+        hits {
+          display: .none
+        }
+      }
+
+      api {
+        width: 528px,
+
+        hits {
+          display: .none
+        }
+      }
+
+      web {
+        width: 528px,
+
+        hits {
+          display: .none
+        }
+
+        fill: Colors.colors.muted
+      }
+    }
+
+    payment {
+      width: 528px
+    }
+
+    always {
+      head {
+        width: 528px
+      }
+
+      script {
+        width: 528px,
+
+        hits {
+          display: .none
+        }
+      }
+
+      ads {
+        width: 528px,
+
+        hits {
+          display: .none
+        }
+      }
+
+      slow {
+        width: 528px,
+
+        hits {
+          display: .none
+        }
+      }
+    }
+  }
+
+  detail = frame : Detail.forward {
+    left: 759px,
+    top: 129px
+  }
+}
+
+export edit-content = frame {
+  doc: "改内容的规则列出每一处改动，原值在上，新值在下。",
+  left: 1360px,
+  top: 900px,
+  width: 1120px,
+  height: 700px,
+  children: [shell, head, rules, detail],
+
+  shell = frame : Window.window {}
+
+  head = frame : Rules.header {
+    left: 216px,
+    top: 134px,
+    width: 528px
+  }
+
+  rules = frame : Rules.list {
+    left: 216px,
+    top: 176px,
+    width: 528px,
+
+    login {
+      head {
+        width: 528px
+      }
+
+      user {
+        width: 528px,
+
+        hits {
+          display: .none
+        }
+
+        fill: Colors.colors.muted
+      }
+
+      api {
+        width: 528px,
+
+        hits {
+          display: .none
+        }
+      }
+
+      web {
+        width: 528px,
+
+        hits {
+          display: .none
+        }
+      }
+    }
+
+    payment {
+      width: 528px
+    }
+
+    always {
+      head {
+        width: 528px
+      }
+
+      script {
+        width: 528px,
+
+        hits {
+          display: .none
+        }
+      }
+
+      ads {
+        width: 528px,
+
+        hits {
+          display: .none
+        }
+      }
+
+      slow {
+        width: 528px,
+
+        hits {
+          display: .none
+        }
+      }
+    }
+  }
+
+  detail = frame : Detail.content {
+    left: 759px,
+    top: 129px
+  }
+}
+
+export empty = frame {
+  doc: "还没有规则时，告诉用户从抓包里右键开始。",
+  left: 0px,
+  top: 1800px,
+  width: 1120px,
+  height: 700px,
+  children: [shell, title, hint],
+
+  shell = frame : Window.window {
+    footer {
+      scenario {
+        display: .none
+      }
+    }
+  }
+
+  title = text {
+    left: 220px,
+    top: 134px,
+    height: 28px,
+    vertical-align: .center,
+    contents: "规则",
+    font-style: "Medium",
+    font-size: Sizes.type-sizes.title,
+    fill: Colors.colors.foreground
+  }
+
+  hint = frame {
+    left: 216px,
+    top: 270px,
+    width: 888px,
+    layout: {stack: {direction: .column, align-items: .center, item-gap: 8px}},
+    children: [glyph, name, body, gap, actions],
+
+    glyph = asset {
+      width: 24px,
+      height: 24px,
+      fill: Colors.colors.faint,
+      contents: pointer-icon
+    }
+
+    name = text {
+      contents: "在抓包里右键，就能改",
+      font-style: "Medium",
+      font-size: Sizes.type-sizes.body,
+      fill: Colors.colors.foreground
+    }
+
+    body = text {
+      contents: "右键一个值选「改成…」，右键一个请求选「转发到…」。规则会出现在这里。",
+      font-size: Sizes.type-sizes.body,
+      fill: Colors.colors.muted-foreground
+    }
+
+    gap = frame {
+      width: 1px,
+      height: 4px
+    }
+
+    actions = frame {
+      layout: {stack: {item-gap: 8px}},
+      children: [go, add],
+
+      go = frame : Button.primary {
+        glyph {
+          display: .none
+        }
+
+        label {
+          contents: "去抓包"
+        }
+      }
+
+      add = frame : Button.secondary {}
+    }
+  }
+}

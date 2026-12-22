@@ -1,0 +1,408 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/navItem.elyx" as Nav
+import "resources/icons/panel-left-close.svg" as panel-left-close-icon
+import "resources/icons/panel-right.svg" as panel-right-icon
+import "resources/icons/panel-bottom.svg" as panel-bottom-icon
+import "resources/icons/settings.svg" as settings-icon
+import "resources/icons/search.svg" as search-icon
+import "resources/icons/plus.svg" as plus-icon
+import "resources/icons/activity.svg" as activity-icon
+import "resources/icons/bell.svg" as bell-icon
+import "resources/icons/bot.svg" as bot-icon
+import "resources/icons/sun-moon.svg" as sun-moon-icon
+import "resources/icons/network.svg" as network-icon
+import "resources/icons/lock.svg" as lock-icon
+import "resources/icons/monitor-smartphone.svg" as monitor-smartphone-icon
+import "resources/icons/key-round.svg" as key-round-icon
+import "resources/icons/sliders-horizontal.svg" as sliders-horizontal-icon
+import "resources/icons/globe.svg" as globe-icon
+import "resources/icons/git-branch.svg" as git-branch-icon
+
+// The app window around a settings page, as internal/app/shell.go draws it.
+export window = frame {
+  width: 1120px,
+  height: 700px,
+  corner-radius: 10px,
+  overflow: .clip,
+  fill: Colors.colors.window,
+  border: {color: Colors.colors.border, width: 1px},
+  children: [title-bar, tabs, page, footer],
+
+  title-bar = frame {
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: Sizes.heights.bar,
+    children: [close, minimize, zoom, sidebar, search, side, lower, gear],
+
+    close = shape {
+      type: .ellipse,
+      left: 14px,
+      top: 14px,
+      width: 12px,
+      height: 12px,
+      fill: rgb(100%, 37.2549%, 34.1176%)
+    }
+
+    minimize = shape {
+      type: .ellipse,
+      left: 34px,
+      top: 14px,
+      width: 12px,
+      height: 12px,
+      fill: rgb(99.6078%, 73.7255%, 18.0392%)
+    }
+
+    zoom = shape {
+      type: .ellipse,
+      left: 54px,
+      top: 14px,
+      width: 12px,
+      height: 12px,
+      fill: rgb(15.6863%, 78.4314%, 25.098%)
+    }
+
+    sidebar = asset {
+      left: 82px,
+      top: 12px,
+      width: 16px,
+      height: 16px,
+      fill: Colors.colors.muted-foreground,
+      contents: panel-left-close-icon
+    }
+
+    side = asset {
+      right: 68px,
+      top: 12px,
+      width: 16px,
+      height: 16px,
+      fill: Colors.colors.muted-foreground,
+      contents: panel-right-icon
+    }
+
+    lower = asset {
+      right: 41px,
+      top: 12px,
+      width: 16px,
+      height: 16px,
+      fill: Colors.colors.muted-foreground,
+      contents: panel-bottom-icon
+    }
+
+    gear = asset {
+      right: 14px,
+      top: 12px,
+      width: 16px,
+      height: 16px,
+      fill: Colors.colors.muted-foreground,
+      contents: settings-icon
+    }
+
+    search = frame {
+      left: 410px,
+      top: 7px,
+      width: 300px,
+      height: 26px,
+      layout: {stack: {align-items: .center, item-gap: 8px}},
+      padding: [0px, 10px],
+      corner-radius: Sizes.radii.control,
+      fill: Colors.colors.background,
+      border: {color: Colors.colors.border, width: 1px},
+      children: [glyph, hint],
+
+      glyph = asset {
+        width: 14px,
+        height: 14px,
+        fill: Colors.colors.muted-foreground,
+        contents: search-icon
+      }
+
+      hint = text {
+        contents: "搜索请求、流量和命令",
+        font-size: Sizes.type-sizes.small,
+        fill: Colors.colors.muted-foreground
+      }
+    }
+  }
+
+  tabs = frame {
+    top: 40px,
+    width: 100%,
+    height: 36px,
+    layout: {stack: {align-items: .center, item-gap: 4px}},
+    padding: [0px, 10px],
+    children: [live, settings],
+
+    live = frame {
+      height: 26px,
+      layout: {stack: {align-items: .center, item-gap: 6px}},
+      padding: [0px, 10px],
+      children: [glyph, label],
+
+      glyph = asset {
+        width: 14px,
+        height: 14px,
+        fill: Colors.colors.muted-foreground,
+        contents: activity-icon
+      }
+
+      label = text {
+        contents: "实时",
+        font-size: Sizes.type-sizes.small,
+        fill: Colors.colors.muted-foreground
+      }
+    }
+
+    settings = frame {
+      height: 26px,
+      layout: {stack: {align-items: .center, item-gap: 6px}},
+      padding: [0px, 10px],
+      corner-radius: Sizes.radii.control,
+      fill: Colors.colors.muted,
+      children: [glyph, label],
+
+      glyph = asset {
+        width: 14px,
+        height: 14px,
+        fill: Colors.colors.foreground,
+        contents: settings-icon
+      }
+
+      label = text {
+        contents: "设置",
+        font-size: Sizes.type-sizes.small,
+        fill: Colors.colors.foreground
+      }
+    }
+  }
+
+  page = frame {
+    top: 76px,
+    width: 100%,
+    height: 596px,
+    fill: Colors.colors.background,
+    border: {color: Colors.colors.border, width: 1px, sides: [.top, .bottom]},
+    children: [search, nav, edge],
+
+    search = frame {
+      left: 12px,
+      top: 10px,
+      width: 1096px,
+      height: 32px,
+      layout: {stack: {align-items: .center, item-gap: 8px}},
+      padding: [0px, 10px],
+      corner-radius: Sizes.radii.control,
+      border: {color: Colors.colors.border, width: 1px},
+      children: [glyph, hint],
+
+      glyph = asset {
+        width: 14px,
+        height: 14px,
+        fill: Colors.colors.muted-foreground,
+        contents: search-icon
+      }
+
+      hint = text {
+        contents: "搜索设置、规则、脚本、Host 配置",
+        font-size: Sizes.type-sizes.body,
+        fill: Colors.colors.muted-foreground
+      }
+    }
+
+    edge = frame {
+      left: 199px,
+      top: 52px,
+      width: 1px,
+      height: 543px,
+      fill: Colors.colors.border
+    }
+
+    nav = frame {
+      left: 12px,
+      top: 56px,
+      layout: {stack: {direction: .column, item-gap: 2px}},
+      children: [
+        settings-label,
+        general,
+        agents,
+        appearance,
+        proxy,
+        https,
+        capture,
+        devices,
+        certificates,
+        tools-label,
+        rules,
+        hosts,
+        git
+      ],
+
+      settings-label = text {
+        height: 24px,
+        vertical-align: .center,
+        contents: "设置",
+        font-size: Sizes.type-sizes.small,
+        font-style: "Medium",
+        fill: Colors.colors.muted-foreground
+      }
+
+      tools-label = text {
+        height: 32px,
+        vertical-align: .bottom,
+        contents: "工具",
+        font-size: Sizes.type-sizes.small,
+        font-style: "Medium",
+        fill: Colors.colors.muted-foreground
+      }
+
+      general = frame : Nav.item {
+        glyph {
+          contents: settings-icon
+        }
+
+        label {
+          contents: "通用"
+        }
+      }
+
+      agents = frame : Nav.item {
+        glyph {
+          contents: bot-icon
+        }
+
+        label {
+          contents: "AI agents"
+        }
+      }
+
+      appearance = frame : Nav.item {
+        glyph {
+          contents: sun-moon-icon
+        }
+
+        label {
+          contents: "外观"
+        }
+      }
+
+      proxy = frame : Nav.item {
+        glyph {
+          contents: network-icon
+        }
+
+        label {
+          contents: "代理"
+        }
+      }
+
+      https = frame : Nav.item {
+        glyph {
+          contents: lock-icon
+        }
+
+        label {
+          contents: "HTTPS 解密"
+        }
+      }
+
+      capture = frame : Nav.item {
+        glyph {
+          contents: activity-icon
+        }
+
+        label {
+          contents: "抓包"
+        }
+      }
+
+      devices = frame : Nav.item {
+        glyph {
+          contents: monitor-smartphone-icon
+        }
+
+        label {
+          contents: "设备"
+        }
+      }
+
+      certificates = frame : Nav.item {
+        glyph {
+          contents: key-round-icon
+        }
+
+        label {
+          contents: "证书"
+        }
+      }
+
+      rules = frame : Nav.selected {
+        glyph {
+          contents: sliders-horizontal-icon
+        }
+
+        label {
+          contents: "规则"
+        }
+      }
+
+      hosts = frame : Nav.item {
+        glyph {
+          contents: globe-icon
+        }
+
+        label {
+          contents: "Host 配置"
+        }
+      }
+
+      git = frame : Nav.item {
+        glyph {
+          contents: git-branch-icon
+        }
+
+        label {
+          contents: "Git"
+        }
+      }
+    }
+  }
+
+  footer = frame {
+    bottom: 0px,
+    width: 100%,
+    height: Sizes.heights.footer,
+    layout: {stack: {align-items: .center, item-gap: 8px}},
+    padding: [0px, 12px],
+    children: [dot, recording, address, scenario],
+
+    dot = shape {
+      type: .ellipse,
+      width: 6px,
+      height: 6px,
+      fill: Colors.colors.success
+    }
+
+    recording = text {
+      contents: "录制中",
+      font-size: Sizes.type-sizes.small,
+      fill: Colors.colors.foreground
+    }
+
+    address = text {
+      contents: "127.0.0.1:9092",
+      font-size: Sizes.type-sizes.small,
+      fill: Colors.colors.muted-foreground
+    }
+
+    scenario = text {
+      contents: "场景：本地登录 IAM",
+      font-size: Sizes.type-sizes.small,
+      fill: Colors.colors.foreground
+    }
+  }
+}

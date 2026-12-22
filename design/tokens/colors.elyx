@@ -1,0 +1,26 @@
+import "tokens/colors.dark.elyx" as dark
+
+// The roles of uikit.Palette in internal/uikit/theme.go, light values.
+file {}
+
+@variants(dark.dark-colors)
+export colors = tokens {
+  window: rgb(93.7255%, 95.2941%, 93.3333%),
+  background: rgb(96.8627%, 98.4314%, 96.4706%),
+  input: rgb(90.9804%, 92.9412%, 89.8039%),
+  border: rgb(86.6667%, 89.4118%, 85.098%),
+  muted: rgb(4.3137%, 5.098%, 4.3137%, 7.0588%),
+  foreground: rgb(4.3137%, 5.098%, 4.3137%),
+  muted-foreground: rgb(34.902%, 34.902%, 34.902%),
+  faint: rgb(54.1176%, 56.0784%, 53.3333%),
+  primary: rgb(9.0196%, 9.8039%, 9.0196%),
+  primary-foreground: rgb(98.0392%, 98.0392%, 97.2549%),
+  ring: rgb(38.8235%, 43.1373%, 38.0392%),
+  switch-on: rgb(9.0196%, 9.8039%, 9.0196%),
+  success: rgb(17.2549%, 47.0588%, 30.1961%),
+  method-get: rgb(18.4314%, 43.1373%, 64.7059%),
+  method-post: rgb(35.6863%, 41.9608%, 10.9804%),
+  diff-added: rgb(18.4314%, 50.1961%, 32.1569%),
+  diff-removed: rgb(76.8627%, 30.9804%, 29.0196%),
+  menu-edge: rgb(0%, 0%, 0%, 7.8431%)
+}

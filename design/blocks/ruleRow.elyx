@@ -1,0 +1,92 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/toggle.elyx" as Toggle
+import "resources/icons/arrow-right-left.svg" as forward
+
+// One rule as a sentence: which requests, then what happens to them.
+@variants(selected, off)
+export row = frame {
+  width: 888px,
+  height: Sizes.heights.row,
+  corner-radius: Sizes.radii.control,
+  children: [mark, glyph, scope, effect, hits],
+
+  mark = frame : Toggle.box {
+    left: 28px,
+    top: 9px
+  }
+
+  glyph = asset {
+    left: 54px,
+    top: 9px,
+    width: 14px,
+    height: 14px,
+    fill: Colors.colors.muted-foreground,
+    contents: forward
+  }
+
+  scope = text {
+    left: 78px,
+    top: 0px,
+    height: 100%,
+    vertical-align: .center,
+    contents: "app.test.example.com",
+    font-family: "Geist Mono",
+    font-size: Sizes.type-sizes.small,
+    fill: Colors.colors.foreground
+  }
+
+  effect = text {
+    left: 312px,
+    top: 0px,
+    height: 100%,
+    vertical-align: .center,
+    contents: "转发到 localhost:3000",
+    font-size: Sizes.type-sizes.body,
+    fill: Colors.colors.foreground
+  }
+
+  hits = text {
+    right: 12px,
+    top: 0px,
+    height: 100%,
+    vertical-align: .center,
+    contents: "12 次",
+    font-size: Sizes.type-sizes.meta,
+    fill: Colors.colors.muted-foreground
+  }
+}
+
+export selected = frame : row {
+  top: 48px,
+  fill: Colors.colors.muted
+}
+
+export off = frame : row {
+  top: 96px,
+
+  mark {
+    fill: Colors.colors.muted,
+    border: {color: Colors.colors.ring, width: 1px},
+
+    tick {
+      display: .none
+    }
+  }
+
+  scope {
+    fill: Colors.colors.faint
+  }
+
+  effect {
+    fill: Colors.colors.faint
+  }
+
+  hits {
+    display: .none
+  }
+}

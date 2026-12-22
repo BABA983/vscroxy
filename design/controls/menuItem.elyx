@@ -1,0 +1,43 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "resources/icons/arrow-right-left.svg" as forward
+
+@variants(highlighted)
+export item = frame {
+  width: 332px,
+  height: Sizes.heights.menu-row,
+  layout: {stack: {align-items: .center, item-gap: 8px}},
+  padding: [0px, 8px],
+  corner-radius: Sizes.radii.inner,
+  children: [glyph, label, hint],
+
+  glyph = asset {
+    width: 14px,
+    height: 14px,
+    fill: Colors.colors.muted-foreground,
+    contents: forward
+  }
+
+  label = text {
+    width: 92px,
+    contents: "转发到…",
+    font-size: Sizes.type-sizes.small,
+    fill: Colors.colors.foreground
+  }
+
+  hint = text {
+    contents: "把请求发到另一台服务器",
+    font-size: Sizes.type-sizes.small,
+    fill: Colors.colors.muted-foreground
+  }
+}
+
+// The item under the pointer: menuItemStyle's 7% wash, its ink unchanged.
+export highlighted = frame : item {
+  top: 40px,
+  fill: Colors.colors.muted
+}

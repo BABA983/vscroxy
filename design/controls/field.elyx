@@ -1,0 +1,48 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "resources/icons/chevron-down.svg" as chevron-down
+
+export field = frame {
+  width: 328px,
+  height: Sizes.heights.control,
+  layout: {stack: {align-items: .center}},
+  padding: [0px, 10px],
+  corner-radius: Sizes.radii.control,
+  fill: Colors.colors.input,
+  children: [value],
+
+  value = text {
+    contents: "localhost:3000",
+    font-family: "Geist Mono",
+    font-size: Sizes.type-sizes.small,
+    fill: Colors.colors.foreground
+  }
+}
+
+export select = frame {
+  top: 48px,
+  width: 328px,
+  height: Sizes.heights.control,
+  layout: {stack: {align-items: .center, justify-content: .space-between}},
+  padding: [0px, 8px, 0px, 10px],
+  corner-radius: Sizes.radii.control,
+  fill: Colors.colors.input,
+  children: [value, chevron],
+
+  value = text {
+    contents: "本地登录 IAM",
+    font-size: Sizes.type-sizes.body,
+    fill: Colors.colors.foreground
+  }
+
+  chevron = asset {
+    width: 14px,
+    height: 14px,
+    fill: Colors.colors.muted-foreground,
+    contents: chevron-down
+  }
+}

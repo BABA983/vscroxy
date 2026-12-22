@@ -1,0 +1,60 @@
+import "tokens/colors.elyx" as Colors
+import "resources/icons/check.svg" as check
+
+// A box turns one rule on or off; a switch turns a whole scenario on or off.
+@variants(box-off)
+export box = frame {
+  width: 14px,
+  height: 14px,
+  corner-radius: 4px,
+  fill: Colors.colors.primary,
+  children: [tick],
+
+  tick = asset {
+    left: 2px,
+    top: 2px,
+    width: 10px,
+    height: 10px,
+    fill: Colors.colors.primary-foreground,
+    contents: check
+  }
+}
+
+export box-off = frame : box {
+  left: 32px,
+  fill: Colors.colors.muted,
+  border: {color: Colors.colors.ring, width: 1px},
+
+  tick {
+    display: .none
+  }
+}
+
+@variants(switch-off)
+export switch = frame {
+  top: 32px,
+  width: 32px,
+  height: 18px,
+  corner-radius: 9px,
+  fill: Colors.colors.switch-on,
+  children: [thumb],
+
+  thumb = shape {
+    type: .ellipse,
+    left: 16px,
+    top: 2px,
+    width: 14px,
+    height: 14px,
+    fill: .white
+  }
+}
+
+export switch-off = frame : switch {
+  left: 48px,
+  top: 32px,
+  fill: opacity(Colors.colors.ring, 40%),
+
+  thumb {
+    left: 2px
+  }
+}

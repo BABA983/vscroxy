@@ -1,0 +1,9 @@
+{
+  "name": "vscroxy-design",
+  "files": { "include": ["."] },
+  "assets": { "include": ["resources/icons"] },
+  "fonts": { "include": ["resources/fonts"] },
+  "canvasColor": { "file": "tokens/colors.elyx", "token": "colors.window" },
+  "color": { "space": "sRGB", "depth": "RGBA8", "encoding": "hex" },
+  "defaults": { "text": { "font": { "family": "Geist", "style": "Regular" }, "fontSize": 13 } }
+}

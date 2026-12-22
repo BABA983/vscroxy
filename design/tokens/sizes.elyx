@@ -1,0 +1,22 @@
+// The metrics of internal/uikit/tokens.go that these screens use.
+export type-sizes = tokens {
+  meta: 11,
+  small: 12,
+  body: 13,
+  title: 16
+}
+
+export heights = tokens {
+  bar: 40px,
+  footer: 28px,
+  control: 28px,
+  control-small: 22px,
+  row: 32px,
+  menu-row: 28px
+}
+
+export radii = tokens {
+  inner: 4px,
+  control: 6px,
+  panel: 8px
+}

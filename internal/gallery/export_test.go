@@ -116,7 +116,8 @@ func TestGalleryRenders(t *testing.T) {
 //
 //	VSCROXY_GALLERY_OUT="$PWD/.amp/in/artifacts/gallery" go test ./internal/gallery -run '^TestGallerySnapshots$' -count=1
 //
-// The exported plates are then scaled and reduced for docs/design.
+// Export them to look at the components as they are now. They are not
+// committed: a committed copy goes stale unnoticed.
 func TestGallerySnapshots(t *testing.T) {
 	dir := os.Getenv("VSCROXY_GALLERY_OUT")
 	if dir == "" {
