@@ -813,6 +813,14 @@ because the upstream transport closes on its own goroutine. The app's
 `TestWithoutRecordingPreservesRulesScriptsAndThrottles` exercises a scripted
 response sent through the real proxy with both directional limits enabled.
 
+That flag is set only once the transport has returned the response. For an empty
+body the transport closes its socket at the same moment, so the flag came too
+late and the client's TLS connection closed before a redirect reached it.
+`ConnContext` therefore counts the exchanges being answered (`beginExchange`,
+`endExchange`): `wrapServerConn.Close` leaves the client open while there are any
+and closes it after the last. `reply` flushes a response with a known length, so
+it is on the wire by then. `TestEmptyResponseFromClosingUpstream` covers this.
+
 On upgrade, compare these files to the new upstream source, reapply the changes
 if still needed, and rerun `go test -race ./...` from the repository root. Remove the
 `replace` and this directory once upstream preserves WS headers and capture

@@ -1018,6 +1018,12 @@ func (a *attacker) attack(res http.ResponseWriter, req *http.Request) {
 				res.Header().Add(http.TrailerPrefix+key, v)
 			}
 		}
+		// net/http sends what is buffered only after the handler returns, when
+		// the client's connection may already be closed after the upstream's.
+		// Without a length, flushing here would change the body's framing.
+		if flusher != nil && res.Header().Get("Content-Length") != "" {
+			flusher.Flush()
+		}
 	}
 
 	// when addons panic
@@ -1206,6 +1212,8 @@ func (a *attacker) attack(res http.ResponseWriter, req *http.Request) {
 			abortClient(res)
 			return
 		}
+		f.ConnContext.beginExchange()
+		defer f.ConnContext.endExchange()
 		proxyRes, err = sc.client.Do(proxyReq)
 	}
 	if err != nil {

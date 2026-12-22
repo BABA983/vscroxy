@@ -147,8 +147,15 @@ type ConnContext struct {
 	proxy              *Proxy
 	closeAfterResponse atomic.Bool                 // after http response, http server will close the connection
 	dialFn             func(context.Context) error // when begin request, if there no ServerConn, use this func to dial
-	eventsMu           sync.Mutex
-	events             []ConnectionEvent
+	// exchanges counts the requests now being answered from the upstream.
+	// closeClient ends the client's connection once the last of them has
+	// been delivered, if the upstream closed meanwhile.
+	exchangeMu  sync.Mutex
+	exchanges   int
+	closeClient func()
+
+	eventsMu sync.Mutex
+	events   []ConnectionEvent
 }
 
 // ConnectionEvent records observed connection stages, not inferred HTTP status.
@@ -158,6 +165,38 @@ type ConnectionEvent struct {
 	Stage   string
 	Message string
 	Error   string
+}
+
+// beginExchange holds the client's connection open until endExchange.
+func (c *ConnContext) beginExchange() {
+	c.exchangeMu.Lock()
+	defer c.exchangeMu.Unlock()
+	c.exchanges++
+}
+
+func (c *ConnContext) endExchange() {
+	c.exchangeMu.Lock()
+	c.exchanges--
+	var closeClient func()
+	if c.exchanges == 0 {
+		closeClient, c.closeClient = c.closeClient, nil
+	}
+	c.exchangeMu.Unlock()
+	if closeClient != nil {
+		closeClient()
+	}
+}
+
+// afterExchanges runs closeClient now, or as the last exchange ends.
+func (c *ConnContext) afterExchanges(closeClient func()) {
+	c.exchangeMu.Lock()
+	if c.exchanges > 0 {
+		c.closeClient = closeClient
+		c.exchangeMu.Unlock()
+		return
+	}
+	c.exchangeMu.Unlock()
+	closeClient()
 }
 
 func (c *ConnContext) RecordEvent(stage, message string, err error) {

@@ -169,18 +169,23 @@ func (c *wrapServerConn) Close() error {
 		addon.ServerDisconnected(c.connCtx)
 	}
 
-	// A Connection: close response is still being delivered downstream.
-	// Closing even the client's read half cancels its HTTP request context
-	// and aborts a paced response body. net/http closes after delivery.
-	if keepClient || c.connCtx.closeAfterResponse.Load() {
+	if keepClient {
 		return c.closeErr
 	}
-
-	if !c.connCtx.ClientConn.Tls {
-		c.connCtx.ClientConn.Conn.(*wrapClientConn).Conn.(*net.TCPConn).CloseRead()
-	} else {
-		c.connCtx.ClientConn.Conn.Close()
-	}
+	// The upstream may close as soon as it has answered, before the answer is
+	// delivered downstream. Closing even the client's read half cancels its
+	// HTTP request context and aborts the response, so wait for it. After a
+	// Connection: close response, net/http closes the client itself.
+	c.connCtx.afterExchanges(func() {
+		if c.connCtx.closeAfterResponse.Load() {
+			return
+		}
+		if !c.connCtx.ClientConn.Tls {
+			c.connCtx.ClientConn.Conn.(*wrapClientConn).Conn.(*net.TCPConn).CloseRead()
+		} else {
+			c.connCtx.ClientConn.Conn.Close()
+		}
+	})
 
 	return c.closeErr
 }
