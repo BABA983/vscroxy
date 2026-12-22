@@ -28,6 +28,7 @@ var actions = []Action{
 	{"rules.get", "Read a rewrite YAML document by index (details:true)"},
 	{"rules.preview", "Try a YAML document against a captured flow id (details:true)"},
 	{"rules.set-enabled", "Enable or disable one rule (write)"},
+	{"rules.set-scenario", "Switch to one scenario, or to none (write)"},
 	{"rules.import", "Append a native rules JSON array (write)"},
 	{"rules.create", "Create one typed rule (write)"},
 	{"rules.update", "Replace one rule by index and fingerprint (write)"},

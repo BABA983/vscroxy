@@ -2038,6 +2038,534 @@ func (msgs Messages) QuickRewrite() string {
 	return Catalog.Format(msgs.locale, "quickRewrite", nil)
 }
 
+// ValueEdit says "Change to…"
+// in the language the app shows.
+func ValueEdit() string {
+	return Catalog.Say("valueEdit", nil)
+}
+
+// ValueEdit says "Change to…"
+// in the language of msgs.
+func (msgs Messages) ValueEdit() string {
+	return Catalog.Format(msgs.locale, "valueEdit", nil)
+}
+
+// ValueEditOnly says "Only when it is {value}"
+// in the language the app shows.
+func ValueEditOnly(value string) string {
+	return Catalog.Say("valueEditOnly", map[string]any{"value": value})
+}
+
+// ValueEditOnly says "Only when it is {value}"
+// in the language of msgs.
+func (msgs Messages) ValueEditOnly(value string) string {
+	return Catalog.Format(msgs.locale, "valueEditOnly", map[string]any{"value": value})
+}
+
+// ValueEditMore says "More conditions…"
+// in the language the app shows.
+func ValueEditMore() string {
+	return Catalog.Say("valueEditMore", nil)
+}
+
+// ValueEditMore says "More conditions…"
+// in the language of msgs.
+func (msgs Messages) ValueEditMore() string {
+	return Catalog.Format(msgs.locale, "valueEditMore", nil)
+}
+
+// ValueEditSecret says "This value may be a secret, so the rule does not store it. Any value will be replaced."
+// in the language the app shows.
+func ValueEditSecret() string {
+	return Catalog.Say("valueEditSecret", nil)
+}
+
+// ValueEditSecret says "This value may be a secret, so the rule does not store it. Any value will be replaced."
+// in the language of msgs.
+func (msgs Messages) ValueEditSecret() string {
+	return Catalog.Format(msgs.locale, "valueEditSecret", nil)
+}
+
+// ValueRestore says "Restore original"
+// in the language the app shows.
+func ValueRestore() string {
+	return Catalog.Say("valueRestore", nil)
+}
+
+// ValueRestore says "Restore original"
+// in the language of msgs.
+func (msgs Messages) ValueRestore() string {
+	return Catalog.Format(msgs.locale, "valueRestore", nil)
+}
+
+// ValueOriginal says "original"
+// in the language the app shows.
+func ValueOriginal() string {
+	return Catalog.Say("valueOriginal", nil)
+}
+
+// ValueOriginal says "original"
+// in the language of msgs.
+func (msgs Messages) ValueOriginal() string {
+	return Catalog.Format(msgs.locale, "valueOriginal", nil)
+}
+
+// ValueAdded says "added"
+// in the language the app shows.
+func ValueAdded() string {
+	return Catalog.Say("valueAdded", nil)
+}
+
+// ValueAdded says "added"
+// in the language of msgs.
+func (msgs Messages) ValueAdded() string {
+	return Catalog.Format(msgs.locale, "valueAdded", nil)
+}
+
+// ChangedByRuleTip says "Changed by a rule"
+// in the language the app shows.
+func ChangedByRuleTip() string {
+	return Catalog.Say("changedByRuleTip", nil)
+}
+
+// ChangedByRuleTip says "Changed by a rule"
+// in the language of msgs.
+func (msgs Messages) ChangedByRuleTip() string {
+	return Catalog.Format(msgs.locale, "changedByRuleTip", nil)
+}
+
+// ValuePending says "applies to new requests"
+// in the language the app shows.
+func ValuePending() string {
+	return Catalog.Say("valuePending", nil)
+}
+
+// ValuePending says "applies to new requests"
+// in the language of msgs.
+func (msgs Messages) ValuePending() string {
+	return Catalog.Format(msgs.locale, "valuePending", nil)
+}
+
+// ValueDelay says "Delay…"
+// in the language the app shows.
+func ValueDelay() string {
+	return Catalog.Say("valueDelay", nil)
+}
+
+// ValueDelay says "Delay…"
+// in the language of msgs.
+func (msgs Messages) ValueDelay() string {
+	return Catalog.Format(msgs.locale, "valueDelay", nil)
+}
+
+// ValueNoDelay says "Remove delay"
+// in the language the app shows.
+func ValueNoDelay() string {
+	return Catalog.Say("valueNoDelay", nil)
+}
+
+// ValueNoDelay says "Remove delay"
+// in the language of msgs.
+func (msgs Messages) ValueNoDelay() string {
+	return Catalog.Format(msgs.locale, "valueNoDelay", nil)
+}
+
+// ValueEditEvery says "Change it in every item of the list"
+// in the language the app shows.
+func ValueEditEvery() string {
+	return Catalog.Say("valueEditEvery", nil)
+}
+
+// ValueEditEvery says "Change it in every item of the list"
+// in the language of msgs.
+func (msgs Messages) ValueEditEvery() string {
+	return Catalog.Format(msgs.locale, "valueEditEvery", nil)
+}
+
+// BodyEdit says "Edit body…"
+// in the language the app shows.
+func BodyEdit() string {
+	return Catalog.Say("bodyEdit", nil)
+}
+
+// BodyEdit says "Edit body…"
+// in the language of msgs.
+func (msgs Messages) BodyEdit() string {
+	return Catalog.Format(msgs.locale, "bodyEdit", nil)
+}
+
+// BodyEditTitle says "Edit body"
+// in the language the app shows.
+func BodyEditTitle() string {
+	return Catalog.Say("bodyEditTitle", nil)
+}
+
+// BodyEditTitle says "Edit body"
+// in the language of msgs.
+func (msgs Messages) BodyEditTitle() string {
+	return Catalog.Format(msgs.locale, "bodyEditTitle", nil)
+}
+
+// BodyEditHint says "The whole body is saved, so new requests get exactly this text."
+// in the language the app shows.
+func BodyEditHint() string {
+	return Catalog.Say("bodyEditHint", nil)
+}
+
+// BodyEditHint says "The whole body is saved, so new requests get exactly this text."
+// in the language of msgs.
+func (msgs Messages) BodyEditHint() string {
+	return Catalog.Format(msgs.locale, "bodyEditHint", nil)
+}
+
+// BodyChanged says "A rule replaced this body"
+// in the language the app shows.
+func BodyChanged() string {
+	return Catalog.Say("bodyChanged", nil)
+}
+
+// BodyChanged says "A rule replaced this body"
+// in the language of msgs.
+func (msgs Messages) BodyChanged() string {
+	return Catalog.Format(msgs.locale, "bodyChanged", nil)
+}
+
+// BodyPending says "New requests get the body you saved"
+// in the language the app shows.
+func BodyPending() string {
+	return Catalog.Say("bodyPending", nil)
+}
+
+// BodyPending says "New requests get the body you saved"
+// in the language of msgs.
+func (msgs Messages) BodyPending() string {
+	return Catalog.Format(msgs.locale, "bodyPending", nil)
+}
+
+// StatusCodeRange says "Enter a status code from 200 to 599"
+// in the language the app shows.
+func StatusCodeRange() string {
+	return Catalog.Say("statusCodeRange", nil)
+}
+
+// StatusCodeRange says "Enter a status code from 200 to 599"
+// in the language of msgs.
+func (msgs Messages) StatusCodeRange() string {
+	return Catalog.Format(msgs.locale, "statusCodeRange", nil)
+}
+
+// JsonEdit says "Edit JSON…"
+// in the language the app shows.
+func JsonEdit() string {
+	return Catalog.Say("jsonEdit", nil)
+}
+
+// JsonEdit says "Edit JSON…"
+// in the language of msgs.
+func (msgs Messages) JsonEdit() string {
+	return Catalog.Format(msgs.locale, "jsonEdit", nil)
+}
+
+// Forward says "Forward to…"
+// in the language the app shows.
+func Forward() string {
+	return Catalog.Say("forward", nil)
+}
+
+// Forward says "Forward to…"
+// in the language of msgs.
+func (msgs Messages) Forward() string {
+	return Catalog.Format(msgs.locale, "forward", nil)
+}
+
+// ForwardStop says "Stop forwarding"
+// in the language the app shows.
+func ForwardStop() string {
+	return Catalog.Say("forwardStop", nil)
+}
+
+// ForwardStop says "Stop forwarding"
+// in the language of msgs.
+func (msgs Messages) ForwardStop() string {
+	return Catalog.Format(msgs.locale, "forwardStop", nil)
+}
+
+// ForwardTitle says "Forward to"
+// in the language the app shows.
+func ForwardTitle() string {
+	return Catalog.Say("forwardTitle", nil)
+}
+
+// ForwardTitle says "Forward to"
+// in the language of msgs.
+func (msgs Messages) ForwardTitle() string {
+	return Catalog.Format(msgs.locale, "forwardTitle", nil)
+}
+
+// ForwardEncrypted says "{host} is encrypted, so its requests cannot be seen or forwarded yet. Decrypt it, reload the page, then right-click t…"
+// in the language the app shows.
+func ForwardEncrypted(host string) string {
+	return Catalog.Say("forwardEncrypted", map[string]any{"host": host})
+}
+
+// ForwardEncrypted says "{host} is encrypted, so its requests cannot be seen or forwarded yet. Decrypt it, reload the page, then right-click t…"
+// in the language of msgs.
+func (msgs Messages) ForwardEncrypted(host string) string {
+	return Catalog.Format(msgs.locale, "forwardEncrypted", map[string]any{"host": host})
+}
+
+// ForwardDecrypted says "{host} is set to be decrypted, but this connection was not. Drop the open connections, reload the page, then right-cl…"
+// in the language the app shows.
+func ForwardDecrypted(host string) string {
+	return Catalog.Say("forwardDecrypted", map[string]any{"host": host})
+}
+
+// ForwardDecrypted says "{host} is set to be decrypted, but this connection was not. Drop the open connections, reload the page, then right-cl…"
+// in the language of msgs.
+func (msgs Messages) ForwardDecrypted(host string) string {
+	return Catalog.Format(msgs.locale, "forwardDecrypted", map[string]any{"host": host})
+}
+
+// ForwardCertificate says "The client must trust the CA certificate. An app that refuses it cannot connect while its host is decrypted."
+// in the language the app shows.
+func ForwardCertificate() string {
+	return Catalog.Say("forwardCertificate", nil)
+}
+
+// ForwardCertificate says "The client must trust the CA certificate. An app that refuses it cannot connect while its host is decrypted."
+// in the language of msgs.
+func (msgs Messages) ForwardCertificate() string {
+	return Catalog.Format(msgs.locale, "forwardCertificate", nil)
+}
+
+// PageRoutes says "Page routes"
+// in the language the app shows.
+func PageRoutes() string {
+	return Catalog.Say("pageRoutes", nil)
+}
+
+// PageRoutes says "Page routes"
+// in the language of msgs.
+func (msgs Messages) PageRoutes() string {
+	return Catalog.Format(msgs.locale, "pageRoutes", nil)
+}
+
+// PageRoutesFallback says "Answer pages without a file with index.html"
+// in the language the app shows.
+func PageRoutesFallback() string {
+	return Catalog.Say("pageRoutesFallback", nil)
+}
+
+// PageRoutesFallback says "Answer pages without a file with index.html"
+// in the language of msgs.
+func (msgs Messages) PageRoutesFallback() string {
+	return Catalog.Format(msgs.locale, "pageRoutesFallback", nil)
+}
+
+// PageRoutesHelp says "For a single-page app: reloading /user/1 opens it. Missing scripts, images and API calls still go to the server."
+// in the language the app shows.
+func PageRoutesHelp() string {
+	return Catalog.Say("pageRoutesHelp", nil)
+}
+
+// PageRoutesHelp says "For a single-page app: reloading /user/1 opens it. Missing scripts, images and API calls still go to the server."
+// in the language of msgs.
+func (msgs Messages) PageRoutesHelp() string {
+	return Catalog.Format(msgs.locale, "pageRoutesHelp", nil)
+}
+
+// SwitchScenario says "Switch scenario"
+// in the language the app shows.
+func SwitchScenario() string {
+	return Catalog.Say("switchScenario", nil)
+}
+
+// SwitchScenario says "Switch scenario"
+// in the language of msgs.
+func (msgs Messages) SwitchScenario() string {
+	return Catalog.Format(msgs.locale, "switchScenario", nil)
+}
+
+// ScenarioSave says "Save as scenario…"
+// in the language the app shows.
+func ScenarioSave() string {
+	return Catalog.Say("scenarioSave", nil)
+}
+
+// ScenarioSave says "Save as scenario…"
+// in the language of msgs.
+func (msgs Messages) ScenarioSave() string {
+	return Catalog.Format(msgs.locale, "scenarioSave", nil)
+}
+
+// ScenarioSaveTitle says "Save as scenario"
+// in the language the app shows.
+func ScenarioSaveTitle() string {
+	return Catalog.Say("scenarioSaveTitle", nil)
+}
+
+// ScenarioSaveTitle says "Save as scenario"
+// in the language of msgs.
+func (msgs Messages) ScenarioSaveTitle() string {
+	return Catalog.Format(msgs.locale, "scenarioSaveTitle", nil)
+}
+
+// ScenarioSaveHint says "Local login"
+// in the language the app shows.
+func ScenarioSaveHint() string {
+	return Catalog.Say("scenarioSaveHint", nil)
+}
+
+// ScenarioSaveHint says "Local login"
+// in the language of msgs.
+func (msgs Messages) ScenarioSaveHint() string {
+	return Catalog.Format(msgs.locale, "scenarioSaveHint", nil)
+}
+
+// RulesActing says "{count, plural, one {# rule on} other {# rules on}}"
+// in the language the app shows.
+func RulesActing(count int) string {
+	return Catalog.Say("rulesActing", map[string]any{"count": count})
+}
+
+// RulesActing says "{count, plural, one {# rule on} other {# rules on}}"
+// in the language of msgs.
+func (msgs Messages) RulesActing(count int) string {
+	return Catalog.Format(msgs.locale, "rulesActing", map[string]any{"count": count})
+}
+
+// ForwardScope says "Requests"
+// in the language the app shows.
+func ForwardScope() string {
+	return Catalog.Say("forwardScope", nil)
+}
+
+// ForwardScope says "Requests"
+// in the language of msgs.
+func (msgs Messages) ForwardScope() string {
+	return Catalog.Format(msgs.locale, "forwardScope", nil)
+}
+
+// ForwardTo says "Server"
+// in the language the app shows.
+func ForwardTo() string {
+	return Catalog.Say("forwardTo", nil)
+}
+
+// ForwardTo says "Server"
+// in the language of msgs.
+func (msgs Messages) ForwardTo() string {
+	return Catalog.Format(msgs.locale, "forwardTo", nil)
+}
+
+// ForwardHint says "3000 or localhost:3000/api"
+// in the language the app shows.
+func ForwardHint() string {
+	return Catalog.Say("forwardHint", nil)
+}
+
+// ForwardHint says "3000 or localhost:3000/api"
+// in the language of msgs.
+func (msgs Messages) ForwardHint() string {
+	return Catalog.Format(msgs.locale, "forwardHint", nil)
+}
+
+// ForwardInvalid says "Enter a port, a host or an http(s) address"
+// in the language the app shows.
+func ForwardInvalid() string {
+	return Catalog.Say("forwardInvalid", nil)
+}
+
+// ForwardInvalid says "Enter a port, a host or an http(s) address"
+// in the language of msgs.
+func (msgs Messages) ForwardInvalid() string {
+	return Catalog.Format(msgs.locale, "forwardInvalid", nil)
+}
+
+// ForwardKeepHostTip says "The server sees the site's own host. Turn it off if a development server refuses the host."
+// in the language the app shows.
+func ForwardKeepHostTip() string {
+	return Catalog.Say("forwardKeepHostTip", nil)
+}
+
+// ForwardKeepHostTip says "The server sees the site's own host. Turn it off if a development server refuses the host."
+// in the language of msgs.
+func (msgs Messages) ForwardKeepHostTip() string {
+	return Catalog.Format(msgs.locale, "forwardKeepHostTip", nil)
+}
+
+// JsonEditTitle says "Edit JSON"
+// in the language the app shows.
+func JsonEditTitle() string {
+	return Catalog.Say("jsonEditTitle", nil)
+}
+
+// JsonEditTitle says "Edit JSON"
+// in the language of msgs.
+func (msgs Messages) JsonEditTitle() string {
+	return Catalog.Format(msgs.locale, "jsonEditTitle", nil)
+}
+
+// JsonEditHint says "Only the fields you change are saved; the rest stay as they arrive. Adding or removing a field saves the whole object…"
+// in the language the app shows.
+func JsonEditHint() string {
+	return Catalog.Say("jsonEditHint", nil)
+}
+
+// JsonEditHint says "Only the fields you change are saved; the rest stay as they arrive. Adding or removing a field saves the whole object…"
+// in the language of msgs.
+func (msgs Messages) JsonEditHint() string {
+	return Catalog.Format(msgs.locale, "jsonEditHint", nil)
+}
+
+// JsonEditInvalid says "Not valid JSON yet"
+// in the language the app shows.
+func JsonEditInvalid() string {
+	return Catalog.Say("jsonEditInvalid", nil)
+}
+
+// JsonEditInvalid says "Not valid JSON yet"
+// in the language of msgs.
+func (msgs Messages) JsonEditInvalid() string {
+	return Catalog.Format(msgs.locale, "jsonEditInvalid", nil)
+}
+
+// JsonEditNone says "No changes yet"
+// in the language the app shows.
+func JsonEditNone() string {
+	return Catalog.Say("jsonEditNone", nil)
+}
+
+// JsonEditNone says "No changes yet"
+// in the language of msgs.
+func (msgs Messages) JsonEditNone() string {
+	return Catalog.Format(msgs.locale, "jsonEditNone", nil)
+}
+
+// JsonEditAll says "the whole body"
+// in the language the app shows.
+func JsonEditAll() string {
+	return Catalog.Say("jsonEditAll", nil)
+}
+
+// JsonEditAll says "the whole body"
+// in the language of msgs.
+func (msgs Messages) JsonEditAll() string {
+	return Catalog.Format(msgs.locale, "jsonEditAll", nil)
+}
+
+// JsonEditFields says "Will change {fields}"
+// in the language the app shows.
+func JsonEditFields(fields string) string {
+	return Catalog.Say("jsonEditFields", map[string]any{"fields": fields})
+}
+
+// JsonEditFields says "Will change {fields}"
+// in the language of msgs.
+func (msgs Messages) JsonEditFields(fields string) string {
+	return Catalog.Format(msgs.locale, "jsonEditFields", map[string]any{"fields": fields})
+}
+
 // CaptureRewriteScope says "Scope · match all conditions"
 // in the language the app shows.
 func CaptureRewriteScope() string {
@@ -2218,13 +2746,13 @@ func (msgs Messages) RewriteScopeHint() string {
 	return Catalog.Format(msgs.locale, "rewriteScopeHint", nil)
 }
 
-// RewriteExamples says "Start with a capture value or choose an action"
+// RewriteExamples says "Right-click a value in a capture, or choose an action"
 // in the language the app shows.
 func RewriteExamples() string {
 	return Catalog.Say("rewriteExamples", nil)
 }
 
-// RewriteExamples says "Start with a capture value or choose an action"
+// RewriteExamples says "Right-click a value in a capture, or choose an action"
 // in the language of msgs.
 func (msgs Messages) RewriteExamples() string {
 	return Catalog.Format(msgs.locale, "rewriteExamples", nil)
@@ -11288,18 +11816,6 @@ func LocalDisconnectRequestedNoPeer() string {
 // in the language of msgs.
 func (msgs Messages) LocalDisconnectRequestedNoPeer() string {
 	return Catalog.Format(msgs.locale, "localDisconnectRequestedNoPeer", nil)
-}
-
-// ManageScenario says "Manage scenario: {name}"
-// in the language the app shows.
-func ManageScenario(name string) string {
-	return Catalog.Say("manageScenario", map[string]any{"name": name})
-}
-
-// ManageScenario says "Manage scenario: {name}"
-// in the language of msgs.
-func (msgs Messages) ManageScenario(name string) string {
-	return Catalog.Format(msgs.locale, "manageScenario", map[string]any{"name": name})
 }
 
 // MapHostFor says "Map a host for {name}…"

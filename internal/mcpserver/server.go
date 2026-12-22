@@ -85,7 +85,7 @@ func New(controlFile string, options Options) (*mcp.Server, error) {
 	register[flowsListParams](c, "flows.list", "List live flow summaries, newest first. No bodies, headers, credentials, or query values. before pages older (descending); after pages newer (ascending) and returns nextAfter. limit defaults to 50 (1–200). nextBefore/nextAfter is 0 on the last page, including an exact-limit page. Optional host, method, status, app (exact label), path (case-insensitive substring), since and until filters. To wait for new traffic, poll with after set to the last item id (even when nextAfter is 0).", query)
 	register[flowGetParams](c, "flows.get", "Read a captured flow summary with request/response content types. body=\"text\" returns UTF-8 text for textual content types (JSON, XML, text/*, form, JavaScript and similar), base64 for binary, redacted headers (Content-Type and Accept keep values; every other value is [REDACTED]), redacted query values, requestBodyBytes/responseBodyBytes totals, and …Truncated/requestBodyTruncated markers. maxBytes defaults to 8192 (1–65536). Text mode does not require --allow-sensitive. details=true exposes raw headers and bounded base64 bodies, possibly including credentials, and requires --allow-sensitive; details and body=\"text\" cannot be combined.", query)
 	register[flowsExportHARParams](c, "flows.export-har", "Export 1–200 unique live HTTP flow IDs as a HAR JSON document, without an envelope. By default bodies, header secrets, and query values are omitted (a safe export needs no --allow-sensitive). details=true exposes raw traffic, possibly including credentials, and requires --allow-sensitive. No file is written by the desktop.", query)
-	register[emptyParams](c, "rules.list", "List rule index, stale-edit fingerprint key, name, type, and enabled state.", query)
+	register[emptyParams](c, "rules.list", "List rule index, stale-edit fingerprint key, name, type, enabled state, and scenario with whether it is on.", query)
 	register[rewriteGetParams](c, "rules.get", "Read a rewrite rule's YAML document and fingerprint by index. Requires details:true and --allow-sensitive.", query)
 	register[rewritePreviewParams](c, "rules.preview", "Preview a YAML rewrite against a live flow ID. Returns applied and skipped counts and removed JSON paths. Requires details:true and --allow-sensitive.", query)
 	register[idParams](c, "runs.get", "Poll an asynchronous run or load by job ID. Normal runs return a redacted report with at most 1000 attempts. Loads return kind=load and bounded aggregate execution metrics only. Run variables are not persisted.", query)
@@ -113,6 +113,7 @@ func New(controlFile string, options Options) (*mcp.Server, error) {
 		register[enabledParams](c, "capture.recording", "Enable or disable desktop capture recording.", local)
 		register[enabledParams](c, "system-proxy.set-enabled", "Attempt to enable or disable this computer's system proxy using the desktop's owned session and restoration path. Changes OS settings for other applications and may prompt for authorization. Returns accepted, not verified success; poll system-proxy.get until checking/applying are false and inspect status/problem. Enabling requires live capture; no arbitrary proxy target is accepted. Canceling this call does not undo an accepted OS operation.", local)
 		register[ruleEnabledParams](c, "rules.set-enabled", "Enable or disable a rule. Supply both index and the current fingerprint key from rules.list to prevent stale edits.", local)
+		register[ruleScenarioParams](c, "rules.set-scenario", "Switch to the named scenario, or to none for an empty name. At most one is on; rules in no scenario always apply. Name a scenario by creating rules with it.", local)
 		register[rulesImportParams](c, "rules.import", "Append 1–100 rules from a native rules-file JSON array supplied as document text. One entry creates a rule. The whole batch is validated and saved before applying; existing rules and editor drafts are preserved. Not idempotent: do not blindly retry. Trusted rules only: Map Local can serve local files and Map Remote redirects future traffic.", &mcp.ToolAnnotations{DestructiveHint: new(true), OpenWorldHint: new(false)})
 		register[tokenLinksApplyParams](c, "token-links.apply", "Apply a reviewed proposal key from token-links.prepare. Writes generated scripts/references while preserving authored scripts and creates an empty private Current slot in the selected environment. Current is local plaintext, not Vault; run login first. Scripts are bound to that environment/current slot. Rejects dirty drafts, stale targets, variable conflicts and active collection recording. No network calls or script execution. Requires --allow-write=all, not --allow-sensitive. Replaced, closed, restarted or expired proposal IDs fail. Not idempotent: do not blindly retry.", &mcp.ToolAnnotations{DestructiveHint: new(true), OpenWorldHint: new(false)})
 		mutate := &mcp.ToolAnnotations{DestructiveHint: new(true), OpenWorldHint: new(false)}
@@ -269,21 +270,22 @@ type rewritePreviewParams struct {
 // ruleInput is the typed rule an agent writes. It omits Headers, Network and
 // scenario state, which the desktop derives or cannot take from a client.
 type ruleInput struct {
-	Name      string   `json:"name,omitzero" jsonschema:"Display name"`
-	Type      string   `json:"type" jsonschema:"rewrite, map_local, map_remote, block, script, code_mock, break, break_response, break_message or network"`
-	Match     string   `json:"match,omitzero" jsonschema:"Omit for rewrite. Otherwise required URL part, wildcard or regex to match, per matchMode"`
-	MatchMode string   `json:"matchMode,omitzero" jsonschema:"Empty for a URL part, wildcard or regex"`
-	Method    string   `json:"method,omitzero" jsonschema:"HTTP method; empty matches all"`
-	Target    string   `json:"target,omitzero" jsonschema:"For rewrite supply YAML: when: request.host = example.com\nthen:\n  - set: {request.header.X-Debug: debug}\n  - if: response.status >= 500\n    delay: 2s\nUse replace for existing headers or response.json fields. Otherwise file, base URL or script name."`
-	Status    int      `json:"status,omitzero" jsonschema:"Map Local response status"`
-	Disabled  bool     `json:"disabled,omitzero" jsonschema:"Keep the rule saved but off"`
-	Apps      []string `json:"apps,omitzero" jsonschema:"Limit to these app patterns"`
-	Scenario  string   `json:"scenario,omitzero" jsonschema:"Scenario group name for response-affecting rules"`
-	Block     string   `json:"block,omitzero" jsonschema:"Block action: empty refuses, drop closes the connection, hide proxies without showing"`
-	PathFrom  string   `json:"pathFrom,omitzero" jsonschema:"Map Remote path prefix to replace"`
-	PathTo    string   `json:"pathTo,omitzero" jsonschema:"Map Remote path prefix to use instead"`
-	KeepHost  bool     `json:"keepHost,omitzero" jsonschema:"Map Remote keeps the client's Host header"`
-	Direction string   `json:"direction,omitzero" jsonschema:"WebSocket message breakpoint direction: out or in"`
+	Name       string   `json:"name,omitzero" jsonschema:"Display name"`
+	Type       string   `json:"type" jsonschema:"rewrite, map_local, map_remote, block, script, code_mock, break, break_response, break_message or network"`
+	Match      string   `json:"match,omitzero" jsonschema:"Omit for rewrite. Otherwise required URL part, wildcard or regex to match, per matchMode"`
+	MatchMode  string   `json:"matchMode,omitzero" jsonschema:"Empty for a URL part, wildcard or regex"`
+	Method     string   `json:"method,omitzero" jsonschema:"HTTP method; empty matches all"`
+	Target     string   `json:"target,omitzero" jsonschema:"For rewrite supply YAML: when: request.host = example.com\nthen:\n  - set: {request.header.X-Debug: debug}\n  - if: response.status >= 500\n    delay: 2s\nUse replace for existing headers or response.json fields. Otherwise file, base URL or script name."`
+	Status     int      `json:"status,omitzero" jsonschema:"Map Local response status"`
+	Disabled   bool     `json:"disabled,omitzero" jsonschema:"Keep the rule saved but off"`
+	Apps       []string `json:"apps,omitzero" jsonschema:"Limit to these app patterns"`
+	Scenario   string   `json:"scenario,omitzero" jsonschema:"Scenario group name for response-affecting rules"`
+	Block      string   `json:"block,omitzero" jsonschema:"Block action: empty refuses, drop closes the connection, hide proxies without showing"`
+	PathFrom   string   `json:"pathFrom,omitzero" jsonschema:"Map Remote path prefix to replace"`
+	PathTo     string   `json:"pathTo,omitzero" jsonschema:"Map Remote path prefix to use instead"`
+	KeepHost   bool     `json:"keepHost,omitzero" jsonschema:"Map Remote keeps the client's Host header"`
+	NoFallback bool     `json:"noFallback,omitzero" jsonschema:"Map Local folder: leave pages without a file to the server instead of answering with index.html"`
+	Direction  string   `json:"direction,omitzero" jsonschema:"WebSocket message breakpoint direction: out or in"`
 }
 
 type rulesCreateParams struct {
@@ -349,6 +351,10 @@ type ruleEnabledParams struct {
 	Index   int    `json:"index" jsonschema:"Zero-based index from rules.list"`
 	Key     string `json:"key" jsonschema:"Current fingerprint key from rules.list, required for stale-edit protection"`
 	Enabled bool   `json:"enabled" jsonschema:"Desired rule enabled state"`
+}
+
+type ruleScenarioParams struct {
+	Scenario string `json:"scenario" jsonschema:"Scenario name from rules.list, or empty for none"`
 }
 
 type rulesImportParams struct {

@@ -50,6 +50,9 @@ func (f *flow) retained() int64 {
 	n += headerMapBytes(f.reqTrailer) + headerMapBytes(f.resTrailer)
 	n += fieldRowsBytes(f.form)
 	n += actionStringsBytes(f.actions)
+	for path, before := range f.originals {
+		n += textBytes(path, before) + 48
+	}
 	n += columnCellsBytes(f.columnData)
 	n += timingBytes(f.timing)
 	return n

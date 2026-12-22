@@ -28,6 +28,7 @@ type flow struct {
 	live        bool   // only new proxy events; imported captures are not setup evidence
 	replayOf    int
 	actions     []string
+	originals   map[string]string // what rewrite rules replaced, as capture.Flow has it
 	method      string
 	scheme      string
 	host        string

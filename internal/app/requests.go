@@ -3262,7 +3262,7 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument, width float32) {
 					RenderFindBar: func(bar ui.Element, find *editor.FindBar) { a.bodyFindBar(bar, find, 0) }}
 			}
 			d.responseEditor.SoftWrap = !a.bodyNoWrap[0]
-			a.bodyMenu(d.responseEditor, outline.crumbs, outline.key, jsonCrumbSource{}, sourceResponseJSON, d)
+			a.bodyMenu(d.responseEditor, outline.crumbs, outline.key, jsonCrumbSource{}, sourceResponseJSON, d, nil)
 			a.outlineEditor(d.responseEditor, outline, func() {
 				requestCodeEditor(d.responseEditor, &responseFocus)
 			})

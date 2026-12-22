@@ -2,6 +2,7 @@ package capture
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"slices"
 	"sync"
@@ -16,6 +17,7 @@ func (s *Server) NoCaching() bool      { return s.noCaching.Load() }
 
 type debugKey struct{}
 type exchangeDebug struct {
+	mapped    *mapping   // the Map Remote rule that sent the request elsewhere
 	messageMu sync.Mutex // serialize duplex scripts sharing connection locals
 	noCache   bool
 	network   *Throttle // immutable once selected, including an explicit Off
@@ -30,6 +32,26 @@ type exchangeDebug struct {
 	// locals are the exchange's pm.variables.
 	scripts []responseHook
 	locals  map[string]string
+	// originals are the fields rewrite rules changed, before the first change.
+	originals map[string]string
+}
+
+func (d *exchangeDebug) keepOriginals(fields map[string]string) {
+	if d.originals == nil {
+		d.originals = map[string]string{}
+	}
+	for path, before := range fields {
+		if _, kept := d.originals[path]; !kept {
+			d.originals[path] = before
+		}
+	}
+}
+
+func debugOriginals(f *proxy.Flow) map[string]string {
+	if d := debugOf(f); d != nil {
+		return maps.Clone(d.originals)
+	}
+	return nil
 }
 
 type responseHook struct {

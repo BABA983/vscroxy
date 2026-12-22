@@ -369,13 +369,17 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument, bar captur
 			ui.Show(inline, address, func() { ui.Spacer() })
 			if bar.result {
 				sum := responseSummaryOf(t, f)
-				ui.Row().Label(locales.ResponseResult()).Style(s.NoShrink(true), s.Gap(t.Space(uikit.SpaceM)), s.MarginStart(t.Space(uikit.SpaceM))).Children(func() {
-					uikit.ResponseStatus(sum.status, sum.title, sum.title, statusMeaning(sum.status))
-					a.responseTime(sum, &a.inspect.tab[1])
-					uikit.ResponseSize(sum.detail, sum.size)
-					if sum.network.HasAny() {
-						uikit.ResponseNetwork(cmp.Or(sum.network.Version, locales.Network()), sum.network)
-					}
+				sum.capture = &f
+				ui.DynamicOn(derive(func() resultNotes { return a.resultNotes(f) }).Get, func(notes resultNotes) {
+					sum.notes = notes
+					ui.Row().Label(locales.ResponseResult()).Style(s.NoShrink(true), s.Gap(t.Space(uikit.SpaceM)), s.MarginStart(t.Space(uikit.SpaceM))).Children(func() {
+						a.responseStatus(t, sum, sum.title)
+						a.responseTime(t, sum, &a.inspect.tab[1])
+						uikit.ResponseSize(sum.detail, sum.size)
+						if sum.network.HasAny() {
+							uikit.ResponseNetwork(cmp.Or(sum.network.Version, locales.Network()), sum.network)
+						}
+					})
 				})
 			}
 			ui.Row().Style(s.NoShrink(true), s.Gap(t.Space(uikit.SpaceXS)), s.MarginStart(t.Space(uikit.SpaceXS))).Children(func() {

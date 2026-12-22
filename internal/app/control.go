@@ -251,7 +251,7 @@ func (a *app) controlValue(command control.Command) (any, error) {
 		default:
 			var rows []map[string]any
 			for i, rule := range a.rules {
-				rows = append(rows, map[string]any{"index": i, "key": controlRuleKey(rule), "name": rule.Name, "type": rule.Type, "enabled": !rule.Disabled})
+				rows = append(rows, map[string]any{"index": i, "key": controlRuleKey(rule), "name": rule.Name, "type": rule.Type, "enabled": !rule.Disabled, "scenario": rule.Scenario, "scenarioActive": rule.ScenarioActive})
 			}
 			return rows, nil
 		}
@@ -340,6 +340,22 @@ func (a *app) controlValue(command control.Command) (any, error) {
 			return nil, errors.New("could not save rule")
 		}
 		return map[string]bool{"enabled": *p.Enabled}, nil
+	case "rules.set-scenario":
+		p, err := controlParams[struct {
+			Scenario *string `json:"scenario"`
+			Confirm  bool    `json:"confirm"`
+		}](command)
+		if err != nil || p.Scenario == nil || !p.Confirm {
+			return nil, errors.New("scenario and confirm:true are required")
+		}
+		if *p.Scenario != "" && !slices.Contains(a.scenarioNames(), *p.Scenario) {
+			return nil, errors.New("no rule is in that scenario; list rules again")
+		}
+		a.selectRuleScenario(*p.Scenario)
+		if a.ruleUI.problem != "" {
+			return nil, errors.New("could not save rules; nothing saved")
+		}
+		return map[string]string{"scenario": *p.Scenario}, nil
 	case "rules.import":
 		p, err := controlParams[struct {
 			Document string `json:"document"`

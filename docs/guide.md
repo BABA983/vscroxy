@@ -751,10 +751,49 @@ the same value again; any other form stays a header.
 
 ## Rules
 
-Click a captured header value or a value in the request or response JSON
-tree. The inline editor fills in the host, path and field. Check the scope:
-it adds an exact condition for eligible scalar or header values, but omits
-detected secrets. Removing that condition matches other values too.
+Right-click a captured header, URL parameter, status code or value in a JSON
+body and choose **Change to…**. Type the new value and press Enter: the rule applies to new
+requests for the same host and path. **Only when it is …** keeps other values
+unchanged; clear it to replace any value. A likely secret is never stored as
+the old value, so any value is replaced.
+
+**Change it in every item of the list** changes that field in each item, whatever
+their number. Right-click the response time and choose **Delay…** to slow
+the response down. **Edit body…** in a text body that is not JSON replaces all
+of it.
+
+**Edit JSON…** opens the whole body in a code editor. Saving keeps only the
+fields you changed, so the others still come from each message. Adding or
+removing a field, or a list item, saves the whole object or list around it.
+
+A captured body shows changes as a diff does: the original line struck out
+above the changed one, and what **new requests** get below. Headers,
+parameters and the JSON tree show the same on one line. The request list
+marks a row a rule changed with the blue rules icon; hover it for the fields.
+**Restore original** in the same menu stops changing it. The
+original values are kept in memory only: saved sessions and exports do not
+have them. All changes to one host and path share one rule, listed in
+**Settings → Rules**; **More conditions…** continues in the form below.
+
+**Forward to…** in a captured request's menu sends it to another server, such
+as one on your computer, while the client keeps using the site's address.
+Choose the whole host, a folder or the one address, then type a port, a host
+or a URL: `3000`, `localhost:3000/api`. A folder with the same name in both
+addresses is chosen for you, and the dialog shows the resulting address. The
+server receives the site's `Host` header unless you clear **Keep original
+Host header**. When it redirects to its own address, the client is sent to
+the site's address instead; redirects to other hosts, such as a sign-in
+service, are untouched. A narrower rule goes before a wider one. **Stop
+forwarding** in the same menu turns the rule off. An HTTPS site must be
+decrypted for its requests to be forwarded: on an encrypted `CONNECT` row,
+**Forward to…** explains this and offers to decrypt that host. Then reload
+the page and right-click the request itself.
+
+**Rewrite…** in the request's menu opens the form, filled in
+with the host and path.
+Check the scope: it adds an exact condition for eligible scalar or header
+values, but omits detected secrets. Removing that condition matches other
+values too.
 Enter in the new value saves the rule. Open the draft in **Settings → Rules**
 for more actions. Tab accepts a suggestion in the form or YAML.
 Switch to **YAML** to share a document or paste one and review it visually.
@@ -782,11 +821,16 @@ text ignoring case. `=` matches exactly. A host excludes subdomains;
 `*.example.com` matches only subdomains. Paths exclude queries. Numeric
 fields such as `response.status` also accept `<`, `<=`, `>` and `>=`.
 
-`set` adds or overwrites a header. `replace` skips missing fields. To change
+`set` adds or overwrites a header or a URL parameter such as
+`request.query.page`; quote its value. Both also change `response.status`
+(200 to 599) and the whole text of `request.body` or `response.body`. A
+status of 204 or 304 sends no body. `replace` skips missing fields. In a
+`replace` path `[*]` stands for every item of a list, as in
+`response.json.orders[*].state`; conditions need one item. To change
 only a matching name in the first item of a request array, use
 `if: request.json[0].name = jack` with `replace` targeting
-`request.json[0].name`. JSON
-indexes start at zero and comparisons preserve type and case. Replacing
+`request.json[0].name`. `request.json` or `response.json` alone is the
+whole body. JSON indexes start at zero and comparisons preserve type and case. Replacing
 an object removes any previous fields omitted from the new object. Keep
 quotes around strings that look like numbers. `delay: 2s` delays the
 response. Response conditions cannot change an already sent request.
@@ -858,9 +902,13 @@ existing name replaces that template, and the menu's **Delete** removes one.
 They are kept in `~/.vscroxy/breakpoint-templates.json`. A body the dialog
 cannot edit as text is kept as it is.
 
-**Scenario** groups Map Local, Map Remote and Block rules into named cases such
-as an empty account, server error or alternate upstream. Save a rule with a
-scenario name, then choose it in the scenario menu above the rule list. At most
+**Scenario** groups rules that change traffic into named cases such as a local
+login, an empty account or a server error. While rules act, the status bar says
+how many. Open it and choose **Save as scenario…** to name the ones you
+want to switch together; the same menu then switches between scenarios, and
+**×** beside the name turns the scenario off. While a scenario is on, new
+changes and forwards made from captures join it. A change made before stays
+in the rule that has it. A rule's own form also has a scenario field. At most
 one named scenario is active. **No scenario** leaves only global
 (blank-scenario) rules eligible. Global rules keep their place
 in first-match order, including ahead of scenario rules; switching never changes
@@ -909,7 +957,13 @@ rules alone; a new rule there is a Map Local rule.
   A `target` that is a folder answers with the file at the request's path inside
   it, after removing `pathFrom` (`/api/users/42.json` with `"pathFrom": "/api"`
   reads `users/42.json`); a path ending in `/` reads `index.html`, `..` cannot
-  leave the folder, and a missing file leaves the request to the server, untouched
+  leave the folder. When a browser opens a page the folder has no file for, such
+  as `/user/1` in a single-page app, the answer is the folder's own `index.html`.
+  This needs a `GET` or `HEAD` that accepts `text/html` and a name without an
+  extension, under `pathFrom` when that is set. It also covers pages the server
+  answers itself, such as a sign-in address, so give those a narrower rule above,
+  or set `noFallback: true` (clear **Page routes** in the editor). Any other
+  missing file leaves the request to the server, untouched
   by the rules below. The request test cannot tell whether a file exists, so it
   numbers a folder rule as acting.
 - `map_remote` sends the request to the `target`'s scheme, host and port,

@@ -456,6 +456,7 @@ type inspectorPaneKey struct {
 	resultAbove     bool
 	// shown is the body format the pane's header names.
 	shown string
+	notes resultNotes
 }
 
 // shownFormat is the body format side shows, for the keys of the panes.
@@ -523,7 +524,7 @@ func (a *app) responsePane(f flow, bar *ui.Memo[captureBar]) {
 			width := measured()
 			ui.DynamicOn(derive(func() inspectorPaneKey {
 				return inspectorPaneKey{tab: a.inspect.tab[1], flow: f.id, mode: a.bodyMode[0], shown: shownFormat(a, 0), noWrap: a.bodyNoWrap[0],
-					resultAbove: bar != nil && bar.Get().result, hasBody: a.detailFor == f.id && a.body != ""}
+					resultAbove: bar != nil && bar.Get().result, hasBody: a.detailFor == f.id && a.body != "", notes: a.resultNotes(f)}
 			}).Get, func(pane inspectorPaneKey) {
 				tab := pane.tab
 				more := a.responseViews(&a.inspect.tab[1], true, false)
@@ -554,6 +555,7 @@ func (a *app) responsePane(f flow, bar *ui.Memo[captureBar]) {
 					}
 				}
 				sum := responseSummaryOf(t, f)
+				sum.capture, sum.notes = &f, pane.notes
 				if pane.resultAbove {
 					sum.title, sum.duration, sum.detail = "", "", ""
 				}
@@ -1206,7 +1208,9 @@ type responseSummary struct {
 	timing                  uikit.Timing
 	size                    uikit.SizeFacts
 	network                 uikit.NetworkFacts
-	stream                  bool // the messages are a view of their own
+	stream                  bool  // the messages are a view of their own
+	capture                 *flow // whose status and time a rule can change
+	notes                   resultNotes
 	limited                 bool // the body shown is a preview of a larger one
 	// headers and cookies are the counts their tabs report; checks is the
 	// passing count of a send that ran checks, and checksFailed and
@@ -1394,11 +1398,33 @@ func statusMeaning(status int) string {
 	}
 }
 
-func (a *app) responseTime(sum responseSummary, selected *int) {
-	uikit.ResponseTime(sum.duration, sum.timing).Focusable().Role(ui.RoleLink).Style(s.Cursor(s.CursorPointer)).OnClick(act(func() {
+// responseStatus draws the status between what the server sent and what new
+// requests get. label is what the pill prints.
+func (a *app) responseStatus(t *ui.Theme, sum responseSummary, label string) {
+	meaning := ""
+	if sum.status != 0 {
+		meaning = statusMeaning(sum.status)
+	}
+	sum.notes.status.before(t, uikit.Small[string])
+	a.resultMenu(uikit.ResponseStatus(sum.status, label, sum.title, meaning), sum.capture, "response.status")
+	if sum.notes.status.next != "" {
+		sum.notes.status.arrow(t, uikit.Small[string]).Style(s.NoShrink(true))
+	}
+}
+
+func (a *app) responseTime(t *ui.Theme, sum responseSummary, selected *int) {
+	time := uikit.ResponseTime(sum.duration, sum.timing)
+	if sum.notes.delay.changed() {
+		time.Style(s.Background(changedFill(t)))
+	}
+	a.resultMenu(time, sum.capture, delayPath)
+	time.Focusable().Role(ui.RoleLink).Style(s.Cursor(s.CursorPointer)).OnClick(act(func() {
 		*selected = resViewTiming
 		a.inspect.focus = 0
 	}))
+	if sum.notes.delay.next != "" {
+		sum.notes.delay.arrow(t, uikit.Small[string]).Style(s.NoShrink(true))
+	}
 }
 
 // Include the gap to More. The tree omits wrap and find.
@@ -1474,6 +1500,22 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 		statusSlot = uikit.ResponseStatusWidth(strconv.Itoa(sum.status)) + paneTextWidth(sum.duration, uikit.TextSmall, 400) + t.Space(uikit.SpaceM) + t.Space(uikit.SpaceS)
 	} else if showTime {
 		statusSlot += 72
+	}
+	noteWidth := func(n valueNote) float32 {
+		width := float32(0)
+		if n.was != "" {
+			width += paneTextWidth(n.was, uikit.TextSmall, 400) + t.Space(uikit.SpaceS)
+		}
+		if n.next != "" {
+			width += paneTextWidth("→ "+n.next, uikit.TextSmall, 400) + t.Space(uikit.SpaceS)
+		}
+		return width
+	}
+	if hasStatus {
+		statusSlot += noteWidth(sum.notes.status)
+	}
+	if showTime {
+		statusSlot += noteWidth(sum.notes.delay)
 	}
 	if showSize {
 		statusSlot += 80
@@ -1625,9 +1667,9 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 	// thing, as the hover card still carries the whole sentence.
 	statusTitle := sum.title
 	if sum.title != "" && sum.status != 0 {
-		fullSlot := uikit.ResponseStatusWidth(sum.title) + t.Space(uikit.SpaceM)
+		fullSlot := uikit.ResponseStatusWidth(sum.title) + t.Space(uikit.SpaceM) + noteWidth(sum.notes.status)
 		if compactTime && showTime {
-			fullSlot += statusSlot - uikit.ResponseStatusWidth(strconv.Itoa(sum.status)) - t.Space(uikit.SpaceM)
+			fullSlot += statusSlot - uikit.ResponseStatusWidth(strconv.Itoa(sum.status)) - t.Space(uikit.SpaceM) - noteWidth(sum.notes.status)
 		}
 		switch {
 		case fullSlot <= statusSlot:
@@ -1664,11 +1706,7 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 			// the air before the pane's ⋯, so the status never touches it.
 			status := ui.Row().Style(s.Width(statusSlot), s.NoShrink(true), s.Align(s.Center), s.Justify(s.End), s.PaddingEnd(t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceS))).Label(locales.ResponseResult())
 			status.Children(func() {
-				meaning := ""
-				if sum.status != 0 {
-					meaning = statusMeaning(sum.status)
-				}
-				uikit.ResponseStatus(sum.status, statusTitle, sum.title, meaning)
+				a.responseStatus(t, sum, statusTitle)
 				sep := func() {
 					ui.Text("·").Style(s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 				}
@@ -1676,7 +1714,7 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 					if !compactTime {
 						sep()
 					}
-					a.responseTime(sum, selected)
+					a.responseTime(t, sum, selected)
 				}
 				if showSize {
 					sep()
@@ -2242,6 +2280,20 @@ func matchingHeaders(headers http.Header, query string, reveal bool) http.Header
 	return filtered
 }
 
+type capturedHeader struct {
+	key, raw, value string
+	index           int
+	masked          bool
+}
+
+// unmasked is the value a rule may copy: none while the table hides it.
+func (h capturedHeader) unmasked() string {
+	if h.masked {
+		return ""
+	}
+	return h.raw
+}
+
 // headerTable is the two-column grid Postman shows for headers: one row per
 // value, a muted Key and Value head, one-line cells that end in an ellipsis,
 // and the whole value on hover and on the clipboard. reveal unmasks the
@@ -2250,17 +2302,16 @@ func matchingHeaders(headers http.Header, query string, reveal bool) http.Header
 func (a *app) headerTable(headers http.Header, context headerContext, reveal bool, prefix, source string, links func(string, string, int, *ui.Menu)) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	type capturedHeader struct {
-		key, raw, value string
-		index           int
-		masked          bool
-	}
 	rows := make([]capturedHeader, 0, len(headers))
 	menu := func(el ui.Element, r capturedHeader) {
 		if source == "" {
 			return
 		}
 		uikit.ContextMenu(el, func(m *ui.Menu) {
+			if context.capture != nil {
+				a.valueEditItems(m, *context.capture, context.rewritePath(r.key), r.unmasked(), el.Bounds)
+				m.Separator()
+			}
 			a.headerFilterMenu(m, customColumn{Source: source, Name: r.key}, r.raw, headers[r.key])
 			if links != nil {
 				links(r.key, r.raw, r.index, m)
@@ -2290,6 +2341,19 @@ func (a *app) headerTable(headers http.Header, context headerContext, reveal boo
 	if len(rows) == 0 {
 		return
 	}
+	var notes map[string]valueNote
+	noted := func() string { return "" }
+	if context.capture != nil {
+		noted = derive(func() string {
+			notes = a.valueNotes(*context.capture, context.request, headerReader(headers), func(path, value string) string {
+				if _, name, _ := strings.Cut(path, ".header."); sensitiveHeader(name) && !reveal {
+					return locales.MaskedValue()
+				}
+				return clamp(value, 60)
+			})
+			return fmt.Sprint(notes)
+		}).Get
+	}
 	uikit.KeyValueTable(uikit.KeyValueTableOptions{
 		Key:      prefix + "-headers",
 		Rows:     func() int { return len(rows) },
@@ -2318,25 +2382,25 @@ func (a *app) headerTable(headers http.Header, context headerContext, reveal boo
 				Title: locales.Value(), Grow: 2,
 				Cell: func(row int, _, _ ui.Element) {
 					r := rows[row]
-					ui.Row().Style(s.Width(s.Fill), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Start)).Children(func() {
-						value := uikit.Body(r.value).Style(s.TextColor(s.Palette.Text), s.SingleLine(true), s.Ellipsis("…"), s.Grow(1), s.MinWidth(0)).Selectable()
-						if !r.masked {
-							value = uikit.Tip(value, r.raw)
-						}
-						menu(value, r)
-						if context.capture != nil {
-							value.Style(s.Cursor(s.CursorPointer)).OnClick(act(func() {
-								phase := "response"
-								if context.request {
-									phase = "request"
-								}
-								old := ""
-								if !r.masked {
-									old = r.raw
-								}
-								a.rewriteFromValue(*context.capture, phase+".header."+r.key, old)
-							}))
-						}
+					ui.Row().Style(s.Width(s.Fill), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Start)).Children(func() {
+						ui.DynamicOn(noted, func(string) {
+							note := notes[context.rewritePath(r.key)]
+							note.before(t, uikit.Body[string])
+							value := uikit.Body(r.value).Style(s.TextColor(s.Palette.Text), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0), s.Shrink(1)).Selectable()
+							if !r.masked {
+								value = uikit.Tip(value, r.raw)
+							}
+							menu(value, r)
+							if note == (valueNote{}) {
+								value.Style(s.Grow(1))
+								return
+							}
+							if note.changed() {
+								value.Style(s.Background(changedFill(t)))
+							}
+							note.after(t, uikit.Body[string])
+							ui.Spacer()
+						})
 						a.unicodeMarker(fmt.Sprintf("%s-value-%s-%d", prefix, r.key, row+1), r.raw, r.masked)
 						if links != nil {
 							links(r.key, r.raw, r.index, nil)
@@ -2358,16 +2422,50 @@ func (a *app) paramsSide(f flow) {
 		uikit.Hint(locales.NoQueryParametersInThis()).Style(s.Padding(t.Space(uikit.SpaceXL)))
 		return
 	}
+	query := parsed.Query()
+	var notes map[string]valueNote
+	noted := derive(func() string {
+		notes = a.valueNotes(f, true, func(path string) (string, bool) {
+			name, ok := strings.CutPrefix(path, "request.query.")
+			return query.Get(name), ok && query.Has(name)
+		}, func(_, value string) string { return clamp(value, 60) })
+		return fmt.Sprint(notes)
+	}).Get
 	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-		for _, key := range slices.Sorted(maps.Keys(parsed.Query())) {
-			for i, value := range parsed.Query()[key] {
+		for _, key := range slices.Sorted(maps.Keys(query)) {
+			for i, value := range query[key] {
+				path := queryRulePath(key)
+				if len(query[key]) > 1 {
+					path = "" // a rule would leave one of the values
+				}
+				menu := func(el ui.Element) {
+					uikit.ContextMenu(el, func(m *ui.Menu) {
+						a.valueEditItems(m, f, path, value, el.Bounds)
+						m.Separator()
+						m.EditItems()
+					})
+				}
 				uikit.KVRow(func() {
 					ui.Row().Style(s.Width(uikit.WidthPicker), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Start)).Children(func() {
-						uikit.Hint(key).Style(s.Font(uikit.FontMono), s.SingleLine(true), s.Shrink(1))
+						menu(uikit.Hint(key).Style(s.Font(uikit.FontMono), s.SingleLine(true), s.Shrink(1)).Selectable())
 						a.unicodeMarker(fmt.Sprintf("query-%s-key-%d", key, i), key, false)
 					})
-					ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Start)).Children(func() {
-						uikit.DataBody(value).Style(s.TextColor(s.Palette.Text), s.Grow(1), s.MinWidth(0)).Selectable()
+					ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Start)).Children(func() {
+						ui.DynamicOn(noted, func(string) {
+							note := notes[path]
+							note.before(t, uikit.DataBody[string])
+							text := uikit.DataBody(value).Style(s.TextColor(s.Palette.Text), s.MinWidth(0), s.Shrink(1)).Selectable()
+							menu(text)
+							if note == (valueNote{}) {
+								text.Style(s.Grow(1))
+								return
+							}
+							if note.changed() {
+								text.Style(s.Background(changedFill(t)))
+							}
+							note.after(t, uikit.DataBody[string])
+							ui.Spacer()
+						})
 						a.unicodeMarker(fmt.Sprintf("query-%s-value-%d", key, i), value, false)
 					})
 				})

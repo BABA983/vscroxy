@@ -13,6 +13,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 var jsonSide = [2]string{sourceResponseJSON, sourceRequestJSON}
@@ -86,13 +87,13 @@ func (field fieldMatch) matchJSON(ctx context.Context, job bodyJob) (bool, error
 func (a *app) valueFilters(m *ui.Menu, cc customColumn, value string) {
 	field := fieldMatch{customColumn: cc, Value: value}
 	m.Separator()
-	m.Item(locales.FilterFieldValue()).OnClick(act(func() { a.filterField(field, false) }))
-	m.Item(locales.ExcludeFieldValue()).OnClick(act(func() {
+	m.Item(locales.FilterFieldValue()).Icon(menuIcon(lucide.Funnel())).OnClick(act(func() { a.filterField(field, false) }))
+	m.Item(locales.ExcludeFieldValue()).Icon(menuIcon(lucide.FunnelX())).OnClick(act(func() {
 		excluded := field
 		excluded.Exclude = true
 		a.filterField(excluded, false)
 	}))
-	m.Item(locales.FieldNewView()).OnClick(act(func() { a.filterField(field, true) }))
+	m.Item(locales.FieldNewView()).Icon(menuIcon(lucide.SquarePlus())).OnClick(act(func() { a.filterField(field, true) }))
 }
 
 func (a *app) filterField(field fieldMatch, fresh bool) {
@@ -114,7 +115,7 @@ func (a *app) fieldColumn(m *ui.Menu, cc customColumn) {
 	if exists && a.columnShown(cc.id()) || !exists && len(a.customColumns) >= maxCustomColumns {
 		return
 	}
-	m.Item(locales.FieldColumn()).OnClick(act(func() {
+	m.Item(locales.FieldColumn()).Icon(menuIcon(lucide.Columns3())).OnClick(act(func() {
 		a.openPageTab(pageLive, tabOpen{})
 		if exists {
 			a.setColumnShown(cc.id(), true)
@@ -156,7 +157,7 @@ func (a *app) jsonFieldMenu(m *ui.Menu, cc customColumn, raw string, d *requestD
 	}
 	m.Separator()
 	if !strings.Contains(cc.Name, " = ") && strings.TrimSpace(cc.Name) == cc.Name {
-		m.Item(locales.FieldCheck()).OnClick(act(func() {
+		m.Item(locales.FieldCheck()).Icon(menuIcon(lucide.ListChecks())).OnClick(act(func() {
 			target := d
 			if target == nil {
 				target = a.editCapture(f)
@@ -177,7 +178,7 @@ func (a *app) jsonFieldMenu(m *ui.Menu, cc customColumn, raw string, d *requestD
 	if raw == "null" {
 		return
 	}
-	m.Item(locales.FieldVariable()).OnClick(act(func() {
+	m.Item(locales.FieldVariable()).Icon(menuIcon(lucide.Variable())).OnClick(act(func() {
 		a.openVars()
 		name := strings.TrimSpace(pointer.LastToken())
 		if name == "" || strings.ContainsAny(name, "{}") {
@@ -194,7 +195,7 @@ func (a *app) jsonFieldMenu(m *ui.Menu, cc customColumn, raw string, d *requestD
 		return
 	}
 	c := ui.Current()
-	m.Item(locales.FieldReference()).OnClick(act(func() {
+	m.Item(locales.FieldReference()).Icon(menuIcon(lucide.Link2())).OnClick(act(func() {
 		c.WriteClipboard(responseRefExpression(name, path))
 		a.done(locales.FieldReferenceCopied())
 	}))

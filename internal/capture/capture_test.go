@@ -3707,3 +3707,56 @@ func TestReplayRepeatsTheClientsHTTPVersion(t *testing.T) {
 		}
 	}
 }
+
+// A mapped server that redirects to its own address must not take the client
+// there: the page would leave the host it signs in on.
+func TestMapRemoteKeepsRedirectsOnTheClientsHost(t *testing.T) {
+	const page = "https://dev.example.com/cloud/portal/service/account/login"
+	service := Rule{Target: "http://localhost:20001", PathFrom: "/cloud/portal/service/", PathTo: "/service/"}
+	kept := service
+	kept.KeepHost = true
+	for _, tc := range []struct {
+		rule         Rule
+		location, to string
+	}{
+		{service, "http://localhost:20001/service/home?code=a%2Fb#x", "https://dev.example.com/cloud/portal/service/home?code=a%2Fb#x"},
+		{service, "http://localhost:20001/service/a%2Fb", "https://dev.example.com/cloud/portal/service/a%2Fb"},
+		{service, "http://localhost:20001/service", "https://dev.example.com/cloud/portal/service"},
+		{service, "http://localhost:20001/other", "http://localhost:20001/other"},
+		{service, "http://localhost:3000/service/home", "http://localhost:3000/service/home"},
+		{service, "https://iam.example.com:9001/login", "https://iam.example.com:9001/login"},
+		{service, "/service/home", "/service/home"},
+		{service, "http://dev.example.com/service/home", "http://dev.example.com/service/home"},
+		{kept, "http://dev.example.com/service/home", "https://dev.example.com/cloud/portal/service/home"},
+		{kept, "http://dev.example.com/cloud/portal/", "https://dev.example.com/cloud/portal/"},
+		{kept, "https://dev.example.com/service/home", "https://dev.example.com/service/home"},
+		{Rule{Target: "http://localhost:3000/app"}, "http://localhost:3000/app/x", "https://dev.example.com/x"},
+		{Rule{Target: "http://localhost:3000/app"}, "http://localhost:3000/apple", "http://localhost:3000/apple"},
+		{Rule{Target: "http://localhost"}, "http://localhost:80/x", "https://dev.example.com/x"},
+	} {
+		from, _ := url.Parse(page)
+		if got := (mapping{tc.rule, *from}).unmap(tc.location); got != tc.to {
+			t.Errorf("%s with %+v: got %s, want %s", tc.location, tc.rule, got, tc.to)
+		}
+	}
+
+	var local *httptest.Server
+	local = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, local.URL+"/service/home", http.StatusFound)
+	}))
+	defer local.Close()
+	s, _ := startServerWithRules(t, Rule{Type: RuleMapRemote, MatchMode: "wildcard", Match: "dev.example.com/api/*", Target: local.URL, PathFrom: "/api/", PathTo: "/service/"})
+	client := clientFor(t, s, nil)
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	resp, err := client.Get("http://dev.example.com/api/login")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if got := resp.Header.Get("Location"); got != "http://dev.example.com/api/home" {
+		t.Fatalf("the client was sent to %s", got)
+	}
+	if f := waitFlow(t, s); f.Originals["response.header.Location"] != local.URL+"/service/home" {
+		t.Fatalf("the capture does not keep the server's own redirect: %v", f.Originals)
+	}
+}

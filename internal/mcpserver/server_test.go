@@ -21,7 +21,7 @@ import (
 )
 
 var queries = []string{"breakpoints.list", "certificates.get", "collection-recording.get", "collections.list", "conditions.fields", "flows.export-har", "flows.get", "flows.list", "mock.get", "requests.get", "requests.list", "rules.get", "rules.list", "rules.preview", "runs.get", "sessions.list", "settings.get", "settings.list", "ssl.get", "status", "system-proxy.get", "token-links.analyze", "token-links.get", "token-links.prepare"}
-var writes = []string{"breakpoints.resolve", "capture.recording", "collection-recording.start", "collection-recording.stop", "collection.load", "collection.run", "flows.annotate", "flows.clear", "flows.replay", "mock.start", "mock.stop", "request.run", "requests.save", "rules.create", "rules.delete", "rules.import", "rules.set-enabled", "rules.update", "runs.cancel", "sessions.close", "sessions.open", "sessions.save", "settings.set", "ssl.update", "system-proxy.set-enabled", "token-links.apply"}
+var writes = []string{"breakpoints.resolve", "capture.recording", "collection-recording.start", "collection-recording.stop", "collection.load", "collection.run", "flows.annotate", "flows.clear", "flows.replay", "mock.start", "mock.stop", "request.run", "requests.save", "rules.create", "rules.delete", "rules.import", "rules.set-enabled", "rules.set-scenario", "rules.update", "runs.cancel", "sessions.close", "sessions.open", "sessions.save", "settings.set", "ssl.update", "system-proxy.set-enabled", "token-links.apply"}
 
 func writeScope(write bool) mcpserver.WriteScope {
 	if write {
@@ -472,6 +472,7 @@ func TestMutationsAndConfirmation(t *testing.T) {
 		{"collection.load", map[string]any{"collection": "sample", "users": 64, "durationSeconds": 600, "requestTimeoutSeconds": 60, "maxAttempts": 1000000, "bail": true}, `{"action":"collection.load","params":{"collection":"sample","users":64,"durationSeconds":600,"requestTimeoutSeconds":60,"maxAttempts":1000000,"bail":true,"confirm":true}}`},
 		{"runs.cancel", map[string]any{"id": "job-id"}, `{"action":"runs.cancel","params":{"id":"job-id","confirm":true}}`},
 		{"rules.set-enabled", map[string]any{"index": 0, "key": "current-fingerprint", "enabled": false}, `{"action":"rules.set-enabled","params":{"index":0,"key":"current-fingerprint","enabled":false,"confirm":true}}`},
+		{"rules.set-scenario", map[string]any{"scenario": ""}, `{"action":"rules.set-scenario","params":{"scenario":"","confirm":true}}`},
 		{"rules.import", map[string]any{"document": `[{"type":"block","match":"example.com"}]`}, `{"action":"rules.import","params":{"document":"[{\"type\":\"block\",\"match\":\"example.com\"}]","confirm":true}}`},
 		{"system-proxy.set-enabled", map[string]any{"enabled": false}, `{"action":"system-proxy.set-enabled","params":{"enabled":false,"confirm":true}}`},
 	} {

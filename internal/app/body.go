@@ -967,12 +967,12 @@ func (a *app) bodySide(f flow, side int) {
 		reader := a.jsonReaderFor(side, key, shown, f.contentType(side == 0))
 		ui.DynamicOn(observeField(&reader.ready).Get, func(ready bool) {
 			if !ready {
-				a.prettyBody(&a.jsonCrumbs[side], key, shown, side, reader)
+				a.prettyBody(&a.jsonCrumbs[side], key, shown, side, reader, &f)
 				return
 			}
 			if len(reader.result.tree.roots) == 0 {
 				uikit.Meta(locales.BodyIsNotJsonShowing()).Style(s.Padding(t.Space(uikit.SpaceL)))
-				a.prettyBody(&a.jsonCrumbs[side], key, shown, side, reader)
+				a.prettyBody(&a.jsonCrumbs[side], key, shown, side, reader, &f)
 				return
 			}
 			a.jsonBody(t, side, &f)
@@ -990,7 +990,7 @@ func (a *app) bodySide(f flow, side int) {
 		case "Merged stream":
 			a.mergedBody(f, shown, side)
 		default:
-			a.prettyBody(&a.jsonCrumbs[side], key, shown, side, a.jsonReaderFor(side, key, shown, f.contentType(side == 0)))
+			a.prettyBody(&a.jsonCrumbs[side], key, shown, side, a.jsonReaderFor(side, key, shown, f.contentType(side == 0)), &f)
 		}
 	}
 }
@@ -1144,7 +1144,9 @@ func formatNDJSON(body string, options jsonc.FormattingOptions) string {
 	return out.String()
 }
 
-func (a *app) prettyBody(crumbs *jsonBreadcrumbs, key, body string, side int, json *jsonReader) {
+// prettyBody shows body in the reader. A captured source lets the reader's
+// menu change a value in later requests.
+func (a *app) prettyBody(crumbs *jsonBreadcrumbs, key, body string, side int, json *jsonReader, source *flow) {
 	c := ui.Current()
 	if json != nil && json.ready && json.result.tree.stop != "" {
 		t := ui.Untrack(c.Theme)
@@ -1168,8 +1170,26 @@ func (a *app) prettyBody(crumbs *jsonBreadcrumbs, key, body string, side int, js
 	if json != nil && json.ready && json.result.crumbRoot != nil {
 		provided = jsonCrumbSource{root: json.result.crumbRoot, text: json.result.crumbText}
 	}
-	a.bodyMenu(view, crumbs, key, provided, jsonSide[side], nil)
+	a.bodyMenu(view, crumbs, key, provided, jsonSide[side], nil, func(m *ui.Menu, path jsonc.BreadcrumbPath) {
+		if source != nil && !jsontext.Value(view.Buffer.String()).IsValid() {
+			a.textValueItems(m, *source, side == 1)
+			m.Separator()
+		} else if source != nil {
+			a.jsonValueItems(m, *source, side == 1, rewriteBreadcrumb(path, side == 1), path.Value, view.Buffer.String(), func() ui.Rect {
+				at := a.bodyReader[side].Bounds()
+				if caret, ok := view.Rect(view.Cursor()); ok {
+					return ui.Rect{X: at.X + caret.X, Y: at.Y + caret.Y, W: caret.W, H: caret.H}
+				}
+				return at
+			})
+			m.Separator()
+		}
+	})
 	a.jsonPathBar(crumbs, key, view, func() { a.bodyReader[side].Focus() }, provided)
+	if source != nil {
+		root, text := crumbs.treeFor(key, view, provided)
+		a.markBodyValues(view, root, text, *source, side == 1)
+	}
 	a.outlineEditor(view, outlineTarget{key: key, kind: outlineJSON,
 		crumbs: crumbs, crumb: provided, focus: func() { a.bodyReader[side].Focus() }}, func() {
 		editor.View(view).Ref(&a.bodyReader[side]).Style(s.Width(s.Fill), s.Height(s.Fill), s.Grow(1))
@@ -1229,7 +1249,8 @@ func (a *app) codeBody(f flow, body string, side int, kind string) {
 		}
 		buf := editor.NewBuffer(text)
 		buf.SetLanguage(editor.LanguageNamed(language))
-		a.formattedCode[side] = &editor.State{Buffer: buf, ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.FormattedBody()}
+		a.formattedCode[side] = &editor.State{Buffer: buf, ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.FormattedBody(),
+			ContextMenu: func(m *ui.Menu) { a.textValueItems(m, f, side == 1) }}
 	}
 	a.formattedCode[side].Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 	a.formattedCode[side].Theme = uikit.EditorThemeFor(ui.Untrack(c.Theme), a.formattedCode[side].Focused())
@@ -1323,9 +1344,15 @@ func (a *app) jsonBody(t *ui.Theme, side int, source *flow) {
 				type treeKey struct {
 					filter string
 					rev    int
+					notes  string
 				}
+				var notes map[string]valueNote
+				read := bodyValues(a.jsonReader[side].body)
 				ui.DynamicOn(derive(func() treeKey {
-					return treeKey{a.bodyQuery[side], a.jsonExpandRev[side]}
+					if source != nil {
+						notes = a.valueNotes(*source, side == 1, read, shortValue)
+					}
+					return treeKey{a.bodyQuery[side], a.jsonExpandRev[side], fmt.Sprint(notes)}
 				}).Get, func(key treeKey) {
 					var rows []jsonRow
 					if key.filter != "" {
@@ -1337,7 +1364,7 @@ func (a *app) jsonBody(t *ui.Theme, side int, source *flow) {
 						uikit.Hint(locales.NoMatches()).Style(s.Padding(t.Space(uikit.SpaceXL)))
 						return
 					}
-					a.jsonTree(side, rows, theme, t, source)
+					a.jsonTree(side, rows, theme, t, source, notes)
 				})
 			})
 		})
@@ -1348,20 +1375,33 @@ func (a *app) jsonBody(t *ui.Theme, side int, source *flow) {
 // jsonTree draws the visible JSON rows, using the same editor token colors
 // that Pretty gives the same values: strings in the string ink, numbers,
 // booleans and null in the constant ink.
-func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Theme, source *flow) {
+func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Theme, source *flow, notes map[string]valueNote) {
 	keyColor := theme.Tokens[editor.TokenProperty].Color
 	stringColor := theme.Tokens[editor.TokenString].Color
 	constantColor := theme.Tokens[editor.TokenConstant].Color
 	uikit.DataListIndexed(len(rows), func(i int) {
 		row := rows[i]
-		menu := func(m *ui.Menu) {
-			m.EditItems()
-			if tree := a.jsonTrees[side]; !tree.ndjson && tree.rawRoot == nil {
+		var line ui.Element
+		menu := func(m *ui.Menu, text bool) {
+			tree := a.jsonTrees[side]
+			json := !tree.ndjson && tree.rawRoot == nil
+			if json && source != nil {
+				body, _ := prettyBodyText(a.jsonReader[side].body, nil)
+				a.jsonValueItems(m, *source, side == 1, rewriteJSONPath(row.node, side == 1), row.node.value, body, line.Bounds)
+				if text {
+					m.Separator()
+				}
+			}
+			if text {
+				m.EditItems()
+			}
+			if json {
 				a.jsonFieldMenu(m, customColumn{Source: jsonSide[side], Name: row.node.path}, row.node.value, nil)
 			}
 		}
-		line := ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Padding(0, t.Space(uikit.SpaceL)), s.MinHeight(uikit.HeightRow), s.Align(s.Center), s.Hover(s.Background(t.SurfaceHover)))
-		uikit.ContextMenu(line, menu)
+		line = ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Padding(0, t.Space(uikit.SpaceL)), s.MinHeight(uikit.HeightRow), s.Align(s.Center), s.Hover(s.Background(t.SurfaceHover)))
+		textMenu := func(m *ui.Menu) { menu(m, true) }
+		uikit.ContextMenu(line, func(m *ui.Menu) { menu(m, false) })
 		line.Children(func() {
 			searching := a.bodyQuery[side] != ""
 			if !searching && row.depth > 0 {
@@ -1390,7 +1430,7 @@ func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Them
 			}
 			if searching {
 				path := nodePath(row.node)
-				uikit.ContextMenu(uikit.Tip(uikit.DataBody(path).Style(s.TextColor(keyColor), s.MaxWidth(s.Percent(60)), s.SingleLine(true)).Selectable(), path), menu)
+				uikit.ContextMenu(uikit.Tip(uikit.DataBody(path).Style(s.TextColor(keyColor), s.MaxWidth(s.Percent(60)), s.SingleLine(true)).Selectable(), path), textMenu)
 				uikit.Hint(":")
 			} else if row.node.key != "" {
 				name := row.node.key
@@ -1402,6 +1442,11 @@ func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Them
 				uikit.Tip(uikit.DataBody(name).Style(s.TextColor(keyColor), s.SingleLine(true), s.MaxWidth(s.Percent(50)), s.Ellipsis("…")), nodePath(row.node))
 				uikit.Hint(":")
 			}
+			var note valueNote
+			if len(notes) > 0 {
+				note = notes[cmp.Or(rewriteJSONPath(row.node, side == 1), bodyPath(side == 1))]
+			}
+			note.before(t, uikit.DataBody[string])
 			var value ui.Element
 			switch row.node.kind {
 			case "object":
@@ -1414,15 +1459,12 @@ func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Them
 					valueColor = stringColor
 				}
 				value = uikit.Tip(uikit.DataBody(row.node.value).Style(s.TextColor(valueColor), s.SingleLine(true), s.MinWidth(0), s.Shrink(1), s.Ellipsis("…")).Selectable(), row.node.value)
-				uikit.ContextMenu(value, menu)
+				uikit.ContextMenu(value, textMenu)
 			}
-			if tree := a.jsonTrees[side]; source != nil && !tree.ndjson && tree.rawRoot == nil {
-				if path := rewriteJSONPath(row.node, side == 1); path != "" {
-					value.Style(s.Cursor(s.CursorPointer)).OnClick(act(func() {
-						a.rewriteFromValue(*source, path, row.node.value)
-					}))
-				}
+			if note.changed() {
+				value.Style(s.Background(changedFill(t)))
 			}
+			note.after(t, uikit.DataBody[string])
 		})
 	}).TrackScroll(bodyScrollState(&a.jsonScroll[side])).Style(s.Grow(1))
 }

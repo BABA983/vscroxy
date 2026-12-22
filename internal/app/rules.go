@@ -268,6 +268,9 @@ func (a *app) ruleFromFlow(f flow, kind capture.RuleType) {
 			return
 		}
 	}
+	if capture.ScenarioRule(kind) {
+		r.Scenario = capture.ActiveScenario(a.rules)
+	}
 	a.editRule(-1, r)
 	if kind == capture.RuleMapLocal {
 		a.ruleUI.unsavedMock = r.Target
@@ -391,6 +394,9 @@ func (a *app) saveRule() {
 		if r.Type != capture.RuleMapLocal || !e.bodyDir {
 			r.PathFrom = ""
 		}
+	}
+	if r.Type != capture.RuleMapLocal || !e.bodyDir {
+		r.NoFallback = false
 	}
 	if r.Type != capture.RuleBlock {
 		r.Block = ""
@@ -1111,10 +1117,11 @@ func (a *app) ruleList(t *ui.Theme, preview *ui.Memo[[]capture.RulePreview], tes
 		r := a.rules[i]
 		title := cmp.Or(r.Name, r.Match)
 		if r.Type == capture.RuleRewrite && title == "" {
-			d := newRewriteDraft(r)
-			if len(d.rows) > 0 {
-				title = cmp.Or(d.rows[0].path, locales.Delay())
+			var fields []string
+			for _, row := range newRewriteDraft(r).rows {
+				fields = append(fields, cmp.Or(row.path, locales.Delay()))
 			}
+			title = strings.Join(fields, ", ")
 		}
 		line := ui.Row().Label(locales.RuleIndexName(i+1, title)).Style(
 			style.MinHeight(uikit.HeightControl+12), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)),
@@ -1333,6 +1340,10 @@ func (a *app) ruleDetail(t *ui.Theme) {
 				if e.bodyDir {
 					uikit.FormRow(locales.StripPath(), locales.ApiUsers42JsonReads(), "", func() {
 						uikit.Input(bindField(&e.draft.PathFrom)).Placeholder("/api").Label(locales.StripPathPrefix()).Style(style.Font(uikit.FontMono), style.Width(uikit.WidthFieldWide))
+					})
+					uikit.FormRow(locales.PageRoutes(), locales.PageRoutesHelp(), "", func() {
+						fallback := ui.NewSignal(!e.draft.NoFallback)
+						uikit.Checkbox(fallback, locales.PageRoutesFallback()).OnChange(act(func() { e.draft.NoFallback = !fallback.Peek() }))
 					})
 				}
 				uikit.FormRow(locales.Status(), "", "", func() {

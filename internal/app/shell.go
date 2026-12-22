@@ -564,7 +564,9 @@ type footerChip struct {
 	openLabel, offLabel, offTip string
 	// panel opens a popover under the label instead of an editor or a menu,
 	// as the Host switch's list of profiles does.
-	panel  func(anchor ui.Element)
+	panel func(anchor ui.Element)
+	// menu opens a menu under the label. A folded chip uses open instead.
+	menu   func(m *ui.Menu)
 	danger bool
 }
 
@@ -587,7 +589,6 @@ func (a *app) footerChips() []footerChip {
 				open: func() { a.takeBackSystemProxy() }})
 		}
 	}
-	scenario := capture.ActiveScenario(a.rules)
 	throttled := a.throttle.Name != "" && a.throttle.Name != "Off"
 	networkRules := a.activeNetworkRules()
 	noCaching := a.srv != nil && a.srv.NoCaching()
@@ -639,14 +640,8 @@ func (a *app) footerChips() []footerChip {
 				a.applyAllow()
 			}})
 	}
-	if scenario != "" {
-		chips = append(chips, footerChip{id: "scenario", label: locales.ScenarioLabel(scenario), tip: locales.ManageScenario(scenario), icon: layersIcon,
-			open: a.openRules, off: func() {
-				a.selectRuleScenario("")
-				if a.ruleUI.problem != "" {
-					a.warn(locales.CouldNotDisableScenario(a.ruleUI.problem))
-				}
-			}})
+	if chip, ok := a.scenarioChip(); ok {
+		chips = append(chips, chip)
 	}
 	// A Host profile that is on says which one, and nothing is said while none
 	// is: a chip that reads "Off" is a switch for a feature nobody turned on.
@@ -796,7 +791,7 @@ func footerChipRow(t *ui.Theme, chip footerChip) {
 			Children(func() {
 				ui.Icon(chip.icon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
 				uikit.Small(chip.label).Style(style.MaxWidth(260), style.SingleLine(true))
-				if chip.panel != nil {
+				if chip.panel != nil || chip.menu != nil {
 					ui.Icon(chevronIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
 				}
 			})
@@ -806,6 +801,8 @@ func footerChipRow(t *ui.Theme, chip footerChip) {
 				label.OnClick(act(chip.open))
 			}
 			chip.panel(label)
+		} else if chip.menu != nil {
+			uikit.PopoverMenuButton(label, chip.menu)
 		} else if chip.open != nil {
 			label.OnClick(act(chip.open))
 		}

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -90,6 +91,9 @@ type Rewrite struct {
 type rewriteStep struct {
 	guard               *condition.Expr
 	header, value, path string
+	query               string // the URL parameter's name
+	status              int
+	text                bool // the whole body as text
 	keys                []any
 	replace             bool
 	delay               time.Duration
@@ -156,12 +160,30 @@ func compileStep(a RewriteAction) (rewriteStep, bool, error) {
 	for path, v := range fields {
 		s.path = path
 		f, ok := condition.Lookup(path)
-		if ok && strings.HasSuffix(f.Path, ".json.") && s.replace {
-			keys, err := condition.JSONPath(strings.TrimPrefix(path[len(f.Path)-1:], "."))
-			if err != nil {
-				return s, f.Response, err
+		switch path {
+		case "response.status":
+			if s.status, ok = v.(int); !ok || s.status < 200 || s.status > 599 {
+				return s, true, errors.New("expected a status code from 200 to 599")
 			}
-			s.keys = keys
+			return s, true, nil
+		case "request.body", "response.body":
+			if s.value, ok = v.(string); !ok || len(s.value) > maxScriptBody {
+				return s, f.Response, errors.New("expected text for the whole body")
+			}
+			s.text = true
+			return s, f.Response, nil
+		}
+		whole := path == "request.json" || path == "response.json"
+		if (whole || ok && strings.HasSuffix(f.Path, ".json.")) && s.replace {
+			if whole {
+				f.Response = path == "response.json"
+			} else {
+				keys, err := condition.JSONPattern(strings.TrimPrefix(path[len(f.Path)-1:], "."))
+				if err != nil {
+					return s, f.Response, err
+				}
+				s.keys = keys
+			}
 			raw, err := json.Marshal(v, json.Deterministic(true))
 			if err != nil {
 				return s, f.Response, errors.New("invalid JSON replacement")
@@ -169,8 +191,15 @@ func compileStep(a RewriteAction) (rewriteStep, bool, error) {
 			s.value = string(raw)
 			return s, f.Response, nil
 		}
+		if ok && f.Path == "request.query." {
+			s.query = path[len(f.Path):]
+			if s.value, ok = v.(string); !ok {
+				return s, false, errors.New("expected a text value for the URL parameter; quote numbers")
+			}
+			return s, false, nil
+		}
 		if !ok || !strings.HasSuffix(f.Path, ".header.") {
-			return s, false, errors.New("set or replace a header, or replace a request.json or response.json field")
+			return s, false, errors.New("set or replace a header, request.query parameter, response.status or whole body, or replace a request.json or response.json field")
 		}
 		s.header = http.CanonicalHeaderKey(path[len(f.Path):])
 		s.value, ok = v.(string)
@@ -239,7 +268,9 @@ type rewritePlan struct {
 	condition.Exchange
 	display                                func(path, raw string) string
 	result                                 RewriteResult
+	originals                              map[string]string // outside a preview, by canonical field path
 	preview, requestEdited, responseEdited bool
+	queryEdited                            bool
 }
 
 func newRewritePlan(x condition.Exchange, preview bool) *rewritePlan {
@@ -319,6 +350,16 @@ func (p *rewritePlan) record(c RewriteChange) {
 	}
 }
 
+// keep records what a field held before the first change to it.
+func (p *rewritePlan) keep(path, before string) {
+	if p.originals == nil {
+		p.originals = map[string]string{}
+	}
+	if _, kept := p.originals[path]; !kept {
+		p.originals[path] = strings.Clone(before)
+	}
+}
+
 func previewPath(path string) string {
 	if len(path) <= 160 {
 		return path
@@ -339,6 +380,59 @@ func (p *rewritePlan) apply(s rewriteStep, response bool, c *RewriteChange) {
 	case s.delay > 0:
 		p.result.Delay += s.delay
 		c.After = s.delay.String()
+		if !p.preview {
+			p.keep("delay", "")
+		}
+	case s.status > 0:
+		if p.preview {
+			c.Before, c.After = strconv.Itoa(p.Status), strconv.Itoa(s.status)
+		} else {
+			p.keep(s.path, strconv.Itoa(p.Status))
+		}
+		p.Status = s.status
+		if s.status == http.StatusNoContent || s.status == http.StatusNotModified {
+			*body, *size, *edited = "", 0, true // these have no body
+		}
+	case s.text:
+		text, _, err := p.ReadBody(response, "")
+		if err != nil {
+			c.Reason = "body unavailable"
+			return
+		}
+		if p.preview {
+			c.Before, c.After = fmt.Sprintf("text (%d bytes)", len(text)), fmt.Sprintf("text (%d bytes)", len(s.value))
+			if p.display != nil {
+				c.Before, c.After = p.display(s.path, text), p.display(s.path, s.value)
+			}
+		} else {
+			p.keep(s.path, text)
+		}
+		p.setBody(response, s.value)
+	case s.query != "":
+		next, before, count := setQuery(p.RawQuery, s.query, s.value)
+		if count == 0 && s.replace {
+			c.Reason = "URL parameter missing"
+			return
+		}
+		if p.preview {
+			c.Before, c.After = fmt.Sprintf("%d values", count), "1 value"
+			if count == 1 {
+				c.Before = "1 value"
+			}
+			if p.display != nil {
+				if count == 1 {
+					c.Before = p.display(s.path, before)
+				}
+				c.After = p.display(s.path, s.value)
+			}
+		} else {
+			p.keep(s.path, before)
+		}
+		p.RawQuery, p.queryEdited, p.Operations = next, true, nil
+		if u, err := url.Parse(p.URL); err == nil {
+			u.RawQuery = next
+			p.URL = u.String()
+		}
 	case s.header != "":
 		count := 0
 		var first string
@@ -363,6 +457,8 @@ func (p *rewritePlan) apply(s rewriteStep, response bool, c *RewriteChange) {
 				}
 				c.After = p.display(s.path, s.value)
 			}
+		} else {
+			p.keep(s.path[:len(s.path)-len(s.header)]+s.header, first)
 		}
 		if *h == nil {
 			*h = http.Header{}
@@ -386,33 +482,97 @@ func (p *rewritePlan) apply(s rewriteStep, response bool, c *RewriteChange) {
 			c.Reason = "invalid JSON"
 			return
 		}
-		start, end := jsonRange(text, s.keys)
-		if end == 0 {
+		type match struct {
+			path       string
+			start, end int
+		}
+		var matches []match
+		size := len(text)
+		jsonRanges(text, s.keys, s.path, func(path string, start, end int) {
+			matches = append(matches, match{path, start, end})
+			size += len(s.value) - (end - start)
+		})
+		if len(matches) == 0 {
 			c.Reason = "JSON field missing"
 			return
 		}
-		if len(text)-(end-start)+len(s.value) > maxScriptBody {
+		if size > maxScriptBody {
 			c.Reason = "body too large"
 			return
 		}
-		if p.preview {
-			removedFields(s.path, text[start:end], s.value, &p.result.Removed)
-			if p.display == nil {
-				c.Before, c.After = jsonSummary(text[start:end]), jsonSummary(s.value)
-			} else {
-				c.Before, c.After = p.display(s.path, text[start:end]), p.display(s.path, s.value)
+		var next strings.Builder
+		next.Grow(size)
+		at := 0
+		for i, m := range matches {
+			next.WriteString(text[at:m.start])
+			next.WriteString(s.value)
+			at = m.end
+			if p.preview {
+				removedFields(m.path, text[m.start:m.end], s.value, &p.result.Removed)
+			} else if i < MaxItemOriginals {
+				p.keep(m.path, text[m.start:m.end])
 			}
 		}
-		*body = text[:start] + s.value + text[end:]
-		if !response {
-			p.Operations = nil
+		next.WriteString(text[at:])
+		if p.preview {
+			first := text[matches[0].start:matches[0].end]
+			if p.display == nil {
+				c.Before, c.After = jsonSummary(first), jsonSummary(s.value)
+			} else {
+				c.Before, c.After = p.display(s.path, first), p.display(s.path, s.value)
+			}
+			if len(matches) > 1 {
+				c.Before = fmt.Sprintf("%d values", len(matches))
+			}
 		}
-		*size, *edited = len(*body), true
-		if *h == nil {
-			*h = http.Header{}
-		}
-		setEditedBodyHeaders(*h, int64(*size))
+		p.setBody(response, next.String())
 	}
+}
+
+// MaxItemOriginals is how many replaced values a rule for every item of a list
+// keeps.
+const MaxItemOriginals = 200
+
+func (p *rewritePlan) setBody(response bool, text string) {
+	h := &p.RequestHeader
+	if response {
+		h = &p.ResponseHeader
+		p.ResponseBody, p.ResponseSize, p.responseEdited = text, len(text), true
+	} else {
+		p.RequestBody, p.RequestSize, p.requestEdited, p.Operations = text, len(text), true, nil
+	}
+	if *h == nil {
+		*h = http.Header{}
+	}
+	setEditedBodyHeaders(*h, int64(len(text)))
+}
+
+// setQuery gives the parameter name one value, where its first one was or at
+// the end, and leaves the order and escaping of the others alone. It returns
+// that first value and how many there were.
+func setQuery(raw, name, value string) (next, before string, count int) {
+	var parts []string
+	for part := range strings.SplitSeq(raw, "&") {
+		key, old, _ := strings.Cut(part, "=")
+		if decoded, err := url.QueryUnescape(key); part == "" || err != nil || decoded != name {
+			parts = append(parts, part)
+			continue
+		}
+		if count++; count == 1 {
+			before = old
+			if decoded, err := url.QueryUnescape(old); err == nil {
+				before = decoded
+			}
+			parts = append(parts, key+"="+url.QueryEscape(value))
+		}
+	}
+	if count == 0 {
+		if raw == "" {
+			parts = nil
+		}
+		parts = append(parts, url.QueryEscape(name)+"="+url.QueryEscape(value))
+	}
+	return strings.Join(parts, "&"), before, count
 }
 
 // Describe the type and length only. Even an innocuous field can hold secrets.
@@ -435,6 +595,50 @@ func removedFields(path, old, next string, out *[]string) {
 		}
 	}
 	slices.Sort(*out)
+}
+
+// JSONField returns the value a rule's request.json or response.json path
+// names in body, as it is written there.
+func JSONField(body, path string) (string, bool) {
+	_, rest, _ := strings.Cut(path, ".json")
+	var keys []any
+	if rest != "" {
+		var err error
+		if keys, err = condition.JSONPath(strings.TrimPrefix(rest, ".")); err != nil {
+			return "", false
+		}
+	}
+	start, end := jsonRange(body, keys)
+	return body[start:end], end > 0
+}
+
+// jsonRanges is jsonRange for keys that may name every item of a list. path
+// names the same value, and match gets it with the item's index.
+func jsonRanges(body string, keys []any, path string, match func(path string, start, end int)) {
+	every := slices.Index(keys, any(condition.EveryItem))
+	if every < 0 {
+		if start, end := jsonRange(body, keys); end > 0 {
+			match(path, start, end)
+		}
+		return
+	}
+	from, to := jsonRange(body, keys[:every])
+	if to == 0 || body[from] != '[' {
+		return
+	}
+	d := jsontext.NewDecoder(strings.NewReader(body[from:to]))
+	_, _ = d.ReadToken()
+	for i := 0; d.PeekKind() != ']'; i++ {
+		item, err := d.ReadValue()
+		if err != nil {
+			return
+		}
+		end := from + int(d.InputOffset())
+		start := end - len(item)
+		jsonRanges(body[start:end], keys[every+1:], strings.Replace(path, "[*]", "["+strconv.Itoa(i)+"]", 1), func(path string, a, b int) {
+			match(path, start+a, start+b)
+		})
+	}
 }
 
 // Locate just the selected value, preserving whitespace and numeric precision elsewhere.

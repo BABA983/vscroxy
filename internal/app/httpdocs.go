@@ -140,6 +140,14 @@ func (f flow) headerContext(request bool) headerContext {
 	return headerContext{request: request, status: f.status, bothValidators: f.reqHeader.Get("If-None-Match") != "" && f.reqHeader.Get("If-Modified-Since") != ""}
 }
 
+// rewritePath is a rule's name for the header called name on this side.
+func (h headerContext) rewritePath(name string) string {
+	if h.request {
+		return "request.header." + name
+	}
+	return "response.header." + name
+}
+
 func (h headerContext) tip(e ui.Element, name, value string) ui.Element {
 	doc := headerDoc(name)
 	if doc == "" {

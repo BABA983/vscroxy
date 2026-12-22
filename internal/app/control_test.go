@@ -151,6 +151,20 @@ func TestDesktopControlRuleToggleRejectsStaleIdentityAndSaveFailure(t *testing.T
 	if value := desktopCall(t, client, "rules.set-enabled", params); !strings.Contains(string(value), `"error":`) {
 		t.Fatalf("stale key accepted: %s", value)
 	}
+	// A scenario is switched by name; one that no rule names is refused.
+	a.rules = []capture.Rule{{Type: capture.RuleBlock, Match: "a.test", Scenario: "Offline"}, a.rules[0]}
+	for name, want := range map[string]string{"Offline": `{"scenario":"Offline"}`, "Missing": `"error":`} {
+		if value := desktopCall(t, client, "rules.set-scenario", map[string]any{"scenario": name, "confirm": true}); !strings.Contains(string(value), want) || !a.rules[0].ScenarioActive && name == "Offline" {
+			t.Fatalf("scenario %s: %s", name, value)
+		}
+	}
+	if value := desktopCall(t, client, "rules.list", nil); !strings.Contains(string(value), `"scenarioActive":true`) {
+		t.Fatalf("active scenario not listed: %s", value)
+	}
+	if value := desktopCall(t, client, "rules.set-scenario", map[string]any{"scenario": "", "confirm": true}); capture.ActiveScenario(a.rules) != "" {
+		t.Fatalf("scenario left on: %s", value)
+	}
+	a.rules = a.rules[1:]
 	// Even an idempotent toggle must not claim persistence succeeded when the
 	// storage owner rejected it; exercise that through the same public action.
 	a.rulesPath = ""

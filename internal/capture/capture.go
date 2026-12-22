@@ -129,14 +129,18 @@ type Flow struct {
 	DebugRun string
 	// Actions records interventions applied to this exchange, not today's rules.
 	Actions []string
-	Method  string
-	Scheme  string
-	Host    string
-	Path    string
-	URL     string
-	Status  int
-	Bytes   int
-	Millis  int
+	// Originals are the values rewrite rules replaced, by field path such as
+	// response.json.name; a header that was absent has an empty one. They stay
+	// in memory: saved and exported captures hold only what was exchanged.
+	Originals map[string]string `json:"-"`
+	Method    string
+	Scheme    string
+	Host      string
+	Path      string
+	URL       string
+	Status    int
+	Bytes     int
+	Millis    int
 
 	RequestHeaders  string
 	ResponseHeaders string
@@ -335,6 +339,9 @@ type Rule struct {
 	PathFrom string `json:"pathFrom,omitempty"`
 	PathTo   string `json:"pathTo,omitempty"`
 	KeepHost bool   `json:"keepHost,omitzero"`
+	// NoFallback leaves a page a Map Local folder has no file for to the
+	// server, instead of answering it with the folder's index.html.
+	NoFallback bool `json:"noFallback,omitzero"`
 	// Block is what a Block rule does: BlockRefuse, BlockDrop, BlockHide or
 	// BlockRefuseHide.
 	Block string `json:"block,omitempty"`
@@ -2465,6 +2472,7 @@ func (a *addon) Responseheaders(f *proxy.Flow) {
 		}
 	}
 	noCacheResponse(f)
+	a.server.keepRedirect(f)
 	a.server.mu.Lock()
 	a.server.firstByte[f.Id] = time.Now()
 	a.server.mu.Unlock()
@@ -2813,7 +2821,7 @@ func (s *Server) applyRules(f *proxy.Flow) *proxy.Response {
 		file := r.Target
 		if r.Type == RuleMapLocal {
 			var ok bool
-			if file, ok = localFile(r, f.Request.URL); !ok {
+			if file, ok = localFile(r, f.Request); !ok {
 				return nil // a folder without the file: the server answers
 			}
 		}
@@ -2892,23 +2900,38 @@ func (s *Server) applyRules(f *proxy.Flow) *proxy.Response {
 
 // localFile is the file a Map Local rule answers u with: its target, or for a
 // folder the file at u's path, after PathFrom, inside it (index.html for a
-// path ending in /). ok is false when the folder has no such file.
-func localFile(r Rule, u *url.URL) (file string, ok bool) {
+// path ending in /). A page without a file gets the folder's index.html, for
+// the routes a single-page app handles itself. ok is false when neither exists.
+func localFile(r Rule, req *proxy.Request) (file string, ok bool) {
 	info, err := os.Stat(r.Target)
 	if err != nil || !info.IsDir() {
 		return r.Target, true // a missing file is the rule's error to report
 	}
-	p := u.Path
-	if rest, cut := strings.CutPrefix(p, r.PathFrom); cut && r.PathFrom != "" {
+	p := req.URL.Path
+	rest, inside := strings.CutPrefix(p, r.PathFrom)
+	if inside && r.PathFrom != "" {
 		p = "/" + strings.TrimPrefix(rest, "/")
 	}
+	page := (inside || p+"/" == r.PathFrom) && !r.NoFallback && opensPage(req)
 	if strings.HasSuffix(p, "/") {
 		p += "index.html"
 	}
 	// Clean drops every .. against the root: the file stays in the folder.
 	file = filepath.Join(r.Target, filepath.FromSlash(path.Clean("/"+p)))
 	info, err = os.Stat(file)
+	if page && (err != nil || !info.Mode().IsRegular()) {
+		file = filepath.Join(r.Target, "index.html")
+		info, err = os.Stat(file)
+	}
 	return file, err == nil && info.Mode().IsRegular()
+}
+
+// opensPage reports whether req is a browser opening a page, not a page
+// loading a script, an image or data. A name with an extension is a file.
+func opensPage(req *proxy.Request) bool {
+	mode := req.Header.Get("Sec-Fetch-Mode")
+	return (req.Method == http.MethodGet || req.Method == http.MethodHead) && (mode == "" || mode == "navigate") &&
+		strings.Contains(req.Header.Get("Accept"), "text/html") && path.Ext(req.URL.Path) == ""
 }
 
 // localBodyPreview is how much of a streamed local file the capture keeps for
@@ -3017,6 +3040,9 @@ func (s *Server) mapRemote(f *proxy.Flow, r Rule) {
 	}
 	s.hit(r)
 	markFlow(f, r.Color, false)
+	if d := debugOf(f); d != nil {
+		d.mapped = &mapping{rule: r, from: *f.Request.URL}
+	}
 	recordAction(f, "Map Remote · "+r.Match+" → "+u.String())
 	if r.KeepHost && f.Request.Header.Get("Host") == "" {
 		host := f.Request.URL.Host
@@ -3138,6 +3164,84 @@ func mapURL(orig *url.URL, r Rule) (*url.URL, error) {
 		u.RawQuery = t.RawQuery
 	}
 	return &u, nil
+}
+
+// RemoteURL is where r, a Map Remote rule, sends a request for u.
+func (r Rule) RemoteURL(u *url.URL) (*url.URL, error) { return mapURL(u, r) }
+
+// mapping is a Map Remote rule and the URL it was applied to.
+type mapping struct {
+	rule Rule
+	from url.URL
+}
+
+// keepRedirect turns a mapped server's redirect to its own address into one
+// to the address the client asked for, which the rule then maps again. A
+// server that is sent the client's Host names that host itself, but with the
+// scheme it was reached by.
+func (s *Server) keepRedirect(f *proxy.Flow) {
+	d := debugOf(f)
+	if d == nil || d.mapped == nil || f.Response == nil || len(f.Response.Header.Values("Location")) != 1 {
+		return
+	}
+	before := f.Response.Header.Get("Location")
+	if after := d.mapped.unmap(before); after != before {
+		f.Response.Header.Set("Location", after)
+		d.keepOriginals(map[string]string{"response.header.Location": before})
+	}
+}
+
+// unmap is the client's address for location, or location itself when it
+// leads anywhere the rule does not.
+func (m mapping) unmap(location string) string {
+	u, err := url.Parse(location)
+	target, targetErr := url.Parse(m.rule.Target)
+	if err != nil || targetErr != nil || u.Host == "" || u.Scheme != "" && u.Scheme != target.Scheme {
+		return location
+	}
+	own := sameHost(u, target, target.Scheme)
+	if !own && (!m.rule.KeepHost || u.Scheme == "" || !sameHost(u, &m.from, target.Scheme) && u.Host != m.from.Host) {
+		return location
+	}
+	path, inside := u.EscapedPath(), true
+	if base := strings.TrimRight(target.EscapedPath(), "/"); base != "" {
+		path, inside = cutPathPrefix(path, base)
+	}
+	if inside && m.rule.PathFrom != "" {
+		var rest string
+		if rest, inside = strings.CutPrefix(path, m.rule.PathTo); inside {
+			path = m.rule.PathFrom + rest
+		} else if path+"/" == m.rule.PathTo {
+			path, inside = strings.TrimSuffix(m.rule.PathFrom, "/"), true
+		}
+	}
+	if !inside {
+		if own {
+			return location // no address of the client's leads there
+		}
+		path = u.EscapedPath()
+	}
+	if u.Path, err = url.PathUnescape(path); err != nil {
+		return location
+	}
+	u.RawPath, u.Scheme, u.Host = path, m.from.Scheme, m.from.Host
+	return u.String()
+}
+
+func cutPathPrefix(path, prefix string) (string, bool) {
+	rest, ok := strings.CutPrefix(path, prefix)
+	return rest, ok && (rest == "" || rest[0] == '/')
+}
+
+// sameHost compares hosts and ports, a missing port being scheme's own.
+func sameHost(a, b *url.URL, scheme string) bool {
+	port := func(u *url.URL) string {
+		if p := u.Port(); p != "" {
+			return p
+		}
+		return map[string]string{"http": "80", "https": "443"}[scheme]
+	}
+	return strings.EqualFold(a.Hostname(), b.Hostname()) && port(a) == port(b)
 }
 
 func contentType(path string) string {
@@ -3707,6 +3811,7 @@ func (s *Server) publishFlow(f *proxy.Flow, kind string, frames []Frame, status 
 		Color:               markColor,
 		Strike:              markStrike,
 		Actions:             debugActions(f),
+		Originals:           debugOriginals(f),
 		Method:              method,
 		Scheme:              shown.Scheme,
 		Host:                shown.Host,

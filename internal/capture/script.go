@@ -184,12 +184,18 @@ func (s *Server) runRequestScripts(f *proxy.Flow) {
 			}
 			if p.result.Applied > 0 {
 				f.Request.Header = p.RequestHeader
+				if p.queryEdited {
+					u := *f.Request.URL
+					u.RawQuery = p.RawQuery
+					f.Request.URL = &u
+				}
 				if p.requestEdited {
 					f.Request.Body = []byte(p.RequestBody)
 				}
 				s.hit(r)
 				markFlow(f, r.Color, false)
 				recordAction(f, "Rewrite request")
+				d.keepOriginals(p.originals)
 			}
 			continue
 		}
@@ -274,7 +280,7 @@ func (s *Server) runResponseScripts(f *proxy.Flow, body []byte) (ran, bodyEdited
 				_ = networkWait(s.scriptContext(f), s.closed, nil, p.result.Delay)
 			}
 			if p.result.Applied > 0 {
-				f.Response.Header = p.ResponseHeader
+				f.Response.StatusCode, f.Response.Header = p.Status, p.ResponseHeader
 				if p.responseEdited {
 					body, bodyEdited = []byte(p.ResponseBody), true
 				}
@@ -284,6 +290,7 @@ func (s *Server) runResponseScripts(f *proxy.Flow, body []byte) (ran, bodyEdited
 				}
 				markFlow(f, r.Color, false)
 				recordAction(f, "Rewrite response")
+				d.keepOriginals(p.originals)
 			}
 			continue
 		}

@@ -177,7 +177,7 @@ func (r Rule) key() string {
 		network = fmt.Appendf(nil, "%d,%d,%d,%d", profile.DownPerSec, profile.UpPerSec, profile.Latency, profile.FailurePercent)
 	}
 	return strings.Join([]string{string(r.Type), r.MatchMode, r.Match, r.Method, strings.Join(r.Apps, "\n"), string(when), r.Target,
-		r.PathFrom, r.PathTo, fmt.Sprint(r.KeepHost), r.Block, r.Direction, r.Operation, fmt.Sprint(r.DelayMS), r.Color, string(network)}, "\x00")
+		r.PathFrom, r.PathTo, fmt.Sprint(r.KeepHost), fmt.Sprint(r.NoFallback), r.Block, r.Direction, r.Operation, fmt.Sprint(r.DelayMS), r.Color, string(network)}, "\x00")
 }
 
 // RulePreview explains a saved rule's part in one exchange. Step is its place

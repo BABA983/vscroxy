@@ -142,7 +142,7 @@ func TestStdioProcess(t *testing.T) {
 			}
 			want := 24
 			if tc.write {
-				want = 50
+				want = 51
 			}
 			if len(listed.Tools) != want {
 				t.Errorf("%d tools; want %d", len(listed.Tools), want)
@@ -258,7 +258,7 @@ func TestWorkflowStdioProcess(t *testing.T) {
 					}
 					wantCount := 24
 					if write {
-						wantCount = 50
+						wantCount = 51
 					}
 					if len(listed.Tools) != wantCount {
 						t.Fatalf("%d tools; want %d", len(listed.Tools), wantCount)

@@ -21,9 +21,13 @@ The first public release. Everything below is in this version; the items under
   to step back, or open the selection in its own view. Each view can group
   traffic and show a network waterfall. Recorded actions link to a current
   rule only when the match is unambiguous.
-- Right-click a header or JSON scalar to filter its exact value or add a
-  column. Compare repeated requests and inspect possible retries, polling
-  intervals and cache revalidation.
+- Right-click a header, URL parameter, status code, response time, JSON value
+  or text body to change it in later traffic; the request list marks what rules changed. Forward a
+  captured request, a folder or a whole host to a local server while the client
+  keeps the site's address. Save such changes as a scenario and switch it in the
+  status bar. A local folder also serves a single-page app's routes. Filter a header or
+  JSON scalar by its exact value or add it as a column. Compare repeated requests and inspect
+  possible retries, polling intervals and cache revalidation.
 - Protocol insights for rate limits, authentication challenges, GraphQL
   errors, connection reuse, ranges, preconditions and browser policies.
   Inspect WebSocket control frames, SSE activity and gRPC status and sizes.

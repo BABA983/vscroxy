@@ -3,6 +3,7 @@ package condition
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -92,14 +93,33 @@ func Lookup(path string) (Field, bool) {
 	return Field{}, false
 }
 
+type everyItem struct{}
+
+// EveryItem is the key JSONPattern gives for [*], every item of a list.
+var EveryItem everyItem
+
 // JSONPath parses a relative path such as data[0].name or [0].id.
 // Keys are strings and array indexes are non-negative ints.
 func JSONPath(s string) ([]any, error) {
+	keys, err := JSONPattern(s)
+	if err == nil && slices.Contains(keys, any(EveryItem)) {
+		return nil, fmt.Errorf("a condition needs one item, such as [0], not [*]")
+	}
+	return keys, err
+}
+
+// JSONPattern is JSONPath for a path that may name every item of a list, as
+// in data[*].name.
+func JSONPattern(s string) ([]any, error) {
 	var out []any
 	bad := fmt.Errorf("invalid JSON field path")
 	for s != "" {
 		if s[0] == '[' {
 			n, rest, ok := strings.Cut(s[1:], "]")
+			if ok && n == "*" {
+				out, s = append(out, EveryItem), rest
+				continue
+			}
 			i, err := strconv.Atoi(n)
 			if !ok || err != nil || i < 0 || strconv.Itoa(i) != n {
 				return nil, bad

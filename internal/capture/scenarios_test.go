@@ -645,6 +645,46 @@ func TestMapLocalFolderAnswersFromItsFilesOrTheServer(t *testing.T) {
 	if s.RuleHits(rule) != 2 {
 		t.Fatalf("hits %d, want the two answered", s.RuleHits(rule))
 	}
+
+	// A browser that opens a route of the app gets its index.html.
+	const page = "text/html,application/xhtml+xml,*/*;q=0.8"
+	open := func(method, path, accept, mode string) string {
+		t.Helper()
+		req, _ := http.NewRequestWithContext(t.Context(), method, upstream.URL+path, nil)
+		req.Header.Set("Accept", accept)
+		if mode != "" {
+			req.Header.Set("Sec-Fetch-Mode", mode)
+		}
+		resp, err := client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		body, _ := io.ReadAll(resp.Body)
+		return string(body)
+	}
+	for _, tc := range []struct{ method, path, accept, mode, want string }{
+		{"GET", "/api/user/1?tab=a", page, "navigate", "home"},
+		{"GET", "/api/user/1", page, "", "home"},
+		{"GET", "/api/users", page, "navigate", "home"}, // a folder without its own index
+		{"GET", "/api/users/42.json", page, "navigate", `{"id":42}`},
+		{"GET", "/api/app.js", page, "navigate", "upstream"},
+		{"GET", "/api/user/1", "*/*", "cors", "upstream"},
+		{"GET", "/api/user/1", page, "cors", "upstream"},
+		{"POST", "/api/user/1", page, "navigate", "upstream"},
+		{"GET", "/other/api/user/1", page, "navigate", "upstream"}, // matched, but not under the prefix
+	} {
+		if got := open(tc.method, tc.path, tc.accept, tc.mode); got != tc.want {
+			t.Errorf("%s %s (%s) got %q, want %q", tc.method, tc.path, tc.mode, got, tc.want)
+		}
+	}
+	rule.NoFallback = true
+	if err := s.SetRules([]capture.Rule{rule}); err != nil {
+		t.Fatal(err)
+	}
+	if got := open("GET", "/api/user/1", page, "navigate"); got != "upstream" {
+		t.Errorf("switched off, a route got %q", got)
+	}
 }
 
 func TestNetworkRuleSnapshotsValidationAndPersistence(t *testing.T) {

@@ -118,7 +118,7 @@ func TestAllowWriteFlowsRegistersTrafficToolsOnly(t *testing.T) {
 	if !slices.Equal(names, want) {
 		t.Fatalf("flows tier tools = %v\nwant %v", names, want)
 	}
-	for _, name := range []string{"settings.set", "system-proxy.set-enabled", "ssl.update", "rules.import", "rules.set-enabled", "rules.update", "sessions.open", "sessions.close", "sessions.save", "flows.clear", "token-links.apply"} {
+	for _, name := range []string{"settings.set", "system-proxy.set-enabled", "ssl.update", "rules.import", "rules.set-enabled", "rules.set-scenario", "rules.update", "sessions.open", "sessions.close", "sessions.save", "flows.clear", "token-links.apply"} {
 		if slices.Contains(names, name) {
 			t.Errorf("all-only tool %s was registered in the flows tier", name)
 		}

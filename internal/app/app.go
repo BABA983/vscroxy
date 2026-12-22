@@ -621,6 +621,11 @@ type app struct {
 	rules        []capture.Rule
 	ruleUI       ruleEditor
 	rewriteOpen  bool
+	valueEdit    valueEdit
+	jsonEdit     jsonEdit
+	forward      forwardEdit
+	valueRules   map[string]capture.RewriteDocument // rewrite rules parsed, by their text
+	bodyPointer  bodyPointer
 	configImport configImport
 	scenarioUI   scenarioUI
 	throttle     capture.Throttle
@@ -2002,6 +2007,7 @@ func (a *app) drain() {
 			live:        true,
 			replayOf:    f.ReplayOf,
 			actions:     f.Actions,
+			originals:   f.Originals,
 			method:      f.Method,
 			scheme:      f.Scheme,
 			host:        f.Host,
@@ -2631,6 +2637,11 @@ func (a *app) windowDialogs(t *ui.Theme) {
 	a.logLevelModal()
 	a.sslModal(t)
 	a.captureRewriteModal(t)
+	a.valueEditPopover(t)
+	a.jsonEditModal(t)
+	a.forwardModal(t)
+	a.forwardTunnelModal(t)
+	a.scenarioSaveModal(t)
 	a.configImportDialog(t)
 	a.progressDialog(t)
 	a.dnsRuleModal(t)
@@ -4986,26 +4997,11 @@ func (a *app) captureCell(t *ui.Theme, view *captureView, cols []ui.TableColumn,
 				if f.note != "" {
 					uikit.Tip(glyph(noteIcon).Label(locales.Note()), f.note)
 				}
+				if did := changedByRules(f); did != "" {
+					uikit.Tip(glyph(rulesIcon).Style(style.TextColor(uikit.Colors(t).Info)).Label(locales.ChangedByRuleTip()), locales.ChangedByRuleTip()+"\n"+did)
+				}
 				if f.dns != "" && !remoteShown {
-					// Leave room for the path even when several marks precede it.
-					accent := uikit.Colors(t).Primary
-					size := a.workbench.layoutSize(row.Size())
-					compact := ui.NewMemo(func() bool { return size.Get().Width < uikit.Scaled(uikit.WidthField) })
-					row.Style(style.Gap(func() float32 {
-						if compact.Get() {
-							return t.Space(uikit.SpaceHair)
-						}
-						return t.Space(uikit.SpaceXS)
-					}))
-					ui.DynamicOn(compact.Get, func(compact bool) {
-						var mark ui.Element
-						if compact {
-							mark = glyph(hostsIcon).Style(style.TextColor(accent))
-						} else {
-							mark = uikit.Badge(locales.Hosts(), accent).Style(style.FixedLineHeight(uikit.HeightBadge))
-						}
-						uikit.Tip(mark.Label(mappedBadgeLabel(f)), mappedBy(f))
-					})
+					uikit.Tip(glyph(hostsIcon).Label(mappedBadgeLabel(f)), mappedBy(f))
 				}
 				path := cmp.Or(f.path, "/")
 				if pathMatch != "" {
@@ -6029,8 +6025,13 @@ func (a *app) flowActionsForCell(f flow, cell string) []action {
 		do("flow.save-evidence", locales.SaveEvidenceToSessions(), func() { a.saveEvidence(f) }).in("save"),
 		pick(requests, "collection.from-capture").in("save"),
 		pick(requests, "flow.edit").in("edit"),
-		submenu(locales.Tools(), tools...).in("edit"),
+		do("flow.forward", locales.Forward(), func() { a.openForward(f) }).
+			when(f.url != "" || f.method == "CONNECT", locales.TunnelsHaveNoRequest()).in("edit"),
 	}
+	if a.forwardedBy(f) >= 0 {
+		actions = append(actions, do("flow.forward-stop", locales.ForwardStop(), func() { a.stopForward(f) }).in("edit"))
+	}
+	actions = append(actions, submenu(locales.Tools(), tools...).in("edit"))
 	if f.kind == "" && f.url != "" {
 		actions = append(actions, do("flow.open-browser", locales.OpenInBrowser(), func() { ui.Current().OpenURL(f.url) }).in("send"))
 	}

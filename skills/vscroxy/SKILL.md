@@ -134,6 +134,11 @@ fingerprint: if the rule changed or moved, the delete is refused and you must
 list again. Use `map_remote` with a `target` base URL to send matching traffic
 to another origin instead.
 
+Give rules that belong together the same `scenario`, then switch them on with
+`rules.set-scenario {"scenario": "Local login"}` and off with an empty name.
+Rules in a scenario do nothing until it is on. Switching needs
+`--allow-write=all`.
+
 With `--allow-write=flows`, only `map_local` and `map_remote` rules can be
 created or deleted; other rule types require `--allow-write=all`. Ownership is
 not tracked: delete only the index/key you created, never a rule you found with

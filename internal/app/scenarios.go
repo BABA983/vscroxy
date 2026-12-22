@@ -25,6 +25,12 @@ import (
 type scenarioUI struct {
 	choice, name, nameFor string
 	deleting              bool
+
+	// The dialog that makes a scenario of rules in none: its name, and the
+	// rules it takes, by index.
+	saving  bool
+	newName string
+	take    map[int]bool
 }
 
 // scenarioRuleRow is one rule of the shown scenario: its index in the rules,
@@ -317,5 +323,144 @@ func (a *app) scenarioRuleRow(t *ui.Theme, name string, row scenarioRuleRow) {
 			a.editRule(row.index, r)
 			a.openTools("rules")
 		}))
+	})
+}
+
+// looseRules are the indexes of the rules that act in no scenario and could
+// be in one.
+func (a *app) looseRules() []int {
+	var out []int
+	for i, r := range a.rules {
+		if r.Scenario == "" && !r.Disabled && capture.ScenarioRule(r.Type) {
+			out = append(out, i)
+		}
+	}
+	return out
+}
+
+// scenarioChip says which scenario is on, or how many rules act without one,
+// and switches between them. It stays while a scenario is off, so that one
+// click switches it on again.
+func (a *app) scenarioChip() (footerChip, bool) {
+	loose, names, active := len(a.looseRules()), a.scenarioNames(), capture.ActiveScenario(a.rules)
+	if loose == 0 && len(names) == 0 {
+		return footerChip{}, false
+	}
+	choose := func(name string) func() {
+		return act(func() {
+			a.selectRuleScenario(name)
+			if a.ruleUI.problem != "" && name == "" {
+				a.warn(locales.CouldNotDisableScenario(a.ruleUI.problem))
+			} else if a.ruleUI.problem != "" {
+				a.fail(locales.Scenario(), errors.New(a.ruleUI.problem))
+			}
+		})
+	}
+	chip := footerChip{id: "scenario", label: locales.ScenarioLabel(active), openLabel: locales.SwitchScenario(), tip: locales.SwitchScenario(), icon: layersIcon, open: a.openRules}
+	if active != "" {
+		chip.off = choose("")
+	} else if chip.label = locales.RulesActing(loose); loose == 0 {
+		chip.label = locales.NoScenario()
+	}
+	chip.menu = func(m *ui.Menu) {
+		if len(names) > 0 {
+			m.Item(locales.NoScenario()).Radio(active == "").OnClick(choose(""))
+			for _, name := range names {
+				m.Item(name).Radio(active == name).OnClick(choose(name))
+			}
+			m.Separator()
+		}
+		if active == "" && loose > 0 {
+			m.Item(locales.ScenarioSave()).Icon(menuIcon(layersIcon)).OnClick(act(a.openScenarioSave))
+		}
+		m.Item(locales.ManageRules()).Icon(menuIcon(rulesIcon)).OnClick(act(a.openRules))
+	}
+	return chip, true
+}
+
+func (a *app) openScenarioSave() {
+	s := &a.scenarioUI
+	s.saving, s.newName, s.take = true, "", map[int]bool{}
+	for _, i := range a.looseRules() {
+		s.take[i] = true
+	}
+}
+
+// saveScenario moves the chosen rules into a new scenario and switches it on.
+func (a *app) saveScenario() error {
+	s := &a.scenarioUI
+	name := strings.TrimSpace(s.newName)
+	if name == "" || strings.ContainsFunc(name, unicode.IsControl) {
+		return errors.New(locales.EnterAScenarioNameWithout())
+	}
+	if slices.Contains(a.scenarioNames(), name) {
+		return errors.New(locales.ScenarioExists(name))
+	}
+	next := slices.Clone(a.rules)
+	for _, i := range a.looseRules() {
+		if s.take[i] {
+			next[i].Scenario = name
+		}
+	}
+	next, err := capture.SelectScenario(next, name)
+	if err != nil {
+		return err
+	}
+	if !a.applyRuleChanges(next) {
+		return errors.New(a.ruleUI.problem)
+	}
+	// An open rule editor may hold one of the rules as it was.
+	a.ruleUI.open = false
+	s.saving = false
+	return nil
+}
+
+func (a *app) scenarioSaveModal(t *ui.Theme) {
+	open := bindField(&a.scenarioUI.saving)
+	uikit.Modal(open, locales.ScenarioSaveTitle(), func() {
+		s := &a.scenarioUI
+		name, problem, chosen := bindField(&s.newName), ui.NewSignal(""), ui.NewSignal(len(s.take))
+		save := act(func() {
+			problem.Set("")
+			if err := a.saveScenario(); err != nil {
+				problem.Set(err.Error())
+			}
+		})
+		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
+			uikit.DialogTitle(locales.ScenarioSaveTitle())
+			uikit.FormRow(locales.ScenarioName(), "", problem.Get, func() {
+				in := uikit.Input(name)
+				in.Label(locales.ScenarioName()).Placeholder(locales.ScenarioSaveHint()).Style(style.Width(style.Fill))
+				in.OnSubmit(func() {
+					if chosen.Peek() > 0 {
+						save()
+					}
+				})
+				in.AutoFocus()
+			})
+			uikit.FormRow(locales.Rules(), "", "", func() {
+				ui.ScrollView().Style(style.Width(style.Fill), style.MaxHeight(280), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					for _, i := range a.looseRules() {
+						r := a.rules[i]
+						take := ui.NewSignal(s.take[i])
+						uikit.Tip(uikit.Checkbox(take, cmp.Or(r.Name, ruleSummary(r))).OnChange(func() {
+							s.take[i] = take.Peek()
+							n := 0
+							for _, on := range s.take {
+								if on {
+									n++
+								}
+							}
+							chosen.Set(n)
+						}), ruleLabel(r.Type)+" · "+ruleSummary(r))
+					}
+				})
+			})
+			uikit.DialogFooter().Children(func() {
+				ui.Spacer()
+				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
+				uikit.PrimaryButton(locales.Save()).Disabled(func() bool { return strings.TrimSpace(name.Get()) == "" || chosen.Get() == 0 }).OnClick(save)
+			})
+		})
 	})
 }

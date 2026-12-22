@@ -168,6 +168,71 @@
   "fieldReference": "Copy response reference",
   "fieldReferenceCopied": "Response reference copied",
   "quickRewrite": "Rewrite rule",
+  "valueEdit": "Change to…",
+  "valueEditOnly": "Only when it is {value}",
+  "valueEditMore": "More conditions…",
+  "valueEditSecret": "This value may be a secret, so the rule does not store it. Any value will be replaced.",
+  "valueRestore": "Restore original",
+  "valueOriginal": "original",
+  "valueAdded": "added",
+  "changedByRuleTip": "Changed by a rule",
+  "valuePending": "applies to new requests",
+  "valueDelay": "Delay…",
+  "valueNoDelay": "Remove delay",
+  "valueEditEvery": "Change it in every item of the list",
+  "bodyEdit": "Edit body…",
+  "bodyEditTitle": "Edit body",
+  "bodyEditHint": "The whole body is saved, so new requests get exactly this text.",
+  "bodyChanged": "A rule replaced this body",
+  "bodyPending": "New requests get the body you saved",
+  "statusCodeRange": "Enter a status code from 200 to 599",
+  "jsonEdit": "Edit JSON…",
+  "forward": "Forward to…",
+  "forwardStop": "Stop forwarding",
+  "forwardTitle": "Forward to",
+  "@forwardEncrypted": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "forwardEncrypted": "{host} is encrypted, so its requests cannot be seen or forwarded yet. Decrypt it, reload the page, then right-click the request to forward.",
+  "@forwardDecrypted": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "forwardDecrypted": "{host} is set to be decrypted, but this connection was not. Drop the open connections, reload the page, then right-click the request to forward.",
+  "forwardCertificate": "The client must trust the CA certificate. An app that refuses it cannot connect while its host is decrypted.",
+  "pageRoutes": "Page routes",
+  "pageRoutesFallback": "Answer pages without a file with index.html",
+  "pageRoutesHelp": "For a single-page app: reloading /user/1 opens it. Missing scripts, images and API calls still go to the server.",
+  "switchScenario": "Switch scenario",
+  "scenarioSave": "Save as scenario…",
+  "scenarioSaveTitle": "Save as scenario",
+  "scenarioSaveHint": "Local login",
+  "@rulesActing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rulesActing": "{count, plural, one {# rule on} other {# rules on}}",
+  "forwardScope": "Requests",
+  "forwardTo": "Server",
+  "forwardHint": "3000 or localhost:3000/api",
+  "forwardInvalid": "Enter a port, a host or an http(s) address",
+  "forwardKeepHostTip": "The server sees the site's own host. Turn it off if a development server refuses the host.",
+  "jsonEditTitle": "Edit JSON",
+  "jsonEditHint": "Only the fields you change are saved; the rest stay as they arrive. Adding or removing a field saves the whole object around it.",
+  "jsonEditInvalid": "Not valid JSON yet",
+  "jsonEditNone": "No changes yet",
+  "jsonEditAll": "the whole body",
+  "jsonEditFields": "Will change {fields}",
   "captureRewriteScope": "Scope · match all conditions",
   "captureRewriteOld": "Match old value",
   "captureRewriteFull": "Continue in Rules",
@@ -183,7 +248,7 @@
   "completeYAML": "Tab completes a condition or target. ↑ ↓ select a suggestion. Esc dismisses it.",
   "rewriteHelp": "Tab completes a field. Use = for an exact match, : for text containing a value, and OR for alternatives.",
   "rewriteScopeHint": "Match this host only. Use *.example.com for subdomains only.",
-  "rewriteExamples": "Start with a capture value or choose an action",
+  "rewriteExamples": "Right-click a value in a capture, or choose an action",
   "rewriteAll": "Match all conditions",
   "rewriteHost": "All paths",
   "rewriteThen": "Actions",
@@ -2582,14 +2647,6 @@
   "localCaUnavailable": "Local CA unavailable",
   "localCommand": "local command",
   "localDisconnectRequestedNoPeer": "Local disconnect requested; no peer close frame recorded",
-  "@manageScenario": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "manageScenario": "Manage scenario: {name}",
   "@mapHostFor": {
     "placeholders": {
       "name": {

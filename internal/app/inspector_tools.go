@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/baba983/vscroxy/internal/inspect"
+	"github.com/baba983/vscroxy/internal/jsonc"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	s "github.com/egoist/mygo/style"
@@ -39,23 +40,53 @@ func (a *app) openDecoder(reader *editor.State, fallback string) {
 	a.invalidate()
 }
 
-// bodyMenu adds the body reader's own commands: the JSON node under the caret,
+// bodyPointer is where the pointer last was in a body's editor.
+type bodyPointer struct {
+	reader *editor.State
+	at     ui.Point
+}
+
+// bodyMenu adds the body reader's own commands: the JSON node under the pointer,
 // copied as its path, value or key, and Decode selection. The breadcrumb cache
 // is read here, so opening the menu walks a tree the frame already parsed
-// rather than parsing the body again.
-func (a *app) bodyMenu(reader *editor.State, crumbs *jsonBreadcrumbs, key string, provided jsonCrumbSource, source string, doc *requestDocument) {
+// rather than parsing the body again. edit, if any, adds its own item for that
+// node first.
+func (a *app) bodyMenu(reader *editor.State, crumbs *jsonBreadcrumbs, key string, provided jsonCrumbSource, source string, doc *requestDocument, edit func(*ui.Menu, jsonc.BreadcrumbPath)) {
 	c := ui.Current()
+	// The menu opens before the editor hears the secondary press, which
+	// leaves the caret where it was: remember the pointer to move it. A key
+	// means the menu key would open the menu at the caret.
+	reader.OnInput = func(ev editor.InputEvent) bool {
+		switch ev.Kind {
+		case editor.InputPointerMove:
+			a.bodyPointer = bodyPointer{reader, ui.Point{X: ev.X, Y: ev.Y}}
+		case editor.InputKeyDown:
+			a.bodyPointer = bodyPointer{}
+		}
+		return false
+	}
 	reader.ContextMenu = func(m *ui.Menu) {
-		path := a.jsonPathTrack(crumbs, key, reader, provided)
+		if p := a.bodyPointer; p.reader == reader {
+			if at, ok := reader.OffsetAt(p.at); ok {
+				if s := reader.Selection(); at < min(s.Anchor, s.Head) || at > max(s.Anchor, s.Head) {
+					reader.Select(at, at)
+				}
+			}
+		}
+		path, edit := a.jsonPathTrack(crumbs, key, reader, provided), edit
 		if len(path.Segments) > 0 {
-			m.Item(locales.CopyJsonPath()).OnClick(func() {
+			if edit != nil && jsontext.Value(crumbs.text).IsValid() {
+				edit(m, path)
+				edit = nil
+			}
+			m.Item(locales.CopyJsonPath()).Icon(menuIcon(lucide.Route())).OnClick(func() {
 				a.copyJSONPath(path.JSONPath)
 			})
-			m.Item(locales.CopyJsonValue()).Disabled(path.Value == "").OnClick(func() {
+			m.Item(locales.CopyJsonValue()).Icon(menuIcon(lucide.Copy())).Disabled(path.Value == "").OnClick(func() {
 				c.WriteClipboard(path.Value)
 				a.done(locales.JsonValueCopied())
 			})
-			m.Item(locales.CopyJsonKey()).Disabled(path.Key == "").OnClick(func() {
+			m.Item(locales.CopyJsonKey()).Icon(menuIcon(lucide.KeyRound())).Disabled(path.Key == "").OnClick(func() {
 				c.WriteClipboard(path.Key)
 				a.done(locales.JsonKeyCopied())
 			})
@@ -72,7 +103,10 @@ func (a *app) bodyMenu(reader *editor.State, crumbs *jsonBreadcrumbs, key string
 			}
 			m.Separator()
 		}
-		m.Item(locales.DecodeSelection()).Disabled(reader.SelectedText() == "").OnClick(func() {
+		if edit != nil {
+			edit(m, jsonc.BreadcrumbPath{})
+		}
+		m.Item(locales.DecodeSelection()).Icon(menuIcon(lucide.Binary())).Disabled(reader.SelectedText() == "").OnClick(func() {
 			a.openDecoder(reader, "")
 		})
 	}

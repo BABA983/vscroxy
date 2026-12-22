@@ -75,16 +75,9 @@ func (d rewriteDraft) document() (string, error) {
 	doc := capture.RewriteDocument{When: d.when}
 	for _, row := range d.rows {
 		step := capture.RewriteAction{If: row.guard}
-		var value any = row.value
-		if rewriteJSONTarget(row.path) {
-			text := strings.TrimSpace(row.value)
-			if jsontext.Value(text).IsValid() {
-				if err := yaml.Unmarshal([]byte(text), &value); err != nil {
-					return "", err
-				}
-			} else if text == "" || strings.ContainsAny(text[:1], `[{"`) {
-				return "", errors.New("invalid JSON")
-			}
+		value, err := rewriteValue(row.path, row.value)
+		if err != nil {
+			return "", err
 		}
 		switch row.action {
 		case "delay":
@@ -96,15 +89,85 @@ func (d rewriteDraft) document() (string, error) {
 		}
 		doc.Then = append(doc.Then, step)
 	}
-	raw, err := yaml.Marshal(doc)
-	text := strings.TrimSpace(string(raw))
+	text, err := marshalRewrite(doc)
 	if err == nil && text == d.canonical {
 		return d.text, nil
 	}
 	return text, err
 }
 
+func marshalRewrite(doc capture.RewriteDocument) (string, error) {
+	doc.Then = slices.Clone(doc.Then)
+	for i, step := range doc.Then {
+		doc.Then[i].Set, _ = quoteLeadingBreaks(step.Set).(map[string]any)
+		doc.Then[i].Replace, _ = quoteLeadingBreaks(step.Replace).(map[string]any)
+	}
+	raw, err := yaml.Marshal(doc)
+	return string(raw), err // the last line break can belong to a text value
+}
+
+// quoteLeadingBreaks is value with texts that start with a line break quoted:
+// yaml writes them as blocks that lose it.
+func quoteLeadingBreaks(value any) any {
+	switch v := value.(type) {
+	case string:
+		if strings.HasPrefix(v, "\n") {
+			return &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Style: yaml.DoubleQuotedStyle, Value: v}
+		}
+	case map[string]any:
+		if v == nil {
+			return v
+		}
+		out := make(map[string]any, len(v))
+		for key, item := range v {
+			out[key] = quoteLeadingBreaks(item)
+		}
+		return out
+	case []any:
+		out := make([]any, len(v))
+		for i, item := range v {
+			out[i] = quoteLeadingBreaks(item)
+		}
+		return out
+	}
+	return value
+}
+
+// rewriteValue is what text typed for the field at path means in a rule: a
+// JSON value, or plain text for a header and for a bare word.
+func rewriteValue(path, text string) (any, error) {
+	if path == "response.status" {
+		status, err := strconv.Atoi(strings.TrimSpace(text))
+		if err != nil || status < 200 || status > 599 {
+			return nil, errors.New(locales.StatusCodeRange())
+		}
+		return status, nil
+	}
+	if !rewriteJSONTarget(path) {
+		return text, nil
+	}
+	raw := jsontext.Value(strings.TrimSpace(text))
+	if raw.IsValid() {
+		// YAML reads JSON and keeps large integers, but not its surrogate escapes.
+		if err := raw.Compact(jsontext.PreserveRawStrings(false)); err != nil {
+			return nil, err
+		}
+		var value any
+		err := yaml.Unmarshal(raw, &value)
+		return value, err
+	}
+	if len(raw) == 0 || strings.ContainsAny(string(raw[:1]), `[{"`) {
+		return nil, errors.New("invalid JSON")
+	}
+	return text, nil
+}
+
 func (a *app) ruleFromSearch(expression string) {
+	a.draftRewrite(expression)
+	a.rewriteOpen = a.page != pageSettings
+}
+
+func (a *app) draftRewrite(expression string) {
 	a.editRule(-1, capture.Rule{Type: capture.RuleRewrite})
 	d := &a.ruleUI.rewrite
 	d.when[0] = expression
@@ -112,17 +175,20 @@ func (a *app) ruleFromSearch(expression string) {
 	if expr, err := condition.Parse(expression); err == nil && expr.NeedsResponse() {
 		d.rows[0].path = "response.header."
 	}
-	a.rewriteOpen = a.page != pageSettings
 }
 
 func (a *app) rewriteFromValue(f flow, path, old string) {
+	if a.draftValueRewrite(f, path, old) {
+		a.rewriteOpen = a.page != pageSettings
+	}
+}
+
+// valueScope matches requests to f's host and path, if it has a host.
+func valueScope(f flow) (capture.Conditions, bool) {
 	u, err := url.Parse(f.url)
 	if err != nil || u.Hostname() == "" {
-		return
+		return nil, false
 	}
-	a.ruleFromSearch("request.host = " + u.Hostname())
-	d := &a.ruleUI.rewrite
-	d.source = &f
 	route := u.EscapedPath()
 	if route == "" {
 		route = "/"
@@ -130,26 +196,57 @@ func (a *app) rewriteFromValue(f flow, path, old string) {
 	if strings.ContainsAny(route, "()") {
 		route = strconv.Quote(route)
 	}
-	d.when = append(d.when, "request.path = "+route)
-	d.rows[0].path = path
+	return capture.Conditions{"request.host = " + u.Hostname(), "request.path = " + route}, true
+}
+
+// draftValueRewrite starts a rule that replaces the value at path in requests
+// to f's host and path. Its third condition is the old value, unless that must
+// not be copied. It reports whether f has a host to match.
+func (a *app) draftValueRewrite(f flow, path, old string) bool {
+	scope, ok := valueScope(f)
+	if !ok {
+		return false
+	}
+	a.draftRewrite(scope[0])
+	d := &a.ruleUI.rewrite
+	d.source, d.when, d.rows[0].path = &f, scope, path
+	a.ruleUI.draft.Scenario = capture.ActiveScenario(a.rules)
+	if match := a.oldValueCondition(path, old); match != "" {
+		d.when = append(d.when, match)
+	}
+	return true
+}
+
+// oldValueCondition matches messages with the value old at path. It is empty
+// for a likely secret, which a rule must not store, and for no scalar.
+func (a *app) oldValueCondition(path, old string) string {
 	if old == "" || len(old) > 4096 {
-		return
+		return ""
+	}
+	if path == "response.status" {
+		return path + " = " + old
 	}
 	plain := old
 	if rewriteJSONTarget(path) {
 		if old[0] == '{' || old[0] == '[' || old[0] == '"' && json.Unmarshal([]byte(old), &plain) != nil {
-			return
+			return ""
 		}
 	} else {
 		quoted, err := json.Marshal(old)
 		if err != nil {
-			return
+			return ""
 		}
 		old = string(quoted)
 	}
 	if a.safeField(path, plain) {
-		d.when = append(d.when, path+" = "+old)
+		return path + " = " + old
 	}
+	return ""
+}
+
+// rewriteJSONKey reports whether a rule's field path can name key.
+func rewriteJSONKey(key string) bool {
+	return key != "" && !strings.ContainsAny(key, ".[] \t\r\n:=<>()")
 }
 
 func rewriteJSONPath(n *jsonNode, requestSide bool) string {
@@ -159,7 +256,7 @@ func rewriteJSONPath(n *jsonNode, requestSide bool) string {
 			parts = append(parts, "["+strconv.Itoa(n.id.index)+"]")
 			continue
 		}
-		if n.key == "" || strings.ContainsAny(n.key, ".[] \t\r\n:=<>()") {
+		if !rewriteJSONKey(n.key) {
 			return ""
 		}
 		parts = append(parts, "."+n.key)

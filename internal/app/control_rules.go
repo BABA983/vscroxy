@@ -130,7 +130,7 @@ func controlRuleDraft(r capture.Rule, existing []capture.Rule) (capture.Rule, er
 		r.Network = nil
 	}
 	if r.Type != capture.RuleMapLocal {
-		r.Status, r.Headers = 0, nil
+		r.Status, r.Headers, r.NoFallback = 0, nil, false
 	}
 	// Joining an active group inherits its state, never a client's flag.
 	r.ScenarioActive = r.Scenario != "" && r.Scenario == capture.ActiveScenario(existing)

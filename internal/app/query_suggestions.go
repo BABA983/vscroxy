@@ -159,7 +159,7 @@ func (s completionScope) allows(f condition.Field) bool {
 	if s.rule && f.Phase == condition.PhaseCapture || s.requestOnly && f.Phase != condition.PhaseRequest || s.responseOnly && f.Phase != condition.PhaseResponse {
 		return false
 	}
-	return s.target == "" || strings.HasSuffix(f.Path, ".header.") || s.target == "replace" && f.Type == condition.TypeJSON
+	return s.target == "" || strings.HasSuffix(f.Path, ".header.") || f.Path == "request.query." || f.Path == "response.status" || f.Path == textPath(true) || f.Path == textPath(false) || s.target == "replace" && f.Type == condition.TypeJSON
 }
 
 func (a *app) querySuggestions(prefix string, asked bool) []querySuggestion {

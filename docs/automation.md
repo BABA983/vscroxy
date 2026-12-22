@@ -467,7 +467,7 @@ the [mock server](#mock-server) section.
 | `flows.get` | Live capture `id`; optional `details` for raw data (needs `--allow-sensitive` in MCP), or `body:"text"` with `maxBytes` (1–65536, default 8192) for decoded text bodies with redacted headers (no `--allow-sensitive`); `details` and `body:"text"` cannot be combined |
 | `flows.replay` | Required live HTTP flow `id`; optional `method`, `url` (absolute http/https), `headers` (object; a value sets the header, an empty string removes it), `body` (replaces the request body), `timeoutSeconds` (1–60, default 30); returns a job ID |
 | `flows.export-har` | Required `ids` (1–200 unique live HTTP IDs, in export order); optional `details` (raw HAR; needs `--allow-sensitive` in MCP); returns a HAR 1.2 document |
-| `rules.list` | Index, fingerprint `key`, name, type and enabled state |
+| `rules.list` | Index, fingerprint `key`, name, type, enabled state, `scenario` and `scenarioActive` |
 | `rules.get` | Rewrite `index` and `details:true`; returns YAML and the current fingerprint |
 | `rules.preview` | Live capture `id`, YAML `document` and `details:true`; evaluates without changing traffic |
 | `request.run` | Saved `id`, optional `environment`, `iterations` (1–1000), `bail`; returns job ID |
@@ -489,6 +489,7 @@ the [mock server](#mock-server) section.
 | `token-links.prepare` | Analysis `id`, zero-based `index`, required `collection` (explicit `""` = root), existing `environment`, new `variable`; returns a proposal |
 | `token-links.apply` | Reviewed proposal `key`; persists scripts/references and an empty private Current slot; requires confirmation |
 | `rules.set-enabled` | Required `index`, current `key` and boolean `enabled`; persists through the existing rules store |
+| `rules.set-scenario` | Required `scenario`: a name from `rules.list`, or empty for none; at most one is on |
 | `rules.import` | Required `document` string containing a native JSON array of 1–100 rules; append-only, all-or-nothing |
 | `rules.create` | Required `rule` object with typed fields (`type`, `match`, and the optional fields of a rule); validated as a whole list before saving; returns `index` and `key` |
 | `rules.update` | Required `index` and current `key`, plus a `rule` object; fails while the rule editor is open |
@@ -960,9 +961,9 @@ Two **independent startup capabilities**, never tool parameters, widen access:
   results contain only configuration, state and counts.
 - `--allow-write=all` (or plain `--allow-write`, kept for compatibility) adds the
   remaining desktop/system writes: `system-proxy.set-enabled`, `ssl.update`,
-  `settings.set`, `rules.import`, `rules.set-enabled`, `rules.update` (any rule
+  `settings.set`, `rules.import`, `rules.set-enabled`, `rules.set-scenario`, `rules.update` (any rule
   type), `sessions.save`, `sessions.open`, `sessions.close`, `flows.clear`, and
-  `token-links.apply` (50 tools in total). Clearing, annotating, replaying, saving a captured
+  `token-links.apply` (51 tools in total). Clearing, annotating, replaying, saving a captured
   request, resolving breakpoints, changing HTTPS inspection domains and rules
   change what the desktop captures or sends; `sessions.save` writes captured
   bodies to a local file. `settings.set` changes saved non-secret settings;

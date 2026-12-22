@@ -2018,7 +2018,7 @@ func (a *app) draftBodyView(d *requestDocument) {
 		if a.bodyPrettyFor[1] != body {
 			a.bodyPrettyFor[1], a.bodyText[1] = body, nil
 		}
-		a.prettyBody(&a.jsonCrumbs[1], "draft", body, 1, a.jsonReaderFor(1, "draft", body, ct))
+		a.prettyBody(&a.jsonCrumbs[1], "draft", body, 1, a.jsonReaderFor(1, "draft", body, ct), nil)
 	}
 }
 
@@ -2208,7 +2208,7 @@ func (a *app) requestBodyText(d *requestDocument) {
 	// that belongs above the editor. The path is still tracked and offered in
 	// the body's menu, so Copy JSONPath knows the node under the caret.
 	a.jsonPathTrack(&d.jsonCrumbs, "draft", d.bodyEditor, jsonCrumbSource{})
-	a.bodyMenu(d.bodyEditor, &d.jsonCrumbs, "draft", jsonCrumbSource{}, sourceRequestJSON, d)
+	a.bodyMenu(d.bodyEditor, &d.jsonCrumbs, "draft", jsonCrumbSource{}, sourceRequestJSON, d, nil)
 	bodyFocus := d.unicodeHandle("body")
 	d.bodyEditor.ContextMenu = payloadMenu(d.bodyEditor, bodyFocus, d.bodyEditor.ContextMenu)
 	a.outlineEditor(d.bodyEditor, outlineTarget{key: "draft", kind: outlineJSON,

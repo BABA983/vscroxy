@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -239,6 +240,12 @@ then:
 			t.Errorf("wrong rewrite for %s: %v, body %s", tc.path, err, body)
 		}
 	}
+	// Captures keep what each rule replaced, under the rule's field path.
+	f := <-s.Flows()
+	if len(f.Originals) != 4 || f.Originals["response.json.data[0].name"] != `"david"` || f.Originals["request.header.X-Debug"] != "old" ||
+		f.Originals["request.header.X-Mode"] != "" || f.Originals["response.header.Content-Type"] != "application/json" {
+		t.Errorf("originals of %s: %q", f.Path, f.Originals)
+	}
 }
 
 func TestRewriteTypedValuesAndMissingFields(t *testing.T) {
@@ -290,6 +297,133 @@ func TestRewriteBoundaries(t *testing.T) {
 	for _, target := range []string{`set: {request.header.X-Debug: "bad\nvalue"}`, `set: {response.header.Content-Length: "0"}`, `replace: {"response.json.user[-1]": null}`, "if: response.status >= 500\n    set: {request.header.X: hi}", "delay: 2s\n    typo: 1", "delay: 2s\n---\nwhen: bad"} {
 		if ValidateRules([]Rule{{Type: RuleRewrite, Target: prefix + target}}) == nil {
 			t.Errorf("accepted %s", target)
+		}
+	}
+}
+
+func TestRewriteWholeJSON(t *testing.T) {
+	r, err := CompileRewrite("when: request.method = GET\nthen:\n  - replace:\n      response.json: {ok: true}")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for body, want := range map[string]string{`{"ok":false,"x":[1]}`: `{"ok":true}`, ` [1] `: ` {"ok":true} `, `not JSON`: `not JSON`} {
+		p := newRewritePlan(condition.Exchange{Method: "GET", ResponseBody: body, ResponseSize: len(body)}, false)
+		if p.run(r, false); p.run(r, true) && p.ResponseBody != want {
+			t.Errorf("%s became %s", body, p.ResponseBody)
+		}
+	}
+}
+
+func TestRewriteQueryThroughProxy(t *testing.T) {
+	got := make(chan string, 1)
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got <- r.URL.RawQuery
+	}))
+	defer upstream.Close()
+	s, _ := startServer(t)
+	if err := s.SetRules([]Rule{{Type: RuleRewrite, Target: `when: request.path = /list
+then:
+  - if: request.query.page = 1
+    replace: {request.query.page: "2 & 3"}
+  - replace: {request.query.missing: "x"}
+  - if: 'request.query.page = "2 & 3"'
+    set: {request.query.debug: "1"}`}}); err != nil {
+		t.Fatal(err)
+	}
+	client := clientFor(t, s, nil)
+	for _, tc := range []struct {
+		sent, want string
+		originals  map[string]string
+	}{
+		// The untouched parameters keep their order and escaping.
+		{"z=%7e&page=1&a=b+c&page=9&flag", "z=%7e&page=2+%26+3&a=b+c&flag&debug=1", map[string]string{"request.query.page": "1", "request.query.debug": ""}},
+		{"page=5&z=%7e", "page=5&z=%7e", nil},
+	} {
+		resp, err := client.Get(upstream.URL + "/list?" + tc.sent)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if q := <-got; q != tc.want {
+			t.Errorf("%s was sent as %s, want %s", tc.sent, q, tc.want)
+		}
+		f := <-s.Flows()
+		if !strings.HasSuffix(f.URL, "/list?"+tc.want) || !maps.Equal(f.Originals, tc.originals) {
+			t.Errorf("captured %s with originals %q", f.URL, f.Originals)
+		}
+	}
+}
+
+func TestRewriteEveryItem(t *testing.T) {
+	const body = `{"a":[{"n":"x","t":[1, 2]}, {"m":0}, {"n":{"k":[]},"t":[]},3],"n":"y"}`
+	for path, want := range map[string]string{
+		"response.json.a[*].n":    `{"a":[{"n":7,"t":[1, 2]}, {"m":0}, {"n":7,"t":[]},3],"n":"y"}`,
+		"response.json.a[*].t[*]": `{"a":[{"n":"x","t":[7, 7]}, {"m":0}, {"n":{"k":[]},"t":[]},3],"n":"y"}`,
+		"response.json.a[0].t[*]": `{"a":[{"n":"x","t":[7, 7]}, {"m":0}, {"n":{"k":[]},"t":[]},3],"n":"y"}`,
+		"response.json.n[*]":      body, // not a list
+		"response.json[*].n":      body,
+	} {
+		r, err := CompileRewrite("when: request.method = GET\nthen:\n  - replace:\n      " + path + ": 7")
+		if err != nil {
+			t.Fatal(path, err)
+		}
+		p := newRewritePlan(condition.Exchange{Method: "GET", ResponseBody: body, ResponseSize: len(body)}, false)
+		if p.run(r, false); !p.run(r, true) || p.ResponseBody != want {
+			t.Errorf("%s made %s", path, p.ResponseBody)
+		}
+		if path == "response.json.a[*].n" && !maps.Equal(p.originals, map[string]string{"response.json.a[0].n": `"x"`, "response.json.a[2].n": `{"k":[]}`}) {
+			t.Errorf("originals: %q", p.originals)
+		}
+	}
+	if _, err := CompileRewrite("when: response.json.a[*].n = 1\nthen:\n  - delay: 1s"); err == nil {
+		t.Error("a condition on every item was accepted")
+	}
+}
+
+func TestRewriteStatusAndTextThroughProxy(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain")
+		_, _ = io.WriteString(w, "hello")
+	}))
+	defer upstream.Close()
+	s, _ := startServer(t)
+	if err := s.SetRules([]Rule{{Type: RuleRewrite, Target: `when: request.path = /down
+then:
+  - if: response.status = 200
+    replace: {response.status: 503}
+  - replace: {response.body: "sorry\n"}
+  - delay: 30ms`}, {Type: RuleRewrite, Target: `when: request.path = /empty
+then:
+  - replace: {response.status: 204}`}}); err != nil {
+		t.Fatal(err)
+	}
+	client := clientFor(t, s, nil)
+	for _, tc := range []struct {
+		path      string
+		status    int
+		body      string
+		originals map[string]string
+	}{
+		{"/down", 503, "sorry\n", map[string]string{"response.status": "200", "response.body": "hello", "delay": ""}},
+		{"/empty", 204, "", map[string]string{"response.status": "200"}},
+		{"/other", 200, "hello", nil},
+	} {
+		resp, err := client.Get(upstream.URL + tc.path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, err := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if err != nil || resp.StatusCode != tc.status || string(body) != tc.body {
+			t.Errorf("%s answered %d %q %v", tc.path, resp.StatusCode, body, err)
+		}
+		if f := <-s.Flows(); f.Status != tc.status || !maps.Equal(f.Originals, tc.originals) {
+			t.Errorf("%s captured as %d with originals %q", tc.path, f.Status, f.Originals)
+		}
+	}
+	for _, bad := range []string{"response.status: 99", "response.status: 600", `response.status: "200"`, "response.body: 1"} {
+		if _, err := CompileRewrite("when: request.method = GET\nthen:\n  - replace: {" + bad + "}"); err == nil {
+			t.Errorf("%s was accepted", bad)
 		}
 	}
 }
