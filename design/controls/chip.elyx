@@ -1,0 +1,159 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/text.elyx" as Text
+import "resources/icons/x.svg" as x-glyph
+
+// QueryChip: one condition in the search field. Its text and its × are two
+// buttons, each with its own hover face.
+@variants(query-hover, query-remove-hover, query-focus)
+export query = frame {
+  left: 0px,
+  top: 0px,
+  height: Sizes.heights.chip,
+  layout: {stack: {align-items: .center, item-gap: 0px}},
+  padding: [0px, Sizes.space.hair],
+  corner-radius: Sizes.radii.inner,
+  fill: Colors.colors.muted,
+  children: [term, remove],
+
+  term = frame {
+    height: 100%,
+    layout: {stack: {align-items: .center, item-gap: 0px}},
+    padding: [0px, Sizes.space.xs],
+    corner-radius: Sizes.radii.inner,
+    children: [label],
+
+    label = text : Text.mono {
+      contents: "host:api.example.com"
+    }
+  }
+
+  remove = frame {
+    width: Sizes.heights.chip,
+    height: Sizes.heights.chip,
+    layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+    corner-radius: Sizes.radii.inner,
+    children: [glyph],
+
+    glyph = asset {
+      width: Sizes.icons.inline,
+      height: Sizes.icons.inline,
+      fill: Colors.colors.muted-foreground,
+      contents: x-glyph
+    }
+  }
+}
+
+export query-hover = frame : query {
+  left: 200px,
+  top: 0px,
+
+  term {
+    fill: Colors.colors.muted-hover
+  }
+}
+
+export query-remove-hover = frame : query {
+  left: 400px,
+  top: 0px,
+
+  remove {
+    fill: Colors.colors.muted-hover
+  }
+}
+
+export query-focus = frame : query {
+  left: 600px,
+  top: 0px,
+
+  term {
+    border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  }
+}
+
+// FilterChip: a hairline while off, a wash while on.
+@variants(filter-hover, filter-on, filter-focus)
+export filter = frame {
+  left: 0px,
+  top: 40px,
+  height: Sizes.heights.chip,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+  padding: [0px, Sizes.space.m],
+  corner-radius: 9px,
+  border: {color: Colors.colors.border, width: Sizes.strokes.hairline},
+  children: [label],
+
+  label = text : Text.meta {
+    contents: "错误",
+    font-features: []
+  }
+}
+
+export filter-hover = frame : filter {
+  left: 64px,
+  top: 40px,
+  fill: Colors.colors.muted-hover
+}
+
+export filter-on = frame : filter {
+  left: 128px,
+  top: 40px,
+  fill: Colors.colors.muted,
+  border: [],
+
+  label {
+    fill: Colors.colors.foreground
+  }
+}
+
+export filter-focus = frame : filter {
+  left: 192px,
+  top: 40px,
+  border: [{color: Colors.colors.border, width: Sizes.strokes.hairline}, {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}]
+}
+
+// SwatchButton: hover outlines it, the chosen one carries a check.
+@variants(swatch-hover, swatch-on, swatch-focus)
+export swatch = frame {
+  left: 0px,
+  top: 80px,
+  width: Sizes.heights.control,
+  height: Sizes.heights.control,
+  layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+  corner-radius: Sizes.radii.control,
+  fill: Colors.colors.info,
+  children: [label],
+
+  label = text : Text.body-strong {
+    contents: "✓",
+    display: .hidden,
+    fill: Colors.colors.swatch-text
+  }
+}
+
+export swatch-hover = frame : swatch {
+  left: 48px,
+  top: 80px,
+  border: {color: Colors.colors.foreground, width: Sizes.strokes.hairline}
+}
+
+export swatch-on = frame : swatch {
+  left: 96px,
+  top: 80px,
+
+  label {
+    display: .visible
+  }
+}
+
+export swatch-focus = frame : swatch {
+  left: 144px,
+  top: 80px,
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+}

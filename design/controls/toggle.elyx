@@ -1,20 +1,25 @@
+use "resources/fonts/Geist-Regular.ttf"
+
 import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
 import "resources/icons/check.svg" as check
 
-// A box turns one rule on or off; a switch turns a whole scenario on or off.
+// Checkbox: clear with a Primary edge when off, a Primary fill when on. Hover
+// and press leave it alone.
 @variants(box-off)
 export box = frame {
-  width: 14px,
-  height: 14px,
-  corner-radius: 4px,
+  width: Sizes.icons.large,
+  height: Sizes.icons.large,
+  corner-radius: Sizes.radii.inner,
   fill: Colors.colors.primary,
+  border: {color: Colors.colors.primary, width: Sizes.strokes.hairline},
   children: [tick],
 
   tick = asset {
-    left: 2px,
-    top: 2px,
-    width: 10px,
-    height: 10px,
+    left: 1px,
+    top: 1px,
+    width: Sizes.icons.inline,
+    height: Sizes.icons.inline,
     fill: Colors.colors.primary-foreground,
     contents: check
   }
@@ -22,39 +27,210 @@ export box = frame {
 
 export box-off = frame : box {
   left: 32px,
-  fill: Colors.colors.muted,
-  border: {color: Colors.colors.ring, width: 1px},
+  fill: .transparent,
 
   tick {
     display: .none
   }
 }
 
-@variants(switch-off)
+// OutlineCheckbox: the table's quieter box.
+@variants(outline-box-off)
+export outline-box = frame : box {
+  left: 64px,
+  fill: Colors.colors.muted,
+  border: {color: Colors.colors.outline-check-edge, width: Sizes.strokes.hairline},
+
+  tick {
+    fill: Colors.colors.foreground
+  }
+}
+
+export outline-box-off = frame : outline-box {
+  left: 96px,
+  fill: .transparent,
+
+  tick {
+    display: .none
+  }
+}
+
+@variants(radio-off)
+export radio = frame {
+  left: 128px,
+  width: Sizes.icons.large,
+  height: Sizes.icons.large,
+  corner-radius: 8px,
+  fill: Colors.colors.primary,
+  children: [dot],
+
+  dot = shape {
+    type: .ellipse,
+    left: 5px,
+    top: 5px,
+    width: Sizes.icons.dot,
+    height: Sizes.icons.dot,
+    fill: Colors.colors.primary-foreground
+  }
+}
+
+export radio-off = frame : radio {
+  left: 160px,
+  fill: .transparent,
+  border: {color: Colors.colors.primary, width: Sizes.strokes.hairline},
+
+  dot {
+    display: .none
+  }
+}
+
+// Checkbox with its label. The focus ring goes round the whole row and is
+// square: MyGo rings the row, which has no radius of its own.
+@variants(check-off, check-focus, check-disabled, check-off-disabled)
+export check-on = frame {
+  top: 40px,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+  children: [mark, label],
+
+  mark = frame : box {}
+
+  label = text {
+    contents: "跨设备同步",
+    font-family: Sizes.families.ui,
+    font-size: Sizes.type-sizes.body,
+    line-height: Sizes.line-heights.body,
+    fill: Colors.colors.foreground
+  }
+}
+
+export check-off = frame : check-on {
+  top: 40px,
+  left: 120px,
+
+  @with-variant(box-off)
+  mark {}
+}
+
+export check-focus = frame : check-on {
+  top: 40px,
+  left: 240px,
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside},
+
+  @with-variant(box-off)
+  mark {}
+}
+
+export check-disabled = frame : check-on {
+  top: 40px,
+  left: 360px,
+
+  mark {
+    fill: opacity(Colors.colors.primary, 50%),
+    border: {color: opacity(Colors.colors.primary, 50%), width: Sizes.strokes.hairline},
+
+    tick {
+      opacity: 0.5
+    }
+  }
+
+  label {
+    opacity: 0.5
+  }
+}
+
+export check-off-disabled = frame : check-on {
+  top: 40px,
+  left: 480px,
+  opacity: 0.5,
+
+  @with-variant(box-off)
+  mark {}
+}
+
+@variants(radio-row-off)
+export radio-row = frame {
+  top: 80px,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+  children: [mark, label],
+
+  mark = frame : radio {}
+
+  label = text {
+    contents: "中等",
+    font-family: Sizes.families.ui,
+    font-size: Sizes.type-sizes.body,
+    line-height: Sizes.line-heights.body,
+    fill: Colors.colors.foreground
+  }
+}
+
+export radio-row-off = frame : radio-row {
+  top: 80px,
+  left: 120px,
+
+  @with-variant(radio-off)
+  mark {}
+
+  label {
+    contents: "大"
+  }
+}
+
+// Switch: 36 by 20, the knob 2 points in.
+@variants(switch-off, switch-focus, switch-disabled, switch-off-disabled)
 export switch = frame {
-  top: 32px,
-  width: 32px,
-  height: 18px,
-  corner-radius: 9px,
+  top: 120px,
+  width: Sizes.widths.switch,
+  height: Sizes.heights.switch,
+  corner-radius: 10px,
   fill: Colors.colors.switch-on,
   children: [thumb],
 
   thumb = shape {
     type: .ellipse,
-    left: 16px,
-    top: 2px,
-    width: 14px,
-    height: 14px,
-    fill: .white
+    left: 18px,
+    top: Sizes.space.hair,
+    width: 16px,
+    height: 16px,
+    fill: Colors.colors.switch-knob-on
   }
 }
 
 export switch-off = frame : switch {
-  left: 48px,
-  top: 32px,
-  fill: opacity(Colors.colors.ring, 40%),
+  top: 120px,
+  left: 60px,
+  fill: Colors.colors.switch-off,
 
   thumb {
-    left: 2px
+    left: Sizes.space.hair,
+    fill: Colors.colors.muted-foreground
+  }
+}
+
+export switch-focus = frame : switch {
+  top: 120px,
+  left: 120px,
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+}
+
+export switch-disabled = frame : switch {
+  top: 120px,
+  left: 180px,
+  fill: opacity(Colors.colors.switch-on, 50%),
+
+  thumb {
+    opacity: 0.5
+  }
+}
+
+export switch-off-disabled = frame : switch {
+  top: 120px,
+  left: 240px,
+  opacity: 0.5,
+  fill: Colors.colors.switch-off,
+
+  thumb {
+    left: Sizes.space.hair,
+    fill: Colors.colors.muted-foreground
   }
 }

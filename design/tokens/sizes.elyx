@@ -1,22 +1,154 @@
-// The metrics of internal/uikit/tokens.go that these screens use.
+// The metrics of internal/uikit/tokens.go and sizes.go. Heights, widths and
+// radii are points; the spacing names are already multiplied by the 4-point
+// grid.
 export type-sizes = tokens {
+  segment-fill: 10,
+  method-tag: 10,
   meta: 11,
+  data: 12,
   small: 12,
   body: 13,
-  title: 16
+  palette-row: 14,
+  medium: 15,
+  title: 16,
+  display: 20
+}
+
+// Multiples of the font size, as line-height takes them. tokens.go asks for
+// 13.6 points of meta and 16 of small; MyGo never goes under the font's own
+// line, so 16 and 17 is what the app draws. Elyx adds 1 point to a Chinese
+// line, as the app does for meta and small but not for body; body-chinese asks
+// for one less, so both draw 20.
+export line-heights = tokens {
+  meta: 1.454545,
+  small: 1.416667,
+  body: 1.538462,
+  medium: 1.333333,
+  prose: 1.538462,
+  title: 1.5,
+  display: 1.4,
+  body-chinese: 1.461538
+}
+
+// MyGo rounds a monospace advance to whole points: 7 at 11 and 12, 8 at 13.
+export tracking = tokens {
+  mono-meta: 3.636%,
+  mono-data: -1.667%,
+  mono-body: 1.538%
+}
+
+export weights = tokens {
+  regular: "Regular",
+  medium: "Medium",
+  semibold: "SemiBold"
+}
+
+export families = tokens {
+  ui: "Geist",
+  mono: "Geist Mono"
+}
+
+export space = tokens {
+  hair: 2px,
+  xs: 4px,
+  s: 6px,
+  m: 8px,
+  compact: 10px,
+  l: 12px,
+  xl: 16px,
+  xxl: 20px,
+  xl-2: 24px,
+  xl-3: 32px
+}
+
+export insets = tokens {
+  control: 12px,
+  control-small: 8px,
+  panel: 12px,
+  popover: 16px,
+  dialog: 24px,
+  tip-x: 4px,
+  tip-y: 2px,
+  toast-x: 16px,
+  toast-y: 8px,
+  card-tip: 12px,
+  card-x: 16px,
+  card-row-y: 12px,
+  row-action: 2px,
+  window-margin: 16px
 }
 
 export heights = tokens {
   bar: 40px,
+  tabs: 32px,
+  status: 24px,
   footer: 28px,
   control: 28px,
   control-small: 22px,
-  row: 32px,
-  menu-row: 28px
+  secondary: 26px,
+  badge: 18px,
+  chip: 18px,
+  row: 24px,
+  grid-row: 26px,
+  row-action: 20px,
+  sidebar-row: 32px,
+  search-field: 32px,
+  menu-row: 28px,
+  menu-command: 26px,
+  settings-row: 48px,
+  switch: 20px,
+  kbd: 19px,
+  segmented-large: 38px,
+  palette-input: 48px,
+  palette-row: 40px,
+  progress: 12px
+}
+
+export widths = tokens {
+  narrow: 120px,
+  picker: 140px,
+  field: 160px,
+  field-wide: 200px,
+  wide: 240px,
+  number: 88px,
+  switch: 36px,
+  dialog-confirm: 400px,
+  dialog-small: 480px,
+  dialog-medium: 640px,
+  dialog-large: 840px,
+  settings-page: 760px,
+  settings-label: 112px,
+  command-palette: 720px,
+  toast: 480px,
+  card-tip: 320px,
+  tip-max: 450px,
+  card-key: 72px,
+  sidebar: 220px,
+  sidebar-min: 180px,
+  sidebar-max: 520px
 }
 
 export radii = tokens {
+  tip: 0px,
   inner: 4px,
   control: 6px,
-  panel: 8px
+  menu: 6px,
+  panel: 8px,
+  card: 12px,
+  dialog: 16px
+}
+
+export strokes = tokens {
+  hairline: 1px,
+  focus: 1px,
+  row-marker: 2px,
+  split: 2px
+}
+
+export icons = tokens {
+  mark: 12px,
+  inline: 14px,
+  large: 16px,
+  chevron: 10px,
+  dot: 6px
 }

@@ -1,0 +1,263 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/text.elyx" as Text
+import "controls/surface.elyx" as Surface
+import "resources/icons/circle-alert.svg" as circle-alert-glyph
+import "resources/icons/circle-check.svg" as circle-check-glyph
+import "resources/icons/info.svg" as info-glyph
+import "resources/icons/triangle-alert.svg" as triangle-alert-glyph
+import "resources/icons/x.svg" as x-glyph
+
+// Toasts stack at the window's bottom end, 16 points in and clear of the footer.
+export success = frame {
+  left: 0px,
+  top: 0px,
+  width: Sizes.widths.toast,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xs}},
+  padding: [Sizes.insets.toast-y, Sizes.insets.toast-x],
+  children: [back, line],
+
+  back = frame : Surface.toast {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  line = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+    children: [glyph, title, action, close],
+
+    glyph = asset {
+      width: Sizes.icons.large,
+      height: Sizes.icons.large,
+      fill: Colors.colors.success,
+      contents: circle-check-glyph
+    }
+
+    title = text : Text.body {
+      contents: "请求已删除",
+      width: 100%,
+      line-height: 0
+    }
+
+    action = frame {
+      height: Sizes.heights.control-small,
+      layout: {stack: {align-items: .center, item-gap: 0px}},
+      padding: [0px, Sizes.insets.control-small],
+      corner-radius: Sizes.radii.inner,
+      children: [label],
+
+      label = text : Text.body-strong {
+        contents: "撤销",
+        line-height: 0,
+        underline: .single
+      }
+    }
+
+    close = frame {
+      width: Sizes.heights.control-small,
+      height: Sizes.heights.control-small,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      children: [glyph],
+
+      glyph = asset {
+        width: Sizes.icons.inline,
+        height: Sizes.icons.inline,
+        fill: Colors.colors.muted-foreground,
+        contents: x-glyph
+      }
+    }
+  }
+}
+
+export warning = frame {
+  left: 0px,
+  top: 56px,
+  width: Sizes.widths.toast,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xs}},
+  padding: [Sizes.insets.toast-y, Sizes.insets.toast-x],
+  children: [back, line, detail],
+
+  back = frame : Surface.toast {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  line = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+    children: [glyph, title, close],
+
+    glyph = asset {
+      width: Sizes.icons.large,
+      height: Sizes.icons.large,
+      fill: Colors.colors.warning,
+      contents: triangle-alert-glyph
+    }
+
+    title = text : Text.body {
+      contents: "证书未受信任",
+      width: 100%,
+      line-height: 0
+    }
+
+    close = frame {
+      width: Sizes.heights.control-small,
+      height: Sizes.heights.control-small,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      children: [glyph],
+
+      glyph = asset {
+        width: Sizes.icons.inline,
+        height: Sizes.icons.inline,
+        fill: Colors.colors.muted-foreground,
+        contents: x-glyph
+      }
+    }
+  }
+
+  detail = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: 0px}},
+    padding: [0px, 30px, 0px, Sizes.space.xl-2],
+    children: [label],
+
+    label = text : Text.caption {
+      contents: "安装后才能查看 HTTPS 内容。",
+      width: 100%,
+      line-height: 0,
+      fill: Colors.colors.muted-foreground
+    }
+  }
+}
+
+export error = frame {
+  left: 0px,
+  top: 128px,
+  width: Sizes.widths.toast,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xs}},
+  padding: [Sizes.insets.toast-y, Sizes.insets.toast-x],
+  children: [back, line, detail],
+
+  back = frame : Surface.toast {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  line = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+    children: [glyph, title, close],
+
+    glyph = asset {
+      width: Sizes.icons.large,
+      height: Sizes.icons.large,
+      fill: Colors.colors.danger,
+      contents: circle-alert-glyph
+    }
+
+    title = text : Text.body {
+      contents: "代理已停止",
+      width: 100%,
+      line-height: 0
+    }
+
+    close = frame {
+      width: Sizes.heights.control-small,
+      height: Sizes.heights.control-small,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      children: [glyph],
+
+      glyph = asset {
+        width: Sizes.icons.inline,
+        height: Sizes.icons.inline,
+        fill: Colors.colors.muted-foreground,
+        contents: x-glyph
+      }
+    }
+  }
+
+  detail = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: 0px}},
+    padding: [0px, 30px, 0px, Sizes.space.xl-2],
+    children: [label],
+
+    label = text : Text.caption {
+      contents: "端口 7890 被占用。",
+      width: 100%,
+      line-height: 0,
+      fill: Colors.colors.muted-foreground
+    }
+  }
+}
+
+// Any other message keeps a muted icon.
+export info = frame {
+  left: 0px,
+  top: 200px,
+  width: Sizes.widths.toast,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xs}},
+  padding: [Sizes.insets.toast-y, Sizes.insets.toast-x],
+  children: [back, line],
+
+  back = frame : Surface.toast {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  line = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+    children: [glyph, title, close],
+
+    glyph = asset {
+      width: Sizes.icons.large,
+      height: Sizes.icons.large,
+      fill: Colors.colors.muted-foreground,
+      contents: info-glyph
+    }
+
+    title = text : Text.body {
+      contents: "已复制为 cURL",
+      width: 100%,
+      line-height: 0
+    }
+
+    close = frame {
+      width: Sizes.heights.control-small,
+      height: Sizes.heights.control-small,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      children: [glyph],
+
+      glyph = asset {
+        width: Sizes.icons.inline,
+        height: Sizes.icons.inline,
+        fill: Colors.colors.muted-foreground,
+        contents: x-glyph
+      }
+    }
+  }
+}

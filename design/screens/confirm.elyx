@@ -1,0 +1,65 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "blocks/dialog.elyx" as Dialog
+import "screens/capture.elyx" as CaptureScreen
+
+// ConfirmDialog in the middle of the window, 400 wide, over the scrim.
+export confirm = frame {
+  left: 0px,
+  top: 0px,
+  width: 1280px,
+  height: 800px,
+  overflow: .clip,
+  children: [under, scrim, dialog],
+
+  under = frame : CaptureScreen.capture {
+    left: 0px,
+    top: 0px
+  }
+
+  scrim = frame {
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%,
+    fill: Colors.colors.scrim
+  }
+
+  dialog = frame : Dialog.delete {
+    left: 440px,
+    top: 343px,
+
+    head {
+
+      title {
+        contents: "清除所有 Cookie？"
+      }
+    }
+
+    message {
+      contents: "请求 Cookie 罐中的所有 Cookie 都将被删除，且无法撤销。"
+    }
+
+    detail {
+      display: .none
+    }
+
+    actions {
+
+      @with-variant(Dialog.cancel)
+      back-out {}
+
+      yes {
+
+        label {
+          contents: "全部清除"
+        }
+      }
+    }
+  }
+}

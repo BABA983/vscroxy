@@ -1,64 +1,62 @@
 use "resources/fonts/Geist-Regular.ttf"
 use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
 use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
 
-import "tokens/colors.elyx" as Colors
 import "tokens/sizes.elyx" as Sizes
-import "controls/menuItem.elyx" as Menu
-import "resources/icons/arrow-right-left.svg" as arrow-right-left-icon
-import "resources/icons/replace.svg" as replace-icon
-import "resources/icons/file-input.svg" as file-input-icon
-import "resources/icons/ban.svg" as ban-icon
-import "resources/icons/hourglass.svg" as hourglass-icon
-import "resources/icons/octagon-pause.svg" as octagon-pause-icon
-import "resources/icons/scroll-text.svg" as scroll-text-icon
-import "resources/icons/plus.svg" as plus-icon
+import "controls/surface.elyx" as Surface
+import "controls/menuItem.elyx" as MenuItem
+import "resources/icons/arrow-right-left.svg" as arrow-right-left-glyph
+import "resources/icons/ban.svg" as ban-glyph
+import "resources/icons/file-code.svg" as file-code-glyph
+import "resources/icons/file-input.svg" as file-input-glyph
+import "resources/icons/hourglass.svg" as hourglass-glyph
+import "resources/icons/layers.svg" as layers-glyph
+import "resources/icons/octagon-pause.svg" as octagon-pause-glyph
+import "resources/icons/replace.svg" as replace-glyph
 
 // What 新建规则 opens: a purpose, not a rule type.
 export menu = frame {
-  width: 340px,
-  layout: {stack: {direction: .column}},
-  padding: 4px,
-  corner-radius: Sizes.radii.control,
-  fill: Colors.colors.background,
-  border: {color: Colors.colors.menu-edge, width: 1px},
-  shadow: [
-    {
-      drop-shadow: {
-        color: rgb(0%, 0%, 0%, 10.1961%),
-        offset: point(0px, 4px),
-        blur-radius: 6px,
-        spread: -1px
-      }
-    },
-    {
-      drop-shadow: {
-        color: rgb(0%, 0%, 0%, 10.1961%),
-        offset: point(0px, 10px),
-        blur-radius: 24px,
-        spread: -4px
-      }
-    }
-  ],
-  children: [forward, change, file, block, delay, pause, script, gap, scenario],
+  left: 0px,
+  top: 0px,
+  width: 267px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+  padding: Sizes.space.xs,
+  children: [back, forward, change, local, block, delay, pause, script, cut, scenario],
 
-  forward = frame : Menu.highlighted {
+  back = frame : Surface.menu {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  forward = frame : MenuItem.command {
+    width: 100%,
+
     glyph {
-      contents: arrow-right-left-icon
+      display: .visible,
+      contents: arrow-right-left-glyph
     }
 
     label {
-      contents: "转发到…"
+      contents: "转发…"
     }
 
     hint {
-      contents: "把请求发到另一台服务器"
+      contents: "把请求发到另一台服务器",
+      display: .visible
     }
   }
 
-  change = frame : Menu.item {
+  change = frame : MenuItem.command {
+    width: 100%,
+
     glyph {
-      contents: replace-icon
+      display: .visible,
+      contents: replace-glyph
     }
 
     label {
@@ -66,13 +64,17 @@ export menu = frame {
     }
 
     hint {
-      contents: "改参数、请求头、正文或状态码"
+      contents: "改参数、请求头、正文或状态码",
+      display: .visible
     }
   }
 
-  file = frame : Menu.item {
+  local = frame : MenuItem.command {
+    width: 100%,
+
     glyph {
-      contents: file-input-icon
+      display: .visible,
+      contents: file-input-glyph
     }
 
     label {
@@ -80,13 +82,17 @@ export menu = frame {
     }
 
     hint {
-      contents: "用文件或文件夹应答"
+      contents: "用文件或文件夹应答",
+      display: .visible
     }
   }
 
-  block = frame : Menu.item {
+  block = frame : MenuItem.command {
+    width: 100%,
+
     glyph {
-      contents: ban-icon
+      display: .visible,
+      contents: ban-glyph
     }
 
     label {
@@ -94,13 +100,17 @@ export menu = frame {
     }
 
     hint {
-      contents: "不让请求发出去"
+      contents: "不让请求发出去",
+      display: .visible
     }
   }
 
-  delay = frame : Menu.item {
+  delay = frame : MenuItem.command {
+    width: 100%,
+
     glyph {
-      contents: hourglass-icon
+      display: .visible,
+      contents: hourglass-glyph
     }
 
     label {
@@ -108,13 +118,17 @@ export menu = frame {
     }
 
     hint {
-      contents: "模拟慢接口或差网络"
+      contents: "模拟慢接口或差网络",
+      display: .visible
     }
   }
 
-  pause = frame : Menu.item {
+  pause = frame : MenuItem.command {
+    width: 100%,
+
     glyph {
-      contents: octagon-pause-icon
+      display: .visible,
+      contents: octagon-pause-glyph
     }
 
     label {
@@ -122,13 +136,17 @@ export menu = frame {
     }
 
     hint {
-      contents: "停下请求，改完再放行"
+      contents: "停下请求，改完再放行",
+      display: .visible
     }
   }
 
-  script = frame : Menu.item {
+  script = frame : MenuItem.command {
+    width: 100%,
+
     glyph {
-      contents: scroll-text-icon
+      display: .visible,
+      contents: file-code-glyph
     }
 
     label {
@@ -136,27 +154,22 @@ export menu = frame {
     }
 
     hint {
-      contents: "用 JavaScript 处理"
+      contents: "用 JavaScript 处理",
+      display: .visible
     }
   }
 
-  gap = frame {
+  cut = frame : MenuItem.divider {
     width: 100%,
-    height: 9px,
-    children: [line],
-
-    line = frame {
-      left: 0px,
-      top: 4px,
-      width: 100%,
-      height: 1px,
-      fill: Colors.colors.border
-    }
+    padding: 0px
   }
 
-  scenario = frame : Menu.item {
+  scenario = frame : MenuItem.command {
+    width: 100%,
+
     glyph {
-      contents: plus-icon
+      display: .visible,
+      contents: layers-glyph
     }
 
     label {
@@ -164,7 +177,8 @@ export menu = frame {
     }
 
     hint {
-      contents: "一组能一起开关的规则"
+      contents: "一组能一起开关的规则",
+      display: .visible
     }
   }
 }

@@ -1,0 +1,275 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/text.elyx" as Text
+import "controls/tab.elyx" as Tab
+import "controls/mark.elyx" as Mark
+
+// PaneTitle: hover shows its tip only.
+@variants(title-error, title-focus)
+export title = frame {
+  left: 0px,
+  top: 0px,
+  height: Sizes.heights.control-small,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+  corner-radius: Sizes.radii.control,
+  children: [light, label],
+
+  light = shape : Mark.dot {
+    display: .none
+  }
+
+  label = text : Text.body-strong {
+    contents: "请求",
+    line-height: 0
+  }
+}
+
+export title-error = frame : title {
+  left: 220px,
+  top: 0px,
+
+  light {
+    display: .visible,
+    fill: Colors.colors.danger
+  }
+
+  label {
+    contents: "500 Internal Server Error",
+    fill: Colors.colors.danger
+  }
+}
+
+export title-focus = frame : title {
+  left: 440px,
+  top: 0px,
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+}
+
+// TabMenu: 32 points to press, a 22-point face under the pointer.
+@variants(tab-menu-hover, tab-menu-pressed, tab-menu-focus)
+export tab-menu = frame {
+  left: 0px,
+  top: 40px,
+  height: Sizes.heights.tabs,
+  layout: {stack: {align-items: .center, item-gap: 0px}},
+  padding: [0px, Sizes.insets.control-small],
+  corner-radius: Sizes.radii.control,
+  children: [face, label],
+
+  face = frame {
+    ignore-stack: .true,
+    left: 0px,
+    top: 5px,
+    width: 100%,
+    height: Sizes.heights.control-small,
+    corner-radius: Sizes.radii.control
+  }
+
+  label = text : Text.body {
+    contents: "更多",
+    line-height: 0,
+    fill: Colors.colors.muted-foreground
+  }
+}
+
+export tab-menu-hover = frame : tab-menu {
+  left: 72px,
+  top: 40px,
+
+  face {
+    fill: Colors.colors.muted-hover
+  }
+}
+
+export tab-menu-pressed = frame : tab-menu {
+  left: 144px,
+  top: 40px,
+
+  face {
+    fill: Colors.colors.muted-pressed
+  }
+}
+
+export tab-menu-focus = frame : tab-menu {
+  left: 216px,
+  top: 40px,
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+}
+
+// PaneHeader: a title, its tabs, then what it reports. No rule of its own.
+export request = frame {
+  left: 0px,
+  top: 88px,
+  width: 678px,
+  height: Sizes.heights.tabs,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+  padding: [0px, Sizes.insets.panel],
+  children: [name, tabs, more],
+
+  name = frame : title {}
+
+  tabs = frame {
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+    children: [tab-0, tab-1, tab-2, tab-3],
+
+    tab-0 = frame : Tab.tab-on {
+
+      label {
+        contents: "参数"
+      }
+
+      count {
+        contents: "5",
+        display: .visible
+      }
+    }
+
+    tab-1 = frame : Tab.tab {
+
+      label {
+        contents: "请求头"
+      }
+    }
+
+    tab-2 = frame : Tab.tab {
+
+      label {
+        contents: "正文"
+      }
+    }
+
+    tab-3 = frame : Tab.tab {
+
+      label {
+        contents: "认证"
+      }
+    }
+  }
+
+  more = frame : tab-menu {}
+}
+
+export response = frame {
+  left: 0px,
+  top: 128px,
+  width: 678px,
+  height: Sizes.heights.tabs,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+  padding: [0px, Sizes.insets.panel],
+  children: [name, tabs, facts],
+
+  name = frame : title-error {}
+
+  tabs = frame {
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+    children: [tab-0, tab-1, tab-2, tab-3],
+
+    tab-0 = frame : Tab.tab-on {
+
+      label {
+        contents: "正文"
+      }
+    }
+
+    tab-1 = frame : Tab.tab {
+
+      label {
+        contents: "响应头"
+      }
+    }
+
+    tab-2 = frame : Tab.tab {
+
+      label {
+        contents: "Cookies"
+      }
+    }
+
+    tab-3 = frame : Tab.tab {
+
+      label {
+        contents: "耗时"
+      }
+    }
+  }
+
+  facts = text : Text.meta {
+    contents: "1242 ms · 1.8 KB · JSON"
+  }
+}
+
+// TabStrip: a narrow pane scrolls its tabs; the edge that hides more fades
+// over 24 points.
+export strip = frame {
+  left: 0px,
+  top: 168px,
+  width: 280px,
+  height: Sizes.heights.row,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+  overflow: .clip,
+  children: [tab-0, tab-1, tab-2, tab-3, tab-4, tab-5, tab-6, fade],
+
+  tab-0 = frame : Tab.tab-on {
+
+    label {
+      contents: "正文"
+    }
+  }
+
+  tab-1 = frame : Tab.tab {
+
+    label {
+      contents: "响应头"
+    }
+  }
+
+  tab-2 = frame : Tab.tab {
+
+    label {
+      contents: "协议洞察"
+    }
+  }
+
+  tab-3 = frame : Tab.tab {
+
+    label {
+      contents: "Cookie"
+    }
+  }
+
+  tab-4 = frame : Tab.tab {
+
+    label {
+      contents: "耗时"
+    }
+  }
+
+  tab-5 = frame : Tab.tab {
+
+    label {
+      contents: "原始"
+    }
+  }
+
+  tab-6 = frame : Tab.tab {
+
+    label {
+      contents: "检查项"
+    }
+  }
+
+  fade = frame {
+    ignore-stack: .true,
+    right: 0px,
+    top: 0px,
+    width: Sizes.space.xl-2,
+    height: 100%,
+    fill: {linear-gradient: {angle: 90deg, stops: [stop(0%, opacity(Colors.colors.background, 0%)), stop(100%, Colors.colors.background)]}}
+  }
+}

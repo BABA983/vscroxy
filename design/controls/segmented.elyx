@@ -1,0 +1,172 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+
+// Segmented: a recessed groove and a raised thumb concentric with it, 6
+// outside, 2 of inset, 4 inside.
+@variants(segment-hover, segment-on, segment-on-focus)
+export segment = frame {
+  top: 160px,
+  height: 100%,
+  layout: {stack: {align-items: .center, justify-content: .center}},
+  padding: [0px, Sizes.space.m],
+  corner-radius: Sizes.radii.inner,
+  children: [label],
+
+  label = text {
+    contents: "域名",
+    font-family: Sizes.families.ui,
+    font-size: Sizes.type-sizes.meta,
+    fill: Colors.colors.muted-foreground
+  }
+}
+
+// Hover and pressed change the ink only.
+export segment-hover = frame : segment {
+  top: 160px,
+  left: 60px,
+
+  label {
+    fill: Colors.colors.foreground
+  }
+}
+
+export segment-on = frame : segment {
+  top: 160px,
+  left: 120px,
+  fill: Colors.colors.background,
+  border: {color: Colors.colors.border, width: Sizes.strokes.hairline},
+
+  label {
+    contents: "应用",
+    fill: Colors.colors.foreground
+  }
+}
+
+export segment-on-focus = frame : segment {
+  top: 160px,
+  left: 180px,
+  fill: Colors.colors.background,
+  border: [
+    {color: Colors.colors.border, width: Sizes.strokes.hairline},
+    {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  ],
+
+  label {
+    contents: "应用",
+    fill: Colors.colors.foreground
+  }
+}
+
+export small = frame {
+  height: Sizes.heights.row,
+  layout: {stack: {align-items: .stretch}},
+  padding: Sizes.space.hair,
+  corner-radius: Sizes.radii.control,
+  fill: Colors.colors.muted,
+  children: [on, off],
+
+  on = frame : segment-on {}
+
+  off = frame : segment {}
+}
+
+// SegmentedFill: shares its row's width, one type step smaller.
+export fill = frame {
+  top: 48px,
+  width: 200px,
+  height: Sizes.heights.control,
+  layout: {stack: {align-items: .stretch}},
+  padding: Sizes.space.hair,
+  corner-radius: Sizes.radii.control,
+  fill: Colors.colors.muted,
+  children: [on, off],
+
+  on = frame : segment-on {
+    width: 50%,
+    padding: 0px,
+
+    label {
+      font-size: Sizes.type-sizes.segment-fill
+    }
+  }
+
+  off = frame : segment {
+    width: 50%,
+    padding: 0px,
+
+    label {
+      font-size: Sizes.type-sizes.segment-fill
+    }
+  }
+}
+
+// SegmentedLarge: the settings scope, raised by shadow-sm instead of a line.
+export large = frame {
+  top: 96px,
+  height: Sizes.heights.segmented-large,
+  layout: {stack: {align-items: .stretch}},
+  padding: Sizes.space.xs,
+  corner-radius: Sizes.radii.panel,
+  fill: Colors.colors.muted,
+  children: [on, off],
+
+  on = frame : segment {
+    padding: [0px, Sizes.space.l],
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background,
+    shadow: [
+      {drop-shadow: {color: Colors.colors.shadow-layer, offset: point(0px, 1px), blur-radius: 1.5px, spread: 0px}},
+      {drop-shadow: {color: Colors.colors.shadow-layer, offset: point(0px, 1px), blur-radius: 1px, spread: -1px}}
+    ],
+
+    label {
+      contents: "个人设置",
+      font-style: Sizes.weights.medium,
+      font-size: Sizes.type-sizes.small,
+      fill: Colors.colors.foreground
+    }
+  }
+
+  off = frame : segment {
+    padding: [0px, Sizes.space.l],
+    corner-radius: Sizes.radii.control,
+
+    label {
+      contents: "工作区设置",
+      font-style: Sizes.weights.medium,
+      font-size: Sizes.type-sizes.small
+    }
+  }
+}
+
+// Segmented with a third choice, as the settings pages use it.
+export three = frame {
+  top: 208px,
+  height: Sizes.heights.row,
+  layout: {stack: {align-items: .stretch}},
+  padding: Sizes.space.hair,
+  corner-radius: Sizes.radii.control,
+  fill: Colors.colors.muted,
+  children: [on, off, last],
+
+  on = frame : segment-on {
+    label {
+      contents: "自动"
+    }
+  }
+
+  off = frame : segment {
+    label {
+      contents: "开启"
+    }
+  }
+
+  last = frame : segment {
+    label {
+      contents: "关闭"
+    }
+  }
+}

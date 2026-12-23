@@ -1,0 +1,1604 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/text.elyx" as Text
+import "controls/quietButton.elyx" as QuietButton
+import "controls/mark.elyx" as Mark
+import "resources/icons/arrow-down-to-line.svg" as arrow-down-to-line-glyph
+import "resources/icons/ellipsis.svg" as ellipsis-glyph
+import "resources/icons/funnel.svg" as funnel-glyph
+import "resources/icons/octagon-pause.svg" as octagon-pause-glyph
+import "resources/icons/trash-2.svg" as trash-2-glyph
+import "resources/marks/chevron-up.svg" as chevron-up-mark
+
+// The list's own toolbar. It ends where the list ends, so the inspector's
+// header starts in the same row.
+export toolbar = frame {
+  left: 0px,
+  top: 0px,
+  width: 677px,
+  height: Sizes.heights.tabs,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+  padding: [0px, Sizes.space.l],
+  border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+  children: [find, find-wide, kinds, follow, clear, pause, more],
+
+  find = frame {
+    width: 176px,
+    min-width: 176px,
+    height: Sizes.heights.control,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+    padding: [0px, Sizes.space.m],
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background,
+    border: {color: Colors.colors.field-edge, width: Sizes.strokes.hairline},
+    children: [mode, placeholder],
+
+    mode = frame : QuietButton.toolbar-select {
+
+      label {
+        contents: "自动"
+      }
+    }
+
+    placeholder = text : Text.body {
+      contents: "搜索抓包记录",
+      width: 100%,
+      line-height: 0,
+      fill: Colors.colors.muted-foreground
+    }
+  }
+
+  find-wide = frame {
+    width: 237px,
+    min-width: 237px,
+    height: Sizes.heights.control,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+    padding: [0px, Sizes.space.m],
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background,
+    border: {color: Colors.colors.field-edge, width: Sizes.strokes.hairline},
+    display: .none,
+    children: [mode, placeholder, conditions],
+
+    mode = frame : QuietButton.toolbar-select {
+
+      label {
+        contents: "自动"
+      }
+    }
+
+    placeholder = text : Text.body {
+      contents: "搜索抓包记录",
+      width: 100%,
+      line-height: 0,
+      fill: Colors.colors.muted-foreground
+    }
+
+    conditions = frame : QuietButton.row-icon-button {
+
+      glyph {
+        contents: funnel-glyph
+      }
+    }
+  }
+
+  kinds = frame {
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.hair}},
+    children: [all, http, https, ws, sse, json, images, html],
+
+    all = frame {
+      width: 30px,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      fill: Colors.colors.wash-chosen,
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "全部",
+        line-height: 0,
+        fill: Colors.colors.foreground
+      }
+    }
+
+    http = frame {
+      width: 34px,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "HTTP",
+        line-height: 0
+      }
+    }
+
+    https = frame {
+      width: 41px,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "HTTPS",
+        line-height: 0
+      }
+    }
+
+    ws = frame {
+      width: 25px,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "WS",
+        line-height: 0
+      }
+    }
+
+    sse = frame {
+      width: 29px,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "SSE",
+        line-height: 0
+      }
+    }
+
+    json = frame {
+      width: 38px,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "JSON",
+        line-height: 0
+      }
+    }
+
+    images = frame {
+      width: 30px,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "图片",
+        line-height: 0
+      }
+    }
+
+    html = frame {
+      width: 37px,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "HTML",
+        line-height: 0
+      }
+    }
+  }
+
+  follow = frame {
+    width: 75px,
+    height: Sizes.heights.control,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+    padding: [0px, Sizes.space.s],
+    corner-radius: Sizes.radii.control,
+    children: [glyph, label],
+
+    glyph = asset {
+      width: Sizes.icons.inline,
+      height: Sizes.icons.inline,
+      fill: Colors.colors.muted-foreground,
+      contents: arrow-down-to-line-glyph
+    }
+
+    label = text : Text.meta {
+      contents: "未跟随",
+      line-height: 0
+    }
+  }
+
+  clear = frame : QuietButton.icon-button {
+
+    glyph {
+      contents: trash-2-glyph
+    }
+  }
+
+  pause = frame : QuietButton.icon-button {
+
+    glyph {
+      contents: octagon-pause-glyph
+    }
+  }
+
+  more = frame : QuietButton.icon-button {
+
+    glyph {
+      contents: ellipsis-glyph
+    }
+  }
+}
+
+// The toolbar over the full width: every kind, then the status filters.
+export toolbar-wide = frame {
+  left: 0px,
+  top: 64px,
+  width: 1058px,
+  height: Sizes.heights.tabs,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+  padding: [0px, Sizes.space.l],
+  border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+  children: [find, kinds, quick, cut, follow, clear, pause, more],
+
+  find = frame {
+    width: 274px,
+    min-width: 274px,
+    height: Sizes.heights.control,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+    padding: [0px, Sizes.space.m],
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background,
+    border: {color: Colors.colors.field-edge, width: Sizes.strokes.hairline},
+    children: [mode, placeholder, conditions],
+
+    mode = frame : QuietButton.toolbar-select {
+
+      label {
+        contents: "自动"
+      }
+    }
+
+    placeholder = text : Text.body {
+      contents: "搜索抓包记录",
+      width: 100%,
+      line-height: 0,
+      fill: Colors.colors.muted-foreground
+    }
+
+    conditions = frame : QuietButton.row-icon-button {
+
+      glyph {
+        contents: funnel-glyph
+      }
+    }
+  }
+
+  kinds = frame {
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.hair}},
+    children: [all, http, https, ws, sse, json, images, html, form, xml, js, css, media],
+
+    all = frame {
+      width: 30px,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      fill: Colors.colors.wash-chosen,
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "全部",
+        line-height: 0,
+        fill: Colors.colors.foreground
+      }
+    }
+
+    http = frame {
+      width: 34px,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "HTTP",
+        line-height: 0
+      }
+    }
+
+    https = frame {
+      width: 41px,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "HTTPS",
+        line-height: 0
+      }
+    }
+
+    ws = frame {
+      width: 25px,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "WS",
+        line-height: 0
+      }
+    }
+
+    sse = frame {
+      width: 29px,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "SSE",
+        line-height: 0
+      }
+    }
+
+    json = frame {
+      width: 38px,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "JSON",
+        line-height: 0
+      }
+    }
+
+    images = frame {
+      width: 30px,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "图片",
+        line-height: 0
+      }
+    }
+
+    html = frame {
+      width: 37px,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "HTML",
+        line-height: 0
+      }
+    }
+
+    form = frame {
+      width: 30px,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "表单",
+        line-height: 0
+      }
+    }
+
+    xml = frame {
+      width: 31px,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "XML",
+        line-height: 0
+      }
+    }
+
+    js = frame {
+      width: 22px,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "JS",
+        line-height: 0
+      }
+    }
+
+    css = frame {
+      width: 30px,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "CSS",
+        line-height: 0
+      }
+    }
+
+    media = frame {
+      width: 30px,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      corner-radius: Sizes.radii.control,
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "媒体",
+        line-height: 0
+      }
+    }
+  }
+
+  quick = frame {
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.hair}},
+    padding: [3px, Sizes.space.hair],
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.muted,
+    children: [client-errors, server-errors, slow],
+
+    client-errors = frame {
+      width: 35px,
+      height: Sizes.heights.chip,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "4xx",
+        line-height: 0
+      }
+    }
+
+    server-errors = frame {
+      width: 35px,
+      height: Sizes.heights.chip,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "5xx",
+        line-height: 0
+      }
+    }
+
+    slow = frame {
+      width: 35px,
+      height: Sizes.heights.chip,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "≥1 s",
+        line-height: 0
+      }
+    }
+  }
+
+  cut = frame {
+    width: 1px,
+    min-width: 1px,
+    height: 14px,
+    fill: Colors.colors.border
+  }
+
+  follow = frame {
+    width: 75px,
+    height: Sizes.heights.control,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+    padding: [0px, Sizes.space.s],
+    corner-radius: Sizes.radii.control,
+    children: [glyph, label],
+
+    glyph = asset {
+      width: Sizes.icons.inline,
+      height: Sizes.icons.inline,
+      fill: Colors.colors.muted-foreground,
+      contents: arrow-down-to-line-glyph
+    }
+
+    label = text : Text.meta {
+      contents: "未跟随",
+      line-height: 0
+    }
+  }
+
+  clear = frame : QuietButton.icon-button-disabled {
+
+    glyph {
+      contents: trash-2-glyph
+    }
+  }
+
+  pause = frame : QuietButton.icon-button {
+
+    glyph {
+      contents: octagon-pause-glyph
+    }
+  }
+
+  more = frame : QuietButton.icon-button {
+
+    glyph {
+      contents: ellipsis-glyph
+    }
+  }
+}
+
+// Column heads. Their rule stops 14 points short of the list's edge.
+export head = frame {
+  left: 0px,
+  top: 112px,
+  width: 677px,
+  height: Sizes.heights.row,
+  layout: {stack: {align-items: .center, item-gap: 0px}},
+  padding: [0px, 14px, 0px, 0px],
+  children: [number, status, method, host, path, client, duration, rest],
+
+  number = frame {
+    width: 48px,
+    min-width: 48px,
+    height: 100%,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+    padding: [0px, 9.5px],
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+    children: [label, sort],
+
+    label = text : Text.body-strong {
+      contents: "#",
+      font-style: Sizes.weights.semibold,
+      line-height: 0,
+      fill: Colors.colors.muted-foreground
+    }
+
+    sort = asset {
+      width: 10px,
+      height: 10px,
+      fill: Colors.colors.muted-foreground,
+      contents: chevron-up-mark
+    }
+  }
+
+  status = frame {
+    width: 64px,
+    min-width: 64px,
+    height: 100%,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+    padding: [0px, 9.5px],
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+    children: [label],
+
+    label = text : Text.body-strong {
+      contents: "状态",
+      font-style: Sizes.weights.semibold,
+      line-height: 0,
+      fill: Colors.colors.muted-foreground
+    }
+  }
+
+  method = frame {
+    width: 72px,
+    min-width: 72px,
+    height: 100%,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+    padding: [0px, 9.5px],
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+    children: [label],
+
+    label = text : Text.body-strong {
+      contents: "方法",
+      font-style: Sizes.weights.semibold,
+      line-height: 0,
+      fill: Colors.colors.muted-foreground
+    }
+  }
+
+  host = frame {
+    width: 116px,
+    min-width: 116px,
+    height: 100%,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+    padding: [0px, 9.5px],
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+    children: [label],
+
+    label = text : Text.body-strong {
+      contents: "主机",
+      font-style: Sizes.weights.semibold,
+      line-height: 0,
+      fill: Colors.colors.muted-foreground
+    }
+  }
+
+  path = frame {
+    width: 100%,
+    height: 100%,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+    padding: [0px, 9.5px],
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+    children: [label],
+
+    label = text : Text.body-strong {
+      contents: "路径",
+      font-style: Sizes.weights.semibold,
+      line-height: 0,
+      fill: Colors.colors.muted-foreground
+    }
+  }
+
+  client = frame {
+    width: 92px,
+    min-width: 92px,
+    height: 100%,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+    padding: [0px, 9.5px],
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+    children: [label],
+
+    label = text : Text.body-strong {
+      contents: "客户端",
+      font-style: Sizes.weights.semibold,
+      line-height: 0,
+      fill: Colors.colors.muted-foreground
+    }
+  }
+
+  duration = frame {
+    width: 80px,
+    min-width: 80px,
+    height: 100%,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.s, justify-content: .end}},
+    padding: [0px, 9.5px],
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+    children: [label],
+
+    label = text : Text.body-strong {
+      contents: "耗时",
+      font-style: Sizes.weights.semibold,
+      line-height: 0,
+      fill: Colors.colors.muted-foreground
+    }
+  }
+
+  rest = frame {
+    width: 16px,
+    min-width: 16px,
+    height: 100%,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]}
+  }
+}
+
+// One exchange. Its method is plain ink here, where every other list colors it.
+@variants(row-hover, row-chosen, row-chosen-dim)
+export row = frame {
+  left: 0px,
+  top: 160px,
+  width: 677px,
+  height: Sizes.heights.row,
+  layout: {stack: {align-items: .center, item-gap: 0px}},
+  padding: [0px, 30px, 0px, 0px],
+  children: [number, status, method, host, path, client, duration],
+
+  number = frame {
+    width: 48px,
+    min-width: 48px,
+    height: 100%,
+    layout: {stack: {align-items: .center, item-gap: 0px}},
+    padding: [0px, 7.5px],
+    children: [label],
+
+    label = text : Text.mono {
+      contents: "2",
+      fill: Colors.colors.muted-foreground
+    }
+  }
+
+  status = frame {
+    width: 64px,
+    min-width: 64px,
+    height: 100%,
+    layout: {stack: {align-items: .center, item-gap: 0px}},
+    padding: [0px, 7.5px],
+    children: [label],
+
+    label = frame : Mark.badge {
+      width: 30px,
+      padding: 0px,
+      fill: .transparent,
+
+      label {
+        contents: "304"
+      }
+    }
+  }
+
+  method = frame {
+    width: 72px,
+    min-width: 72px,
+    height: 100%,
+    layout: {stack: {align-items: .center, item-gap: 0px}},
+    padding: [0px, 7.5px],
+    children: [label],
+
+    label = text : Text.small {
+      contents: "GET",
+      line-height: 0
+    }
+  }
+
+  host = frame {
+    width: 116px,
+    min-width: 116px,
+    height: 100%,
+    layout: {stack: {align-items: .center, item-gap: 0px}},
+    padding: [0px, 7.5px],
+    children: [label],
+
+    label = text : Text.small {
+      contents: "cdn.example.com",
+      line-height: 0,
+      fill: Colors.colors.muted-foreground
+    }
+  }
+
+  path = frame {
+    width: 100%,
+    height: 100%,
+    layout: {stack: {align-items: .center, item-gap: 0px}},
+    padding: [0px, 7.5px],
+    children: [label],
+
+    label = text : Text.small {
+      contents: "/assets/app.css",
+      line-height: 0
+    }
+  }
+
+  client = frame {
+    width: 92px,
+    min-width: 92px,
+    height: 100%,
+    layout: {stack: {align-items: .center, item-gap: 11px}},
+    padding: [0px, 7.5px],
+    children: [mark, label],
+
+    mark = frame : Mark.letter {
+      width: 14px,
+      height: 14px,
+      fill: [Colors.colors.background, Colors.colors.muted],
+
+      label {
+        contents: "S"
+      }
+    }
+
+    label = text : Text.small {
+      contents: "Safari",
+      line-height: 0,
+      fill: Colors.colors.muted-foreground
+    }
+  }
+
+  duration = frame {
+    width: 80px,
+    min-width: 80px,
+    height: 100%,
+    layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .end}},
+    padding: [0px, 7.5px],
+    children: [label],
+
+    label = text : Text.mono {
+      contents: "8 ms",
+      fill: Colors.colors.muted-foreground
+    }
+  }
+}
+
+export row-hover = frame : row {
+  left: 700px,
+  top: 160px,
+  fill: Colors.colors.wash-hover
+}
+
+// The chosen row has no marker, unlike the lists of Host profiles.
+export row-chosen = frame : row {
+  left: 1400px,
+  top: 160px,
+  fill: Colors.colors.wash-chosen
+}
+
+// Chosen while the keyboard is elsewhere.
+export row-chosen-dim = frame : row {
+  left: 2100px,
+  top: 160px,
+  fill: Colors.colors.wash-chosen-dim
+}
+
+// The list with its toolbar: 24-point rows, no lines between them.
+export table = frame {
+  left: 0px,
+  top: 208px,
+  width: 677px,
+  height: 700px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+  fill: Colors.colors.background,
+  overflow: .clip,
+  children: [bar, heads, rows],
+
+  bar = frame : toolbar {
+    width: 100%
+  }
+
+  heads = frame : head {
+    width: 100%
+  }
+
+  rows = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+    padding: [1px, 0px, 0px, 0px],
+    children: [row-1, row-2, row-3, row-4, row-5, row-6],
+
+    row-1 = frame {
+      width: 100%,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px}},
+      padding: [0px, 30px, 0px, 0px],
+      fill: Colors.colors.wash-chosen,
+      children: [number, status, method, host, path, client, duration],
+
+      number = frame {
+        width: 48px,
+        min-width: 48px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.mono {
+          contents: "1",
+          fill: Colors.colors.muted-foreground
+        }
+      }
+
+      status = frame {
+        width: 64px,
+        min-width: 64px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = frame : Mark.badge {
+          width: 30px,
+          padding: 0px,
+          fill: .transparent,
+
+          label {
+            contents: "200"
+          }
+        }
+      }
+
+      method = frame {
+        width: 72px,
+        min-width: 72px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.small {
+          contents: "GET",
+          line-height: 0
+        }
+      }
+
+      host = frame {
+        width: 116px,
+        min-width: 116px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.small {
+          contents: "api.example.com",
+          line-height: 0,
+          fill: Colors.colors.muted-foreground
+        }
+      }
+
+      path = frame {
+        width: 100%,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.small {
+          contents: "/v1/projects",
+          line-height: 0
+        }
+      }
+
+      client = frame {
+        width: 92px,
+        min-width: 92px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 11px}},
+        padding: [0px, 7.5px],
+        children: [mark, label],
+
+        mark = frame : Mark.letter {
+          width: 14px,
+          height: 14px,
+          fill: [Colors.colors.background, Colors.colors.muted],
+
+          label {
+            contents: "S"
+          }
+        }
+
+        label = text : Text.small {
+          contents: "Safari",
+          line-height: 0,
+          fill: Colors.colors.muted-foreground
+        }
+      }
+
+      duration = frame {
+        width: 80px,
+        min-width: 80px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .end}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.mono {
+          contents: "47 ms",
+          fill: Colors.colors.muted-foreground
+        }
+      }
+    }
+
+    row-2 = frame {
+      width: 100%,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px}},
+      padding: [0px, 30px, 0px, 0px],
+      children: [number, status, method, host, path, client, duration],
+
+      number = frame {
+        width: 48px,
+        min-width: 48px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.mono {
+          contents: "2",
+          fill: Colors.colors.muted-foreground
+        }
+      }
+
+      status = frame {
+        width: 64px,
+        min-width: 64px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = frame : Mark.badge-warning {
+          width: 30px,
+          padding: 0px,
+
+          label {
+            contents: "401"
+          }
+        }
+      }
+
+      method = frame {
+        width: 72px,
+        min-width: 72px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.small {
+          contents: "POST",
+          line-height: 0
+        }
+      }
+
+      host = frame {
+        width: 116px,
+        min-width: 116px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.small {
+          contents: "api.example.com",
+          line-height: 0,
+          fill: Colors.colors.muted-foreground
+        }
+      }
+
+      path = frame {
+        width: 100%,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.small {
+          contents: "/v1/login",
+          line-height: 0
+        }
+      }
+
+      client = frame {
+        width: 92px,
+        min-width: 92px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 11px}},
+        padding: [0px, 7.5px],
+        children: [mark, label],
+
+        mark = frame : Mark.letter {
+          width: 14px,
+          height: 14px,
+          fill: [Colors.colors.background, Colors.colors.muted],
+
+          label {
+            contents: "S"
+          }
+        }
+
+        label = text : Text.small {
+          contents: "Safari",
+          line-height: 0,
+          fill: Colors.colors.muted-foreground
+        }
+      }
+
+      duration = frame {
+        width: 80px,
+        min-width: 80px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .end}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.mono {
+          contents: "132 ms",
+          fill: Colors.colors.muted-foreground
+        }
+      }
+    }
+
+    row-3 = frame {
+      width: 100%,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px}},
+      padding: [0px, 30px, 0px, 0px],
+      children: [number, status, method, host, path, client, duration],
+
+      number = frame {
+        width: 48px,
+        min-width: 48px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.mono {
+          contents: "3",
+          fill: Colors.colors.muted-foreground
+        }
+      }
+
+      status = frame {
+        width: 64px,
+        min-width: 64px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = frame : Mark.badge {
+          width: 30px,
+          padding: 0px,
+          fill: .transparent,
+
+          label {
+            contents: "304"
+          }
+        }
+      }
+
+      method = frame {
+        width: 72px,
+        min-width: 72px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.small {
+          contents: "GET",
+          line-height: 0
+        }
+      }
+
+      host = frame {
+        width: 116px,
+        min-width: 116px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.small {
+          contents: "cdn.example.com",
+          line-height: 0,
+          fill: Colors.colors.muted-foreground
+        }
+      }
+
+      path = frame {
+        width: 100%,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.small {
+          contents: "/assets/app.css",
+          line-height: 0
+        }
+      }
+
+      client = frame {
+        width: 92px,
+        min-width: 92px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 11px}},
+        padding: [0px, 7.5px],
+        children: [mark, label],
+
+        mark = frame : Mark.letter {
+          width: 14px,
+          height: 14px,
+          fill: [Colors.colors.background, Colors.colors.muted],
+
+          label {
+            contents: "S"
+          }
+        }
+
+        label = text : Text.small {
+          contents: "Safari",
+          line-height: 0,
+          fill: Colors.colors.muted-foreground
+        }
+      }
+
+      duration = frame {
+        width: 80px,
+        min-width: 80px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .end}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.mono {
+          contents: "8 ms",
+          fill: Colors.colors.muted-foreground
+        }
+      }
+    }
+
+    row-4 = frame {
+      width: 100%,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px}},
+      padding: [0px, 30px, 0px, 0px],
+      children: [number, status, method, host, path, client, duration],
+
+      number = frame {
+        width: 48px,
+        min-width: 48px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.mono {
+          contents: "4",
+          fill: Colors.colors.muted-foreground
+        }
+      }
+
+      status = frame {
+        width: 64px,
+        min-width: 64px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = frame : Mark.badge {
+          width: 30px,
+          padding: 0px,
+          fill: .transparent,
+
+          label {
+            contents: "200"
+          }
+        }
+      }
+
+      method = frame {
+        width: 72px,
+        min-width: 72px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.small {
+          contents: "PATCH",
+          line-height: 0
+        }
+      }
+
+      host = frame {
+        width: 116px,
+        min-width: 116px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.small {
+          contents: "api.example.com",
+          line-height: 0,
+          fill: Colors.colors.muted-foreground
+        }
+      }
+
+      path = frame {
+        width: 100%,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.small {
+          contents: "/v1/projects/73",
+          line-height: 0
+        }
+      }
+
+      client = frame {
+        width: 92px,
+        min-width: 92px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 11px}},
+        padding: [0px, 7.5px],
+        children: [mark, label],
+
+        mark = frame : Mark.letter {
+          width: 14px,
+          height: 14px,
+          fill: [Colors.colors.background, Colors.colors.muted],
+
+          label {
+            contents: "C"
+          }
+        }
+
+        label = text : Text.small {
+          contents: "curl",
+          line-height: 0,
+          fill: Colors.colors.muted-foreground
+        }
+      }
+
+      duration = frame {
+        width: 80px,
+        min-width: 80px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .end}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.mono {
+          contents: "1242 ms",
+          fill: Colors.colors.warning
+        }
+      }
+    }
+
+    row-5 = frame {
+      width: 100%,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px}},
+      padding: [0px, 30px, 0px, 0px],
+      children: [number, status, method, host, path, client, duration],
+
+      number = frame {
+        width: 48px,
+        min-width: 48px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.mono {
+          contents: "5",
+          fill: Colors.colors.muted-foreground
+        }
+      }
+
+      status = frame {
+        width: 64px,
+        min-width: 64px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = frame : Mark.badge {
+          width: 30px,
+          padding: 0px,
+          fill: .transparent,
+
+          label {
+            contents: "200"
+          }
+        }
+      }
+
+      method = frame {
+        width: 72px,
+        min-width: 72px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.small {
+          contents: "GET",
+          line-height: 0
+        }
+      }
+
+      host = frame {
+        width: 116px,
+        min-width: 116px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.small {
+          contents: "img.example.com",
+          line-height: 0,
+          fill: Colors.colors.muted-foreground
+        }
+      }
+
+      path = frame {
+        width: 100%,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.small {
+          contents: "/hero@2x.png",
+          line-height: 0
+        }
+      }
+
+      client = frame {
+        width: 92px,
+        min-width: 92px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 11px}},
+        padding: [0px, 7.5px],
+        children: [mark, label],
+
+        mark = frame : Mark.letter {
+          width: 14px,
+          height: 14px,
+          fill: [Colors.colors.background, Colors.colors.muted],
+
+          label {
+            contents: "S"
+          }
+        }
+
+        label = text : Text.small {
+          contents: "Safari",
+          line-height: 0,
+          fill: Colors.colors.muted-foreground
+        }
+      }
+
+      duration = frame {
+        width: 80px,
+        min-width: 80px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .end}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.mono {
+          contents: "212 ms",
+          fill: Colors.colors.muted-foreground
+        }
+      }
+    }
+
+    row-6 = frame {
+      width: 100%,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: 0px}},
+      padding: [0px, 30px, 0px, 0px],
+      children: [number, status, method, host, path, client, duration],
+
+      number = frame {
+        width: 48px,
+        min-width: 48px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.mono {
+          contents: "6",
+          fill: Colors.colors.muted-foreground
+        }
+      }
+
+      status = frame {
+        width: 64px,
+        min-width: 64px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = frame : Mark.badge-danger {
+          width: 30px,
+          padding: 0px,
+
+          label {
+            contents: "500"
+          }
+        }
+      }
+
+      method = frame {
+        width: 72px,
+        min-width: 72px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.small {
+          contents: "DELETE",
+          line-height: 0
+        }
+      }
+
+      host = frame {
+        width: 116px,
+        min-width: 116px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.small {
+          contents: "api.example.com",
+          line-height: 0,
+          fill: Colors.colors.muted-foreground
+        }
+      }
+
+      path = frame {
+        width: 100%,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.small {
+          contents: "/v1/projects/12",
+          line-height: 0
+        }
+      }
+
+      client = frame {
+        width: 92px,
+        min-width: 92px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 11px}},
+        padding: [0px, 7.5px],
+        children: [mark, label],
+
+        mark = frame : Mark.letter {
+          width: 14px,
+          height: 14px,
+          fill: [Colors.colors.background, Colors.colors.muted],
+
+          label {
+            contents: "C"
+          }
+        }
+
+        label = text : Text.small {
+          contents: "curl",
+          line-height: 0,
+          fill: Colors.colors.muted-foreground
+        }
+      }
+
+      duration = frame {
+        width: 80px,
+        min-width: 80px,
+        height: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .end}},
+        padding: [0px, 7.5px],
+        children: [label],
+
+        label = text : Text.mono {
+          contents: "892 ms",
+          fill: Colors.colors.muted-foreground
+        }
+      }
+    }
+  }
+}

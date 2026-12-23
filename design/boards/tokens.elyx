@@ -1,0 +1,3274 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/text.elyx" as Text
+import "controls/surface.elyx" as Surface
+import "resources/icons/settings.svg" as settings-glyph
+import "resources/marks/chevron.svg" as chevron-mark
+
+// Every token of tokens/, with what it is for.
+export tokens = frame {
+  left: 0px,
+  top: 0px,
+  width: 1600px,
+  height: 2138px,
+  fill: Colors.colors.background,
+  overflow: .clip,
+  children: [
+    board-title,
+    colors-section,
+    colors-note,
+    role-window,
+    role-window-name,
+    role-window-use,
+    role-background,
+    role-background-name,
+    role-background-use,
+    role-input,
+    role-input-name,
+    role-input-use,
+    role-border,
+    role-border-name,
+    role-border-use,
+    role-foreground,
+    role-foreground-name,
+    role-foreground-use,
+    role-muted-foreground,
+    role-muted-foreground-name,
+    role-muted-foreground-use,
+    role-faint,
+    role-faint-name,
+    role-faint-use,
+    role-primary,
+    role-primary-name,
+    role-primary-use,
+    role-primary-hover,
+    role-primary-hover-name,
+    role-primary-hover-use,
+    role-primary-pressed,
+    role-primary-pressed-name,
+    role-primary-pressed-use,
+    role-primary-foreground,
+    role-primary-foreground-name,
+    role-primary-foreground-use,
+    role-ring,
+    role-ring-name,
+    role-ring-use,
+    role-success,
+    role-success-name,
+    role-success-use,
+    role-info,
+    role-info-name,
+    role-info-use,
+    role-warning,
+    role-warning-name,
+    role-warning-use,
+    role-danger,
+    role-danger-name,
+    role-danger-use,
+    role-danger-hover,
+    role-danger-hover-name,
+    role-danger-hover-use,
+    role-danger-pressed,
+    role-danger-pressed-name,
+    role-danger-pressed-use,
+    role-method-get,
+    role-method-get-name,
+    role-method-get-use,
+    role-method-post,
+    role-method-post-name,
+    role-method-post-use,
+    role-method-patch,
+    role-method-patch-name,
+    role-method-patch-use,
+    role-socket,
+    role-socket-name,
+    role-socket-use,
+    role-switch-on,
+    role-switch-on-name,
+    role-switch-on-use,
+    role-switch-knob-on,
+    role-switch-knob-on-name,
+    role-switch-knob-on-use,
+    role-diff-added,
+    role-diff-added-name,
+    role-diff-added-use,
+    role-diff-removed,
+    role-diff-removed-name,
+    role-diff-removed-use,
+    role-diff-meta,
+    role-diff-meta-name,
+    role-diff-meta-use,
+    role-scrim,
+    role-scrim-name,
+    role-scrim-use,
+    role-shadow,
+    role-shadow-name,
+    role-shadow-use,
+    role-shadow-ring,
+    role-shadow-ring-name,
+    role-shadow-ring-use,
+    role-shadow-kbd-ring,
+    role-shadow-kbd-ring-name,
+    role-shadow-kbd-ring-use,
+    role-shadow-layer,
+    role-shadow-layer-name,
+    role-shadow-layer-use,
+    role-shadow-menu-near,
+    role-shadow-menu-near-name,
+    role-shadow-menu-near-use,
+    role-shadow-menu-far,
+    role-shadow-menu-far-name,
+    role-shadow-menu-far-use,
+    role-swatch-text,
+    role-swatch-text-name,
+    role-swatch-text-use,
+    editor-section,
+    code-editor-foreground,
+    code-editor-foreground-name,
+    code-editor-foreground-use,
+    code-editor-keyword,
+    code-editor-keyword-name,
+    code-editor-keyword-use,
+    code-editor-entity,
+    code-editor-entity-name,
+    code-editor-entity-use,
+    code-editor-tag,
+    code-editor-tag-name,
+    code-editor-tag-use,
+    code-editor-variable,
+    code-editor-variable-name,
+    code-editor-variable-use,
+    code-editor-constant,
+    code-editor-constant-name,
+    code-editor-constant-use,
+    code-editor-string,
+    code-editor-string-name,
+    code-editor-string-use,
+    code-editor-regexp,
+    code-editor-regexp-name,
+    code-editor-regexp-use,
+    code-editor-comment,
+    code-editor-comment-name,
+    code-editor-comment-use,
+    code-editor-invalid,
+    code-editor-invalid-name,
+    code-editor-invalid-use,
+    code-editor-error,
+    code-editor-error-name,
+    code-editor-error-use,
+    code-editor-warning,
+    code-editor-warning-name,
+    code-editor-warning-use,
+    states-section,
+    states-note,
+    state-tab-hover-under,
+    state-tab-hover,
+    state-tab-hover-name,
+    state-tab-hover-use,
+    state-wash-hover-under,
+    state-wash-hover,
+    state-wash-hover-name,
+    state-wash-hover-use,
+    state-secondary-hover-under,
+    state-secondary-hover,
+    state-secondary-hover-name,
+    state-secondary-hover-use,
+    state-tab-active-under,
+    state-tab-active,
+    state-tab-active-name,
+    state-tab-active-use,
+    state-wash-chosen-dim-under,
+    state-wash-chosen-dim,
+    state-wash-chosen-dim-name,
+    state-wash-chosen-dim-use,
+    state-muted-under,
+    state-muted,
+    state-muted-name,
+    state-muted-use,
+    state-accent-under,
+    state-accent,
+    state-accent-name,
+    state-accent-use,
+    state-wash-chosen-under,
+    state-wash-chosen,
+    state-wash-chosen-name,
+    state-wash-chosen-use,
+    state-muted-hover-under,
+    state-muted-hover,
+    state-muted-hover-name,
+    state-muted-hover-use,
+    state-muted-pressed-under,
+    state-muted-pressed,
+    state-muted-pressed-name,
+    state-muted-pressed-use,
+    state-sidebar-divider-hover-under,
+    state-sidebar-divider-hover,
+    state-sidebar-divider-hover-name,
+    state-sidebar-divider-hover-use,
+    state-field-edge-under,
+    state-field-edge,
+    state-field-edge-name,
+    state-field-edge-use,
+    state-find-toggle-edge-under,
+    state-find-toggle-edge,
+    state-find-toggle-edge-name,
+    state-find-toggle-edge-use,
+    state-split-hover-under,
+    state-split-hover,
+    state-split-hover-name,
+    state-split-hover-use,
+    state-outline-check-edge-under,
+    state-outline-check-edge,
+    state-outline-check-edge-name,
+    state-outline-check-edge-use,
+    state-switch-off-under,
+    state-switch-off,
+    state-switch-off-name,
+    state-switch-off-use,
+    state-scroll-thumb-under,
+    state-scroll-thumb,
+    state-scroll-thumb-name,
+    state-scroll-thumb-use,
+    state-scroll-thumb-hover-under,
+    state-scroll-thumb-hover,
+    state-scroll-thumb-hover-name,
+    state-scroll-thumb-hover-use,
+    state-scroll-thumb-active-under,
+    state-scroll-thumb-active,
+    state-scroll-thumb-active-name,
+    state-scroll-thumb-active-use,
+    type-section,
+    type-display-name,
+    type-display,
+    type-heading-name,
+    type-heading,
+    type-body-name,
+    type-body,
+    type-body-strong-name,
+    type-body-strong,
+    type-small-name,
+    type-small,
+    type-caption-name,
+    type-caption,
+    type-label-name,
+    type-label,
+    type-data-body-name,
+    type-data-body,
+    type-mono-name,
+    type-mono,
+    type-rest,
+    space-section,
+    space-hair,
+    space-hair-name,
+    space-xs,
+    space-xs-name,
+    space-s,
+    space-s-name,
+    space-m,
+    space-m-name,
+    space-compact,
+    space-compact-name,
+    space-l,
+    space-l-name,
+    space-xl,
+    space-xl-name,
+    space-xxl,
+    space-xxl-name,
+    space-xl-2,
+    space-xl-2-name,
+    space-xl-3,
+    space-xl-3-name,
+    height-section,
+    height-bar,
+    height-bar-name,
+    height-tabs,
+    height-tabs-name,
+    height-control,
+    height-control-name,
+    height-menu-row,
+    height-menu-row-name,
+    height-footer,
+    height-footer-name,
+    height-secondary,
+    height-secondary-name,
+    height-menu-command,
+    height-menu-command-name,
+    height-grid-row,
+    height-grid-row-name,
+    height-row,
+    height-row-name,
+    height-control-small,
+    height-control-small-name,
+    height-switch,
+    height-switch-name,
+    height-row-action,
+    height-row-action-name,
+    height-kbd,
+    height-kbd-name,
+    height-badge,
+    height-badge-name,
+    height-chip,
+    height-chip-name,
+    radius-section,
+    radius-tip,
+    radius-tip-name,
+    radius-inner,
+    radius-inner-name,
+    radius-control,
+    radius-control-name,
+    radius-menu,
+    radius-menu-name,
+    radius-panel,
+    radius-panel-name,
+    radius-card,
+    radius-card-name,
+    radius-dialog,
+    radius-dialog-name,
+    stroke-section,
+    stroke-hairline,
+    stroke-hairline-name,
+    stroke-focus,
+    stroke-focus-name,
+    stroke-row-marker,
+    stroke-row-marker-name,
+    stroke-split,
+    stroke-split-name,
+    shadow-section,
+    shadow-note,
+    shadow-menu,
+    shadow-menu-name,
+    shadow-tip,
+    shadow-tip-name,
+    shadow-card,
+    shadow-card-name,
+    shadow-popover,
+    shadow-popover-name,
+    shadow-toast,
+    shadow-toast-name,
+    shadow-dialog,
+    shadow-dialog-name,
+    shadow-confirm,
+    shadow-confirm-name,
+    shadow-panel,
+    shadow-panel-name,
+    icon-size-section,
+    icon-size-dot,
+    icon-size-dot-name,
+    icon-size-chevron,
+    icon-size-chevron-name,
+    icon-size-mark,
+    icon-size-mark-name,
+    icon-size-inline,
+    icon-size-inline-name,
+    icon-size-large,
+    icon-size-large-name
+  ],
+
+  board-title = text : Text.display {
+    left: 40px,
+    top: 32px,
+    contents: "Token"
+  }
+
+  colors-section = text : Text.heading {
+    left: 40px,
+    top: 88px,
+    contents: "颜色"
+  }
+
+  colors-note = text : Text.small {
+    left: 40px,
+    top: 116px,
+    contents: "名字和 internal/uikit/theme.go 的角色一一对应，浅色和深色各有一份值。",
+    fill: Colors.colors.muted-foreground
+  }
+
+  role-window = frame {
+    left: 40px,
+    top: 148px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.window,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-window-name = text : Text.meta {
+    left: 40px,
+    top: 201px,
+    contents: "window",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-window-use = text : Text.meta {
+    left: 40px,
+    top: 216px,
+    contents: "窗口底色",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-background = frame {
+    left: 166px,
+    top: 148px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-background-name = text : Text.meta {
+    left: 166px,
+    top: 201px,
+    contents: "background",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-background-use = text : Text.meta {
+    left: 166px,
+    top: 216px,
+    contents: "画布",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-input = frame {
+    left: 292px,
+    top: 148px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.input,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-input-name = text : Text.meta {
+    left: 292px,
+    top: 201px,
+    contents: "input",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-input-use = text : Text.meta {
+    left: 292px,
+    top: 216px,
+    contents: "代码块底",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-border = frame {
+    left: 418px,
+    top: 148px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.border,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-border-name = text : Text.meta {
+    left: 418px,
+    top: 201px,
+    contents: "border",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-border-use = text : Text.meta {
+    left: 418px,
+    top: 216px,
+    contents: "分隔线和边",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-foreground = frame {
+    left: 544px,
+    top: 148px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.foreground,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-foreground-name = text : Text.meta {
+    left: 544px,
+    top: 201px,
+    contents: "foreground",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-foreground-use = text : Text.meta {
+    left: 544px,
+    top: 216px,
+    contents: "正文",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-muted-foreground = frame {
+    left: 670px,
+    top: 148px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.muted-foreground,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-muted-foreground-name = text : Text.meta {
+    left: 670px,
+    top: 201px,
+    contents: "muted-foreground",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-muted-foreground-use = text : Text.meta {
+    left: 670px,
+    top: 216px,
+    contents: "次要文字",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-faint = frame {
+    left: 796px,
+    top: 148px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.faint,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-faint-name = text : Text.meta {
+    left: 796px,
+    top: 201px,
+    contents: "faint",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-faint-use = text : Text.meta {
+    left: 796px,
+    top: 216px,
+    contents: "图标、弱标记",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-primary = frame {
+    left: 922px,
+    top: 148px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.primary,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-primary-name = text : Text.meta {
+    left: 922px,
+    top: 201px,
+    contents: "primary",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-primary-use = text : Text.meta {
+    left: 922px,
+    top: 216px,
+    contents: "主按钮、选中标记",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-primary-hover = frame {
+    left: 1048px,
+    top: 148px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.primary-hover,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-primary-hover-name = text : Text.meta {
+    left: 1048px,
+    top: 201px,
+    contents: "primary-hover",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-primary-hover-use = text : Text.meta {
+    left: 1048px,
+    top: 216px,
+    contents: "主按钮悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-primary-pressed = frame {
+    left: 1174px,
+    top: 148px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.primary-pressed,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-primary-pressed-name = text : Text.meta {
+    left: 1174px,
+    top: 201px,
+    contents: "primary-pressed",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-primary-pressed-use = text : Text.meta {
+    left: 1174px,
+    top: 216px,
+    contents: "主按钮按下",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-primary-foreground = frame {
+    left: 1300px,
+    top: 148px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.primary-foreground,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-primary-foreground-name = text : Text.meta {
+    left: 1300px,
+    top: 201px,
+    contents: "primary-foreground",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-primary-foreground-use = text : Text.meta {
+    left: 1300px,
+    top: 216px,
+    contents: "主按钮文字",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-ring = frame {
+    left: 1426px,
+    top: 148px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.ring,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-ring-name = text : Text.meta {
+    left: 1426px,
+    top: 201px,
+    contents: "ring",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-ring-use = text : Text.meta {
+    left: 1426px,
+    top: 216px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-success = frame {
+    left: 40px,
+    top: 248px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.success,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-success-name = text : Text.meta {
+    left: 40px,
+    top: 301px,
+    contents: "success",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-success-use = text : Text.meta {
+    left: 40px,
+    top: 316px,
+    contents: "成功",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-info = frame {
+    left: 166px,
+    top: 248px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.info,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-info-name = text : Text.meta {
+    left: 166px,
+    top: 301px,
+    contents: "info",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-info-use = text : Text.meta {
+    left: 166px,
+    top: 316px,
+    contents: "提示",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-warning = frame {
+    left: 292px,
+    top: 248px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.warning,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-warning-name = text : Text.meta {
+    left: 292px,
+    top: 301px,
+    contents: "warning",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-warning-use = text : Text.meta {
+    left: 292px,
+    top: 316px,
+    contents: "警告",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-danger = frame {
+    left: 418px,
+    top: 248px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.danger,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-danger-name = text : Text.meta {
+    left: 418px,
+    top: 301px,
+    contents: "danger",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-danger-use = text : Text.meta {
+    left: 418px,
+    top: 316px,
+    contents: "危险、出错",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-danger-hover = frame {
+    left: 544px,
+    top: 248px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.danger-hover,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-danger-hover-name = text : Text.meta {
+    left: 544px,
+    top: 301px,
+    contents: "danger-hover",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-danger-hover-use = text : Text.meta {
+    left: 544px,
+    top: 316px,
+    contents: "危险按钮悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-danger-pressed = frame {
+    left: 670px,
+    top: 248px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.danger-pressed,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-danger-pressed-name = text : Text.meta {
+    left: 670px,
+    top: 301px,
+    contents: "danger-pressed",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-danger-pressed-use = text : Text.meta {
+    left: 670px,
+    top: 316px,
+    contents: "危险按钮按下",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-method-get = frame {
+    left: 796px,
+    top: 248px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.method-get,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-method-get-name = text : Text.meta {
+    left: 796px,
+    top: 301px,
+    contents: "method-get",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-method-get-use = text : Text.meta {
+    left: 796px,
+    top: 316px,
+    contents: "GET",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-method-post = frame {
+    left: 922px,
+    top: 248px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.method-post,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-method-post-name = text : Text.meta {
+    left: 922px,
+    top: 301px,
+    contents: "method-post",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-method-post-use = text : Text.meta {
+    left: 922px,
+    top: 316px,
+    contents: "POST",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-method-patch = frame {
+    left: 1048px,
+    top: 248px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.method-patch,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-method-patch-name = text : Text.meta {
+    left: 1048px,
+    top: 301px,
+    contents: "method-patch",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-method-patch-use = text : Text.meta {
+    left: 1048px,
+    top: 316px,
+    contents: "PATCH",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-socket = frame {
+    left: 1174px,
+    top: 248px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.socket,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-socket-name = text : Text.meta {
+    left: 1174px,
+    top: 301px,
+    contents: "socket",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-socket-use = text : Text.meta {
+    left: 1174px,
+    top: 316px,
+    contents: "WS",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-switch-on = frame {
+    left: 1300px,
+    top: 248px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.switch-on,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-switch-on-name = text : Text.meta {
+    left: 1300px,
+    top: 301px,
+    contents: "switch-on",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-switch-on-use = text : Text.meta {
+    left: 1300px,
+    top: 316px,
+    contents: "开关打开",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-switch-knob-on = frame {
+    left: 1426px,
+    top: 248px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.switch-knob-on,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-switch-knob-on-name = text : Text.meta {
+    left: 1426px,
+    top: 301px,
+    contents: "switch-knob-on",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-switch-knob-on-use = text : Text.meta {
+    left: 1426px,
+    top: 316px,
+    contents: "开关圆钮",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-diff-added = frame {
+    left: 40px,
+    top: 348px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.diff-added,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-diff-added-name = text : Text.meta {
+    left: 40px,
+    top: 401px,
+    contents: "diff-added",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-diff-added-use = text : Text.meta {
+    left: 40px,
+    top: 416px,
+    contents: "新增",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-diff-removed = frame {
+    left: 166px,
+    top: 348px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.diff-removed,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-diff-removed-name = text : Text.meta {
+    left: 166px,
+    top: 401px,
+    contents: "diff-removed",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-diff-removed-use = text : Text.meta {
+    left: 166px,
+    top: 416px,
+    contents: "删除",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-diff-meta = frame {
+    left: 292px,
+    top: 348px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.diff-meta,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-diff-meta-name = text : Text.meta {
+    left: 292px,
+    top: 401px,
+    contents: "diff-meta",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-diff-meta-use = text : Text.meta {
+    left: 292px,
+    top: 416px,
+    contents: "差异说明",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-scrim = frame {
+    left: 418px,
+    top: 348px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.scrim,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-scrim-name = text : Text.meta {
+    left: 418px,
+    top: 401px,
+    contents: "scrim",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-scrim-use = text : Text.meta {
+    left: 418px,
+    top: 416px,
+    contents: "弹窗遮罩",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-shadow = frame {
+    left: 544px,
+    top: 348px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.shadow,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-shadow-name = text : Text.meta {
+    left: 544px,
+    top: 401px,
+    contents: "shadow",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-shadow-use = text : Text.meta {
+    left: 544px,
+    top: 416px,
+    contents: "通用阴影",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-shadow-ring = frame {
+    left: 670px,
+    top: 348px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.shadow-ring,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-shadow-ring-name = text : Text.meta {
+    left: 670px,
+    top: 401px,
+    contents: "shadow-ring",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-shadow-ring-use = text : Text.meta {
+    left: 670px,
+    top: 416px,
+    contents: "浮层外圈",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-shadow-kbd-ring = frame {
+    left: 796px,
+    top: 348px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.shadow-kbd-ring,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-shadow-kbd-ring-name = text : Text.meta {
+    left: 796px,
+    top: 401px,
+    contents: "shadow-kbd-ring",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-shadow-kbd-ring-use = text : Text.meta {
+    left: 796px,
+    top: 416px,
+    contents: "键帽外圈",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-shadow-layer = frame {
+    left: 922px,
+    top: 348px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.shadow-layer,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-shadow-layer-name = text : Text.meta {
+    left: 922px,
+    top: 401px,
+    contents: "shadow-layer",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-shadow-layer-use = text : Text.meta {
+    left: 922px,
+    top: 416px,
+    contents: "浮层阴影",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-shadow-menu-near = frame {
+    left: 1048px,
+    top: 348px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.shadow-menu-near,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-shadow-menu-near-name = text : Text.meta {
+    left: 1048px,
+    top: 401px,
+    contents: "shadow-menu-near",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-shadow-menu-near-use = text : Text.meta {
+    left: 1048px,
+    top: 416px,
+    contents: "菜单近阴影",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-shadow-menu-far = frame {
+    left: 1174px,
+    top: 348px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.shadow-menu-far,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-shadow-menu-far-name = text : Text.meta {
+    left: 1174px,
+    top: 401px,
+    contents: "shadow-menu-far",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-shadow-menu-far-use = text : Text.meta {
+    left: 1174px,
+    top: 416px,
+    contents: "菜单远阴影",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-swatch-text = frame {
+    left: 1300px,
+    top: 348px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.swatch-text,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  role-swatch-text-name = text : Text.meta {
+    left: 1300px,
+    top: 401px,
+    contents: "swatch-text",
+    line-height: 0,
+    height: 16px
+  }
+
+  role-swatch-text-use = text : Text.meta {
+    left: 1300px,
+    top: 416px,
+    contents: "色块上的勾",
+    line-height: 0,
+    height: 16px
+  }
+
+  editor-section = text : Text.heading {
+    left: 40px,
+    top: 464px,
+    contents: "代码编辑器"
+  }
+
+  code-editor-foreground = frame {
+    left: 40px,
+    top: 504px,
+    width: 112px,
+    height: 32px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.editor-foreground,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  code-editor-foreground-name = text : Text.meta {
+    left: 40px,
+    top: 541px,
+    contents: "editor-foreground",
+    line-height: 0,
+    height: 16px
+  }
+
+  code-editor-foreground-use = text : Text.meta {
+    left: 40px,
+    top: 556px,
+    contents: "正文",
+    line-height: 0,
+    height: 16px
+  }
+
+  code-editor-keyword = frame {
+    left: 166px,
+    top: 504px,
+    width: 112px,
+    height: 32px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.editor-keyword,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  code-editor-keyword-name = text : Text.meta {
+    left: 166px,
+    top: 541px,
+    contents: "editor-keyword",
+    line-height: 0,
+    height: 16px
+  }
+
+  code-editor-keyword-use = text : Text.meta {
+    left: 166px,
+    top: 556px,
+    contents: "关键字",
+    line-height: 0,
+    height: 16px
+  }
+
+  code-editor-entity = frame {
+    left: 292px,
+    top: 504px,
+    width: 112px,
+    height: 32px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.editor-entity,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  code-editor-entity-name = text : Text.meta {
+    left: 292px,
+    top: 541px,
+    contents: "editor-entity",
+    line-height: 0,
+    height: 16px
+  }
+
+  code-editor-entity-use = text : Text.meta {
+    left: 292px,
+    top: 556px,
+    contents: "函数名",
+    line-height: 0,
+    height: 16px
+  }
+
+  code-editor-tag = frame {
+    left: 418px,
+    top: 504px,
+    width: 112px,
+    height: 32px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.editor-tag,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  code-editor-tag-name = text : Text.meta {
+    left: 418px,
+    top: 541px,
+    contents: "editor-tag",
+    line-height: 0,
+    height: 16px
+  }
+
+  code-editor-tag-use = text : Text.meta {
+    left: 418px,
+    top: 556px,
+    contents: "标签",
+    line-height: 0,
+    height: 16px
+  }
+
+  code-editor-variable = frame {
+    left: 544px,
+    top: 504px,
+    width: 112px,
+    height: 32px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.editor-variable,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  code-editor-variable-name = text : Text.meta {
+    left: 544px,
+    top: 541px,
+    contents: "editor-variable",
+    line-height: 0,
+    height: 16px
+  }
+
+  code-editor-variable-use = text : Text.meta {
+    left: 544px,
+    top: 556px,
+    contents: "变量",
+    line-height: 0,
+    height: 16px
+  }
+
+  code-editor-constant = frame {
+    left: 670px,
+    top: 504px,
+    width: 112px,
+    height: 32px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.editor-constant,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  code-editor-constant-name = text : Text.meta {
+    left: 670px,
+    top: 541px,
+    contents: "editor-constant",
+    line-height: 0,
+    height: 16px
+  }
+
+  code-editor-constant-use = text : Text.meta {
+    left: 670px,
+    top: 556px,
+    contents: "常量",
+    line-height: 0,
+    height: 16px
+  }
+
+  code-editor-string = frame {
+    left: 796px,
+    top: 504px,
+    width: 112px,
+    height: 32px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.editor-string,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  code-editor-string-name = text : Text.meta {
+    left: 796px,
+    top: 541px,
+    contents: "editor-string",
+    line-height: 0,
+    height: 16px
+  }
+
+  code-editor-string-use = text : Text.meta {
+    left: 796px,
+    top: 556px,
+    contents: "字符串",
+    line-height: 0,
+    height: 16px
+  }
+
+  code-editor-regexp = frame {
+    left: 922px,
+    top: 504px,
+    width: 112px,
+    height: 32px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.editor-regexp,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  code-editor-regexp-name = text : Text.meta {
+    left: 922px,
+    top: 541px,
+    contents: "editor-regexp",
+    line-height: 0,
+    height: 16px
+  }
+
+  code-editor-regexp-use = text : Text.meta {
+    left: 922px,
+    top: 556px,
+    contents: "正则",
+    line-height: 0,
+    height: 16px
+  }
+
+  code-editor-comment = frame {
+    left: 1048px,
+    top: 504px,
+    width: 112px,
+    height: 32px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.editor-comment,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  code-editor-comment-name = text : Text.meta {
+    left: 1048px,
+    top: 541px,
+    contents: "editor-comment",
+    line-height: 0,
+    height: 16px
+  }
+
+  code-editor-comment-use = text : Text.meta {
+    left: 1048px,
+    top: 556px,
+    contents: "注释",
+    line-height: 0,
+    height: 16px
+  }
+
+  code-editor-invalid = frame {
+    left: 1174px,
+    top: 504px,
+    width: 112px,
+    height: 32px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.editor-invalid,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  code-editor-invalid-name = text : Text.meta {
+    left: 1174px,
+    top: 541px,
+    contents: "editor-invalid",
+    line-height: 0,
+    height: 16px
+  }
+
+  code-editor-invalid-use = text : Text.meta {
+    left: 1174px,
+    top: 556px,
+    contents: "语法错误",
+    line-height: 0,
+    height: 16px
+  }
+
+  code-editor-error = frame {
+    left: 1300px,
+    top: 504px,
+    width: 112px,
+    height: 32px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.editor-error,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  code-editor-error-name = text : Text.meta {
+    left: 1300px,
+    top: 541px,
+    contents: "editor-error",
+    line-height: 0,
+    height: 16px
+  }
+
+  code-editor-error-use = text : Text.meta {
+    left: 1300px,
+    top: 556px,
+    contents: "波浪线，出错",
+    line-height: 0,
+    height: 16px
+  }
+
+  code-editor-warning = frame {
+    left: 1426px,
+    top: 504px,
+    width: 112px,
+    height: 32px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.editor-warning,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  code-editor-warning-name = text : Text.meta {
+    left: 1426px,
+    top: 541px,
+    contents: "editor-warning",
+    line-height: 0,
+    height: 16px
+  }
+
+  code-editor-warning-use = text : Text.meta {
+    left: 1426px,
+    top: 556px,
+    contents: "波浪线，警告",
+    line-height: 0,
+    height: 16px
+  }
+
+  states-section = text : Text.heading {
+    left: 40px,
+    top: 604px,
+    contents: "状态底色和线"
+  }
+
+  states-note = text : Text.small {
+    left: 40px,
+    top: 632px,
+    contents: "都是正文色（或次要文字色）加透明度，这里叠在画布上。",
+    fill: Colors.colors.muted-foreground
+  }
+
+  state-tab-hover-under = frame {
+    left: 40px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background
+  }
+
+  state-tab-hover = frame {
+    left: 40px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.tab-hover,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  state-tab-hover-name = text : Text.meta {
+    left: 40px,
+    top: 717px,
+    contents: "tab-hover",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-tab-hover-use = text : Text.meta {
+    left: 40px,
+    top: 732px,
+    contents: "文档标签悬停 3%",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-wash-hover-under = frame {
+    left: 166px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background
+  }
+
+  state-wash-hover = frame {
+    left: 166px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.wash-hover,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  state-wash-hover-name = text : Text.meta {
+    left: 166px,
+    top: 717px,
+    contents: "wash-hover",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-wash-hover-use = text : Text.meta {
+    left: 166px,
+    top: 732px,
+    contents: "行、窗格标签悬停 4%",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-secondary-hover-under = frame {
+    left: 292px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background
+  }
+
+  state-secondary-hover = frame {
+    left: 292px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.secondary-hover,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  state-secondary-hover-name = text : Text.meta {
+    left: 292px,
+    top: 717px,
+    contents: "secondary-hover",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-secondary-hover-use = text : Text.meta {
+    left: 292px,
+    top: 732px,
+    contents: "次按钮悬停 5%",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-tab-active-under = frame {
+    left: 418px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background
+  }
+
+  state-tab-active = frame {
+    left: 418px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.tab-active,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  state-tab-active-name = text : Text.meta {
+    left: 418px,
+    top: 717px,
+    contents: "tab-active",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-tab-active-use = text : Text.meta {
+    left: 418px,
+    top: 732px,
+    contents: "当前文档标签 5%",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-wash-chosen-dim-under = frame {
+    left: 544px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background
+  }
+
+  state-wash-chosen-dim = frame {
+    left: 544px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.wash-chosen-dim,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  state-wash-chosen-dim-name = text : Text.meta {
+    left: 544px,
+    top: 717px,
+    contents: "wash-chosen-dim",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-wash-chosen-dim-use = text : Text.meta {
+    left: 544px,
+    top: 732px,
+    contents: "选中，失焦 6%",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-muted-under = frame {
+    left: 670px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background
+  }
+
+  state-muted = frame {
+    left: 670px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.muted,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  state-muted-name = text : Text.meta {
+    left: 670px,
+    top: 717px,
+    contents: "muted",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-muted-use = text : Text.meta {
+    left: 670px,
+    top: 732px,
+    contents: "静态弱底 7%",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-accent-under = frame {
+    left: 796px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background
+  }
+
+  state-accent = frame {
+    left: 796px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.accent,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  state-accent-name = text : Text.meta {
+    left: 796px,
+    top: 717px,
+    contents: "accent",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-accent-use = text : Text.meta {
+    left: 796px,
+    top: 732px,
+    contents: "菜单悬停 7%",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-wash-chosen-under = frame {
+    left: 922px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background
+  }
+
+  state-wash-chosen = frame {
+    left: 922px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.wash-chosen,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  state-wash-chosen-name = text : Text.meta {
+    left: 922px,
+    top: 717px,
+    contents: "wash-chosen",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-wash-chosen-use = text : Text.meta {
+    left: 922px,
+    top: 732px,
+    contents: "选中 9%",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-muted-hover-under = frame {
+    left: 1048px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background
+  }
+
+  state-muted-hover = frame {
+    left: 1048px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.muted-hover,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  state-muted-hover-name = text : Text.meta {
+    left: 1048px,
+    top: 717px,
+    contents: "muted-hover",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-muted-hover-use = text : Text.meta {
+    left: 1048px,
+    top: 732px,
+    contents: "安静按钮悬停 11%",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-muted-pressed-under = frame {
+    left: 1174px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background
+  }
+
+  state-muted-pressed = frame {
+    left: 1174px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.muted-pressed,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  state-muted-pressed-name = text : Text.meta {
+    left: 1174px,
+    top: 717px,
+    contents: "muted-pressed",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-muted-pressed-use = text : Text.meta {
+    left: 1174px,
+    top: 732px,
+    contents: "安静按钮按下 15%",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-sidebar-divider-hover-under = frame {
+    left: 1300px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background
+  }
+
+  state-sidebar-divider-hover = frame {
+    left: 1300px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.sidebar-divider-hover,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  state-sidebar-divider-hover-name = text : Text.meta {
+    left: 1300px,
+    top: 717px,
+    contents: "sidebar-divider-hover",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-sidebar-divider-hover-use = text : Text.meta {
+    left: 1300px,
+    top: 732px,
+    contents: "侧栏分区线 14%",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-field-edge-under = frame {
+    left: 1426px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background
+  }
+
+  state-field-edge = frame {
+    left: 1426px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.field-edge,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  state-field-edge-name = text : Text.meta {
+    left: 1426px,
+    top: 717px,
+    contents: "field-edge",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-field-edge-use = text : Text.meta {
+    left: 1426px,
+    top: 732px,
+    contents: "输入框边 15%",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-find-toggle-edge-under = frame {
+    left: 40px,
+    top: 764px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background
+  }
+
+  state-find-toggle-edge = frame {
+    left: 40px,
+    top: 764px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.find-toggle-edge,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  state-find-toggle-edge-name = text : Text.meta {
+    left: 40px,
+    top: 817px,
+    contents: "find-toggle-edge",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-find-toggle-edge-use = text : Text.meta {
+    left: 40px,
+    top: 832px,
+    contents: "查找选项边 28%",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-split-hover-under = frame {
+    left: 166px,
+    top: 764px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background
+  }
+
+  state-split-hover = frame {
+    left: 166px,
+    top: 764px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.split-hover,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  state-split-hover-name = text : Text.meta {
+    left: 166px,
+    top: 817px,
+    contents: "split-hover",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-split-hover-use = text : Text.meta {
+    left: 166px,
+    top: 832px,
+    contents: "分栏拖动线 32%",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-outline-check-edge-under = frame {
+    left: 292px,
+    top: 764px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background
+  }
+
+  state-outline-check-edge = frame {
+    left: 292px,
+    top: 764px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.outline-check-edge,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  state-outline-check-edge-name = text : Text.meta {
+    left: 292px,
+    top: 817px,
+    contents: "outline-check-edge",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-outline-check-edge-use = text : Text.meta {
+    left: 292px,
+    top: 832px,
+    contents: "描边勾选框 45%",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-switch-off-under = frame {
+    left: 418px,
+    top: 764px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background
+  }
+
+  state-switch-off = frame {
+    left: 418px,
+    top: 764px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.switch-off,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  state-switch-off-name = text : Text.meta {
+    left: 418px,
+    top: 817px,
+    contents: "switch-off",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-switch-off-use = text : Text.meta {
+    left: 418px,
+    top: 832px,
+    contents: "开关关闭 20%",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-scroll-thumb-under = frame {
+    left: 544px,
+    top: 764px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background
+  }
+
+  state-scroll-thumb = frame {
+    left: 544px,
+    top: 764px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.scroll-thumb,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  state-scroll-thumb-name = text : Text.meta {
+    left: 544px,
+    top: 817px,
+    contents: "scroll-thumb",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-scroll-thumb-use = text : Text.meta {
+    left: 544px,
+    top: 832px,
+    contents: "滚动条 40%",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-scroll-thumb-hover-under = frame {
+    left: 670px,
+    top: 764px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background
+  }
+
+  state-scroll-thumb-hover = frame {
+    left: 670px,
+    top: 764px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.scroll-thumb-hover,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  state-scroll-thumb-hover-name = text : Text.meta {
+    left: 670px,
+    top: 817px,
+    contents: "scroll-thumb-hover",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-scroll-thumb-hover-use = text : Text.meta {
+    left: 670px,
+    top: 832px,
+    contents: "滚动条悬停 70%",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-scroll-thumb-active-under = frame {
+    left: 796px,
+    top: 764px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background
+  }
+
+  state-scroll-thumb-active = frame {
+    left: 796px,
+    top: 764px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.scroll-thumb-active,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  state-scroll-thumb-active-name = text : Text.meta {
+    left: 796px,
+    top: 817px,
+    contents: "scroll-thumb-active",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-scroll-thumb-active-use = text : Text.meta {
+    left: 796px,
+    top: 832px,
+    contents: "滚动条拖动 40%",
+    line-height: 0,
+    height: 16px
+  }
+
+  type-section = text : Text.heading {
+    left: 40px,
+    top: 880px,
+    contents: "字号、行高和字重"
+  }
+
+  type-display-name = text : Text.meta {
+    left: 40px,
+    top: 925px,
+    contents: "display · 20/28 · 设置页标题",
+    line-height: 0,
+    height: 16px
+  }
+
+  type-display = text : Text.display {
+    left: 360px,
+    top: 920px,
+    contents: "抓到的请求 Captured 1,159 requests"
+  }
+
+  type-heading-name = text : Text.meta {
+    left: 40px,
+    top: 967px,
+    contents: "heading · 16/24 · 标题",
+    line-height: 0,
+    height: 16px
+  }
+
+  type-heading = text : Text.heading {
+    left: 360px,
+    top: 962px,
+    contents: "抓到的请求 Captured 1,159 requests"
+  }
+
+  type-body-name = text : Text.meta {
+    left: 40px,
+    top: 1005px,
+    contents: "body · 13/20 · 正文",
+    line-height: 0,
+    height: 16px
+  }
+
+  type-body = text : Text.body {
+    left: 360px,
+    top: 1000px,
+    contents: "抓到的请求 Captured 1,159 requests"
+  }
+
+  type-body-strong-name = text : Text.meta {
+    left: 40px,
+    top: 1039px,
+    contents: "body-strong · 13/20 · 正文，中等字重",
+    line-height: 0,
+    height: 16px
+  }
+
+  type-body-strong = text : Text.body-strong {
+    left: 360px,
+    top: 1034px,
+    contents: "抓到的请求 Captured 1,159 requests"
+  }
+
+  type-small-name = text : Text.meta {
+    left: 40px,
+    top: 1073px,
+    contents: "small · 12/17 · 小字",
+    line-height: 0,
+    height: 16px
+  }
+
+  type-small = text : Text.small {
+    left: 360px,
+    top: 1068px,
+    contents: "抓到的请求 Captured 1,159 requests"
+  }
+
+  type-caption-name = text : Text.meta {
+    left: 40px,
+    top: 1104px,
+    contents: "caption · 11/16 · 说明",
+    line-height: 0,
+    height: 16px
+  }
+
+  type-caption = text : Text.caption {
+    left: 360px,
+    top: 1099px,
+    contents: "抓到的请求 Captured 1,159 requests"
+  }
+
+  type-label-name = text : Text.meta {
+    left: 40px,
+    top: 1134px,
+    contents: "label · 11/16 · 区标题，中等字重",
+    line-height: 0,
+    height: 16px
+  }
+
+  type-label = text : Text.label {
+    left: 360px,
+    top: 1129px,
+    contents: "抓到的请求 Captured 1,159 requests"
+  }
+
+  type-data-body-name = text : Text.meta {
+    left: 40px,
+    top: 1164px,
+    contents: "data-body · 13/20 · 等宽正文",
+    line-height: 0,
+    height: 16px
+  }
+
+  type-data-body = text : Text.data-body {
+    left: 360px,
+    top: 1159px,
+    contents: "抓到的请求 Captured 1,159 requests"
+  }
+
+  type-mono-name = text : Text.meta {
+    left: 40px,
+    top: 1198px,
+    contents: "mono · 12/17 · 等宽数据",
+    line-height: 0,
+    height: 16px
+  }
+
+  type-mono = text : Text.mono {
+    left: 360px,
+    top: 1193px,
+    contents: "抓到的请求 Captured 1,159 requests"
+  }
+
+  type-rest = text : Text.meta {
+    left: 40px,
+    top: 1228px,
+    contents: "只在一处用的字号：10 方法标签和窄分段控件 · 14 命令面板的行 · 15 medium",
+    line-height: 0,
+    height: 16px
+  }
+
+  space-section = text : Text.heading {
+    left: 40px,
+    top: 1272px,
+    contents: "间距"
+  }
+
+  space-hair = frame {
+    left: 40px,
+    top: 1312px,
+    width: Sizes.space.hair,
+    height: 40px,
+    fill: Colors.colors.info
+  }
+
+  space-hair-name = text : Text.meta {
+    left: 40px,
+    top: 1362px,
+    contents: "hair 2",
+    line-height: 0,
+    height: 16px
+  }
+
+  space-xs = frame {
+    left: 124px,
+    top: 1312px,
+    width: Sizes.space.xs,
+    height: 40px,
+    fill: Colors.colors.info
+  }
+
+  space-xs-name = text : Text.meta {
+    left: 124px,
+    top: 1362px,
+    contents: "xs 4",
+    line-height: 0,
+    height: 16px
+  }
+
+  space-s = frame {
+    left: 208px,
+    top: 1312px,
+    width: Sizes.space.s,
+    height: 40px,
+    fill: Colors.colors.info
+  }
+
+  space-s-name = text : Text.meta {
+    left: 208px,
+    top: 1362px,
+    contents: "s 6",
+    line-height: 0,
+    height: 16px
+  }
+
+  space-m = frame {
+    left: 292px,
+    top: 1312px,
+    width: Sizes.space.m,
+    height: 40px,
+    fill: Colors.colors.info
+  }
+
+  space-m-name = text : Text.meta {
+    left: 292px,
+    top: 1362px,
+    contents: "m 8",
+    line-height: 0,
+    height: 16px
+  }
+
+  space-compact = frame {
+    left: 376px,
+    top: 1312px,
+    width: Sizes.space.compact,
+    height: 40px,
+    fill: Colors.colors.info
+  }
+
+  space-compact-name = text : Text.meta {
+    left: 376px,
+    top: 1362px,
+    contents: "compact 10",
+    line-height: 0,
+    height: 16px
+  }
+
+  space-l = frame {
+    left: 460px,
+    top: 1312px,
+    width: Sizes.space.l,
+    height: 40px,
+    fill: Colors.colors.info
+  }
+
+  space-l-name = text : Text.meta {
+    left: 460px,
+    top: 1362px,
+    contents: "l 12",
+    line-height: 0,
+    height: 16px
+  }
+
+  space-xl = frame {
+    left: 544px,
+    top: 1312px,
+    width: Sizes.space.xl,
+    height: 40px,
+    fill: Colors.colors.info
+  }
+
+  space-xl-name = text : Text.meta {
+    left: 544px,
+    top: 1362px,
+    contents: "xl 16",
+    line-height: 0,
+    height: 16px
+  }
+
+  space-xxl = frame {
+    left: 628px,
+    top: 1312px,
+    width: Sizes.space.xxl,
+    height: 40px,
+    fill: Colors.colors.info
+  }
+
+  space-xxl-name = text : Text.meta {
+    left: 628px,
+    top: 1362px,
+    contents: "xxl 20",
+    line-height: 0,
+    height: 16px
+  }
+
+  space-xl-2 = frame {
+    left: 712px,
+    top: 1312px,
+    width: Sizes.space.xl-2,
+    height: 40px,
+    fill: Colors.colors.info
+  }
+
+  space-xl-2-name = text : Text.meta {
+    left: 712px,
+    top: 1362px,
+    contents: "xl-2 24",
+    line-height: 0,
+    height: 16px
+  }
+
+  space-xl-3 = frame {
+    left: 796px,
+    top: 1312px,
+    width: Sizes.space.xl-3,
+    height: 40px,
+    fill: Colors.colors.info
+  }
+
+  space-xl-3-name = text : Text.meta {
+    left: 796px,
+    top: 1362px,
+    contents: "xl-3 32",
+    line-height: 0,
+    height: 16px
+  }
+
+  height-section = text : Text.heading {
+    left: 40px,
+    top: 1406px,
+    contents: "控件高度"
+  }
+
+  height-bar = frame {
+    left: 40px,
+    top: 1446px,
+    width: 60px,
+    height: Sizes.heights.bar,
+    fill: opacity(Colors.colors.info, 24%),
+    border: {color: Colors.colors.info, width: 1px}
+  }
+
+  height-bar-name = text : Text.meta {
+    left: 40px,
+    top: 1496px,
+    contents: "标题栏 40",
+    line-height: 0,
+    height: 16px
+  }
+
+  height-tabs = frame {
+    left: 142px,
+    top: 1446px,
+    width: 60px,
+    height: Sizes.heights.tabs,
+    fill: opacity(Colors.colors.info, 24%),
+    border: {color: Colors.colors.info, width: 1px}
+  }
+
+  height-tabs-name = text : Text.meta {
+    left: 142px,
+    top: 1496px,
+    contents: "标签栏 32",
+    line-height: 0,
+    height: 16px
+  }
+
+  height-control = frame {
+    left: 244px,
+    top: 1446px,
+    width: 60px,
+    height: Sizes.heights.control,
+    fill: opacity(Colors.colors.info, 24%),
+    border: {color: Colors.colors.info, width: 1px}
+  }
+
+  height-control-name = text : Text.meta {
+    left: 244px,
+    top: 1496px,
+    contents: "控件 28",
+    line-height: 0,
+    height: 16px
+  }
+
+  height-menu-row = frame {
+    left: 346px,
+    top: 1446px,
+    width: 60px,
+    height: Sizes.heights.menu-row,
+    fill: opacity(Colors.colors.info, 24%),
+    border: {color: Colors.colors.info, width: 1px}
+  }
+
+  height-menu-row-name = text : Text.meta {
+    left: 346px,
+    top: 1496px,
+    contents: "选择列表行 28",
+    line-height: 0,
+    height: 16px
+  }
+
+  height-footer = frame {
+    left: 448px,
+    top: 1446px,
+    width: 60px,
+    height: Sizes.heights.footer,
+    fill: opacity(Colors.colors.info, 24%),
+    border: {color: Colors.colors.info, width: 1px}
+  }
+
+  height-footer-name = text : Text.meta {
+    left: 448px,
+    top: 1496px,
+    contents: "底栏 28",
+    line-height: 0,
+    height: 16px
+  }
+
+  height-secondary = frame {
+    left: 550px,
+    top: 1446px,
+    width: 60px,
+    height: Sizes.heights.secondary,
+    fill: opacity(Colors.colors.info, 24%),
+    border: {color: Colors.colors.info, width: 1px}
+  }
+
+  height-secondary-name = text : Text.meta {
+    left: 550px,
+    top: 1496px,
+    contents: "次按钮 26",
+    line-height: 0,
+    height: 16px
+  }
+
+  height-menu-command = frame {
+    left: 652px,
+    top: 1446px,
+    width: 60px,
+    height: Sizes.heights.menu-command,
+    fill: opacity(Colors.colors.info, 24%),
+    border: {color: Colors.colors.info, width: 1px}
+  }
+
+  height-menu-command-name = text : Text.meta {
+    left: 652px,
+    top: 1496px,
+    contents: "菜单行 26",
+    line-height: 0,
+    height: 16px
+  }
+
+  height-grid-row = frame {
+    left: 754px,
+    top: 1446px,
+    width: 60px,
+    height: Sizes.heights.grid-row,
+    fill: opacity(Colors.colors.info, 24%),
+    border: {color: Colors.colors.info, width: 1px}
+  }
+
+  height-grid-row-name = text : Text.meta {
+    left: 754px,
+    top: 1496px,
+    contents: "表格行 26",
+    line-height: 0,
+    height: 16px
+  }
+
+  height-row = frame {
+    left: 856px,
+    top: 1446px,
+    width: 60px,
+    height: Sizes.heights.row,
+    fill: opacity(Colors.colors.info, 24%),
+    border: {color: Colors.colors.info, width: 1px}
+  }
+
+  height-row-name = text : Text.meta {
+    left: 856px,
+    top: 1496px,
+    contents: "列表行 24",
+    line-height: 0,
+    height: 16px
+  }
+
+  height-control-small = frame {
+    left: 958px,
+    top: 1446px,
+    width: 60px,
+    height: Sizes.heights.control-small,
+    fill: opacity(Colors.colors.info, 24%),
+    border: {color: Colors.colors.info, width: 1px}
+  }
+
+  height-control-small-name = text : Text.meta {
+    left: 958px,
+    top: 1496px,
+    contents: "小控件 22",
+    line-height: 0,
+    height: 16px
+  }
+
+  height-switch = frame {
+    left: 1060px,
+    top: 1446px,
+    width: 60px,
+    height: Sizes.heights.switch,
+    fill: opacity(Colors.colors.info, 24%),
+    border: {color: Colors.colors.info, width: 1px}
+  }
+
+  height-switch-name = text : Text.meta {
+    left: 1060px,
+    top: 1496px,
+    contents: "开关 20",
+    line-height: 0,
+    height: 16px
+  }
+
+  height-row-action = frame {
+    left: 1162px,
+    top: 1446px,
+    width: 60px,
+    height: Sizes.heights.row-action,
+    fill: opacity(Colors.colors.info, 24%),
+    border: {color: Colors.colors.info, width: 1px}
+  }
+
+  height-row-action-name = text : Text.meta {
+    left: 1162px,
+    top: 1496px,
+    contents: "行内图标按钮 20",
+    line-height: 0,
+    height: 16px
+  }
+
+  height-kbd = frame {
+    left: 1264px,
+    top: 1446px,
+    width: 60px,
+    height: Sizes.heights.kbd,
+    fill: opacity(Colors.colors.info, 24%),
+    border: {color: Colors.colors.info, width: 1px}
+  }
+
+  height-kbd-name = text : Text.meta {
+    left: 1264px,
+    top: 1496px,
+    contents: "键帽 19",
+    line-height: 0,
+    height: 16px
+  }
+
+  height-badge = frame {
+    left: 1366px,
+    top: 1446px,
+    width: 60px,
+    height: Sizes.heights.badge,
+    fill: opacity(Colors.colors.info, 24%),
+    border: {color: Colors.colors.info, width: 1px}
+  }
+
+  height-badge-name = text : Text.meta {
+    left: 1366px,
+    top: 1496px,
+    contents: "徽标 18",
+    line-height: 0,
+    height: 16px
+  }
+
+  height-chip = frame {
+    left: 1468px,
+    top: 1446px,
+    width: 60px,
+    height: Sizes.heights.chip,
+    fill: opacity(Colors.colors.info, 24%),
+    border: {color: Colors.colors.info, width: 1px}
+  }
+
+  height-chip-name = text : Text.meta {
+    left: 1468px,
+    top: 1496px,
+    contents: "条件标签 18",
+    line-height: 0,
+    height: 16px
+  }
+
+  radius-section = text : Text.heading {
+    left: 40px,
+    top: 1540px,
+    contents: "圆角"
+  }
+
+  radius-tip = frame {
+    left: 40px,
+    top: 1580px,
+    width: 72px,
+    height: 48px,
+    corner-radius: Sizes.radii.tip,
+    fill: Colors.colors.muted,
+    border: {color: Colors.colors.muted-foreground, width: Sizes.strokes.hairline}
+  }
+
+  radius-tip-name = text : Text.meta {
+    left: 40px,
+    top: 1640px,
+    contents: "tip 0",
+    line-height: 0,
+    height: 16px
+  }
+
+  radius-inner = frame {
+    left: 144px,
+    top: 1580px,
+    width: 72px,
+    height: 48px,
+    corner-radius: Sizes.radii.inner,
+    fill: Colors.colors.muted,
+    border: {color: Colors.colors.muted-foreground, width: Sizes.strokes.hairline}
+  }
+
+  radius-inner-name = text : Text.meta {
+    left: 144px,
+    top: 1640px,
+    contents: "inner 4",
+    line-height: 0,
+    height: 16px
+  }
+
+  radius-control = frame {
+    left: 248px,
+    top: 1580px,
+    width: 72px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.muted,
+    border: {color: Colors.colors.muted-foreground, width: Sizes.strokes.hairline}
+  }
+
+  radius-control-name = text : Text.meta {
+    left: 248px,
+    top: 1640px,
+    contents: "control 6",
+    line-height: 0,
+    height: 16px
+  }
+
+  radius-menu = frame {
+    left: 352px,
+    top: 1580px,
+    width: 72px,
+    height: 48px,
+    corner-radius: Sizes.radii.menu,
+    fill: Colors.colors.muted,
+    border: {color: Colors.colors.muted-foreground, width: Sizes.strokes.hairline}
+  }
+
+  radius-menu-name = text : Text.meta {
+    left: 352px,
+    top: 1640px,
+    contents: "menu 6",
+    line-height: 0,
+    height: 16px
+  }
+
+  radius-panel = frame {
+    left: 456px,
+    top: 1580px,
+    width: 72px,
+    height: 48px,
+    corner-radius: Sizes.radii.panel,
+    fill: Colors.colors.muted,
+    border: {color: Colors.colors.muted-foreground, width: Sizes.strokes.hairline}
+  }
+
+  radius-panel-name = text : Text.meta {
+    left: 456px,
+    top: 1640px,
+    contents: "panel 8",
+    line-height: 0,
+    height: 16px
+  }
+
+  radius-card = frame {
+    left: 560px,
+    top: 1580px,
+    width: 72px,
+    height: 48px,
+    corner-radius: Sizes.radii.card,
+    fill: Colors.colors.muted,
+    border: {color: Colors.colors.muted-foreground, width: Sizes.strokes.hairline}
+  }
+
+  radius-card-name = text : Text.meta {
+    left: 560px,
+    top: 1640px,
+    contents: "card 12",
+    line-height: 0,
+    height: 16px
+  }
+
+  radius-dialog = frame {
+    left: 664px,
+    top: 1580px,
+    width: 72px,
+    height: 48px,
+    corner-radius: Sizes.radii.dialog,
+    fill: Colors.colors.muted,
+    border: {color: Colors.colors.muted-foreground, width: Sizes.strokes.hairline}
+  }
+
+  radius-dialog-name = text : Text.meta {
+    left: 664px,
+    top: 1640px,
+    contents: "dialog 16",
+    line-height: 0,
+    height: 16px
+  }
+
+  stroke-section = text : Text.heading {
+    left: 40px,
+    top: 1684px,
+    contents: "边线"
+  }
+
+  stroke-hairline = frame {
+    left: 40px,
+    top: 1740px,
+    width: 150px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.foreground
+  }
+
+  stroke-hairline-name = text : Text.meta {
+    left: 40px,
+    top: 1760px,
+    contents: "hairline 1 · 分隔线和边",
+    line-height: 0,
+    height: 16px
+  }
+
+  stroke-focus = frame {
+    left: 234px,
+    top: 1740px,
+    width: 150px,
+    height: Sizes.strokes.focus,
+    fill: Colors.colors.foreground
+  }
+
+  stroke-focus-name = text : Text.meta {
+    left: 234px,
+    top: 1760px,
+    contents: "focus 1 · 键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  stroke-row-marker = frame {
+    left: 428px,
+    top: 1740px,
+    width: 150px,
+    height: Sizes.strokes.row-marker,
+    fill: Colors.colors.foreground
+  }
+
+  stroke-row-marker-name = text : Text.meta {
+    left: 428px,
+    top: 1760px,
+    contents: "row-marker 2 · 选中标记",
+    line-height: 0,
+    height: 16px
+  }
+
+  stroke-split = frame {
+    left: 622px,
+    top: 1740px,
+    width: 150px,
+    height: Sizes.strokes.split,
+    fill: Colors.colors.foreground
+  }
+
+  stroke-split-name = text : Text.meta {
+    left: 622px,
+    top: 1760px,
+    contents: "split 2 · 拖动线",
+    line-height: 0,
+    height: 16px
+  }
+
+  shadow-section = text : Text.heading {
+    left: 40px,
+    top: 1804px,
+    contents: "阴影"
+  }
+
+  shadow-note = text : Text.small {
+    left: 40px,
+    top: 1832px,
+    contents: "三层：1 宽的外圈，再加两层柔和的投影。弹窗用更大的两层。",
+    fill: Colors.colors.muted-foreground
+  }
+
+  shadow-menu = frame : Surface.menu {
+    left: 40px,
+    top: 1864px
+  }
+
+  shadow-menu-name = text : Text.meta {
+    left: 40px,
+    top: 1972px,
+    contents: "菜单",
+    line-height: 0,
+    height: 16px
+  }
+
+  shadow-tip = frame : Surface.tip {
+    left: 228px,
+    top: 1864px
+  }
+
+  shadow-tip-name = text : Text.meta {
+    left: 228px,
+    top: 1972px,
+    contents: "提示",
+    line-height: 0,
+    height: 16px
+  }
+
+  shadow-card = frame : Surface.card {
+    left: 416px,
+    top: 1864px
+  }
+
+  shadow-card-name = text : Text.meta {
+    left: 416px,
+    top: 1972px,
+    contents: "悬停卡片",
+    line-height: 0,
+    height: 16px
+  }
+
+  shadow-popover = frame : Surface.popover {
+    left: 604px,
+    top: 1864px
+  }
+
+  shadow-popover-name = text : Text.meta {
+    left: 604px,
+    top: 1972px,
+    contents: "浮层面板",
+    line-height: 0,
+    height: 16px
+  }
+
+  shadow-toast = frame : Surface.toast {
+    left: 792px,
+    top: 1864px
+  }
+
+  shadow-toast-name = text : Text.meta {
+    left: 792px,
+    top: 1972px,
+    contents: "通知",
+    line-height: 0,
+    height: 16px
+  }
+
+  shadow-dialog = frame : Surface.dialog {
+    left: 980px,
+    top: 1864px
+  }
+
+  shadow-dialog-name = text : Text.meta {
+    left: 980px,
+    top: 1972px,
+    contents: "弹窗",
+    line-height: 0,
+    height: 16px
+  }
+
+  shadow-confirm = frame : Surface.confirm {
+    left: 1168px,
+    top: 1864px
+  }
+
+  shadow-confirm-name = text : Text.meta {
+    left: 1168px,
+    top: 1972px,
+    contents: "确认弹窗",
+    line-height: 0,
+    height: 16px
+  }
+
+  shadow-panel = frame : Surface.panel {
+    left: 1356px,
+    top: 1864px
+  }
+
+  shadow-panel-name = text : Text.meta {
+    left: 1356px,
+    top: 1972px,
+    contents: "数据区，无阴影",
+    line-height: 0,
+    height: 16px
+  }
+
+  icon-size-section = text : Text.heading {
+    left: 40px,
+    top: 2014px,
+    contents: "图标"
+  }
+
+  icon-size-dot = shape {
+    left: 40px,
+    top: 2062px,
+    type: .ellipse,
+    width: Sizes.icons.dot,
+    height: Sizes.icons.dot,
+    fill: Colors.colors.muted-foreground
+  }
+
+  icon-size-dot-name = text : Text.meta {
+    left: 40px,
+    top: 2094px,
+    contents: "dot 6",
+    line-height: 0,
+    height: 16px
+  }
+
+  icon-size-chevron = asset {
+    left: 144px,
+    top: 2062px,
+    width: 10px,
+    height: 10px,
+    fill: Colors.colors.muted-foreground,
+    contents: chevron-mark
+  }
+
+  icon-size-chevron-name = text : Text.meta {
+    left: 144px,
+    top: 2094px,
+    contents: "chevron 10",
+    line-height: 0,
+    height: 16px
+  }
+
+  icon-size-mark = asset {
+    left: 248px,
+    top: 2062px,
+    width: Sizes.icons.mark,
+    height: Sizes.icons.mark,
+    fill: Colors.colors.muted-foreground,
+    contents: settings-glyph
+  }
+
+  icon-size-mark-name = text : Text.meta {
+    left: 248px,
+    top: 2094px,
+    contents: "mark 12",
+    line-height: 0,
+    height: 16px
+  }
+
+  icon-size-inline = asset {
+    left: 352px,
+    top: 2062px,
+    width: Sizes.icons.inline,
+    height: Sizes.icons.inline,
+    fill: Colors.colors.muted-foreground,
+    contents: settings-glyph
+  }
+
+  icon-size-inline-name = text : Text.meta {
+    left: 352px,
+    top: 2094px,
+    contents: "inline 14",
+    line-height: 0,
+    height: 16px
+  }
+
+  icon-size-large = asset {
+    left: 456px,
+    top: 2062px,
+    width: Sizes.icons.large,
+    height: Sizes.icons.large,
+    fill: Colors.colors.muted-foreground,
+    contents: settings-glyph
+  }
+
+  icon-size-large-name = text : Text.meta {
+    left: 456px,
+    top: 2094px,
+    contents: "large 16",
+    line-height: 0,
+    height: 16px
+  }
+}

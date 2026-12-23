@@ -1,0 +1,405 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/button.elyx" as Button
+import "controls/text.elyx" as Text
+import "controls/segmented.elyx" as Segmented
+import "controls/toggle.elyx" as Toggle
+import "controls/quietButton.elyx" as QuietButton
+import "controls/field.elyx" as Field
+import "controls/surface.elyx" as Surface
+import "resources/icons/ellipsis.svg" as ellipsis-glyph
+
+// Settings, General: the first cards. The window cuts the last one off.
+export page = frame {
+  left: 0px,
+  top: 0px,
+  width: Sizes.widths.settings-page,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xl}},
+  children: [head, language, notices, menu-bar, trust, log, collections],
+
+  head = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xs}},
+    children: [title, about],
+
+    title = text : Text.display {
+      contents: "通用"
+    }
+
+    about = text : Text.hint {
+      contents: "语言、通知、日志和项目文件。"
+    }
+  }
+
+  language = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
+    children: [legend, body],
+
+    legend = text : Text.label {
+      contents: "语言"
+    }
+
+    body = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+      padding: Sizes.strokes.hairline,
+      overflow: .clip,
+      corner-radius: Sizes.radii.card,
+      children: [back, app],
+
+      back = frame : Surface.settings-card {
+        ignore-stack: .true,
+        left: 0px,
+        top: 0px,
+        width: 100%,
+        height: 100%
+      }
+
+      app = frame {
+        width: 100%,
+        min-height: Sizes.heights.settings-row,
+        layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x, 13px, Sizes.insets.card-x],
+        border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+        children: [words, control],
+
+        words = frame {
+          width: 100%,
+          layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+          children: [title, about],
+
+          title = text : Text.body {
+            contents: "语言",
+            width: 100%,
+            line-height: Sizes.line-heights.body-chinese
+          }
+
+          about = text : Text.small {
+            contents: "应用菜单、标签和提示文字的语言。跟随系统时使用这台电脑的语言。",
+            width: 100%,
+            fill: Colors.colors.muted-foreground
+          }
+        }
+
+        control = frame : Field.select {
+          width: Sizes.widths.field,
+          min-width: Sizes.widths.field,
+
+          value {
+            contents: "跟随系统"
+          }
+        }
+      }
+    }
+  }
+
+  notices = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
+    children: [legend, body],
+
+    legend = text : Text.label {
+      contents: "通知列表"
+    }
+
+    body = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+      padding: Sizes.strokes.hairline,
+      overflow: .clip,
+      corner-radius: Sizes.radii.card,
+      children: [back, signals],
+
+      back = frame : Surface.settings-card {
+        ignore-stack: .true,
+        left: 0px,
+        top: 0px,
+        width: 100%,
+        height: 100%
+      }
+
+      signals = frame {
+        width: 100%,
+        min-height: Sizes.heights.settings-row,
+        layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x, 13px, Sizes.insets.card-x],
+        border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+        children: [words, control],
+
+        words = frame {
+          width: 100%,
+          layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+          children: [title, about],
+
+          title = text : Text.body {
+            contents: "提示信号",
+            width: 100%,
+            line-height: Sizes.line-heights.body-chinese
+          }
+
+          about = text : Text.small {
+            contents: "自动：仅当窗口不在前台时闪烁窗口、标记应用图标并发送通知；开启：始终提示；关闭：关闭以上三项，但屏幕阅读器仍会播报。",
+            width: 100%,
+            fill: Colors.colors.muted-foreground
+          }
+        }
+
+        control = frame : Segmented.three {}
+      }
+    }
+  }
+
+  menu-bar = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
+    children: [legend, body],
+
+    legend = text : Text.label {
+      contents: "菜单栏"
+    }
+
+    body = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+      padding: Sizes.strokes.hairline,
+      overflow: .clip,
+      corner-radius: Sizes.radii.card,
+      children: [back, cat],
+
+      back = frame : Surface.settings-card {
+        ignore-stack: .true,
+        left: 0px,
+        top: 0px,
+        width: 100%,
+        height: 100%
+      }
+
+      cat = frame {
+        width: 100%,
+        min-height: Sizes.heights.settings-row,
+        layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x, 13px, Sizes.insets.card-x],
+        border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+        children: [modified, words, more, control],
+
+        modified = frame {
+          ignore-stack: .true,
+          left: 0px,
+          top: Sizes.space.s,
+          bottom: Sizes.space.s,
+          width: 3px,
+          corner-radius: 2px,
+          fill: Colors.colors.info
+        }
+
+        words = frame {
+          width: 100%,
+          layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+          children: [title, about],
+
+          title = text : Text.body {
+            contents: "菜单栏猫咪动效",
+            width: 100%,
+            line-height: Sizes.line-heights.body-chinese
+          }
+
+          about = text : Text.small {
+            contents: "猫咪的眼睛和尾巴会跟随流量和暂停的请求。关闭后，或系统要求减少动态效果时，只显示静态图像。",
+            width: 100%,
+            fill: Colors.colors.muted-foreground
+          }
+        }
+
+        more = frame : QuietButton.row-icon-button {}
+
+        control = frame : Toggle.switch-off {}
+      }
+    }
+  }
+
+  trust = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
+    children: [legend, body],
+
+    legend = text : Text.label {
+      contents: "工作区信任"
+    }
+
+    body = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+      padding: Sizes.strokes.hairline,
+      overflow: .clip,
+      corner-radius: Sizes.radii.card,
+      children: [back, folders],
+
+      back = frame : Surface.settings-card {
+        ignore-stack: .true,
+        left: 0px,
+        top: 0px,
+        width: 100%,
+        height: 100%
+      }
+
+      folders = frame {
+        width: 100%,
+        min-height: Sizes.heights.settings-row,
+        layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x, 13px, Sizes.insets.card-x],
+        border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+        children: [words, control],
+
+        words = frame {
+          width: 100%,
+          layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+          children: [title, about],
+
+          title = text : Text.body {
+            contents: "工作区信任",
+            width: 100%,
+            line-height: Sizes.line-heights.body-chinese
+          }
+
+          about = text : Text.small {
+            contents: "每个项目文件夹各自保存决定。用户库中的集合始终运行其脚本。 受信任：0 · 不受信任：0",
+            width: 100%,
+            fill: Colors.colors.muted-foreground
+          }
+        }
+
+        control = frame : Button.secondary {
+
+          label {
+            contents: "管理工作区信任…"
+          }
+        }
+      }
+    }
+  }
+
+  log = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
+    children: [legend, body],
+
+    legend = text : Text.label {
+      contents: "日志记录"
+    }
+
+    body = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+      padding: Sizes.strokes.hairline,
+      overflow: .clip,
+      corner-radius: Sizes.radii.card,
+      children: [back, level],
+
+      back = frame : Surface.settings-card {
+        ignore-stack: .true,
+        left: 0px,
+        top: 0px,
+        width: 100%,
+        height: 100%
+      }
+
+      level = frame {
+        width: 100%,
+        min-height: Sizes.heights.settings-row,
+        layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x, 13px, Sizes.insets.card-x],
+        border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+        children: [words, control],
+
+        words = frame {
+          width: 100%,
+          layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+          children: [title, about],
+
+          title = text : Text.body {
+            contents: "日志级别",
+            width: 100%,
+            line-height: Sizes.line-heights.body-chinese
+          }
+
+          about = text : Text.small {
+            contents: "应用向日志写入多少内容。更改立即生效。",
+            width: 100%,
+            fill: Colors.colors.muted-foreground
+          }
+        }
+
+        control = frame : Field.select {
+          width: Sizes.widths.field,
+          min-width: Sizes.widths.field,
+
+          value {
+            contents: "信息"
+          }
+        }
+      }
+    }
+  }
+
+  collections = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
+    children: [legend, body],
+
+    legend = text : Text.label {
+      contents: "集合"
+    }
+
+    body = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+      padding: Sizes.strokes.hairline,
+      overflow: .clip,
+      corner-radius: Sizes.radii.card,
+      children: [back, folder],
+
+      back = frame : Surface.settings-card {
+        ignore-stack: .true,
+        left: 0px,
+        top: 0px,
+        width: 100%,
+        height: 100%
+      }
+
+      folder = frame {
+        width: 100%,
+        min-height: Sizes.heights.settings-row,
+        layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x, 13px, Sizes.insets.card-x],
+        border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+        children: [words, open],
+
+        words = frame {
+          width: 100%,
+          layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+          children: [title],
+
+          title = text : Text.body {
+            contents: "集合",
+            width: 100%,
+            line-height: Sizes.line-heights.body-chinese
+          }
+        }
+
+        open = frame : QuietButton.row-icon-button {
+
+          glyph {
+            contents: ellipsis-glyph
+          }
+        }
+      }
+    }
+  }
+}

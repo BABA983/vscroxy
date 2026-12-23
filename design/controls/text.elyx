@@ -1,0 +1,121 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+
+// The text roles of internal/uikit/text.go. A text is a role, not a control,
+// so none of them has states.
+@variants(body-strong, data-body, heading, display)
+export body = text {
+  contents: "请求已用草稿的请求头重放。",
+  font-family: Sizes.families.ui,
+  font-style: Sizes.weights.regular,
+  font-size: Sizes.type-sizes.body,
+  line-height: Sizes.line-heights.body,
+  fill: Colors.colors.foreground
+}
+
+export body-strong = text : body {
+  top: 32px,
+  contents: "保存对草稿 A 的修改？",
+  font-style: Sizes.weights.medium
+}
+
+// Wire data at body size: a header value or a path.
+export data-body = text : body {
+  top: 64px,
+  contents: "application/json; charset=utf-8",
+  font-family: Sizes.families.mono,
+  letter-spacing: Sizes.tracking.mono-body
+}
+
+export heading = text : body {
+  top: 96px,
+  contents: "POST /v1/projects",
+  font-style: Sizes.weights.medium,
+  font-size: Sizes.type-sizes.title,
+  line-height: Sizes.line-heights.title
+}
+
+export display = text : body {
+  top: 132px,
+  contents: "通用",
+  font-style: Sizes.weights.medium,
+  font-size: Sizes.type-sizes.display,
+  line-height: Sizes.line-heights.display
+}
+
+@variants(hint, error, mono, code)
+export small = text {
+  top: 176px,
+  contents: "证书会和系统根证书核对。",
+  font-family: Sizes.families.ui,
+  font-size: Sizes.type-sizes.small,
+  line-height: Sizes.line-heights.small,
+  fill: Colors.colors.foreground
+}
+
+export hint = text : small {
+  top: 208px,
+  contents: "代理打开后，抓到的请求会出现在这里。",
+  line-height: Sizes.line-heights.prose,
+  fill: Colors.colors.muted-foreground
+}
+
+export error = text : small {
+  top: 240px,
+  contents: "代理无法监听 127.0.0.1:7890。",
+  fill: Colors.colors.danger
+}
+
+// Mono keeps the font's own leading, as text.go sets none.
+export mono = text : small {
+  top: 272px,
+  contents: "https://api.example.com/v1/projects?id=42",
+  font-family: Sizes.families.mono,
+  font-size: Sizes.type-sizes.data,
+  line-height: 0,
+  letter-spacing: Sizes.tracking.mono-data
+}
+
+export code = text : small {
+  top: 304px,
+  contents: "Content-Type: application/json\nX-Request-Id: 7f3a9c",
+  font-family: Sizes.families.mono,
+  font-size: Sizes.type-sizes.data,
+  letter-spacing: Sizes.tracking.mono-data
+}
+
+@variants(meta, label, data-meta)
+export caption = text {
+  top: 352px,
+  contents: "上次运行于 15:04",
+  font-family: Sizes.families.ui,
+  font-size: Sizes.type-sizes.meta,
+  line-height: Sizes.line-heights.meta,
+  fill: Colors.colors.foreground
+}
+
+export meta = text : caption {
+  top: 380px,
+  contents: "12 ms · 4.2 KB · 15:04:05",
+  font-features: [.tabular-figures],
+  fill: Colors.colors.muted-foreground
+}
+
+export label = text : caption {
+  top: 408px,
+  contents: "请求头",
+  font-style: Sizes.weights.medium,
+  font-features: [.tabular-figures],
+  fill: Colors.colors.muted-foreground
+}
+
+export data-meta = text : caption {
+  top: 436px,
+  contents: "1,159",
+  font-family: Sizes.families.mono,
+  letter-spacing: Sizes.tracking.mono-meta
+}

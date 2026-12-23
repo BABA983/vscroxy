@@ -1,0 +1,246 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/sizes.elyx" as Sizes
+import "controls/text.elyx" as Text
+import "blocks/sidebar.elyx" as Sidebar
+import "resources/icons/activity.svg" as activity-glyph
+import "resources/icons/bot.svg" as bot-glyph
+import "resources/icons/git-branch.svg" as git-branch-glyph
+import "resources/icons/globe.svg" as globe-glyph
+import "resources/icons/key-round.svg" as key-round-glyph
+import "resources/icons/lock.svg" as lock-glyph
+import "resources/icons/monitor-smartphone.svg" as monitor-smartphone-glyph
+import "resources/icons/network.svg" as network-glyph
+import "resources/icons/settings.svg" as settings-glyph
+import "resources/icons/sliders-horizontal.svg" as sliders-horizontal-glyph
+import "resources/icons/sun-moon.svg" as sun-moon-glyph
+
+// The categories of the settings page: SidebarItem rows with 2 points
+// between them, where the sidebar has none.
+export nav = frame {
+  left: 0px,
+  top: 0px,
+  width: 160px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.hair}},
+  children: [
+    settings-label,
+    general,
+    agents,
+    look,
+    proxy,
+    https,
+    capture,
+    devices,
+    certificates,
+    tools-label,
+    rules,
+    hosts,
+    git
+  ],
+
+  settings-label = frame {
+    width: 100%,
+    height: 25px,
+    layout: {stack: {align-items: .end, item-gap: 0px}},
+    padding: [0px, 0px, 5px, 0px],
+    children: [label],
+
+    label = text : Text.label {
+      contents: "设置",
+      line-height: 0
+    }
+  }
+
+  general = frame : Sidebar.row {
+    width: 100%,
+
+    glyph {
+      contents: settings-glyph
+    }
+
+    label {
+      contents: "通用"
+    }
+
+    count {
+      display: .none
+    }
+  }
+
+  agents = frame : Sidebar.row {
+    width: 100%,
+
+    glyph {
+      contents: bot-glyph
+    }
+
+    label {
+      contents: "AI 智能体"
+    }
+
+    count {
+      display: .none
+    }
+  }
+
+  look = frame : Sidebar.row {
+    width: 100%,
+
+    glyph {
+      contents: sun-moon-glyph
+    }
+
+    label {
+      contents: "外观"
+    }
+
+    count {
+      display: .none
+    }
+  }
+
+  proxy = frame : Sidebar.row {
+    width: 100%,
+
+    glyph {
+      contents: network-glyph
+    }
+
+    label {
+      contents: "代理"
+    }
+
+    count {
+      display: .none
+    }
+  }
+
+  https = frame : Sidebar.row {
+    width: 100%,
+
+    glyph {
+      contents: lock-glyph
+    }
+
+    label {
+      contents: "HTTPS 解密"
+    }
+
+    count {
+      display: .none
+    }
+  }
+
+  capture = frame : Sidebar.row {
+    width: 100%,
+
+    glyph {
+      contents: activity-glyph
+    }
+
+    label {
+      contents: "抓包"
+    }
+
+    count {
+      display: .none
+    }
+  }
+
+  devices = frame : Sidebar.row {
+    width: 100%,
+
+    glyph {
+      contents: monitor-smartphone-glyph
+    }
+
+    label {
+      contents: "设备"
+    }
+
+    count {
+      display: .none
+    }
+  }
+
+  certificates = frame : Sidebar.row {
+    width: 100%,
+
+    glyph {
+      contents: key-round-glyph
+    }
+
+    label {
+      contents: "证书"
+    }
+
+    count {
+      display: .none
+    }
+  }
+
+  tools-label = frame {
+    width: 100%,
+    height: 33px,
+    layout: {stack: {align-items: .end, item-gap: 0px}},
+    padding: [0px, 0px, 5px, 0px],
+    children: [label],
+
+    label = text : Text.label {
+      contents: "工具",
+      line-height: 0
+    }
+  }
+
+  rules = frame : Sidebar.row {
+    width: 100%,
+
+    glyph {
+      contents: sliders-horizontal-glyph
+    }
+
+    label {
+      contents: "规则"
+    }
+
+    count {
+      display: .none
+    }
+  }
+
+  hosts = frame : Sidebar.row {
+    width: 100%,
+
+    glyph {
+      contents: globe-glyph
+    }
+
+    label {
+      contents: "主机方案"
+    }
+
+    count {
+      display: .none
+    }
+  }
+
+  git = frame : Sidebar.row {
+    width: 100%,
+
+    glyph {
+      contents: git-branch-glyph
+    }
+
+    label {
+      contents: "Git"
+    }
+
+    count {
+      display: .none
+    }
+  }
+}

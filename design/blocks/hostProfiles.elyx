@@ -1,0 +1,444 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/button.elyx" as Button
+import "controls/text.elyx" as Text
+import "controls/segmented.elyx" as Segmented
+import "controls/toggle.elyx" as Toggle
+import "controls/quietButton.elyx" as QuietButton
+import "controls/field.elyx" as Field
+import "blocks/codeView.elyx" as CodeView
+import "resources/icons/circle-x.svg" as circle-x-glyph
+import "resources/icons/cloud.svg" as cloud-glyph
+import "resources/icons/ellipsis.svg" as ellipsis-glyph
+import "resources/icons/plus.svg" as plus-glyph
+import "resources/icons/triangle-alert.svg" as triangle-alert-glyph
+
+// A tool's list: 34-point rows, the chosen one on 6% with a gray mark while
+// its editor has the keyboard.
+export profiles = frame {
+  left: 0px,
+  top: 0px,
+  width: 244px,
+  height: 652px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+  children: [head, gap, how, about, list, room, ways],
+
+  head = frame {
+    width: 248px,
+    height: 32px,
+    layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .space-between}},
+    children: [title, add],
+
+    title = text : Text.heading {
+      contents: "主机方案",
+      line-height: 0
+    }
+
+    add = frame : QuietButton.icon-button {
+
+      glyph {
+        contents: plus-glyph
+      }
+    }
+  }
+
+  gap = frame {
+    width: 100%,
+    height: 4px
+  }
+
+  how = frame : Segmented.small {
+
+    on {
+
+      label {
+        contents: "合并"
+      }
+    }
+
+    off {
+
+      label {
+        contents: "一次一个"
+      }
+    }
+  }
+
+  about = frame {
+    width: 100%,
+    height: 33px,
+    layout: {stack: {align-items: .center, item-gap: 0px}},
+    children: [label],
+
+    label = text : Text.meta {
+      contents: "两个方案映射同一主机时，排在上方的方案优先。",
+      line-height: 0
+    }
+  }
+
+  list = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.hair}},
+    children: [staging, default, local, pre, team],
+
+    staging = frame {
+      width: 100%,
+      height: 32px,
+      layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+      padding: [0px, Sizes.space.m],
+      fill: Colors.colors.wash-chosen-dim,
+      children: [marker, power, words, count, more],
+
+      marker = frame {
+        ignore-stack: .true,
+        left: 0px,
+        top: Sizes.space.s,
+        width: Sizes.strokes.row-marker,
+        height: 20px,
+        corner-radius: 1px,
+        fill: Colors.colors.faint
+      }
+
+      power = frame : Toggle.switch {}
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+        children: [label],
+
+        label = text : Text.body {
+          contents: "Staging"
+        }
+      }
+
+      count = text : Text.meta {
+        contents: "6",
+        line-height: 0
+      }
+
+      more = frame : QuietButton.row-icon-button {
+
+        glyph {
+          contents: ellipsis-glyph
+        }
+      }
+    }
+
+    default = frame {
+      width: 100%,
+      height: 32px,
+      layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+      padding: [0px, Sizes.space.m],
+      children: [power, words, warn, count, more],
+
+      power = frame : Toggle.switch {}
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+        children: [label],
+
+        label = text : Text.body {
+          contents: "Default"
+        }
+      }
+
+      warn = shape {
+        type: .ellipse,
+        width: 7px,
+        height: 7px,
+        fill: Colors.colors.warning
+      }
+
+      count = text : Text.meta {
+        contents: "3",
+        line-height: 0
+      }
+
+      more = frame : QuietButton.row-icon-button {
+
+        glyph {
+          contents: ellipsis-glyph
+        }
+      }
+    }
+
+    local = frame {
+      width: 100%,
+      height: 32px,
+      layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+      padding: [0px, Sizes.space.m],
+      children: [power, words, count, more],
+
+      power = frame : Toggle.switch-off {}
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+        children: [label],
+
+        label = text : Text.body {
+          contents: "Local"
+        }
+      }
+
+      count = text : Text.meta {
+        contents: "4",
+        line-height: 0
+      }
+
+      more = frame : QuietButton.row-icon-button {
+
+        glyph {
+          contents: ellipsis-glyph
+        }
+      }
+    }
+
+    pre = frame {
+      width: 100%,
+      height: 32px,
+      layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+      padding: [0px, Sizes.space.m],
+      children: [power, words, count, more],
+
+      power = frame : Toggle.switch-off {}
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+        children: [label],
+
+        label = text : Text.body {
+          contents: "Pre-release"
+        }
+      }
+
+      count = text : Text.meta {
+        contents: "1",
+        line-height: 0
+      }
+
+      more = frame : QuietButton.row-icon-button {
+
+        glyph {
+          contents: ellipsis-glyph
+        }
+      }
+    }
+
+    team = frame {
+      width: 100%,
+      height: 32px,
+      layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+      padding: [0px, Sizes.space.m],
+      children: [power, words, remote, count, more],
+
+      power = frame : Toggle.switch-off {}
+
+      words = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+        children: [label, about],
+
+        label = text : Text.body {
+          contents: "Team hosts",
+          line-height: Sizes.line-heights.small
+        }
+
+        about = text : Text.meta {
+          contents: "已更新 · 40 days ago"
+        }
+      }
+
+      remote = asset {
+        width: Sizes.icons.inline,
+        height: Sizes.icons.inline,
+        fill: Colors.colors.muted-foreground,
+        contents: cloud-glyph
+      }
+
+      count = text : Text.meta {
+        contents: "1",
+        line-height: 0
+      }
+
+      more = frame : QuietButton.row-icon-button {
+
+        glyph {
+          contents: ellipsis-glyph
+        }
+      }
+    }
+  }
+
+  room = frame {
+    width: 100%,
+    height: 100%
+  }
+
+  ways = frame {
+    height: 46px,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+    children: [system, remote],
+
+    system = frame : Button.compact {
+      width: 97px,
+
+      label {
+        contents: "导入系统 hosts…"
+      }
+    }
+
+    remote = frame : Button.compact {
+      width: 69px,
+
+      label {
+        contents: "订阅 URL…"
+      }
+    }
+  }
+}
+
+// Its editor: the actions sit at the lower end.
+export profile = frame {
+  left: 280px,
+  top: 0px,
+  width: 782px,
+  height: 652px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: 12px}},
+  children: [name, address, code, problems, room, actions],
+
+  name = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: 5px}},
+    padding: [4px, 0px, 0px, 0px],
+    children: [label, line],
+
+    label = text : Text.body {
+      contents: "方案名称"
+    }
+
+    line = frame {
+      layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+      children: [field, power],
+
+      field = frame : Field.field {
+        width: 320px,
+
+        value {
+          contents: "Staging"
+        }
+      }
+
+      power = frame : Toggle.switch {}
+    }
+  }
+
+  address = frame : Field.field {
+    width: 240px,
+
+    value {
+      contents: "api.example.com",
+      font-family: Sizes.families.mono,
+      letter-spacing: Sizes.tracking.mono-body,
+      fill: Colors.colors.muted-foreground
+    }
+  }
+
+  code = frame {
+    width: 100%,
+    height: 172px,
+    padding: 1px,
+    corner-radius: Sizes.radii.control,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline},
+    layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+    children: [lines],
+
+    lines = frame : CodeView.hosts {
+      width: 100%
+    }
+  }
+
+  problems = frame {
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xs}},
+    children: [error, warning],
+
+    error = frame {
+      height: 17px,
+      layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+      children: [glyph, label],
+
+      glyph = asset {
+        width: Sizes.icons.inline,
+        height: Sizes.icons.inline,
+        fill: Colors.colors.danger,
+        contents: circle-x-glyph
+      }
+
+      label = text : Text.caption {
+        contents: "第 7 行 · \"10.0.3.4O\" is not an address",
+        line-height: 0,
+        fill: Colors.colors.danger
+      }
+    }
+
+    warning = frame {
+      height: 17px,
+      layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+      children: [glyph, label],
+
+      glyph = asset {
+        width: Sizes.icons.inline,
+        height: Sizes.icons.inline,
+        fill: Colors.colors.warning,
+        contents: triangle-alert-glyph
+      }
+
+      label = text : Text.caption {
+        contents: "第 3 行 · overrides Default line 1 (10.1.0.8)",
+        line-height: 0,
+        fill: Colors.colors.warning
+      }
+    }
+  }
+
+  room = frame {
+    width: 100%,
+    height: 100%
+  }
+
+  actions = frame {
+    width: 100%,
+    height: 40px,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+    padding: [0px, 0px, 12px, 0px],
+    children: [about, drop, save],
+
+    about = text : Text.meta {
+      contents: "更改将应用于新连接。",
+      width: 100%,
+      line-height: 0
+    }
+
+    drop = frame : Button.secondary-disabled {
+
+      label {
+        contents: "断开现有连接"
+      }
+    }
+
+    save = frame : Button.primary-disabled {
+
+      label {
+        contents: "保存"
+      }
+    }
+  }
+}

@@ -1,0 +1,80 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/sizes.elyx" as Sizes
+import "controls/text.elyx" as Text
+import "controls/surface.elyx" as Surface
+
+// Tip: above its control, or below where there is no room.
+export tip = frame {
+  left: 0px,
+  top: 0px,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+  padding: [Sizes.insets.tip-y, Sizes.insets.tip-x],
+  children: [back, label],
+
+  back = frame : Surface.tip {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  label = text : Text.small {
+    contents: "复制为 cURL"
+  }
+}
+
+// TipKeys: the shortcut is quiet text here, not a keycap.
+export shortcut = frame {
+  left: 120px,
+  top: 0px,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+  padding: [Sizes.insets.tip-y, Sizes.insets.tip-x],
+  children: [back, label, keys],
+
+  back = frame : Surface.tip {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  label = text : Text.small {
+    contents: "隐藏侧栏"
+  }
+
+  keys = text : Text.label {
+    contents: "⌘B",
+    line-height: 0,
+    font-features: []
+  }
+}
+
+// A URL breaks after /, ? and &; the tip stops at 450 points.
+export wrapped = frame {
+  left: 260px,
+  top: 0px,
+  width: 263px,
+  layout: {stack: {align-items: .center, item-gap: 0px}},
+  padding: [Sizes.insets.tip-y, Sizes.insets.tip-x],
+  children: [back, label],
+
+  back = frame : Surface.tip {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  label = text : Text.small {
+    contents: "https://api.example.com/v1/projects?\ninclude=members&page=2&per_page=50",
+    width: 100%
+  }
+}

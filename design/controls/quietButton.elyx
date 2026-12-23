@@ -1,0 +1,403 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "resources/icons/settings.svg" as settings
+import "resources/icons/ellipsis.svg" as ellipsis
+import "resources/icons/search.svg" as search
+import "resources/icons/activity.svg" as activity
+import "resources/marks/chevron.svg" as chevron-mark
+
+// ToolbarButton: a toolbar's action or toggle, quiet at rest.
+@variants(toolbar-hover, toolbar-pressed, toolbar-focus, toolbar-on, toolbar-disabled)
+export toolbar = frame {
+  top: 0px,
+  height: Sizes.heights.control,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+  padding: [1px, Sizes.insets.control, 0px, Sizes.insets.control],
+  corner-radius: Sizes.radii.control,
+  children: [label],
+
+  label = text {
+    contents: "断点",
+    font-family: Sizes.families.ui,
+    font-size: Sizes.type-sizes.body,
+    fill: Colors.colors.muted-foreground
+  }
+}
+
+export toolbar-hover = frame : toolbar {
+  left: 80px,
+  top: 0px,
+  fill: Colors.colors.muted-hover
+}
+
+export toolbar-pressed = frame : toolbar {
+  left: 160px,
+  top: 0px,
+  fill: Colors.colors.muted-pressed
+}
+
+export toolbar-focus = frame : toolbar {
+  left: 240px,
+  top: 0px,
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+}
+
+export toolbar-on = frame : toolbar {
+  left: 320px,
+  top: 0px,
+  fill: Colors.colors.wash-chosen,
+
+  label {
+    fill: Colors.colors.foreground
+  }
+}
+
+export toolbar-disabled = frame : toolbar {
+  left: 400px,
+  top: 0px,
+  opacity: 0.5
+}
+
+// FooterButton: on is told by its ink alone, with no second face.
+@variants(footer-hover, footer-pressed, footer-focus, footer-on, footer-disabled)
+export footer = frame {
+  top: 48px,
+  height: Sizes.heights.control-small,
+  layout: {stack: {align-items: .center}},
+  padding: [1px, Sizes.insets.control-small, 0px, Sizes.insets.control-small],
+  corner-radius: Sizes.radii.inner,
+  children: [label],
+
+  label = text {
+    contents: "清空",
+    font-family: Sizes.families.ui,
+    font-size: Sizes.type-sizes.small,
+    fill: Colors.colors.muted-foreground
+  }
+}
+
+export footer-hover = frame : footer {
+  left: 80px,
+  top: 48px,
+  fill: Colors.colors.muted-hover,
+
+  label {
+    fill: Colors.colors.foreground
+  }
+}
+
+export footer-pressed = frame : footer {
+  left: 160px,
+  top: 48px,
+  fill: Colors.colors.muted-pressed,
+
+  label {
+    fill: Colors.colors.foreground
+  }
+}
+
+export footer-focus = frame : footer {
+  left: 240px,
+  top: 48px,
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+}
+
+export footer-on = frame : footer {
+  left: 320px,
+  top: 48px,
+
+  label {
+    fill: Colors.colors.foreground
+  }
+}
+
+export footer-disabled = frame : footer {
+  left: 400px,
+  top: 48px,
+  opacity: 0.5
+}
+
+// IconButton: 28 square, a 14-point icon.
+@variants(icon-button-hover, icon-button-pressed, icon-button-focus, icon-button-disabled)
+export icon-button = frame {
+  top: 96px,
+  width: Sizes.heights.control,
+  height: Sizes.heights.control,
+  layout: {stack: {align-items: .center, justify-content: .center}},
+  corner-radius: Sizes.radii.control,
+  children: [glyph],
+
+  glyph = asset {
+    width: Sizes.icons.inline,
+    height: Sizes.icons.inline,
+    fill: Colors.colors.muted-foreground,
+    contents: settings
+  }
+}
+
+export icon-button-hover = frame : icon-button {
+  left: 48px,
+  top: 96px,
+  fill: Colors.colors.muted-hover
+}
+
+export icon-button-pressed = frame : icon-button {
+  left: 96px,
+  top: 96px,
+  fill: Colors.colors.muted-pressed
+}
+
+export icon-button-focus = frame : icon-button {
+  left: 144px,
+  top: 96px,
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+}
+
+export icon-button-disabled = frame : icon-button {
+  left: 192px,
+  top: 96px,
+  opacity: 0.5
+}
+
+// RowIconButton and MoreMenu: 20 square inside a 24-point row.
+@variants(row-icon-button-hover, row-icon-button-pressed, row-icon-button-focus, row-icon-button-disabled)
+export row-icon-button = frame {
+  top: 144px,
+  width: Sizes.heights.row-action,
+  height: Sizes.heights.row-action,
+  layout: {stack: {align-items: .center, justify-content: .center}},
+  corner-radius: Sizes.radii.inner,
+  children: [glyph],
+
+  glyph = asset {
+    width: Sizes.icons.inline,
+    height: Sizes.icons.inline,
+    fill: Colors.colors.muted-foreground,
+    contents: ellipsis
+  }
+}
+
+export row-icon-button-hover = frame : row-icon-button {
+  left: 48px,
+  top: 144px,
+  fill: Colors.colors.muted-hover
+}
+
+export row-icon-button-pressed = frame : row-icon-button {
+  left: 96px,
+  top: 144px,
+  fill: Colors.colors.muted-pressed
+}
+
+export row-icon-button-focus = frame : row-icon-button {
+  left: 144px,
+  top: 144px,
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+}
+
+export row-icon-button-disabled = frame : row-icon-button {
+  left: 192px,
+  top: 144px,
+  opacity: 0.5
+}
+
+// ModeSwitch: which place the sidebar shows. The chosen face is 7%, a toolbar toggle's is 9%.
+@variants(mode-hover, mode-pressed, mode-focus, mode-on)
+export mode = frame {
+  top: 192px,
+  width: Sizes.heights.control,
+  height: Sizes.heights.control,
+  layout: {stack: {align-items: .center, justify-content: .center}},
+  corner-radius: Sizes.radii.control,
+  children: [glyph],
+
+  glyph = asset {
+    width: Sizes.icons.inline,
+    height: Sizes.icons.inline,
+    fill: Colors.colors.muted-foreground,
+    contents: activity
+  }
+}
+
+export mode-hover = frame : mode {
+  left: 48px,
+  top: 192px,
+  fill: Colors.colors.muted-hover,
+
+  glyph {
+    fill: Colors.colors.foreground
+  }
+}
+
+export mode-pressed = frame : mode {
+  left: 96px,
+  top: 192px,
+  fill: Colors.colors.muted-pressed,
+
+  glyph {
+    fill: Colors.colors.foreground
+  }
+}
+
+export mode-focus = frame : mode {
+  left: 144px,
+  top: 192px,
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+}
+
+export mode-on = frame : mode {
+  left: 192px,
+  top: 192px,
+  fill: Colors.colors.accent,
+
+  glyph {
+    fill: Colors.colors.foreground
+  }
+}
+
+// ChipButton: a filled neutral control with an icon and a shortcut.
+@variants(chip-hover, chip-pressed, chip-focus, chip-disabled)
+export chip = frame {
+  top: 240px,
+  height: Sizes.heights.control-small,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+  padding: [0px, Sizes.insets.control-small],
+  corner-radius: Sizes.radii.control,
+  fill: Colors.colors.muted,
+  children: [glyph, label],
+
+  glyph = asset {
+    width: Sizes.icons.inline,
+    height: Sizes.icons.inline,
+    fill: Colors.colors.muted-foreground,
+    contents: search
+  }
+
+  label = text {
+    contents: "⌘K",
+    font-family: Sizes.families.ui,
+    font-size: Sizes.type-sizes.meta,
+    fill: Colors.colors.muted-foreground
+  }
+}
+
+export chip-hover = frame : chip {
+  left: 80px,
+  top: 240px,
+  fill: Colors.colors.muted-hover
+}
+
+export chip-pressed = frame : chip {
+  left: 160px,
+  top: 240px,
+  fill: Colors.colors.muted-pressed
+}
+
+export chip-focus = frame : chip {
+  left: 240px,
+  top: 240px,
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+}
+
+export chip-disabled = frame : chip {
+  left: 320px,
+  top: 240px,
+  opacity: 0.5
+}
+
+// ToolbarSelect: a choice among a pane's tools, without a field's face.
+@variants(toolbar-select-hover, toolbar-select-pressed, toolbar-select-focus, toolbar-select-disabled)
+export toolbar-select = frame {
+  top: 288px,
+  height: Sizes.heights.control,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+  padding: [0px, Sizes.insets.control-small],
+  corner-radius: Sizes.radii.control,
+  children: [label, chevron],
+
+  label = text {
+    contents: "美化",
+    font-family: Sizes.families.ui,
+    font-size: Sizes.type-sizes.body,
+    fill: Colors.colors.foreground
+  }
+
+  chevron = asset {
+    width: Sizes.icons.chevron,
+    height: Sizes.icons.chevron,
+    fill: Colors.colors.muted-foreground,
+    contents: chevron-mark
+  }
+}
+
+export toolbar-select-hover = frame : toolbar-select {
+  left: 80px,
+  top: 288px,
+  fill: Colors.colors.muted-hover
+}
+
+export toolbar-select-pressed = frame : toolbar-select {
+  left: 160px,
+  top: 288px,
+  fill: Colors.colors.muted-pressed
+}
+
+export toolbar-select-focus = frame : toolbar-select {
+  left: 240px,
+  top: 288px,
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+}
+
+export toolbar-select-disabled = frame : toolbar-select {
+  left: 320px,
+  top: 288px,
+  opacity: 0.5
+}
+
+// RowButton: a full-width row. It has no hover face; it only shows the press.
+@variants(row-pressed, row-focus, row-on, row-disabled)
+export row = frame {
+  top: 336px,
+  width: 220px,
+  height: Sizes.heights.control,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+  padding: [0px, Sizes.insets.control-small],
+  corner-radius: Sizes.radii.control,
+  children: [label],
+
+  label = text {
+    contents: "项目列表",
+    font-family: Sizes.families.ui,
+    font-size: Sizes.type-sizes.body,
+    line-height: Sizes.line-heights.body,
+    fill: Colors.colors.foreground
+  }
+}
+
+export row-pressed = frame : row {
+  left: 240px,
+  top: 336px,
+  fill: Colors.colors.muted-pressed
+}
+
+export row-focus = frame : row {
+  left: 480px,
+  top: 336px,
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+}
+
+export row-on = frame : row {
+  left: 720px,
+  top: 336px,
+  fill: Colors.colors.wash-chosen
+}
+
+export row-disabled = frame : row {
+  left: 960px,
+  top: 336px,
+  opacity: 0.5
+}

@@ -1,324 +1,343 @@
 use "resources/fonts/Geist-Regular.ttf"
 use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
 
 import "tokens/colors.elyx" as Colors
-import "tokens/sizes.elyx" as Sizes
 import "controls/button.elyx" as Button
-import "blocks/window.elyx" as Window
-import "blocks/ruleList.elyx" as Rules
-import "blocks/addMenu.elyx" as Add
-import "blocks/ruleDetail.elyx" as Detail
-import "resources/icons/mouse-pointer-click.svg" as pointer-icon
+import "controls/field.elyx" as Field
+import "blocks/sidebar.elyx" as Sidebar
+import "blocks/emptyState.elyx" as EmptyState
+import "blocks/shell.elyx" as Shell
+import "blocks/settingsNav.elyx" as SettingsNav
+import "blocks/ruleRow.elyx" as RuleRow
+import "blocks/ruleList.elyx" as RuleList
+import "blocks/ruleDetail.elyx" as RuleDetail
+import "blocks/addMenu.elyx" as AddMenu
 
+// The rules page at rest. Scenarios come first, each with one switch, then
+// the rules that always apply.
 export list = frame {
-  doc: "规则页平时的样子。场景成组，一个开关管一组；同一时间只开一个，关掉的收成一行。",
   left: 0px,
   top: 0px,
-  width: 1120px,
-  height: 700px,
-  children: [shell, head, rules],
+  width: 1280px,
+  height: 800px,
+  overflow: .clip,
+  children: [shell, search, nav, cut, head, listing],
 
-  shell = frame : Window.window {}
-
-  head = frame : Rules.header {
-    left: 216px,
-    top: 134px
+  shell = frame : Shell.window-bare {
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
   }
 
-  rules = frame : Rules.list {
-    left: 216px,
-    top: 176px
+  search = frame : Field.search {
+    left: 24px,
+    top: 80px,
+    width: 1240px,
+
+    value {
+      contents: "设置、工具、规则、脚本、Host 配置或 @modified"
+    }
+  }
+
+  nav = frame : SettingsNav.nav {
+    left: 22px,
+    top: 128px,
+
+    @with-variant(Sidebar.row-chosen)
+    rules {}
+  }
+
+  cut = frame {
+    left: 196px,
+    top: 120px,
+    width: 1px,
+    height: 652px,
+    fill: Colors.colors.border
+  }
+
+  head = frame : RuleList.header {
+    left: 209px,
+    top: 124px,
+    width: 1059px
+  }
+
+  listing = frame : RuleList.rules {
+    left: 209px,
+    top: 160px
   }
 }
 
+// 新建规则 asks what the rule should do, not which type it is.
 export add-menu = frame {
-  doc: "点「新建规则」：按想做的事来选，不用先懂规则类型。",
-  left: 1360px,
+  left: 1340px,
   top: 0px,
-  width: 1120px,
-  height: 700px,
-  children: [shell, head, rules, menu],
+  width: 1280px,
+  height: 800px,
+  overflow: .clip,
+  children: [shell, search, nav, cut, head, listing, menu],
 
-  shell = frame : Window.window {}
-
-  head = frame : Rules.header {
-    left: 216px,
-    top: 134px
+  shell = frame : Shell.window-bare {
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
   }
 
-  rules = frame : Rules.list {
-    left: 216px,
-    top: 176px
+  search = frame : Field.search {
+    left: 24px,
+    top: 80px,
+    width: 1240px,
+
+    value {
+      contents: "设置、工具、规则、脚本、Host 配置或 @modified"
+    }
   }
 
-  menu = frame : Add.menu {
-    left: 764px,
-    top: 166px
+  nav = frame : SettingsNav.nav {
+    left: 22px,
+    top: 128px,
+
+    @with-variant(Sidebar.row-chosen)
+    rules {}
+  }
+
+  cut = frame {
+    left: 196px,
+    top: 120px,
+    width: 1px,
+    height: 652px,
+    fill: Colors.colors.border
+  }
+
+  head = frame : RuleList.header {
+    left: 209px,
+    top: 124px,
+
+    @with-variant(Button.primary-hover)
+    add {}
+  }
+
+  listing = frame : RuleList.rules {
+    left: 209px,
+    top: 160px
+  }
+
+  menu = frame : AddMenu.menu {
+    left: 1009px,
+    top: 156px
   }
 }
 
+// A chosen rule opens beside the list, 361 wide, with only its own fields.
 export edit-forward = frame {
-  doc: "点一条规则，右边打开它。只有这条规则用得到的字段，下面是最近生效的请求。",
   left: 0px,
-  top: 900px,
-  width: 1120px,
-  height: 700px,
-  children: [shell, head, rules, detail],
+  top: 860px,
+  width: 1280px,
+  height: 800px,
+  overflow: .clip,
+  children: [shell, search, nav, cut, head, listing, detail],
 
-  shell = frame : Window.window {}
-
-  head = frame : Rules.header {
-    left: 216px,
-    top: 134px,
-    width: 528px
+  shell = frame : Shell.window-bare {
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
   }
 
-  rules = frame : Rules.list {
-    left: 216px,
-    top: 176px,
-    width: 528px,
+  search = frame : Field.search {
+    left: 24px,
+    top: 80px,
+    width: 1240px,
 
-    login {
-      head {
-        width: 528px
-      }
-
-      user {
-        width: 528px,
-
-        hits {
-          display: .none
-        }
-      }
-
-      api {
-        width: 528px,
-
-        hits {
-          display: .none
-        }
-      }
-
-      web {
-        width: 528px,
-
-        hits {
-          display: .none
-        }
-
-        fill: Colors.colors.muted
-      }
-    }
-
-    payment {
-      width: 528px
-    }
-
-    always {
-      head {
-        width: 528px
-      }
-
-      script {
-        width: 528px,
-
-        hits {
-          display: .none
-        }
-      }
-
-      ads {
-        width: 528px,
-
-        hits {
-          display: .none
-        }
-      }
-
-      slow {
-        width: 528px,
-
-        hits {
-          display: .none
-        }
-      }
+    value {
+      contents: "设置、工具、规则、脚本、Host 配置或 @modified"
     }
   }
 
-  detail = frame : Detail.forward {
-    left: 759px,
-    top: 129px
+  nav = frame : SettingsNav.nav {
+    left: 22px,
+    top: 128px,
+
+    @with-variant(Sidebar.row-chosen)
+    rules {}
+  }
+
+  cut = frame {
+    left: 196px,
+    top: 120px,
+    width: 1px,
+    height: 652px,
+    fill: Colors.colors.border
+  }
+
+  head = frame : RuleList.header {
+    left: 209px,
+    top: 124px,
+    width: 698px
+  }
+
+  listing = frame : RuleList.rules-narrow {
+    left: 209px,
+    top: 160px
+  }
+
+  detail = frame : RuleDetail.forward {
+    left: 919px,
+    top: 120px
   }
 }
 
+// A new change rule.
 export edit-content = frame {
-  doc: "改内容的规则列出每一处改动，原值在上，新值在下。",
-  left: 1360px,
-  top: 900px,
-  width: 1120px,
-  height: 700px,
-  children: [shell, head, rules, detail],
+  left: 1340px,
+  top: 860px,
+  width: 1280px,
+  height: 800px,
+  overflow: .clip,
+  children: [shell, search, nav, cut, head, listing, detail],
 
-  shell = frame : Window.window {}
-
-  head = frame : Rules.header {
-    left: 216px,
-    top: 134px,
-    width: 528px
+  shell = frame : Shell.window-bare {
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
   }
 
-  rules = frame : Rules.list {
-    left: 216px,
-    top: 176px,
-    width: 528px,
+  search = frame : Field.search {
+    left: 24px,
+    top: 80px,
+    width: 1240px,
 
-    login {
-      head {
-        width: 528px
-      }
-
-      user {
-        width: 528px,
-
-        hits {
-          display: .none
-        }
-
-        fill: Colors.colors.muted
-      }
-
-      api {
-        width: 528px,
-
-        hits {
-          display: .none
-        }
-      }
-
-      web {
-        width: 528px,
-
-        hits {
-          display: .none
-        }
-      }
-    }
-
-    payment {
-      width: 528px
-    }
-
-    always {
-      head {
-        width: 528px
-      }
-
-      script {
-        width: 528px,
-
-        hits {
-          display: .none
-        }
-      }
-
-      ads {
-        width: 528px,
-
-        hits {
-          display: .none
-        }
-      }
-
-      slow {
-        width: 528px,
-
-        hits {
-          display: .none
-        }
-      }
+    value {
+      contents: "设置、工具、规则、脚本、Host 配置或 @modified"
     }
   }
 
-  detail = frame : Detail.content {
-    left: 759px,
-    top: 129px
+  nav = frame : SettingsNav.nav {
+    left: 22px,
+    top: 128px,
+
+    @with-variant(Sidebar.row-chosen)
+    rules {}
+  }
+
+  cut = frame {
+    left: 196px,
+    top: 120px,
+    width: 1px,
+    height: 652px,
+    fill: Colors.colors.border
+  }
+
+  head = frame : RuleList.header {
+    left: 209px,
+    top: 124px,
+    width: 698px
+  }
+
+  listing = frame : RuleList.rules-narrow {
+    left: 209px,
+    top: 160px,
+
+    @with-variant(RuleRow.rule)
+    orders {}
+  }
+
+  detail = frame : RuleDetail.content {
+    left: 919px,
+    top: 120px
   }
 }
 
+// No rules yet: the page says where one starts.
 export empty = frame {
-  doc: "还没有规则时，告诉用户从抓包里右键开始。",
   left: 0px,
-  top: 1800px,
-  width: 1120px,
-  height: 700px,
-  children: [shell, title, hint],
+  top: 1720px,
+  width: 1280px,
+  height: 800px,
+  overflow: .clip,
+  children: [shell, search, nav, cut, head, nothing],
 
-  shell = frame : Window.window {
-    footer {
+  shell = frame : Shell.window-bare {
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%,
+
+    foot {
+
       scenario {
         display: .none
       }
     }
   }
 
-  title = text {
-    left: 220px,
-    top: 134px,
-    height: 28px,
-    vertical-align: .center,
-    contents: "规则",
-    font-style: "Medium",
-    font-size: Sizes.type-sizes.title,
-    fill: Colors.colors.foreground
+  search = frame : Field.search {
+    left: 24px,
+    top: 80px,
+    width: 1240px,
+
+    value {
+      contents: "设置、工具、规则、脚本、Host 配置或 @modified"
+    }
   }
 
-  hint = frame {
-    left: 216px,
-    top: 270px,
-    width: 888px,
-    layout: {stack: {direction: .column, align-items: .center, item-gap: 8px}},
-    children: [glyph, name, body, gap, actions],
+  nav = frame : SettingsNav.nav {
+    left: 22px,
+    top: 128px,
 
-    glyph = asset {
-      width: 24px,
-      height: 24px,
-      fill: Colors.colors.faint,
-      contents: pointer-icon
+    @with-variant(Sidebar.row-chosen)
+    rules {}
+  }
+
+  cut = frame {
+    left: 196px,
+    top: 120px,
+    width: 1px,
+    height: 652px,
+    fill: Colors.colors.border
+  }
+
+  head = frame : RuleList.header {
+    left: 209px,
+    top: 124px,
+    width: 1059px
+  }
+
+  nothing = frame : EmptyState.empty {
+    left: 209px,
+    top: 160px,
+    width: 1059px,
+    height: 612px,
+
+    mark {
+      display: .none
     }
 
-    name = text {
-      contents: "在抓包里右键，就能改",
-      font-style: "Medium",
-      font-size: Sizes.type-sizes.body,
-      fill: Colors.colors.foreground
+    title {
+      contents: "在抓包里右键，就能改"
     }
 
-    body = text {
-      contents: "右键一个值选「改成…」，右键一个请求选「转发到…」。规则会出现在这里。",
-      font-size: Sizes.type-sizes.body,
-      fill: Colors.colors.muted-foreground
+    hint {
+      contents: "右键一个值选「改成…」，右键一个请求选「转发到…」。规则会出现在这里。"
     }
 
-    gap = frame {
-      width: 1px,
-      height: 4px
-    }
+    actions {
 
-    actions = frame {
-      layout: {stack: {item-gap: 8px}},
-      children: [go, add],
-
-      go = frame : Button.primary {
-        glyph {
-          display: .none
-        }
+      primary {
 
         label {
           contents: "去抓包"
         }
       }
 
-      add = frame : Button.secondary {}
+      secondary {
+        display: .none
+      }
     }
   }
 }

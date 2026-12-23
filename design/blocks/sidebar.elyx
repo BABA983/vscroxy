@@ -1,0 +1,432 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/text.elyx" as Text
+import "controls/quietButton.elyx" as QuietButton
+import "controls/mark.elyx" as Mark
+import "resources/icons/chevron-down.svg" as chevron-down-glyph
+import "resources/icons/chevron-right.svg" as chevron-right-glyph
+import "resources/icons/circle-alert.svg" as circle-alert-glyph
+import "resources/icons/clock.svg" as clock-glyph
+import "resources/icons/globe.svg" as globe-glyph
+import "resources/icons/layout-list.svg" as layout-list-glyph
+
+// SidebarItem: 24 high and 6 points in from the sidebar's edges. Its icon is
+// one step quieter than its label.
+@variants(row-hover, row-chosen, row-chosen-dim, row-focus)
+export row = frame {
+  left: 0px,
+  top: 0px,
+  width: 208px,
+  height: Sizes.heights.row,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+  padding: [0px, Sizes.space.s],
+  corner-radius: Sizes.radii.control,
+  children: [glyph, label, count],
+
+  glyph = asset {
+    width: Sizes.icons.large,
+    height: Sizes.icons.large,
+    fill: Colors.colors.faint,
+    contents: layout-list-glyph
+  }
+
+  label = text : Text.body {
+    contents: "全部请求",
+    width: 100%,
+    line-height: 0,
+    fill: Colors.colors.muted-foreground
+  }
+
+  count = text : Text.meta {
+    contents: "1,159"
+  }
+}
+
+// Hover changes the ink only.
+export row-hover = frame : row {
+  left: 232px,
+  top: 0px,
+
+  glyph {
+    fill: Colors.colors.muted-foreground
+  }
+
+  label {
+    fill: Colors.colors.foreground
+  }
+}
+
+// The chosen face is mixed on the canvas color and then painted on chrome.
+export row-chosen = frame : row {
+  left: 464px,
+  top: 0px,
+  fill: [Colors.colors.background, Colors.colors.wash-chosen],
+
+  glyph {
+    fill: Colors.colors.muted-foreground
+  }
+
+  label {
+    fill: Colors.colors.foreground
+  }
+}
+
+// Chosen, while the window is behind.
+export row-chosen-dim = frame : row {
+  left: 696px,
+  top: 0px,
+  fill: [Colors.colors.background, Colors.colors.wash-chosen-dim],
+
+  glyph {
+    fill: Colors.colors.muted-foreground
+  }
+
+  label {
+    fill: Colors.colors.foreground
+  }
+}
+
+// The keyboard's ring here is 2 points of Primary, inside the row.
+export row-focus = frame : row {
+  left: 928px,
+  top: 0px,
+  fill: [Colors.colors.background, Colors.colors.wash-chosen],
+  border: {color: Colors.colors.primary, width: Sizes.strokes.row-marker},
+
+  glyph {
+    fill: Colors.colors.muted-foreground
+  }
+
+  label {
+    fill: Colors.colors.foreground
+  }
+}
+
+// SidebarButton: a row that acts. Unlike a choosing row it has a hover face.
+@variants(action-hover, action-pressed, action-focus)
+export action = frame {
+  left: 0px,
+  top: 48px,
+  width: 208px,
+  height: Sizes.heights.row,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+  padding: [0px, Sizes.space.s],
+  corner-radius: Sizes.radii.control,
+  children: [glyph, label],
+
+  glyph = asset {
+    width: Sizes.icons.large,
+    height: Sizes.icons.large,
+    fill: Colors.colors.muted-foreground,
+    contents: chevron-right-glyph
+  }
+
+  label = text : Text.body {
+    contents: "显示所有域名",
+    width: 100%,
+    line-height: 0
+  }
+}
+
+export action-hover = frame : action {
+  left: 232px,
+  top: 48px,
+  fill: Colors.colors.muted-hover
+}
+
+export action-pressed = frame : action {
+  left: 464px,
+  top: 48px,
+  fill: Colors.colors.muted-pressed
+}
+
+export action-focus = frame : action {
+  left: 696px,
+  top: 48px,
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+}
+
+// SidebarHeading: its arrow shows under the pointer or while folded.
+@variants(heading-hover, heading-folded)
+export heading = frame {
+  left: 0px,
+  top: 96px,
+  width: 220px,
+  height: Sizes.heights.status,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+  padding: [0px, Sizes.space.l],
+  children: [label, arrow],
+
+  label = text : Text.label {
+    contents: "流量",
+    width: 100%
+  }
+
+  arrow = asset {
+    width: Sizes.icons.inline,
+    height: Sizes.icons.inline,
+    fill: Colors.colors.muted-foreground,
+    contents: chevron-down-glyph,
+    display: .none
+  }
+}
+
+export heading-hover = frame : heading {
+  left: 232px,
+  top: 96px,
+
+  arrow {
+    display: .visible
+  }
+}
+
+export heading-folded = frame : heading {
+  left: 464px,
+  top: 96px,
+
+  arrow {
+    display: .visible,
+    contents: chevron-right-glyph
+  }
+}
+
+// A saved request in the collection tree.
+@variants(request-chosen, request-dirty)
+export request = frame {
+  left: 0px,
+  top: 144px,
+  width: 208px,
+  height: Sizes.heights.row,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+  padding: [0px, Sizes.space.s],
+  corner-radius: Sizes.radii.control,
+  children: [slot, label, dirty, more],
+
+  slot = frame {
+    width: 68px,
+    padding: [3px, 0px, 0px, 0px],
+    layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .end}},
+    children: [method],
+
+    method = text : Text.mono {
+      contents: "GET",
+      line-height: 0,
+      font-style: "Bold",
+      font-size: Sizes.type-sizes.method-tag,
+      letter-spacing: 0%,
+      fill: Colors.colors.method-get
+    }
+  }
+
+  label = text : Text.body {
+    contents: "项目列表",
+    width: 100%,
+    line-height: 0
+  }
+
+  dirty = shape : Mark.dot-ink {
+    display: .none
+  }
+
+  more = frame : QuietButton.row-icon-button {
+    display: .none
+  }
+}
+
+export request-chosen = frame : request {
+  left: 232px,
+  top: 144px,
+  fill: [Colors.colors.background, Colors.colors.wash-chosen]
+}
+
+export request-dirty = frame : request {
+  left: 464px,
+  top: 144px,
+  fill: [Colors.colors.background, Colors.colors.wash-chosen],
+
+  dirty {
+    display: .visible
+  }
+
+  more {
+    display: .visible
+  }
+}
+
+// A folder of the tree.
+export folder = frame {
+  left: 0px,
+  top: 184px,
+  width: 208px,
+  height: Sizes.heights.row,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+  padding: [0px, Sizes.space.s],
+  children: [arrow, label],
+
+  arrow = asset {
+    width: Sizes.icons.inline,
+    height: Sizes.icons.inline,
+    fill: Colors.colors.muted-foreground,
+    contents: chevron-down-glyph
+  }
+
+  label = text : Text.body {
+    contents: "工作区",
+    width: 100%,
+    line-height: 0
+  }
+}
+
+// The handle between two regions: 7 points to grab, nothing at rest.
+export divider = frame {
+  left: 0px,
+  top: 224px,
+  width: 220px,
+  height: 7px
+}
+
+// Under the pointer or held: 1 point at 14%, where a pane split is 2 at 32%.
+export divider-hover = frame {
+  left: 0px,
+  top: 240px,
+  width: 220px,
+  height: 7px,
+  layout: {stack: {align-items: .center, item-gap: 0px}},
+  children: [rule],
+
+  rule = frame {
+    width: 100%,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.sidebar-divider-hover
+  }
+}
+
+// A region of the sidebar put together.
+export region = frame {
+  left: 0px,
+  top: 264px,
+  width: 240px,
+  height: 300px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+  padding: Sizes.space.xs,
+  fill: Colors.colors.window,
+  children: [traffic, scopes, sources, actions],
+
+  traffic = frame {
+    width: 100%,
+    padding: [8px, 0px, 0px, 0px],
+    layout: {stack: {align-items: .center, item-gap: 0px}},
+    children: [title],
+
+    title = frame : heading {
+      width: 100%,
+
+      label {
+        contents: "流量"
+      }
+    }
+  }
+
+  scopes = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+    padding: [0px, Sizes.space.s],
+    children: [all, errors, slow, host],
+
+    all = frame : row-chosen {
+      width: 100%,
+
+      glyph {
+        contents: layout-list-glyph
+      }
+
+      label {
+        contents: "全部请求"
+      }
+
+      count {
+        contents: "1,159"
+      }
+    }
+
+    errors = frame : row {
+      width: 100%,
+
+      glyph {
+        contents: circle-alert-glyph
+      }
+
+      label {
+        contents: "错误"
+      }
+
+      count {
+        contents: "73"
+      }
+    }
+
+    slow = frame : row {
+      width: 100%,
+
+      glyph {
+        contents: clock-glyph
+      }
+
+      label {
+        contents: "慢请求"
+      }
+
+      count {
+        contents: "35"
+      }
+    }
+
+    host = frame : row {
+      width: 100%,
+
+      glyph {
+        contents: globe-glyph
+      }
+
+      label {
+        contents: "api.example.com"
+      }
+
+      count {
+        contents: "12"
+      }
+    }
+  }
+
+  sources = frame {
+    width: 100%,
+    padding: [8px, 0px, 0px, 0px],
+    layout: {stack: {align-items: .center, item-gap: 0px}},
+    children: [title],
+
+    title = frame : heading {
+      width: 100%,
+
+      label {
+        contents: "来源"
+      }
+    }
+  }
+
+  actions = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+    padding: [0px, Sizes.space.s],
+    children: [domains],
+
+    domains = frame : action {
+      width: 100%
+    }
+  }
+}

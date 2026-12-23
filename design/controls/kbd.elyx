@@ -1,0 +1,38 @@
+use "resources/fonts/Geist-Regular.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+
+// Kbd: a clear keycap, a 10% ring outside it and shadow-sm. Elyx
+// would fill the clear face with a real shadow, so its lower edge is drawn.
+export kbd = frame {
+  height: Sizes.heights.kbd,
+  layout: {stack: {align-items: .center, justify-content: .center, item-gap: Sizes.space.hair}},
+  padding: [0px, Sizes.space.xs],
+  corner-radius: Sizes.radii.inner,
+  border: [
+    {color: Colors.colors.shadow-kbd-ring, width: Sizes.strokes.hairline, position: .outside},
+    {color: opacity(Colors.colors.shadow-layer, 5%), width: Sizes.strokes.hairline, position: .outside},
+    {color: opacity(Colors.colors.shadow-layer, 5%), width: Sizes.strokes.hairline, position: .outside, sides: [.bottom]},
+    {color: opacity(Colors.colors.shadow-layer, 5%), width: Sizes.space.hair, position: .outside, sides: [.bottom]}
+  ],
+  children: [prefix, key],
+
+  prefix = text {
+    contents: "⌘",
+    font-family: Sizes.families.ui,
+    font-size: Sizes.type-sizes.meta,
+    font-features: [.stylistic-set-6, .stylistic-set-7],
+    fill: Colors.colors.muted-foreground
+  }
+
+  key = text {
+    min-width: 8.25px,
+    align: .center,
+    contents: "K",
+    font-family: Sizes.families.ui,
+    font-size: Sizes.type-sizes.meta,
+    font-features: [.stylistic-set-6, .stylistic-set-7],
+    fill: Colors.colors.muted-foreground
+  }
+}

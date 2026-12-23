@@ -1,0 +1,257 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/button.elyx" as Button
+import "controls/text.elyx" as Text
+import "controls/quietButton.elyx" as QuietButton
+import "blocks/emptyState.elyx" as EmptyState
+import "blocks/shell.elyx" as Shell
+import "blocks/captureTable.elyx" as CaptureTable
+import "blocks/inspector.elyx" as Inspector
+
+// The capture page at its first size. The list takes 64% and the inspector
+// the rest, while the content is at least 1000 points wide.
+export capture = frame {
+  left: 0px,
+  top: 0px,
+  width: 1280px,
+  height: 800px,
+  overflow: .clip,
+  children: [shell, records, detail],
+
+  shell = frame : Shell.window {
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  records = frame : CaptureTable.table {
+    left: 222px,
+    top: 72px,
+    corner-radius: [0px, 0px, 0px, Sizes.radii.panel]
+  }
+
+  detail = frame : Inspector.side {
+    left: 899px,
+    top: 72px
+  }
+}
+
+// The bottom panel lies over the lower end of the page.
+export capture-console = frame {
+  left: 1340px,
+  top: 0px,
+  width: 1280px,
+  height: 800px,
+  overflow: .clip,
+  children: [shell, records, detail, panel],
+
+  shell = frame : Shell.window {
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%,
+
+    foot {
+
+      @with-variant(QuietButton.footer-on)
+      console {}
+    }
+  }
+
+  records = frame : CaptureTable.table {
+    left: 222px,
+    top: 72px,
+    height: 437px,
+    corner-radius: [0px, 0px, 0px, Sizes.radii.panel],
+
+    rows {
+
+      row-1 {
+        fill: Colors.colors.wash-chosen-dim
+      }
+    }
+  }
+
+  detail = frame : Inspector.side {
+    left: 899px,
+    top: 72px,
+    height: 437px,
+
+    request {
+      height: 224px
+    }
+
+    response {
+      height: 129px,
+      overflow: .clip
+    }
+  }
+
+  panel = frame : Shell.bottom-panel {
+    left: 222px,
+    top: 509px
+  }
+}
+
+// The narrowest window. Below 1000 points of content the inspector moves
+// under the list and keeps 44% of the height.
+export capture-narrow = frame {
+  left: 0px,
+  top: 860px,
+  width: 960px,
+  height: 700px,
+  overflow: .clip,
+  children: [shell, records, detail],
+
+  shell = frame : Shell.window {
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  records = frame : CaptureTable.table {
+    left: 222px,
+    top: 72px,
+    width: 738px,
+    height: 350px,
+
+    bar {
+
+      find {
+        display: .none
+      }
+
+      find-wide {
+        display: .visible
+      }
+    }
+  }
+
+  detail = frame : Inspector.under {
+    left: 222px,
+    top: 422px,
+    width: 738px,
+    corner-radius: [0px, 0px, 0px, Sizes.radii.panel]
+  }
+}
+
+// Nothing captured yet: the list's toolbar stays, now over the full width.
+export capture-empty = frame {
+  left: 1340px,
+  top: 860px,
+  width: 1280px,
+  height: 800px,
+  overflow: .clip,
+  children: [shell, bar, sources-hint, nothing],
+
+  shell = frame : Shell.window {
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%,
+
+    side {
+
+      scopes {
+
+        all {
+
+          count {
+            display: .none
+          }
+        }
+
+        errors {
+
+          count {
+            display: .none
+          }
+        }
+
+        slow {
+
+          count {
+            display: .none
+          }
+        }
+      }
+
+      hosts {
+        display: .none
+      }
+
+      saved {
+
+        save {
+          opacity: 0.5
+        }
+      }
+    }
+
+    foot {
+
+      traffic {
+        display: .none
+      }
+    }
+  }
+
+  bar = frame : CaptureTable.toolbar-wide {
+    left: 222px,
+    top: 72px
+  }
+
+  sources-hint = text : Text.small {
+    left: 20px,
+    top: 305px,
+    contents: "App 和域名会随流量到达显示在这里。",
+    width: 180px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  nothing = frame : EmptyState.empty {
+    left: 222px,
+    top: 104px,
+    width: 1058px,
+    height: 668px,
+
+    mark {
+      display: .none
+    }
+
+    title {
+      contents: "抓包已停止",
+      height: 28px
+    }
+
+    hint {
+      display: .none
+    }
+
+    actions {
+
+      @with-variant(Button.primary-disabled)
+      primary {
+
+        label {
+          contents: "开始抓包"
+        }
+      }
+
+      secondary {
+
+        label {
+          contents: "设置客户端…"
+        }
+      }
+    }
+  }
+}

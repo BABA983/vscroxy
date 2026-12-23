@@ -1,0 +1,550 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/surface.elyx" as Surface
+import "controls/menuItem.elyx" as MenuItem
+import "controls/scrollbar.elyx" as Scrollbar
+import "resources/icons/folder.svg" as folder-glyph
+import "resources/icons/key-round.svg" as key-round-glyph
+import "resources/icons/lock.svg" as lock-glyph
+
+// A drawn menu, a context menu or a ⋯ menu: 4 points of padding, no gap.
+export menu = frame {
+  left: 0px,
+  top: 0px,
+  width: 236px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+  padding: Sizes.space.xs,
+  children: [back, curl, fetch, replay, delete],
+
+  back = frame : Surface.menu {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  curl = frame : MenuItem.item {
+    width: 100%,
+
+    label {
+      contents: "复制为 cURL"
+    }
+
+    key {
+
+      prefix {
+        contents: "⌘"
+      }
+
+      key {
+        contents: "C"
+      }
+    }
+  }
+
+  fetch = frame : MenuItem.item {
+    width: 100%,
+
+    label {
+      contents: "复制为 fetch"
+    }
+
+    key {
+
+      prefix {
+        contents: "⇧⌘"
+      }
+
+      key {
+        contents: "C"
+      }
+    }
+  }
+
+  replay = frame : MenuItem.item-hover {
+    width: 100%,
+
+    label {
+      contents: "重放"
+    }
+
+    key {
+
+      prefix {
+        contents: "⌘"
+      }
+
+      key {
+        contents: "R"
+      }
+    }
+  }
+
+  delete = frame : MenuItem.item-danger {
+    width: 100%,
+
+    label {
+      contents: "删除"
+    }
+
+    key {
+
+      prefix {
+        contents: "",
+        display: .none
+      }
+
+      key {
+        contents: "⌫"
+      }
+    }
+  }
+}
+
+// Select's open list keeps 2 points between its rows; a menu has none.
+export options = frame {
+  left: 280px,
+  top: 0px,
+  width: 140px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.hair}},
+  padding: Sizes.space.xs,
+  children: [back, first, second, third],
+
+  back = frame : Surface.menu {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  first = frame : MenuItem.item-checked {
+    width: 100%,
+    fill: Colors.colors.accent,
+
+    label {
+      contents: "美化"
+    }
+
+    key {
+      display: .none
+    }
+  }
+
+  second = frame : MenuItem.item {
+    width: 100%,
+
+    label {
+      contents: "原始"
+    }
+
+    key {
+      display: .none
+    }
+  }
+
+  third = frame : MenuItem.item {
+    width: 100%,
+
+    label {
+      contents: "预览"
+    }
+
+    key {
+      display: .none
+    }
+  }
+}
+
+// SelectTyped: a header, a rule and an icon for each choice.
+export grouped = frame {
+  left: 460px,
+  top: 0px,
+  width: 220px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.hair}},
+  padding: Sizes.space.xs,
+  children: [back, header, inherit, divider, bearer, basic],
+
+  back = frame : Surface.menu {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  header = frame : MenuItem.header {
+    width: 100%
+  }
+
+  inherit = frame : MenuItem.item-checked {
+    width: 100%,
+
+    glyph {
+      display: .visible,
+      contents: folder-glyph
+    }
+
+    label {
+      contents: "继承自集合"
+    }
+
+    key {
+      display: .none
+    }
+  }
+
+  divider = frame : MenuItem.divider {
+    width: 100%
+  }
+
+  bearer = frame : MenuItem.item {
+    width: 100%,
+
+    glyph {
+      display: .visible,
+      contents: key-round-glyph
+    }
+
+    label {
+      contents: "Bearer Token"
+    }
+
+    key {
+      display: .none
+    }
+  }
+
+  basic = frame : MenuItem.item {
+    width: 100%,
+
+    glyph {
+      display: .visible,
+      contents: lock-glyph
+    }
+
+    label {
+      contents: "Basic Auth"
+    }
+
+    key {
+      display: .none
+    }
+  }
+}
+
+// A menu taller than the window scrolls under a 6-point thumb.
+export long = frame {
+  left: 720px,
+  top: 0px,
+  width: 220px,
+  height: 180px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+  children: [back, rows, thumb],
+
+  back = frame : Surface.menu {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  rows = frame {
+    width: 100%,
+    height: 180px,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+    padding: Sizes.space.xs,
+    overflow: .clip,
+    children: [row-1, row-2, row-3, row-4, row-5, row-6, row-7],
+
+    row-1 = frame : MenuItem.item-hover {
+      width: 100%,
+
+      label {
+        contents: "命令 1"
+      }
+
+      key {
+        display: .none
+      }
+    }
+
+    row-2 = frame : MenuItem.item {
+      width: 100%,
+
+      label {
+        contents: "命令 2"
+      }
+
+      key {
+        display: .none
+      }
+    }
+
+    row-3 = frame : MenuItem.item {
+      width: 100%,
+
+      label {
+        contents: "命令 3"
+      }
+
+      key {
+        display: .none
+      }
+    }
+
+    row-4 = frame : MenuItem.item {
+      width: 100%,
+
+      label {
+        contents: "命令 4"
+      }
+
+      key {
+        display: .none
+      }
+    }
+
+    row-5 = frame : MenuItem.item {
+      width: 100%,
+
+      label {
+        contents: "命令 5"
+      }
+
+      key {
+        display: .none
+      }
+    }
+
+    row-6 = frame : MenuItem.item {
+      width: 100%,
+
+      label {
+        contents: "命令 6"
+      }
+
+      key {
+        display: .none
+      }
+    }
+
+    row-7 = frame : MenuItem.item {
+      width: 100%,
+
+      label {
+        contents: "命令 7"
+      }
+
+      key {
+        display: .none
+      }
+    }
+  }
+
+  thumb = frame : Scrollbar.thumb {
+    ignore-stack: .true,
+    left: 211px,
+    top: 3px,
+    height: 48px
+  }
+}
+
+// A real menu of the app: the title bar's gear. Rows are 26 high.
+export manage = frame {
+  left: 0px,
+  top: 220px,
+  width: 168px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+  padding: Sizes.space.xs,
+  children: [
+    back,
+    palette,
+    cut-1,
+    settings,
+    tools,
+    rules,
+    cut-2,
+    cookies,
+    vault,
+    cut-3,
+    client,
+    https,
+    checks,
+    cut-4,
+    network,
+    session,
+    look
+  ],
+
+  back = frame : Surface.menu {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  palette = frame : MenuItem.command {
+    width: 100%,
+    height: Sizes.heights.menu-row,
+
+    label {
+      contents: "命令面板…"
+    }
+
+    key {
+      display: .visible,
+
+      key {
+        contents: "Ctrl+K"
+      }
+    }
+  }
+
+  cut-1 = frame : MenuItem.divider {
+    width: 100%,
+    padding: 0px
+  }
+
+  settings = frame : MenuItem.command {
+    width: 100%,
+    height: Sizes.heights.menu-row,
+
+    label {
+      contents: "Open settings…"
+    }
+
+    key {
+      display: .visible,
+
+      key {
+        contents: "Ctrl+,"
+      }
+    }
+  }
+
+  tools = frame : MenuItem.command {
+    width: 100%,
+
+    label {
+      contents: "工具…"
+    }
+  }
+
+  rules = frame : MenuItem.command-hover {
+    width: 100%,
+
+    label {
+      contents: "调试规则…"
+    }
+  }
+
+  cut-2 = frame : MenuItem.divider {
+    width: 100%,
+    padding: 0px
+  }
+
+  cookies = frame : MenuItem.command {
+    width: 100%,
+    height: Sizes.heights.menu-row,
+
+    label {
+      contents: "Cookie…"
+    }
+
+    key {
+      display: .visible,
+
+      key {
+        contents: "Ctrl+Alt+Shift+C"
+      }
+    }
+  }
+
+  vault = frame : MenuItem.command {
+    width: 100%,
+
+    label {
+      contents: "保险库…"
+    }
+  }
+
+  cut-3 = frame : MenuItem.divider {
+    width: 100%,
+    padding: 0px
+  }
+
+  client = frame : MenuItem.command {
+    width: 100%,
+
+    label {
+      contents: "客户端设置"
+    }
+  }
+
+  https = frame : MenuItem.command {
+    width: 100%,
+
+    label {
+      contents: "HTTPS 解密"
+    }
+  }
+
+  checks = frame : MenuItem.command {
+    width: 100%,
+
+    label {
+      contents: "诊断"
+    }
+  }
+
+  cut-4 = frame : MenuItem.divider {
+    width: 100%,
+    padding: 0px
+  }
+
+  network = frame : MenuItem.command {
+    width: 100%,
+
+    label {
+      contents: "网络"
+    }
+
+    more {
+      display: .visible
+    }
+  }
+
+  session = frame : MenuItem.command {
+    width: 100%,
+
+    label {
+      contents: "会话"
+    }
+
+    more {
+      display: .visible
+    }
+  }
+
+  look = frame : MenuItem.command {
+    width: 100%,
+
+    label {
+      contents: "视图"
+    }
+
+    more {
+      display: .visible
+    }
+  }
+}

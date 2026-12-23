@@ -1,0 +1,110 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/button.elyx" as Button
+import "controls/text.elyx" as Text
+import "resources/icons/circle-alert.svg" as circle-alert-glyph
+import "resources/icons/circle-check.svg" as circle-check-glyph
+import "resources/icons/info.svg" as info-glyph
+import "resources/icons/triangle-alert.svg" as triangle-alert-glyph
+
+// Callout: an icon in its kind's ink and a sentence, with no face of its own.
+@variants(success, warning, danger)
+export info = frame {
+  left: 0px,
+  top: 0px,
+  width: 400px,
+  layout: {stack: {align-items: .start, item-gap: Sizes.space.s}},
+  children: [slot, label, action],
+
+  slot = frame {
+    height: 22px,
+    layout: {stack: {align-items: .center, item-gap: 0px}},
+    children: [glyph],
+
+    glyph = asset {
+      width: Sizes.icons.large,
+      height: Sizes.icons.large,
+      fill: Colors.colors.info,
+      contents: info-glyph
+    }
+  }
+
+  label = text : Text.body {
+    contents: "抓包已暂停，新请求不会记录。",
+    width: 100%
+  }
+
+  action = frame : Button.link {
+    display: .none,
+
+    glyph {
+      display: .none
+    }
+
+    label {
+      contents: "重试"
+    }
+  }
+}
+
+export success = frame : info {
+  left: 440px,
+  top: 0px,
+
+  slot {
+
+    glyph {
+      contents: circle-check-glyph,
+      fill: Colors.colors.success
+    }
+  }
+
+  label {
+    contents: "这台电脑已信任该证书。"
+  }
+}
+
+export warning = frame : info {
+  left: 880px,
+  top: 0px,
+
+  slot {
+
+    glyph {
+      contents: triangle-alert-glyph,
+      fill: Colors.colors.warning
+    }
+  }
+
+  label {
+    contents: "导出内容里有 3 个未脱敏的请求头。"
+  }
+}
+
+export danger = frame : info {
+  left: 1320px,
+  top: 0px,
+
+  slot {
+    height: 24px,
+
+    glyph {
+      contents: circle-alert-glyph,
+      fill: Colors.colors.danger
+    }
+  }
+
+  label {
+    contents: "代理无法绑定 127.0.0.1:7890。"
+  }
+
+  action {
+    display: .visible
+  }
+}

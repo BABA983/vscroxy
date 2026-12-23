@@ -1,0 +1,202 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/field.elyx" as Field
+import "blocks/sidebar.elyx" as Sidebar
+import "blocks/shell.elyx" as Shell
+import "blocks/settingsNav.elyx" as SettingsNav
+import "blocks/hostProfiles.elyx" as HostProfiles
+import "resources/icons/globe.svg" as globe-glyph
+
+// A tool with a list and an editor: 188, 268 and the rest.
+export hosts = frame {
+  left: 0px,
+  top: 0px,
+  width: 1280px,
+  height: 800px,
+  overflow: .clip,
+  children: [shell, search, nav, cut-1, profiles, cut-2, profile],
+
+  shell = frame : Shell.window-bare {
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%,
+
+    foot {
+
+      scenario {
+
+        open {
+
+          glyph {
+            contents: globe-glyph
+          }
+
+          label {
+            contents: "Staging +1"
+          }
+        }
+      }
+    }
+  }
+
+  search = frame : Field.search {
+    left: 24px,
+    top: 80px,
+    width: 1240px,
+
+    value {
+      contents: "设置、工具、规则、脚本、Host 配置或 @modified"
+    }
+  }
+
+  nav = frame : SettingsNav.nav {
+    left: 22px,
+    top: 128px,
+
+    @with-variant(Sidebar.row-chosen)
+    hosts {}
+  }
+
+  cut-1 = frame {
+    left: 196px,
+    top: 120px,
+    width: 1px,
+    height: 652px,
+    fill: Colors.colors.border
+  }
+
+  profiles = frame : HostProfiles.profiles {
+    left: 209px,
+    top: 120px
+  }
+
+  cut-2 = frame {
+    left: 465px,
+    top: 120px,
+    width: 1px,
+    height: 652px,
+    fill: Colors.colors.border
+  }
+
+  profile = frame : HostProfiles.profile {
+    left: 482px,
+    top: 120px
+  }
+}
+
+// The narrowest window: the list gives up 48 points and its note wraps.
+export hosts-narrow = frame {
+  left: 1340px,
+  top: 0px,
+  width: 960px,
+  height: 700px,
+  overflow: .clip,
+  children: [shell, search, nav, cut-1, profiles, cut-2, profile],
+
+  shell = frame : Shell.window-bare {
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%,
+
+    foot {
+
+      scenario {
+
+        open {
+
+          glyph {
+            contents: globe-glyph
+          }
+
+          label {
+            contents: "Staging +1"
+          }
+        }
+      }
+    }
+  }
+
+  search = frame : Field.search {
+    left: 24px,
+    top: 80px,
+    width: 920px,
+
+    value {
+      contents: "设置、工具、规则、脚本、Host 配置或 @modified"
+    }
+  }
+
+  nav = frame : SettingsNav.nav {
+    left: 22px,
+    top: 128px,
+
+    @with-variant(Sidebar.row-chosen)
+    hosts {}
+  }
+
+  cut-1 = frame {
+    left: 196px,
+    top: 120px,
+    width: 1px,
+    height: 552px,
+    fill: Colors.colors.border
+  }
+
+  profiles = frame : HostProfiles.profiles {
+    left: 209px,
+    top: 120px,
+    width: 196px,
+    height: 552px,
+
+    head {
+      width: 200px
+    }
+
+    about {
+      height: 50px,
+
+      label {
+        contents: "两个方案映射同一主机时，排在上方的方案优先。",
+        width: 100%,
+        line-height: Sizes.line-heights.meta
+      }
+    }
+
+    list {
+
+      team {
+
+        words {
+          overflow: .clip,
+
+          about {
+            contents: "已更新 · 40 d…"
+          }
+        }
+      }
+    }
+  }
+
+  cut-2 = frame {
+    left: 417px,
+    top: 120px,
+    width: 1px,
+    height: 552px,
+    fill: Colors.colors.border
+  }
+
+  profile = frame : HostProfiles.profile {
+    left: 434px,
+    top: 120px,
+    width: 510px,
+    height: 552px
+  }
+}

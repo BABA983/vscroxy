@@ -1,0 +1,30 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+
+// OverlayScrollbar: the 6-point thumb of menus and tables.
+@variants(thumb-hover, thumb-active)
+export thumb = frame {
+  left: 0px,
+  top: 0px,
+  width: 6px,
+  height: 80px,
+  corner-radius: 3px,
+  fill: Colors.colors.scroll-thumb
+}
+
+export thumb-hover = frame : thumb {
+  left: 24px,
+  top: 0px,
+  fill: Colors.colors.scroll-thumb-hover
+}
+
+export thumb-active = frame : thumb {
+  left: 48px,
+  top: 0px,
+  fill: Colors.colors.scroll-thumb-active
+}

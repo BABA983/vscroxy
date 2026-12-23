@@ -1,0 +1,258 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/button.elyx" as Button
+import "controls/text.elyx" as Text
+import "controls/surface.elyx" as Surface
+import "resources/icons/circle-alert.svg" as circle-alert-glyph
+import "resources/icons/triangle-alert.svg" as triangle-alert-glyph
+
+// ConfirmDialog's Cancel: ink text with no face, quieter than the outlined
+// secondary beside it.
+@variants(cancel-hover, cancel-pressed, cancel-focus)
+export cancel = frame {
+  left: 0px,
+  top: 0px,
+  height: Sizes.heights.control,
+  layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+  padding: [0px, Sizes.insets.control],
+  corner-radius: Sizes.radii.control,
+  children: [label],
+
+  label = text : Text.body-strong {
+    contents: "取消",
+    line-height: 0
+  }
+}
+
+export cancel-hover = frame : cancel {
+  left: 80px,
+  top: 0px,
+  fill: Colors.colors.muted-hover
+}
+
+export cancel-pressed = frame : cancel {
+  left: 160px,
+  top: 0px,
+  fill: Colors.colors.muted-pressed
+}
+
+export cancel-focus = frame : cancel {
+  left: 240px,
+  top: 0px,
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+}
+
+// ConfirmDialog, a choice that needs care. Its focus starts on the primary.
+export save = frame {
+  left: 0px,
+  top: 48px,
+  width: Sizes.widths.dialog-confirm,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
+  padding: [Sizes.space.l, Sizes.space.xl],
+  children: [back, head, message, actions],
+
+  back = frame : Surface.confirm {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  head = frame {
+    width: 100%,
+    layout: {stack: {align-items: .start, item-gap: Sizes.space.m}},
+    children: [slot, title],
+
+    slot = frame {
+      padding: [Sizes.space.hair, 0px, 0px, 0px],
+      layout: {stack: {align-items: .center, item-gap: 0px}},
+      children: [glyph],
+
+      glyph = asset {
+        width: Sizes.icons.large,
+        height: Sizes.icons.large,
+        fill: Colors.colors.warning,
+        contents: triangle-alert-glyph
+      }
+    }
+
+    title = text : Text.body-strong {
+      contents: "保存对「草稿 A」的修改？",
+      width: 100%,
+      line-height: Sizes.line-heights.body-chinese
+    }
+  }
+
+  message = text : Text.body {
+    contents: "不保存的话，这些修改会丢失。",
+    width: 100%,
+    line-height: Sizes.line-heights.body-chinese
+  }
+
+  actions = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m, justify-content: .end}},
+    padding: [Sizes.space.s, 0px, 0px, 0px],
+    children: [no, back-out, yes],
+
+    no = frame : Button.secondary {
+
+      label {
+        contents: "不保存"
+      }
+    }
+
+    back-out = frame : cancel {}
+
+    yes = frame : Button.primary {
+
+      label {
+        contents: "保存"
+      }
+    }
+  }
+}
+
+// ConfirmDialog that destroys something: the focus starts on Cancel.
+export delete = frame {
+  left: 440px,
+  top: 48px,
+  width: Sizes.widths.dialog-confirm,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
+  padding: [Sizes.space.l, Sizes.space.xl],
+  children: [back, head, message, detail, actions],
+
+  back = frame : Surface.confirm {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  head = frame {
+    width: 100%,
+    layout: {stack: {align-items: .start, item-gap: Sizes.space.m}},
+    children: [slot, title],
+
+    slot = frame {
+      padding: [Sizes.space.hair, 0px, 0px, 0px],
+      layout: {stack: {align-items: .center, item-gap: 0px}},
+      children: [glyph],
+
+      glyph = asset {
+        width: Sizes.icons.large,
+        height: Sizes.icons.large,
+        fill: Colors.colors.danger,
+        contents: circle-alert-glyph
+      }
+    }
+
+    title = text : Text.body-strong {
+      contents: "删除 3 个请求？",
+      width: 100%,
+      line-height: Sizes.line-heights.body-chinese
+    }
+  }
+
+  message = text : Text.body {
+    contents: "它们会从这个集合里移除，抓到的流量不受影响。",
+    width: 100%,
+    line-height: Sizes.line-heights.body-chinese
+  }
+
+  detail = text : Text.hint {
+    contents: "此操作无法撤销。",
+    width: 100%
+  }
+
+  actions = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m, justify-content: .end}},
+    padding: [Sizes.space.s, 0px, 0px, 0px],
+    children: [back-out, yes],
+
+    back-out = frame : cancel-focus {}
+
+    yes = frame : Button.destructive {}
+  }
+}
+
+// Modal with DialogColumn, DialogTitle and DialogFooter: 24 points of
+// padding, 16 between groups, no rule above the footer.
+export modal = frame {
+  left: 0px,
+  top: 228px,
+  width: Sizes.widths.dialog-small,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xl}},
+  padding: Sizes.insets.dialog,
+  children: [back, title, body, actions],
+
+  back = frame : Surface.dialog {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  title = text : Text.heading {
+    contents: "删除 3 个请求？",
+    width: 100%
+  }
+
+  body = text : Text.hint {
+    contents: "它们会从这个集合里移除，抓到的流量不受影响。",
+    width: 100%
+  }
+
+  actions = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m, justify-content: .end}},
+    padding: [Sizes.space.l, 0px, 0px, 0px],
+    children: [no, yes],
+
+    no = frame : Button.secondary {
+
+      label {
+        contents: "取消"
+      }
+    }
+
+    yes = frame : Button.destructive {}
+  }
+}
+
+// PopoverPanel.
+export popover = frame {
+  left: 520px,
+  top: 228px,
+  width: 260px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: 1px}},
+  padding: Sizes.insets.popover,
+  children: [back, title, body],
+
+  back = frame : Surface.popover {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  title = text : Text.body {
+    contents: "浮层面板",
+    line-height: Sizes.line-heights.body-chinese
+  }
+
+  body = text : Text.small {
+    contents: "圆角 12，内边距 16"
+  }
+}

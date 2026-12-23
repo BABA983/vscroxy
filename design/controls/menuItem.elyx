@@ -1,43 +1,261 @@
 use "resources/fonts/Geist-Regular.ttf"
 use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
 use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
 
 import "tokens/colors.elyx" as Colors
 import "tokens/sizes.elyx" as Sizes
-import "resources/icons/arrow-right-left.svg" as forward
+import "controls/text.elyx" as Text
+import "controls/kbd.elyx" as Kbd
+import "resources/icons/check.svg" as check-glyph
+import "resources/icons/chevron-right.svg" as chevron-right-glyph
+import "resources/icons/copy.svg" as copy-glyph
 
-@variants(highlighted)
+// A drawn menu's item: 28 high in a panel with 4 points of padding. An item
+// may show an icon, a hint, a keycap, a check or a submenu's arrow.
+@variants(item-hover, item-danger, item-disabled, item-checked, item-submenu)
 export item = frame {
-  width: 332px,
+  left: 0px,
+  top: 0px,
+  width: 228px,
   height: Sizes.heights.menu-row,
-  layout: {stack: {align-items: .center, item-gap: 8px}},
-  padding: [0px, 8px],
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+  padding: [0px, Sizes.space.m],
   corner-radius: Sizes.radii.inner,
-  children: [glyph, label, hint],
+  children: [glyph, label, hint, key, tick, more],
 
   glyph = asset {
-    width: 14px,
-    height: 14px,
+    width: Sizes.icons.inline,
+    height: Sizes.icons.inline,
     fill: Colors.colors.muted-foreground,
-    contents: forward
+    contents: copy-glyph,
+    display: .none
   }
 
-  label = text {
-    width: 92px,
-    contents: "转发到…",
-    font-size: Sizes.type-sizes.small,
-    fill: Colors.colors.foreground
+  label = text : Text.small {
+    contents: "复制为 cURL",
+    width: 100%,
+    line-height: 0
   }
 
-  hint = text {
-    contents: "把请求发到另一台服务器",
-    font-size: Sizes.type-sizes.small,
+  hint = text : Text.small {
+    contents: "说明",
+    display: .none,
+    line-height: 0,
+    fill: Colors.colors.muted-foreground
+  }
+
+  key = frame : Kbd.kbd {
+
+    prefix {
+      contents: "⌘"
+    }
+
+    key {
+      contents: "C"
+    }
+  }
+
+  tick = asset {
+    width: Sizes.icons.inline,
+    height: Sizes.icons.inline,
+    fill: Colors.colors.foreground,
+    contents: check-glyph,
+    display: .none
+  }
+
+  more = asset {
+    width: Sizes.icons.inline,
+    height: Sizes.icons.inline,
+    fill: Colors.colors.muted-foreground,
+    contents: chevron-right-glyph,
+    display: .none
+  }
+}
+
+// The pointer and the arrow keys share one 7% face; the ink does not change.
+export item-hover = frame : item {
+  left: 260px,
+  top: 0px,
+  fill: Colors.colors.accent
+}
+
+export item-danger = frame : item {
+  left: 520px,
+  top: 0px,
+
+  label {
+    contents: "删除",
+    fill: Colors.colors.danger
+  }
+
+  key {
+
+    prefix {
+      contents: "",
+      display: .none
+    }
+
+    key {
+      contents: "⌫"
+    }
+  }
+}
+
+export item-disabled = frame : item {
+  left: 780px,
+  top: 0px,
+  opacity: 0.5
+}
+
+// An open select marks its choice with a check.
+export item-checked = frame : item {
+  left: 1040px,
+  top: 0px,
+
+  key {
+    display: .none
+  }
+
+  tick {
+    display: .visible
+  }
+}
+
+export item-submenu = frame : item {
+  left: 1300px,
+  top: 0px,
+
+  label {
+    contents: "转换"
+  }
+
+  key {
+    display: .none
+  }
+
+  more {
+    display: .visible
+  }
+}
+
+// A group's name inside an open select.
+export header = frame {
+  left: 0px,
+  top: 44px,
+  width: 228px,
+  height: Sizes.heights.row,
+  layout: {stack: {align-items: .center, item-gap: 0px}},
+  padding: [0px, Sizes.space.m],
+  children: [label],
+
+  label = text : Text.small {
+    contents: "继承",
     fill: Colors.colors.muted-foreground
   }
 }
 
-// The item under the pointer: menuItemStyle's 7% wash, its ink unchanged.
-export highlighted = frame : item {
-  top: 40px,
-  fill: Colors.colors.muted
+export divider = frame {
+  left: 0px,
+  top: 84px,
+  width: 228px,
+  height: 9px,
+  layout: {stack: {align-items: .center, item-gap: 0px}},
+  padding: [0px, Sizes.space.s],
+  children: [rule],
+
+  rule = frame {
+    width: 100%,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+}
+
+// What the app's own menus draw: MyGo builds these rows, and they are 26 high
+// where an open select and the gallery's sample menu are 28. Icons are 16.
+@variants(command-hover, command-shortcut, command-submenu, command-disabled)
+export command = frame {
+  left: 0px,
+  top: 108px,
+  width: 228px,
+  height: Sizes.heights.menu-command,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+  padding: [0px, Sizes.space.m],
+  corner-radius: Sizes.radii.inner,
+  children: [glyph, label, hint, key, more],
+
+  glyph = asset {
+    width: Sizes.icons.large,
+    height: Sizes.icons.large,
+    fill: Colors.colors.foreground,
+    contents: copy-glyph,
+    display: .none
+  }
+
+  label = text : Text.small {
+    contents: "调试规则…",
+    width: 100%,
+    line-height: 0
+  }
+
+  hint = text : Text.small {
+    contents: "说明",
+    display: .none,
+    line-height: 0,
+    fill: Colors.colors.muted-foreground
+  }
+
+  key = frame : Kbd.kbd {
+    display: .none,
+
+    prefix {
+      contents: "",
+      display: .none
+    }
+
+    key {
+      contents: "Ctrl+K"
+    }
+  }
+
+  more = asset {
+    width: Sizes.icons.mark,
+    height: Sizes.icons.mark,
+    fill: Colors.colors.muted-foreground,
+    contents: chevron-right-glyph,
+    display: .none
+  }
+}
+
+export command-hover = frame : command {
+  left: 260px,
+  top: 108px,
+  fill: Colors.colors.accent
+}
+
+// A shortcut is one keycap, and its row is 2 points taller.
+export command-shortcut = frame : command {
+  left: 520px,
+  top: 108px,
+  height: Sizes.heights.menu-row,
+
+  key {
+    display: .visible
+  }
+}
+
+export command-submenu = frame : command {
+  left: 780px,
+  top: 108px,
+
+  more {
+    display: .visible
+  }
+}
+
+export command-disabled = frame : command {
+  left: 1040px,
+  top: 108px,
+  opacity: 0.5
 }

@@ -1,0 +1,460 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/text.elyx" as Text
+import "controls/surface.elyx" as Surface
+import "resources/icons/arrow-down.svg" as arrow-down-glyph
+import "resources/icons/arrow-up.svg" as arrow-up-glyph
+import "resources/icons/circle-check.svg" as circle-check-glyph
+import "resources/icons/clock.svg" as clock-glyph
+
+// The cards behind a response's status, size, time and network. Each is a
+// popover with 12 points of padding.
+export status = frame {
+  left: 0px,
+  top: 0px,
+  width: 280px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+  padding: Sizes.space.l,
+  children: [back, head, meaning],
+
+  back = frame : Surface.popover {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  head = frame {
+    width: 100%,
+    height: 20px,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+    children: [glyph, title],
+
+    glyph = asset {
+      width: Sizes.icons.inline,
+      height: Sizes.icons.inline,
+      fill: Colors.colors.success,
+      contents: circle-check-glyph
+    }
+
+    title = text : Text.body-strong {
+      contents: "200 OK",
+      width: 100%
+    }
+  }
+
+  meaning = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: 0px}},
+    padding: [Sizes.space.xs, 0px, 0px, 22px],
+    children: [label],
+
+    label = text : Text.small {
+      contents: "请求成功，正文里是结果。",
+      width: 100%,
+      line-height: 1.5,
+      fill: Colors.colors.muted-foreground
+    }
+  }
+}
+
+export size = frame {
+  left: 320px,
+  top: 0px,
+  width: 260px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+  padding: Sizes.space.l,
+  children: [back, response, divider, request],
+
+  back = frame : Surface.popover {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  response = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+    children: [head, rows],
+
+    head = frame {
+      width: 100%,
+      height: 20px,
+      layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+      children: [glyph, title, total],
+
+      glyph = asset {
+        width: Sizes.icons.inline,
+        height: Sizes.icons.inline,
+        fill: Colors.colors.primary,
+        contents: arrow-down-glyph
+      }
+
+      title = text : Text.body-strong {
+        contents: "响应大小",
+        width: 100%
+      }
+
+      total = text : Text.body-strong {
+        contents: "1.80 KB",
+        font-features: [.tabular-figures]
+      }
+    }
+
+    rows = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+      padding: [Sizes.space.s, 0px, 0px, 0px],
+      children: [headers, body, raw],
+
+      headers = frame {
+        width: 100%,
+        height: 22px,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .space-between}},
+        padding: [0px, 0px, 0px, 22px],
+        children: [key, value],
+
+        key = text : Text.small {
+          contents: "响应头",
+          fill: Colors.colors.muted-foreground
+        }
+
+        value = text : Text.small {
+          contents: "312 B",
+          font-features: [.tabular-figures]
+        }
+      }
+
+      body = frame {
+        width: 100%,
+        height: 22px,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .space-between}},
+        padding: [0px, 0px, 0px, 22px],
+        children: [key, value],
+
+        key = text : Text.small {
+          contents: "正文",
+          fill: Colors.colors.muted-foreground
+        }
+
+        value = text : Text.small {
+          contents: "1.50 KB",
+          font-features: [.tabular-figures]
+        }
+      }
+
+      raw = frame {
+        width: 100%,
+        height: 22px,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .space-between}},
+        padding: [0px, 0px, 0px, 22px],
+        children: [key, value],
+
+        key = text : Text.small {
+          contents: "解压后",
+          fill: Colors.colors.muted-foreground
+        }
+
+        value = text : Text.small {
+          contents: "4.21 KB",
+          font-features: [.tabular-figures]
+        }
+      }
+    }
+  }
+
+  divider = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+    padding: [Sizes.space.m, 0px],
+    children: [rule],
+
+    rule = frame {
+      width: 100%,
+      height: Sizes.strokes.hairline,
+      fill: Colors.colors.border
+    }
+  }
+
+  request = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+    children: [head, rows],
+
+    head = frame {
+      width: 100%,
+      height: 20px,
+      layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+      children: [glyph, title, total],
+
+      glyph = asset {
+        width: Sizes.icons.inline,
+        height: Sizes.icons.inline,
+        fill: Colors.colors.warning,
+        contents: arrow-up-glyph
+      }
+
+      title = text : Text.body-strong {
+        contents: "请求大小",
+        width: 100%
+      }
+
+      total = text : Text.body-strong {
+        contents: "148 B",
+        font-features: [.tabular-figures]
+      }
+    }
+
+    rows = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+      padding: [Sizes.space.s, 0px, 0px, 0px],
+      children: [headers, body],
+
+      headers = frame {
+        width: 100%,
+        height: 22px,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .space-between}},
+        padding: [0px, 0px, 0px, 22px],
+        children: [key, value],
+
+        key = text : Text.small {
+          contents: "请求头",
+          fill: Colors.colors.muted-foreground
+        }
+
+        value = text : Text.small {
+          contents: "148 B",
+          font-features: [.tabular-figures]
+        }
+      }
+
+      body = frame {
+        width: 100%,
+        height: 22px,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .space-between}},
+        padding: [0px, 0px, 0px, 22px],
+        children: [key, value],
+
+        key = text : Text.small {
+          contents: "正文",
+          fill: Colors.colors.muted-foreground
+        }
+
+        value = text : Text.small {
+          contents: "0 B",
+          font-features: [.tabular-figures]
+        }
+      }
+    }
+  }
+}
+
+export time = frame {
+  left: 620px,
+  top: 0px,
+  width: 400px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+  padding: Sizes.space.l,
+  children: [back, head, rows],
+
+  back = frame : Surface.popover {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  head = frame {
+    width: 100%,
+    height: 20px,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+    children: [glyph, title, total],
+
+    glyph = asset {
+      width: Sizes.icons.inline,
+      height: Sizes.icons.inline,
+      fill: Colors.colors.muted-foreground,
+      contents: clock-glyph
+    }
+
+    title = text : Text.body-strong {
+      contents: "响应时间",
+      width: 100%
+    }
+
+    total = text : Text.body-strong {
+      contents: "1.24 s",
+      font-features: [.tabular-figures]
+    }
+  }
+
+  rows = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+    padding: [Sizes.space.s, 0px, 0px, 0px],
+    children: [dns, connect, waiting, download],
+
+    dns = frame {
+      width: 100%,
+      height: 22px,
+      layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+      children: [label, track, value],
+
+      label = text : Text.small {
+        contents: "DNS",
+        width: 132px,
+        min-width: 132px,
+        fill: Colors.colors.muted-foreground
+      }
+
+      track = frame {
+        width: 100%,
+        height: 100%,
+        border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.left, .right]},
+        children: [bar],
+
+        bar = frame {
+          left: 0%,
+          top: 7px,
+          width: 2px,
+          height: 8px,
+          corner-radius: 2px,
+          fill: Colors.colors.info
+        }
+      }
+
+      value = text : Text.small {
+        contents: "3 ms",
+        width: 64px,
+        min-width: 64px,
+        align: .right,
+        font-features: [.tabular-figures]
+      }
+    }
+
+    connect = frame {
+      width: 100%,
+      height: 22px,
+      layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+      children: [label, track, value],
+
+      label = text : Text.small {
+        contents: "建立连接",
+        width: 132px,
+        min-width: 132px,
+        fill: Colors.colors.muted-foreground
+      }
+
+      track = frame {
+        width: 100%,
+        height: 100%,
+        border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.left, .right]},
+        children: [bar],
+
+        bar = frame {
+          left: 0.24%,
+          top: 7px,
+          width: 3.3%,
+          height: 8px,
+          corner-radius: 2px,
+          fill: Colors.colors.socket
+        }
+      }
+
+      value = text : Text.small {
+        contents: "41 ms",
+        width: 64px,
+        min-width: 64px,
+        align: .right,
+        font-features: [.tabular-figures]
+      }
+    }
+
+    waiting = frame {
+      width: 100%,
+      height: 22px,
+      layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+      children: [label, track, value],
+
+      label = text : Text.small {
+        contents: "等待响应",
+        width: 132px,
+        min-width: 132px,
+        fill: Colors.colors.muted-foreground
+      }
+
+      track = frame {
+        width: 100%,
+        height: 100%,
+        border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.left, .right]},
+        children: [bar],
+
+        bar = frame {
+          left: 3.5%,
+          top: 7px,
+          width: 95%,
+          height: 8px,
+          corner-radius: 2px,
+          fill: Colors.colors.warning
+        }
+      }
+
+      value = text : Text.small {
+        contents: "1.18 s",
+        width: 64px,
+        min-width: 64px,
+        align: .right,
+        font-features: [.tabular-figures]
+      }
+    }
+
+    download = frame {
+      width: 100%,
+      height: 22px,
+      layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+      children: [label, track, value],
+
+      label = text : Text.small {
+        contents: "下载",
+        width: 132px,
+        min-width: 132px,
+        fill: Colors.colors.muted-foreground
+      }
+
+      track = frame {
+        width: 100%,
+        height: 100%,
+        border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.left, .right]},
+        children: [bar],
+
+        bar = frame {
+          left: 98.5%,
+          top: 7px,
+          width: 1.5%,
+          height: 8px,
+          corner-radius: 2px,
+          fill: Colors.colors.method-post
+        }
+      }
+
+      value = text : Text.small {
+        contents: "18 ms",
+        width: 64px,
+        min-width: 64px,
+        align: .right,
+        font-features: [.tabular-figures]
+      }
+    }
+  }
+}

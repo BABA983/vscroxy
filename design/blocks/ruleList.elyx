@@ -1,174 +1,403 @@
 use "resources/fonts/Geist-Regular.ttf"
 use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
 use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
 
-import "tokens/colors.elyx" as Colors
 import "tokens/sizes.elyx" as Sizes
 import "controls/button.elyx" as Button
-import "blocks/groupHeader.elyx" as Group
-import "blocks/ruleRow.elyx" as Rule
-import "resources/icons/replace.svg" as replace-icon
-import "resources/icons/file-input.svg" as file-icon
-import "resources/icons/ban.svg" as ban-icon
-import "resources/icons/hourglass.svg" as delay-icon
-import "resources/icons/ellipsis.svg" as more-icon
+import "controls/text.elyx" as Text
+import "controls/quietButton.elyx" as QuietButton
+import "blocks/ruleRow.elyx" as RuleRow
+import "blocks/groupHeader.elyx" as GroupHeader
+import "resources/icons/arrow-right-left.svg" as arrow-right-left-glyph
+import "resources/icons/ban.svg" as ban-glyph
+import "resources/icons/ellipsis.svg" as ellipsis-glyph
+import "resources/icons/eye-off.svg" as eye-off-glyph
+import "resources/icons/file-input.svg" as file-input-glyph
+import "resources/icons/octagon-pause.svg" as octagon-pause-glyph
 
-// The page's title and its three actions.
 export header = frame {
-  width: 888px,
+  left: 0px,
+  top: 0px,
+  width: 1059px,
   height: Sizes.heights.control,
-  children: [title, actions],
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+  children: [title, test, more, add],
 
-  title = text {
-    left: 4px,
-    height: 100%,
-    vertical-align: .center,
+  title = text : Text.heading {
     contents: "规则",
-    font-style: "Medium",
-    font-size: Sizes.type-sizes.title,
-    fill: Colors.colors.foreground
+    width: 100%,
+    line-height: 0
   }
 
-  actions = frame {
-    right: 0px,
-    height: 100%,
-    layout: {stack: {align-items: .center, item-gap: 14px}},
-    children: [test, more, add],
+  test = frame : Button.link {
 
-    test = text {
-      contents: "测试请求",
-      font-size: Sizes.type-sizes.small,
-      fill: Colors.colors.muted-foreground
+    glyph {
+      display: .none
     }
 
-    more = asset {
-      width: 16px,
-      height: 16px,
-      fill: Colors.colors.muted-foreground,
-      contents: more-icon
+    label {
+      contents: "测试请求"
     }
+  }
 
-    add = frame : Button.primary {}
+  more = frame : QuietButton.row-icon-button {
+
+    glyph {
+      contents: ellipsis-glyph
+    }
+  }
+
+  add = frame : Button.primary {
+
+    label {
+      contents: "+ 新建规则"
+    }
   }
 }
 
-// Every rule in one list: the scenario that is on, the ones that are off,
-// then the rules that apply in every scenario.
-export list = frame {
-  top: 60px,
-  width: 888px,
-  layout: {stack: {direction: .column, item-gap: 8px}},
-  children: [login, payment, always],
+// Every rule in one list: scenarios first, then the rules that always apply.
+export rules = frame {
+  left: 0px,
+  top: 48px,
+  width: 1059px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+  children: [demo, users, offline, rest, orders, analytics, pause, payments],
 
-  login = frame {
-    width: 100%,
-    layout: {stack: {direction: .column}},
-    children: [head, user, api, web],
-
-    head = frame : Group.open {}
-
-    user = frame : Rule.row {
-      glyph {
-        contents: replace-icon
-      }
-
-      scope {
-        contents: "app.test.example.com/api/me"
-      }
-
-      effect {
-        contents: "name 改成 lucy，另改 1 处"
-      }
-
-      hits {
-        contents: "4 次"
-      }
-    }
-
-    api = frame : Rule.row {
-      scope {
-        contents: "app.test.example.com/api/*"
-      }
-
-      effect {
-        contents: "转发到 localhost:8080"
-      }
-
-      hits {
-        contents: "31 次"
-      }
-    }
-
-    web = frame : Rule.row {}
+  demo = frame : GroupHeader.scenario {
+    width: 100%
   }
 
-  payment = frame : Group.closed {
-    title {
-      name {
-        contents: "支付失败演示"
+  users = frame : RuleRow.rule {
+    width: 100%,
+
+    glyph {
+      contents: file-input-glyph
+    }
+
+    words {
+
+      scope {
+        contents: "GET api.example.com/v1/users/"
       }
 
-      count {
-        contents: "2 条规则"
+      outcome {
+
+        effect {
+          contents: "返回 /home/demo/.vscroxy/mocks/user.json"
+        }
+
+        name {
+          contents: "Mock user profile"
+        }
       }
     }
   }
 
-  always = frame {
+  offline = frame : RuleRow.rule {
     width: 100%,
-    layout: {stack: {direction: .column}},
-    children: [head, script, ads, slow],
 
-    head = frame : Group.always {}
-
-    script = frame : Rule.row {
-      glyph {
-        contents: file-icon
-      }
-
-      scope {
-        contents: "cdn.example.com/app.js"
-      }
-
-      effect {
-        contents: "返回 ~/work/app/dist/app.js"
-      }
-
-      hits {
-        contents: "2 次"
-      }
+    glyph {
+      contents: ban-glyph
     }
 
-    ads = frame : Rule.row {
-      glyph {
-        contents: ban-icon
-      }
+    words {
 
       scope {
-        contents: "*.ads.example.net"
+        contents: "api.example.com/v1/users"
       }
 
-      effect {
-        contents: "屏蔽"
-      }
+      outcome {
 
-      hits {
-        contents: "58 次"
+        effect {
+          contents: "屏蔽"
+        }
+
+        name {
+          contents: "Offline users"
+        }
       }
     }
+  }
 
-    slow = frame : Rule.off {
-      glyph {
-        contents: delay-icon,
-        fill: Colors.colors.faint
-      }
+  rest = frame : GroupHeader.always {
+    width: 100%
+  }
+
+  orders = frame : RuleRow.rule {
+    width: 100%,
+
+    glyph {
+      contents: arrow-right-left-glyph
+    }
+
+    words {
 
       scope {
-        contents: "api.example.com/search"
+        contents: "*.example.com/v1/orders/* @Google Chrome* +2 个…"
       }
 
-      effect {
-        contents: "延迟 2 秒"
+      outcome {
+
+        effect {
+          contents: "转发到 staging.example.com:8443/api/v1/"
+        }
+
+        name {
+          contents: "Orders → staging"
+        }
+      }
+    }
+  }
+
+  analytics = frame : RuleRow.rule {
+    width: 100%,
+
+    glyph {
+      contents: eye-off-glyph
+    }
+
+    words {
+
+      scope {
+        contents: "analytics.example.com @Google Chrome*"
+      }
+
+      outcome {
+
+        effect {
+          contents: "不在抓包列表里显示"
+        }
+
+        name {
+          contents: "Hide analytics"
+        }
+      }
+    }
+  }
+
+  pause = frame : RuleRow.rule {
+    width: 100%,
+
+    glyph {
+      contents: octagon-pause-glyph
+    }
+
+    words {
+
+      scope {
+        contents: "/v1/users"
+      }
+
+      outcome {
+
+        effect {
+          contents: "停下请求"
+        }
+
+        name {
+          contents: "Pause user requests"
+        }
+      }
+    }
+  }
+
+  payments = frame : RuleRow.rule {
+    width: 100%,
+
+    glyph {
+      contents: octagon-pause-glyph
+    }
+
+    words {
+
+      scope {
+        contents: "POST /v1/payments"
+      }
+
+      outcome {
+
+        effect {
+          contents: "停下响应"
+        }
+
+        name {
+          contents: "Inspect payments"
+        }
+      }
+    }
+  }
+}
+
+// Beside the editor. The scope and the effect share the width 2 to 3.
+export rules-narrow = frame {
+  left: 0px,
+  top: 378px,
+  width: 698px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+  children: [demo, users, offline, rest, orders, analytics, pause, payments],
+
+  demo = frame : GroupHeader.scenario {
+    width: 100%
+  }
+
+  users = frame : RuleRow.rule {
+    width: 100%,
+
+    glyph {
+      contents: file-input-glyph
+    }
+
+    words {
+
+      scope {
+        contents: "GET api.example.com/v1/users/"
+      }
+
+      outcome {
+
+        effect {
+          contents: "返回 /home/demo/.vscroxy/mocks/user.json"
+        }
+
+        name {
+          contents: "Mock user profile"
+        }
+      }
+    }
+  }
+
+  offline = frame : RuleRow.rule {
+    width: 100%,
+
+    glyph {
+      contents: ban-glyph
+    }
+
+    words {
+
+      scope {
+        contents: "api.example.com/v1/users"
+      }
+
+      outcome {
+
+        effect {
+          contents: "屏蔽"
+        }
+
+        name {
+          contents: "Offline users"
+        }
+      }
+    }
+  }
+
+  rest = frame : GroupHeader.always {
+    width: 100%
+  }
+
+  orders = frame : RuleRow.rule-chosen {
+    width: 100%,
+
+    glyph {
+      contents: arrow-right-left-glyph
+    }
+
+    words {
+
+      scope {
+        contents: "*.example.com/v1/orders/* @Go…"
+      }
+
+      outcome {
+
+        effect {
+          contents: "转发到 staging.example.com:8443/api/v1/"
+        }
+
+        name {
+          contents: "Orders → staging"
+        }
+      }
+    }
+  }
+
+  analytics = frame : RuleRow.rule {
+    width: 100%,
+
+    glyph {
+      contents: eye-off-glyph
+    }
+
+    words {
+
+      scope {
+        contents: "analytics.example.com @Google…"
+      }
+
+      outcome {
+
+        effect {
+          contents: "不在抓包列表里显示"
+        }
+
+        name {
+          contents: "Hide analytics"
+        }
+      }
+    }
+  }
+
+  pause = frame : RuleRow.rule {
+    width: 100%,
+
+    glyph {
+      contents: octagon-pause-glyph
+    }
+
+    words {
+
+      scope {
+        contents: "/v1/users"
+      }
+
+      outcome {
+
+        effect {
+          contents: "停下请求"
+        }
+
+        name {
+          contents: "Pause user requests"
+        }
+      }
+    }
+  }
+
+  payments = frame : RuleRow.rule {
+    width: 100%,
+
+    glyph {
+      contents: octagon-pause-glyph
+    }
+
+    words {
+
+      scope {
+        contents: "POST /v1/payments"
+      }
+
+      outcome {
+
+        effect {
+          contents: "停下响应"
+        }
+
+        name {
+          contents: "Inspect payments"
+        }
       }
     }
   }

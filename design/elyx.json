@@ -1,7 +1,7 @@
 {
   "name": "vscroxy-design",
   "files": { "include": ["."] },
-  "assets": { "include": ["resources/icons"] },
+  "assets": { "include": ["resources/icons", "resources/marks"] },
   "fonts": { "include": ["resources/fonts"] },
   "canvasColor": { "file": "tokens/colors.elyx", "token": "colors.window" },
   "color": { "space": "sRGB", "depth": "RGBA8", "encoding": "hex" },

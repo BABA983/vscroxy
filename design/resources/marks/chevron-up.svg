@@ -1,0 +1,4 @@
+<!-- drawChevron in internal/uikit/field.go -->
+<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6">
+  <path d="M0.8 7.65 5 3.5 9.2 7.65" />
+</svg>

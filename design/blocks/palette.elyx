@@ -1,0 +1,490 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/text.elyx" as Text
+import "controls/field.elyx" as Field
+import "controls/kbd.elyx" as Kbd
+import "controls/surface.elyx" as Surface
+import "controls/mark.elyx" as Mark
+import "resources/icons/search.svg" as search-glyph
+
+// One command: 40 high, inset 4 points from the panel's edge.
+@variants(command-chosen)
+export command = frame {
+  left: 0px,
+  top: 0px,
+  width: 712px,
+  height: Sizes.heights.palette-row,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+  padding: [0px, Sizes.space.l],
+  corner-radius: Sizes.radii.control,
+  children: [words, key],
+
+  words = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+    children: [label, detail],
+
+    label = text : Text.body {
+      contents: "发送草稿",
+      font-size: Sizes.type-sizes.palette-row,
+      line-height: 1.428571
+    }
+
+    detail = text : Text.small {
+      contents: "请求编辑器",
+      fill: Colors.colors.muted-foreground
+    }
+  }
+
+  key = frame : Kbd.kbd {
+
+    prefix {
+      contents: "⌘"
+    }
+
+    key {
+      contents: "↩"
+    }
+  }
+}
+
+export command-chosen = frame : command {
+  left: 760px,
+  top: 0px,
+  fill: Colors.colors.accent
+}
+
+// Command palette: it hangs near the window's top.
+export command-palette = frame {
+  left: 0px,
+  top: 64px,
+  width: Sizes.widths.command-palette,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+  children: [back, query, top-rule, results, bottom-rule, keys],
+
+  back = frame : Surface.popover {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  query = frame {
+    width: 100%,
+    height: Sizes.heights.palette-input,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+    padding: [0px, Sizes.space.xl],
+    children: [glyph, placeholder, escape],
+
+    glyph = asset {
+      width: Sizes.icons.large,
+      height: Sizes.icons.large,
+      fill: Colors.colors.muted-foreground,
+      contents: search-glyph
+    }
+
+    placeholder = text : Text.body {
+      contents: "搜索命令、请求和环境",
+      width: 100%,
+      line-height: 0,
+      font-size: Sizes.type-sizes.title,
+      fill: Colors.colors.muted-foreground
+    }
+
+    escape = frame : Kbd.kbd {
+
+      prefix {
+        contents: "",
+        display: .none
+      }
+
+      key {
+        contents: "esc"
+      }
+    }
+  }
+
+  top-rule = frame {
+    width: 100%,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  results = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+    padding: Sizes.space.xs,
+    children: [first, second, third, fourth],
+
+    first = frame : command-chosen {
+
+      words {
+
+        label {
+          contents: "发送草稿"
+        }
+
+        detail {
+          contents: "请求编辑器"
+        }
+      }
+
+      key {
+
+        prefix {
+          contents: "⌘"
+        }
+
+        key {
+          contents: "↩"
+        }
+      }
+    }
+
+    second = frame : command {
+
+      words {
+
+        label {
+          contents: "打开设置"
+        }
+
+        detail {
+          contents: "外观、代理、证书"
+        }
+      }
+
+      key {
+
+        prefix {
+          contents: "⌘"
+        }
+
+        key {
+          contents: ","
+        }
+      }
+    }
+
+    third = frame : command {
+
+      words {
+
+        label {
+          contents: "复制为 cURL"
+        }
+
+        detail {
+          contents: "选中的抓包，包含请求头"
+        }
+      }
+
+      key {
+
+        prefix {
+          contents: "⌘"
+        }
+
+        key {
+          contents: "C"
+        }
+      }
+    }
+
+    fourth = frame : command {
+
+      words {
+
+        label {
+          contents: "重放 3 个请求"
+        }
+
+        detail {
+          contents: "抓包列表里选中的请求"
+        }
+      }
+
+      key {
+
+        prefix {
+          contents: "⌘"
+        }
+
+        key {
+          contents: "R"
+        }
+      }
+    }
+  }
+
+  bottom-rule = frame {
+    width: 100%,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  keys = frame {
+    width: 100%,
+    height: 40px,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+    padding: [0px, Sizes.space.xl],
+    children: [up, down, choose, enter, open, escape, close],
+
+    up = frame : Kbd.kbd {
+
+      prefix {
+        contents: "",
+        display: .none
+      }
+
+      key {
+        contents: "↑"
+      }
+    }
+
+    down = frame : Kbd.kbd {
+
+      prefix {
+        contents: "",
+        display: .none
+      }
+
+      key {
+        contents: "↓"
+      }
+    }
+
+    choose = text : Text.small {
+      contents: "选择"
+    }
+
+    enter = frame : Kbd.kbd {
+
+      prefix {
+        contents: "",
+        display: .none
+      }
+
+      key {
+        contents: "↩"
+      }
+    }
+
+    open = text : Text.small {
+      contents: "打开"
+    }
+
+    escape = frame : Kbd.kbd {
+
+      prefix {
+        contents: "",
+        display: .none
+      }
+
+      key {
+        contents: "esc"
+      }
+    }
+
+    close = text : Text.small {
+      contents: "关闭"
+    }
+  }
+}
+
+// QuickPick: a menu's panel under the button that opened it. The dot is the
+// tab already shown; the wash is the keyboard's row.
+export quick-pick = frame {
+  left: 760px,
+  top: 64px,
+  width: 320px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xs}},
+  padding: Sizes.space.s,
+  children: [back, query, rows, rule, keys],
+
+  back = frame : Surface.menu {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  query = frame : Field.pane-search {
+    width: 100%,
+    padding: [0px, Sizes.space.xs],
+    border: [{color: Colors.colors.field-edge, width: Sizes.strokes.hairline}, {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}],
+
+    value {
+      contents: "搜索标签"
+    }
+  }
+
+  rows = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+    children: [heading, first, second, third],
+
+    heading = frame {
+      height: 22px,
+      layout: {stack: {align-items: .center, item-gap: 0px}},
+      padding: [0px, Sizes.space.s],
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "打开的标签"
+      }
+    }
+
+    first = frame {
+      width: 100%,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+      padding: [0px, Sizes.space.s],
+      corner-radius: Sizes.radii.control,
+      fill: Colors.colors.muted,
+      children: [method, label, detail, current],
+
+      method = text : Text.mono {
+        contents: "GET",
+        font-style: "Bold",
+        font-size: Sizes.type-sizes.method-tag,
+        letter-spacing: 0%,
+        fill: Colors.colors.method-get
+      }
+
+      label = text : Text.body {
+        contents: "项目列表",
+        width: 100%
+      }
+
+      detail = text : Text.meta {
+        contents: "工作区"
+      }
+
+      current = shape : Mark.dot-ink {}
+    }
+
+    second = frame {
+      width: 100%,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+      padding: [0px, Sizes.space.s],
+      corner-radius: Sizes.radii.control,
+      children: [method, label, dirty, detail],
+
+      method = text : Text.mono {
+        contents: "POST",
+        font-style: "Bold",
+        font-size: Sizes.type-sizes.method-tag,
+        letter-spacing: 0%,
+        fill: Colors.colors.method-post
+      }
+
+      label = text : Text.body {
+        contents: "创建项目",
+        width: 100%
+      }
+
+      dirty = shape : Mark.dot-ink {}
+
+      detail = text : Text.meta {
+        contents: "工作区"
+      }
+    }
+
+    third = frame {
+      width: 100%,
+      height: Sizes.heights.row,
+      layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+      padding: [0px, Sizes.space.s],
+      corner-radius: Sizes.radii.control,
+      children: [method, label, detail],
+
+      method = text : Text.mono {
+        contents: "DELETE",
+        font-style: "Bold",
+        font-size: Sizes.type-sizes.method-tag,
+        letter-spacing: 0%,
+        fill: Colors.colors.danger
+      }
+
+      label = text : Text.body {
+        contents: "删除项目",
+        width: 100%
+      }
+
+      detail = text : Text.meta {
+        contents: "管理"
+      }
+    }
+  }
+
+  rule = frame {
+    width: 100%,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  keys = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+    padding: [Sizes.space.xs, Sizes.space.s],
+    children: [move, choose, enter, open, escape, close],
+
+    move = frame : Kbd.kbd {
+
+      prefix {
+        contents: "",
+        display: .none
+      }
+
+      key {
+        contents: "↑↓"
+      }
+    }
+
+    choose = text : Text.small {
+      contents: "选择"
+    }
+
+    enter = frame : Kbd.kbd {
+
+      prefix {
+        contents: "",
+        display: .none
+      }
+
+      key {
+        contents: "↵"
+      }
+    }
+
+    open = text : Text.small {
+      contents: "打开"
+    }
+
+    escape = frame : Kbd.kbd {
+
+      prefix {
+        contents: "",
+        display: .none
+      }
+
+      key {
+        contents: "esc"
+      }
+    }
+
+    close = text : Text.small {
+      contents: "关闭"
+    }
+  }
+}

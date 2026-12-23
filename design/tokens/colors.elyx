@@ -1,6 +1,7 @@
 import "tokens/colors.dark.elyx" as dark
 
-// The roles of uikit.Palette in internal/uikit/theme.go, light values.
+// Every role of uikit.Palette in internal/uikit/theme.go, light values, then
+// the washes and edges components derive from them.
 file {}
 
 @variants(dark.dark-colors)
@@ -9,18 +10,72 @@ export colors = tokens {
   background: rgb(96.8627%, 98.4314%, 96.4706%),
   input: rgb(90.9804%, 92.9412%, 89.8039%),
   border: rgb(86.6667%, 89.4118%, 85.098%),
-  muted: rgb(4.3137%, 5.098%, 4.3137%, 7.0588%),
   foreground: rgb(4.3137%, 5.098%, 4.3137%),
   muted-foreground: rgb(34.902%, 34.902%, 34.902%),
   faint: rgb(54.1176%, 56.0784%, 53.3333%),
   primary: rgb(9.0196%, 9.8039%, 9.0196%),
+  primary-hover: rgb(18.4314%, 19.2157%, 18.4314%),
+  primary-pressed: rgb(18.4314%, 19.2157%, 18.4314%),
   primary-foreground: rgb(98.0392%, 98.0392%, 97.2549%),
   ring: rgb(38.8235%, 43.1373%, 38.0392%),
   switch-on: rgb(9.0196%, 9.8039%, 9.0196%),
   success: rgb(17.2549%, 47.0588%, 30.1961%),
+  info: rgb(18.4314%, 43.1373%, 64.7059%),
+  warning: rgb(52.549%, 37.6471%, 5.8824%),
+  danger: rgb(72.549%, 25.8824%, 23.5294%),
   method-get: rgb(18.4314%, 43.1373%, 64.7059%),
   method-post: rgb(35.6863%, 41.9608%, 10.9804%),
+  method-patch: rgb(47.8431%, 24.3137%, 42.7451%),
+  socket: rgb(16.8627%, 40.7843%, 40.7843%),
+  editor-foreground: rgb(14.1176%, 16.0784%, 18.0392%),
+  editor-keyword: rgb(84.3137%, 22.7451%, 28.6275%),
+  editor-entity: rgb(43.5294%, 25.8824%, 75.6863%),
+  editor-tag: rgb(13.3333%, 52.549%, 22.7451%),
+  editor-variable: rgb(89.0196%, 38.4314%, 3.5294%),
+  editor-constant: rgb(0%, 36.0784%, 77.2549%),
+  editor-string: rgb(1.1765%, 18.4314%, 38.4314%),
+  editor-regexp: rgb(1.1765%, 18.4314%, 38.4314%),
+  editor-comment: rgb(41.5686%, 45.098%, 49.0196%),
+  editor-invalid: rgb(70.1961%, 11.3725%, 15.6863%),
+  editor-error: rgb(81.9608%, 14.1176%, 18.4314%),
+  editor-warning: rgb(60.3922%, 40.3922%, 0%),
   diff-added: rgb(18.4314%, 50.1961%, 32.1569%),
   diff-removed: rgb(76.8627%, 30.9804%, 29.0196%),
-  menu-edge: rgb(0%, 0%, 0%, 7.8431%)
+  diff-meta: rgb(62.7451%, 43.9216%, 7.451%),
+  scrim: rgb(0%, 0%, 0%, 34.902%),
+  shadow: rgb(4.3137%, 5.098%, 4.3137%, 16.0784%),
+  // Control faces: fills() in theme.go.
+  muted: opacity(foreground, 7.0588%),
+  muted-hover: opacity(foreground, 10.9804%),
+  muted-pressed: opacity(foreground, 14.902%),
+  accent: opacity(foreground, 7.0588%),
+  // Selection ladder: list.go.
+  wash-hover: opacity(foreground, 3.9216%),
+  wash-chosen-dim: opacity(foreground, 5.8824%),
+  wash-chosen: opacity(foreground, 9.0196%),
+  // Faces written straight into a component, not named in Go.
+  tab-hover: opacity(foreground, 3.1373%),
+  tab-active: opacity(foreground, 5.098%),
+  secondary-hover: opacity(foreground, 5.098%),
+  field-edge: opacity(foreground, 14.902%),
+  find-toggle-edge: opacity(foreground, 27.8431%),
+  split-hover: opacity(foreground, 32.1569%),
+  sidebar-divider-hover: opacity(foreground, 14.1176%),
+  outline-check-edge: opacity(muted-foreground, 45.098%),
+  switch-off: opacity(muted-foreground, 20%),
+  scroll-thumb: opacity(muted-foreground, 40%),
+  scroll-thumb-hover: opacity(muted-foreground, 70.1961%),
+  scroll-thumb-active: opacity(foreground, 40%),
+  danger-hover: rgb(64.3137%, 23.5294%, 21.1765%),
+  danger-pressed: rgb(57.6471%, 21.1765%, 19.2157%),
+  switch-knob-on: primary-foreground,
+  swatch-text: rgb(100%, 100%, 100%),
+  // Shadow layers: tokens.go. The app draws them at about 63% of the alpha
+  // written there (10%, and 80% and 60% under a dark menu); these are the drawn
+  // values.
+  shadow-ring: rgb(0%, 0%, 0%, 7.8431%),
+  shadow-kbd-ring: rgb(0%, 0%, 0%, 10.1961%),
+  shadow-layer: rgb(0%, 0%, 0%, 6.4235%),
+  shadow-menu-near: rgb(0%, 0%, 0%, 6.4235%),
+  shadow-menu-far: rgb(0%, 0%, 0%, 6.4235%)
 }

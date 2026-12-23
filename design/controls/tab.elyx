@@ -1,0 +1,77 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+
+// Tabs, CountedTabs and SubTabs share this 24-point chip.
+@variants(tab-hover, tab-pressed, tab-focus, tab-on)
+export tab = frame {
+  top: 0px,
+  height: Sizes.heights.row,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+  padding: [1px, Sizes.space.s, 0px, Sizes.space.s],
+  corner-radius: Sizes.radii.inner,
+  children: [label, dot, count],
+
+  label = text {
+    contents: "参数",
+    font-family: Sizes.families.ui,
+    font-size: Sizes.type-sizes.small,
+    fill: Colors.colors.muted-foreground
+  }
+
+  dot = shape {
+    display: .none,
+    type: .ellipse,
+    width: Sizes.icons.dot,
+    height: Sizes.icons.dot,
+    fill: Colors.colors.success
+  }
+
+  count = text {
+    contents: "5",
+    font-family: Sizes.families.ui,
+    font-size: Sizes.type-sizes.meta,
+    display: .none,
+    font-features: [.tabular-figures],
+    fill: Colors.colors.muted-foreground
+  }
+}
+
+export tab-hover = frame : tab {
+  left: 72px,
+  top: 0px,
+  fill: Colors.colors.wash-hover,
+
+  label {
+    fill: Colors.colors.foreground
+  }
+}
+
+export tab-pressed = frame : tab {
+  left: 144px,
+  top: 0px,
+  fill: Colors.colors.muted,
+
+  label {
+    fill: Colors.colors.foreground
+  }
+}
+
+export tab-focus = frame : tab {
+  left: 216px,
+  top: 0px,
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+}
+
+export tab-on = frame : tab {
+  left: 288px,
+  top: 0px,
+  fill: Colors.colors.wash-chosen,
+
+  label {
+    fill: Colors.colors.foreground
+  }
+}

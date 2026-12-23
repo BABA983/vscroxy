@@ -1,0 +1,52 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/text.elyx" as Text
+import "controls/quietButton.elyx" as QuietButton
+import "resources/icons/check.svg" as check-glyph
+import "resources/icons/copy.svg" as copy-glyph
+
+// CodeBlock: the one surface that uses the Input face. A copy shows a check
+// for a moment.
+@variants(block-copied)
+export block = frame {
+  left: 0px,
+  top: 0px,
+  width: 440px,
+  layout: {stack: {align-items: .start, item-gap: Sizes.space.m}},
+  padding: 13px,
+  corner-radius: Sizes.radii.control,
+  fill: Colors.colors.input,
+  border: {color: Colors.colors.border, width: Sizes.strokes.hairline},
+  children: [code, copy],
+
+  code = text : Text.code {
+    contents: "curl https://api.example.com/v1/projects \\\n  -H 'Accept: application/json'",
+    width: 100%
+  }
+
+  copy = frame : QuietButton.icon-button {
+
+    glyph {
+      contents: copy-glyph
+    }
+  }
+}
+
+export block-copied = frame : block {
+  left: 464px,
+  top: 0px,
+
+  copy {
+
+    glyph {
+      contents: check-glyph,
+      fill: Colors.colors.success
+    }
+  }
+}

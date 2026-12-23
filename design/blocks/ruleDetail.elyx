@@ -1,218 +1,382 @@
 use "resources/fonts/Geist-Regular.ttf"
 use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
 use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
 
 import "tokens/colors.elyx" as Colors
 import "tokens/sizes.elyx" as Sizes
 import "controls/button.elyx" as Button
-import "controls/field.elyx" as Field
+import "controls/text.elyx" as Text
 import "controls/toggle.elyx" as Toggle
-import "resources/icons/arrow-right-left.svg" as forward-icon
-import "resources/icons/replace.svg" as replace-icon
-import "resources/icons/ellipsis.svg" as more-icon
-import "resources/icons/x.svg" as close-icon
+import "controls/quietButton.elyx" as QuietButton
+import "controls/field.elyx" as Field
+import "resources/icons/arrow-right-left.svg" as arrow-right-left-glyph
+import "resources/icons/ellipsis.svg" as ellipsis-glyph
+import "resources/icons/plus.svg" as plus-glyph
+import "resources/icons/replace.svg" as replace-glyph
+import "resources/icons/x.svg" as x-glyph
 
-// A field's label, and the style every section heading here shares.
-section-label = text {
-  left: 800px,
-  contents: "哪些请求",
-  font-size: Sizes.type-sizes.small,
-  fill: Colors.colors.muted-foreground
-}
-
-// One request this rule acted on, so a person sees that it works.
-hit = frame {
-  left: 800px,
-  top: 40px,
-  width: 328px,
-  height: 24px,
-  children: [method, path, status],
-
-  method = text {
-    left: 0px,
-    height: 100%,
-    vertical-align: .center,
-    contents: "GET",
-    font-family: "Geist Mono",
-    font-size: Sizes.type-sizes.small,
-    fill: Colors.colors.method-get
-  }
-
-  path = text {
-    left: 40px,
-    height: 100%,
-    vertical-align: .center,
-    contents: "/login",
-    font-family: "Geist Mono",
-    font-size: Sizes.type-sizes.small,
-    fill: Colors.colors.foreground
-  }
-
-  status = text {
-    right: 0px,
-    height: 100%,
-    vertical-align: .center,
-    contents: "200",
-    font-family: "Geist Mono",
-    font-size: Sizes.type-sizes.small,
-    fill: Colors.colors.muted-foreground
-  }
-}
-
-// Editing a forward rule: which requests, where to, and proof that it acts.
+// The editor beside the list, 361 wide. The labels are 12-point muted ink,
+// yet 应用 is 13-point body ink. A header longer than its field is cut there.
 export forward = frame {
-  width: 360px,
-  height: 542px,
+  left: 0px,
+  top: 0px,
+  width: 361px,
+  height: 652px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
   fill: Colors.colors.background,
-  border: {color: Colors.colors.border, width: 1px, sides: [.left]},
+  border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.left]},
+  padding: [0px, Sizes.space.xl, 0px, 17px],
   children: [head, form, actions],
 
   head = frame {
-    left: 16px,
-    top: 5px,
-    width: 328px,
-    height: 28px,
+    width: 100%,
+    height: 36px,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
     children: [glyph, title, more, close],
 
     glyph = asset {
-      left: 0px,
-      top: 7px,
-      width: 14px,
-      height: 14px,
+      width: Sizes.icons.inline,
+      height: Sizes.icons.inline,
       fill: Colors.colors.foreground,
-      contents: forward-icon
+      contents: arrow-right-left-glyph
     }
 
-    title = text {
-      left: 22px,
-      height: 100%,
-      vertical-align: .center,
+    title = text : Text.body-strong {
       contents: "转发",
-      font-style: "Medium",
-      font-size: Sizes.type-sizes.body,
-      fill: Colors.colors.foreground
+      width: 100%,
+      line-height: 0
     }
 
-    more = asset {
-      right: 28px,
-      top: 6px,
-      width: 16px,
-      height: 16px,
-      fill: Colors.colors.muted-foreground,
-      contents: more-icon
+    more = frame : QuietButton.row-icon-button {
+
+      glyph {
+        contents: ellipsis-glyph
+      }
     }
 
-    close = asset {
-      right: 0px,
-      top: 6px,
-      width: 16px,
-      height: 16px,
-      fill: Colors.colors.muted-foreground,
-      contents: close-icon
+    close = frame : QuietButton.row-icon-button {
+
+      glyph {
+        contents: x-glyph
+      }
     }
   }
 
   form = frame {
-    left: 16px,
-    top: 48px,
-    width: 328px,
-    layout: {stack: {direction: .column, item-gap: 20px}},
-    children: [requests, destination, scene, recent],
+    width: 100%,
+    height: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+    padding: [10px, 2px, 0px, 2px],
+    children: [requests, destination, called, scene],
 
     requests = frame {
       width: 100%,
-      layout: {stack: {direction: .column, item-gap: 6px}},
-      children: [label, field, add],
+      layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.s}},
+      padding: [0px, 0px, 0px, 0px],
+      children: [name, scope, app-name, app, headers, add-condition],
 
-      label = text : section-label {}
+      name = frame {
+        height: 18px,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        children: [label],
 
-      field = frame : Field.field {
-        value {
-          contents: "app.test.example.com"
+        label = text : Text.small {
+          contents: "哪些请求",
+          line-height: 0,
+          fill: Colors.colors.muted-foreground
         }
       }
 
-      add = frame : Button.quiet {}
+      scope = frame : Field.field {
+        width: 100%,
+        overflow: .clip,
+
+        value {
+          contents: "*.example.com/v1/orders/*",
+          font-family: Sizes.families.mono,
+          letter-spacing: Sizes.tracking.mono-body
+        }
+      }
+
+      app-name = text : Text.body {
+        contents: "应用",
+        line-height: Sizes.line-heights.body-chinese
+      }
+
+      app = frame : Field.field {
+        width: 100%,
+        overflow: .clip,
+
+        value {
+          contents: "Google Chrome*",
+          font-family: Sizes.families.mono,
+          letter-spacing: Sizes.tracking.mono-body
+        }
+      }
+
+      headers = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
+        children: [header-1, header-2, add-header],
+
+        header-1 = frame {
+          width: 100%,
+          height: Sizes.heights.control,
+          layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+          children: [key, test, value, drop],
+
+          key = frame : Field.field {
+            width: 70px,
+            overflow: .clip,
+
+            value {
+              contents: "X-Env",
+              font-family: Sizes.families.mono,
+              letter-spacing: Sizes.tracking.mono-body
+            }
+          }
+
+          test = frame : Field.select {
+            width: 140px,
+
+            value {
+              contents: "等于"
+            }
+          }
+
+          value = frame : Field.field {
+            width: 70px,
+            overflow: .clip,
+
+            value {
+              contents: "stagin",
+              font-family: Sizes.families.mono,
+              letter-spacing: Sizes.tracking.mono-body
+            }
+          }
+
+          drop = frame : QuietButton.row-icon-button {
+
+            glyph {
+              contents: x-glyph
+            }
+          }
+        }
+
+        header-2 = frame {
+          width: 100%,
+          height: Sizes.heights.control,
+          layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+          children: [key, test, gap, drop],
+
+          key = frame : Field.field {
+            width: 82px,
+            overflow: .clip,
+
+            value {
+              contents: "Authori",
+              font-family: Sizes.families.mono,
+              letter-spacing: Sizes.tracking.mono-body
+            }
+          }
+
+          test = frame : Field.select {
+            width: 140px,
+
+            value {
+              contents: "存在"
+            }
+          }
+
+          gap = frame {
+            width: 100%,
+            height: 1px
+          }
+
+          drop = frame : QuietButton.row-icon-button {
+
+            glyph {
+              contents: x-glyph
+            }
+          }
+        }
+
+        add-header = frame {
+          height: Sizes.heights.control-small,
+          layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+          children: [glyph, label],
+
+          glyph = asset {
+            width: Sizes.icons.inline,
+            height: Sizes.icons.inline,
+            fill: Colors.colors.muted-foreground,
+            contents: plus-glyph
+          }
+
+          label = text : Text.meta {
+            contents: "添加请求头条件",
+            line-height: 0
+          }
+        }
+      }
+
+      add-condition = frame {
+        height: Sizes.heights.control-small,
+        layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+        children: [glyph, label],
+
+        glyph = asset {
+          width: Sizes.icons.inline,
+          height: Sizes.icons.inline,
+          fill: Colors.colors.muted-foreground,
+          contents: plus-glyph
+        }
+
+        label = text : Text.meta {
+          contents: "添加条件",
+          line-height: 0
+        }
+      }
     }
 
     destination = frame {
       width: 100%,
-      layout: {stack: {direction: .column, item-gap: 6px}},
-      children: [label, field, keep],
+      layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.s}},
+      padding: [20px, 0px, 0px, 0px],
+      children: [name, host, paths, keep],
 
-      label = text : section-label {
-        contents: "转发到"
+      name = frame {
+        height: 18px,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        children: [label],
+
+        label = text : Text.small {
+          contents: "转发到",
+          line-height: 0,
+          fill: Colors.colors.muted-foreground
+        }
       }
 
-      field = frame : Field.field {}
+      host = frame : Field.field {
+        width: 100%,
+        overflow: .clip,
 
-      keep = frame {
-        height: 24px,
-        layout: {stack: {align-items: .center, item-gap: 8px}},
-        children: [mark, name],
+        value {
+          contents: "staging.example.com:8443",
+          font-family: Sizes.families.mono,
+          letter-spacing: Sizes.tracking.mono-body
+        }
+      }
 
-        mark = frame : Toggle.box {}
+      paths = frame {
+        width: 100%,
+        layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+        children: [before, becomes, after],
 
-        name = text {
-          contents: "让服务器看到原来的域名",
-          font-size: Sizes.type-sizes.body,
-          fill: Colors.colors.foreground
+        before = frame : Field.field {
+          width: 100%,
+          overflow: .clip,
+
+          value {
+            contents: "/v1/",
+            font-family: Sizes.families.mono,
+            letter-spacing: Sizes.tracking.mono-body
+          }
+        }
+
+        becomes = text : Text.small {
+          contents: "→",
+          line-height: 0,
+          fill: Colors.colors.muted-foreground
+        }
+
+        after = frame : Field.field {
+          width: 100%,
+          overflow: .clip,
+
+          value {
+            contents: "/api/v1/",
+            font-family: Sizes.families.mono,
+            letter-spacing: Sizes.tracking.mono-body
+          }
+        }
+      }
+
+      keep = frame : Toggle.check-on {
+        height: 20px,
+
+        label {
+          contents: "让服务器看到原来的域名"
+        }
+      }
+    }
+
+    called = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.s}},
+      padding: [20px, 0px, 0px, 0px],
+      children: [name, name-field],
+
+      name = frame {
+        height: 18px,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        children: [label],
+
+        label = text : Text.small {
+          contents: "名称",
+          line-height: 0,
+          fill: Colors.colors.muted-foreground
+        }
+      }
+
+      name-field = frame : Field.field {
+        width: 100%,
+        overflow: .clip,
+
+        value {
+          contents: "Orders → staging"
         }
       }
     }
 
     scene = frame {
       width: 100%,
-      layout: {stack: {direction: .column, item-gap: 6px}},
-      children: [label, select],
+      layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.s}},
+      padding: [20px, 0px, 0px, 0px],
+      children: [name, scenario],
 
-      label = text : section-label {
-        contents: "场景"
-      }
+      name = frame {
+        height: 18px,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        children: [label],
 
-      select = frame : Field.select {}
-    }
-
-    recent = frame {
-      width: 100%,
-      layout: {stack: {direction: .column, item-gap: 2px}},
-      children: [label, first, second, third],
-
-      label = text : section-label {
-        contents: "最近生效 12 次"
-      }
-
-      first = frame : hit {
-        path {
-          contents: "/login/callback"
-        }
-
-        status {
-          contents: "302"
+        label = text : Text.small {
+          contents: "场景",
+          line-height: 0,
+          fill: Colors.colors.muted-foreground
         }
       }
 
-      second = frame : hit {}
+      scenario = frame : Field.select {
+        width: 100%,
 
-      third = frame : hit {
-        path {
-          contents: "/assets/index.js"
+        value {
+          contents: "始终生效"
         }
       }
     }
   }
 
   actions = frame {
-    right: 16px,
-    bottom: 12px,
-    height: 28px,
-    layout: {stack: {align-items: .center, item-gap: 8px}},
+    width: 100%,
+    height: 40px,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m, justify-content: .end}},
+    padding: [0px, 0px, Sizes.space.l, 0px],
     children: [cancel, save],
 
     cancel = frame : Button.secondary {
-      glyph {
-        display: .none
-      }
 
       label {
         contents: "取消"
@@ -220,9 +384,6 @@ export forward = frame {
     }
 
     save = frame : Button.primary {
-      glyph {
-        display: .none
-      }
 
       label {
         contents: "保存"
@@ -231,199 +392,180 @@ export forward = frame {
   }
 }
 
-// One changed value: where it is, what it was, what it becomes.
-change = frame {
-  left: 800px,
-  top: 100px,
-  width: 328px,
-  layout: {stack: {direction: .column, item-gap: 4px}},
-  children: [place, before, after],
-
-  place = frame {
-    width: 100%,
-    height: 18px,
-    layout: {stack: {align-items: .center, item-gap: 6px}},
-    children: [name, part],
-
-    name = text {
-      contents: "name",
-      font-family: "Geist Mono",
-      font-size: Sizes.type-sizes.small,
-      fill: Colors.colors.foreground
-    }
-
-    part = text {
-      contents: "响应正文",
-      font-size: Sizes.type-sizes.meta,
-      fill: Colors.colors.muted-foreground
-    }
-  }
-
-  before = text {
-    left: 0px,
-    height: 20px,
-    vertical-align: .center,
-    contents: "−  \"jack\"",
-    font-family: "Geist Mono",
-    font-size: Sizes.type-sizes.small,
-    fill: Colors.colors.diff-removed
-  }
-
-  after = frame {
-    width: 100%,
-    height: Sizes.heights.control,
-    layout: {stack: {align-items: .center, item-gap: 0px}},
-    padding: [0px, 10px],
-    corner-radius: Sizes.radii.control,
-    fill: Colors.colors.input,
-    children: [value],
-
-    value = text {
-      contents: "\"lucy\"",
-      font-family: "Geist Mono",
-      font-size: Sizes.type-sizes.small,
-      fill: Colors.colors.diff-added
-    }
-  }
-}
-
-// Editing a change rule: every changed value with what it was.
+// A new change rule, before its first change.
 export content = frame {
   left: 400px,
-  width: 360px,
-  height: 542px,
+  top: 0px,
+  width: 361px,
+  height: 652px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
   fill: Colors.colors.background,
-  border: {color: Colors.colors.border, width: 1px, sides: [.left]},
+  border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.left]},
+  padding: [0px, Sizes.space.xl, 0px, 17px],
   children: [head, form, actions],
 
   head = frame {
-    left: 16px,
-    top: 5px,
-    width: 328px,
-    height: 28px,
+    width: 100%,
+    height: 36px,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
     children: [glyph, title, more, close],
 
     glyph = asset {
-      left: 0px,
-      top: 7px,
-      width: 14px,
-      height: 14px,
+      width: Sizes.icons.inline,
+      height: Sizes.icons.inline,
       fill: Colors.colors.foreground,
-      contents: replace-icon
+      contents: replace-glyph
     }
 
-    title = text {
-      left: 22px,
-      height: 100%,
-      vertical-align: .center,
+    title = text : Text.body-strong {
       contents: "改内容",
-      font-style: "Medium",
-      font-size: Sizes.type-sizes.body,
-      fill: Colors.colors.foreground
+      width: 100%,
+      line-height: 0
     }
 
-    more = asset {
-      right: 28px,
-      top: 6px,
-      width: 16px,
-      height: 16px,
-      fill: Colors.colors.muted-foreground,
-      contents: more-icon
+    more = frame : QuietButton.row-icon-button {
+
+      glyph {
+        contents: ellipsis-glyph
+      }
     }
 
-    close = asset {
-      right: 0px,
-      top: 6px,
-      width: 16px,
-      height: 16px,
-      fill: Colors.colors.muted-foreground,
-      contents: close-icon
+    close = frame : QuietButton.row-icon-button {
+
+      glyph {
+        contents: x-glyph
+      }
     }
   }
 
   form = frame {
-    left: 16px,
-    top: 48px,
-    width: 328px,
-    layout: {stack: {direction: .column, item-gap: 20px}},
+    width: 100%,
+    height: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+    padding: [10px, 2px, 0px, 2px],
     children: [requests, changes, scene],
 
     requests = frame {
       width: 100%,
-      layout: {stack: {direction: .column, item-gap: 6px}},
-      children: [label, field, add],
+      layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.s}},
+      padding: [0px, 0px, 0px, 0px],
+      children: [name, scope, add-condition],
 
-      label = text : section-label {}
+      name = frame {
+        height: 18px,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        children: [label],
 
-      field = frame : Field.field {
-        value {
-          contents: "app.test.example.com/api/me"
+        label = text : Text.small {
+          contents: "哪些请求",
+          line-height: 0,
+          fill: Colors.colors.muted-foreground
         }
       }
 
-      add = frame : Button.quiet {}
+      scope = frame : Field.field-focus {
+        width: 100%,
+
+        value {
+          contents: "api.example.com/v1/users",
+          font-family: Sizes.families.mono,
+          letter-spacing: Sizes.tracking.mono-body,
+          fill: Colors.colors.muted-foreground
+        }
+      }
+
+      add-condition = frame {
+        height: Sizes.heights.control-small,
+        layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+        children: [glyph, label],
+
+        glyph = asset {
+          width: Sizes.icons.inline,
+          height: Sizes.icons.inline,
+          fill: Colors.colors.muted-foreground,
+          contents: plus-glyph
+        }
+
+        label = text : Text.meta {
+          contents: "添加条件",
+          line-height: 0
+        }
+      }
     }
 
     changes = frame {
       width: 100%,
-      layout: {stack: {direction: .column, item-gap: 12px}},
-      children: [label, name, role, add],
+      layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.s}},
+      padding: [20px, 0px, 0px, 0px],
+      children: [name, add-change],
 
-      label = text : section-label {
-        contents: "改成"
-      }
+      name = frame {
+        height: 18px,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        children: [label],
 
-      name = frame : change {}
-
-      role = frame : change {
-        place {
-          name {
-            contents: "role"
-          }
-        }
-
-        before {
-          contents: "−  \"guest\""
-        }
-
-        after {
-          value {
-            contents: "\"admin\""
-          }
+        label = text : Text.small {
+          contents: "改成",
+          line-height: 0,
+          fill: Colors.colors.muted-foreground
         }
       }
 
-      add = frame : Button.quiet {
-        label {
-          contents: "再改一处"
+      add-change = frame {
+        height: Sizes.heights.control-small,
+        layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+        children: [glyph, label],
+
+        glyph = asset {
+          width: Sizes.icons.inline,
+          height: Sizes.icons.inline,
+          fill: Colors.colors.muted-foreground,
+          contents: plus-glyph
+        }
+
+        label = text : Text.meta {
+          contents: "选择要改的内容",
+          line-height: 0
         }
       }
     }
 
     scene = frame {
       width: 100%,
-      layout: {stack: {direction: .column, item-gap: 6px}},
-      children: [label, select],
+      layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.s}},
+      padding: [20px, 0px, 0px, 0px],
+      children: [name, scenario],
 
-      label = text : section-label {
-        contents: "场景"
+      name = frame {
+        height: 18px,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        children: [label],
+
+        label = text : Text.small {
+          contents: "场景",
+          line-height: 0,
+          fill: Colors.colors.muted-foreground
+        }
       }
 
-      select = frame : Field.select {}
+      scenario = frame : Field.select {
+        width: 100%,
+
+        value {
+          contents: "Offline demo"
+        }
+      }
     }
   }
 
   actions = frame {
-    right: 16px,
-    bottom: 12px,
-    height: 28px,
-    layout: {stack: {align-items: .center, item-gap: 8px}},
+    width: 100%,
+    height: 40px,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m, justify-content: .end}},
+    padding: [0px, 0px, Sizes.space.l, 0px],
     children: [cancel, save],
 
     cancel = frame : Button.secondary {
-      glyph {
-        display: .none
-      }
 
       label {
         contents: "取消"
@@ -431,9 +573,6 @@ export content = frame {
     }
 
     save = frame : Button.primary {
-      glyph {
-        display: .none
-      }
 
       label {
         contents: "保存"

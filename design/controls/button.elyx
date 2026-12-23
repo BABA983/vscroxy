@@ -1,40 +1,239 @@
 use "resources/fonts/Geist-Regular.ttf"
 use "resources/fonts/Geist-Medium.ttf"
-use "resources/fonts/GeistMono-Regular.ttf"
 
 import "tokens/colors.elyx" as Colors
 import "tokens/sizes.elyx" as Sizes
 import "resources/icons/plus.svg" as plus
+import "resources/marks/spinner.svg" as spinner
 
-@variants(secondary)
+// PrimaryButton: the one action a screen or dialog is for. The glyph is
+// hidden, as the Go button takes a label only; a page may show it.
+@variants(primary-hover, primary-pressed, primary-focus, primary-disabled, primary-busy)
 export primary = frame {
   height: Sizes.heights.control,
-  layout: {
-    stack: {align-items: .center, justify-content: .center, item-gap: 6px}
-  },
-  padding: [0px, 12px],
+  layout: {stack: {align-items: .center, justify-content: .center, item-gap: Sizes.space.s}},
+  padding: [1px, Sizes.insets.control, 0px, Sizes.insets.control],
   corner-radius: Sizes.radii.control,
   fill: Colors.colors.primary,
-  children: [glyph, label],
+  children: [glyph, label, busy],
+
+  busy = asset {
+    display: .none,
+    ignore-stack: .true,
+    left: 18.875px,
+    top: 5.875px,
+    width: 16.25px,
+    height: 16.25px,
+    fill: opacity(Colors.colors.primary-foreground, 50%),
+    contents: spinner
+  }
 
   glyph = asset {
-    width: 14px,
-    height: 14px,
+    display: .none,
+    width: Sizes.icons.inline,
+    height: Sizes.icons.inline,
     fill: Colors.colors.primary-foreground,
     contents: plus
   }
 
   label = text {
-    contents: "新建规则",
-    font-style: "Medium",
+    contents: "发送",
+    font-family: Sizes.families.ui,
+    font-style: Sizes.weights.medium,
     font-size: Sizes.type-sizes.body,
     fill: Colors.colors.primary-foreground
   }
 }
 
-secondary = frame : primary {
+export primary-hover = frame : primary {
+  left: 100px,
+  fill: Colors.colors.primary-hover
+}
+
+export primary-pressed = frame : primary {
+  left: 200px,
+  fill: Colors.colors.primary-pressed
+}
+
+export primary-focus = frame : primary {
+  left: 300px,
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+}
+
+// MyGo halves the face and the label apart, so the label shows through twice.
+export primary-disabled = frame : primary {
+  left: 400px,
+  fill: opacity(Colors.colors.primary, 50%),
+
+  label {
+    opacity: 0.5
+  }
+}
+
+// Busy keeps the label's width and turns a spinner in its place.
+export primary-busy = frame : primary {
+  left: 500px,
+  fill: opacity(Colors.colors.primary, 50%),
+
+  label {
+    opacity: 0
+  }
+
+  busy {
+    display: .visible
+  }
+}
+
+// DestructiveButton: only in a confirmation's footer.
+@variants(destructive-hover, destructive-pressed, destructive-focus, destructive-disabled)
+export destructive = frame : primary {
   top: 48px,
-  fill: Colors.colors.muted,
+  fill: Colors.colors.danger,
+
+  label {
+    contents: "删除"
+  }
+}
+
+export destructive-hover = frame : destructive {
+  top: 48px,
+  left: 100px,
+  fill: Colors.colors.danger-hover
+}
+
+export destructive-pressed = frame : destructive {
+  top: 48px,
+  left: 200px,
+  fill: Colors.colors.danger-pressed
+}
+
+export destructive-focus = frame : destructive {
+  top: 48px,
+  left: 300px,
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+}
+
+export destructive-disabled = frame : destructive {
+  top: 48px,
+  left: 400px,
+  fill: opacity(Colors.colors.danger, 50%),
+
+  label {
+    opacity: 0.5
+  }
+}
+
+// SecondaryButton: clear with a hairline; hover and pressed share one face.
+@variants(secondary-hover, secondary-focus, secondary-disabled)
+export secondary = frame {
+  top: 96px,
+  height: Sizes.heights.secondary,
+  layout: {stack: {align-items: .center, justify-content: .center, item-gap: Sizes.space.s}},
+  padding: [1px, 9px, 0px, 9px],
+  corner-radius: Sizes.radii.inner,
+  border: {color: Colors.colors.border, width: Sizes.strokes.hairline},
+  children: [glyph, label],
+
+  glyph = asset {
+    display: .none,
+    width: Sizes.icons.inline,
+    height: Sizes.icons.inline,
+    fill: Colors.colors.foreground,
+    contents: plus
+  }
+
+  label = text {
+    contents: "复制为 cURL",
+    font-family: Sizes.families.ui,
+    font-size: Sizes.type-sizes.small,
+    fill: Colors.colors.foreground
+  }
+}
+
+export secondary-hover = frame : secondary {
+  top: 96px,
+  left: 120px,
+  fill: Colors.colors.secondary-hover
+}
+
+export secondary-focus = frame : secondary {
+  top: 96px,
+  left: 240px,
+  border: [
+    {color: Colors.colors.border, width: Sizes.strokes.hairline},
+    {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  ]
+}
+
+export secondary-disabled = frame : secondary {
+  top: 96px,
+  left: 360px,
+  opacity: 0.5
+}
+
+// CompactButton: the same face at 22 points and the meta size.
+@variants(compact-hover, compact-focus, compact-disabled)
+export compact = frame : secondary {
+  top: 144px,
+  height: Sizes.heights.control-small,
+  padding: [0px, 9px],
+
+  label {
+    contents: "复制",
+    font-size: Sizes.type-sizes.meta
+  }
+}
+
+export compact-hover = frame : compact {
+  top: 144px,
+  left: 120px,
+  fill: Colors.colors.secondary-hover
+}
+
+export compact-focus = frame : compact {
+  top: 144px,
+  left: 240px,
+  border: [
+    {color: Colors.colors.border, width: Sizes.strokes.hairline},
+    {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  ]
+}
+
+export compact-disabled = frame : compact {
+  top: 144px,
+  left: 360px,
+  opacity: 0.5
+}
+
+// LinkButton: an inline action with no face until the pointer arrives.
+@variants(link-hover, link-focus, link-disabled)
+export link = frame {
+  top: 192px,
+  height: Sizes.heights.control-small,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+  padding: [0px, Sizes.insets.control-small],
+  corner-radius: Sizes.radii.inner,
+  children: [glyph, label],
+
+  glyph = asset {
+    width: Sizes.icons.inline,
+    height: Sizes.icons.inline,
+    fill: Colors.colors.muted-foreground,
+    contents: plus
+  }
+
+  label = text {
+    contents: "添加条件",
+    font-family: Sizes.families.ui,
+    font-size: Sizes.type-sizes.meta,
+    fill: Colors.colors.muted-foreground
+  }
+}
+
+export link-hover = frame : link {
+  top: 192px,
+  left: 120px,
+  fill: Colors.colors.muted-hover,
 
   glyph {
     fill: Colors.colors.foreground
@@ -45,22 +244,14 @@ secondary = frame : primary {
   }
 }
 
-export quiet = frame {
-  top: 96px,
-  height: Sizes.heights.control-small,
-  layout: {stack: {align-items: .center, item-gap: 5px}},
-  children: [glyph, label],
+export link-focus = frame : link {
+  top: 192px,
+  left: 240px,
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+}
 
-  glyph = asset {
-    width: 14px,
-    height: 14px,
-    fill: Colors.colors.muted-foreground,
-    contents: plus
-  }
-
-  label = text {
-    contents: "添加条件",
-    font-size: Sizes.type-sizes.small,
-    fill: Colors.colors.muted-foreground
-  }
+export link-disabled = frame : link {
+  top: 192px,
+  left: 360px,
+  opacity: 0.5
 }

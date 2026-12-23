@@ -1,83 +1,92 @@
 use "resources/fonts/Geist-Regular.ttf"
 use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
 use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
 
 import "tokens/colors.elyx" as Colors
 import "tokens/sizes.elyx" as Sizes
+import "controls/text.elyx" as Text
 import "controls/toggle.elyx" as Toggle
-import "resources/icons/chevron-down.svg" as chevron-down
-import "resources/icons/chevron-right.svg" as chevron-right
+import "controls/quietButton.elyx" as QuietButton
+import "resources/icons/chevron-down.svg" as chevron-down-glyph
+import "resources/icons/chevron-right.svg" as chevron-right-glyph
+import "resources/icons/ellipsis.svg" as ellipsis-glyph
 
-// A scenario and its switch. Turning one on turns the other off, so the
-// scenarios that are off fold to one line.
-@variants(closed, always)
-export open = frame {
-  width: 888px,
-  height: Sizes.heights.row,
-  children: [chevron, title, switch],
+// A scenario and its switch. Its name starts where the rules' boxes do.
+@variants(scenario-folded, always)
+export scenario = frame {
+  left: 0px,
+  top: 0px,
+  width: 1059px,
+  height: 40px,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+  padding: [0px, Sizes.space.m, 0px, Sizes.space.s],
+  fill: Colors.colors.background,
+  children: [arrow, label, count, gap, more, power],
 
-  chevron = asset {
-    left: 4px,
-    top: 9px,
-    width: 14px,
-    height: 14px,
+  arrow = asset {
+    width: Sizes.icons.inline,
+    height: Sizes.icons.inline,
     fill: Colors.colors.muted-foreground,
-    contents: chevron-down
+    contents: chevron-down-glyph
   }
 
-  title = frame {
-    left: 28px,
-    height: 100%,
-    layout: {stack: {align-items: .center, item-gap: 8px}},
-    children: [name, count],
+  label = text : Text.body-strong {
+    contents: "Offline demo",
+    line-height: 0
+  }
 
-    name = text {
-      contents: "本地登录 IAM",
-      font-style: "Medium",
-      font-size: Sizes.type-sizes.body,
-      fill: Colors.colors.foreground
+  count = text : Text.meta {
+    contents: "2 条规则",
+    line-height: 0
+  }
+
+  gap = frame {
+    width: 100%,
+    height: 1px
+  }
+
+  more = frame : QuietButton.row-icon-button {
+
+    glyph {
+      contents: ellipsis-glyph
     }
-
-    count = text {
-      contents: "3 条规则",
-      font-size: Sizes.type-sizes.small,
-      fill: Colors.colors.muted-foreground
-    }
   }
 
-  switch = frame : Toggle.switch {
-    left: .nil,
-    right: 10px,
-    top: 7px
-  }
+  power = frame : Toggle.switch {}
 }
 
-export closed = frame : open {
-  top: 48px,
+export scenario-folded = frame : scenario {
+  left: 1100px,
+  top: 0px,
 
-  chevron {
-    contents: chevron-right
+  arrow {
+    contents: chevron-right-glyph
   }
 
-  switch {
-    fill: opacity(Colors.colors.ring, 40%),
-
-    thumb {
-      left: 2px
-    }
-  }
+  @with-variant(Toggle.switch-off)
+  power {}
 }
 
-export always = frame : open {
-  top: 96px,
+// Rules outside any scenario have no switch.
+export always = frame : scenario {
+  left: 2200px,
+  top: 0px,
 
-  title {
-    name {
-      contents: "始终生效"
-    }
+  label {
+    contents: "始终生效"
   }
 
-  switch {
+  count {
+    contents: "4 条规则"
+  }
+
+  more {
+    display: .none
+  }
+
+  power {
     display: .none
   }
 }

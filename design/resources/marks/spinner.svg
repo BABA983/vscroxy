@@ -1,0 +1,15 @@
+<!-- One frame of MyGo's Spinner, ui/indicators.go -->
+<svg xmlns="http://www.w3.org/2000/svg" width="16.25" height="16.25" viewBox="0 0 16.25 16.25" fill="none" stroke="currentColor" stroke-width="1.28" stroke-linecap="round">
+  <path d="M8.125 4.735 8.125 1.215" stroke-opacity="0.575" />
+  <path d="M9.820 5.189 11.580 2.141" stroke-opacity="0.646" />
+  <path d="M11.061 6.430 14.109 4.670" stroke-opacity="0.717" />
+  <path d="M11.515 8.125 15.035 8.125" stroke-opacity="0.787" />
+  <path d="M11.061 9.820 14.109 11.580" stroke-opacity="0.858" />
+  <path d="M9.820 11.061 11.580 14.109" stroke-opacity="0.929" />
+  <path d="M8.125 11.515 8.125 15.035" stroke-opacity="1.000" />
+  <path d="M6.430 11.061 4.670 14.109" stroke-opacity="0.221" />
+  <path d="M5.189 9.820 2.141 11.580" stroke-opacity="0.292" />
+  <path d="M4.735 8.125 1.215 8.125" stroke-opacity="0.363" />
+  <path d="M5.189 6.430 2.141 4.670" stroke-opacity="0.433" />
+  <path d="M6.430 5.189 4.670 2.141" stroke-opacity="0.504" />
+</svg>

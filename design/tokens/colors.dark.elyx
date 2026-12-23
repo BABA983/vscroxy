@@ -1,6 +1,7 @@
 import "tokens/colors.elyx" as base
 
-// The dark values of the same roles.
+// The dark values of the same roles. A wash is declared again here: one
+// inherited from the light group would stay a wash of the light foreground.
 @context(appearance="dark")
 file {}
 
@@ -9,18 +10,72 @@ export dark-colors = tokens : base.colors {
   background: rgb(6.2745%, 8.6275%, 7.0588%),
   input: rgb(9.0196%, 12.1569%, 10.1961%),
   border: rgb(10.5882%, 13.7255%, 14.1176%),
-  muted: rgb(96.4706%, 100%, 96.0784%, 7.0588%),
   foreground: rgb(96.4706%, 100%, 96.0784%),
   muted-foreground: rgb(61.1765%, 64.3137%, 61.1765%),
   faint: rgb(42.7451%, 46.2745%, 43.1373%),
-  primary: rgb(91.7647%, 95.2941%, 91.3726%),
+  primary: rgb(91.7647%, 95.2941%, 91.3725%),
+  primary-hover: rgb(82.7451%, 85.8824%, 82.3529%),
+  primary-pressed: rgb(82.7451%, 85.8824%, 82.3529%),
   primary-foreground: rgb(4.3137%, 5.098%, 4.3137%),
   ring: rgb(60.3922%, 65.8824%, 60.3922%),
   switch-on: rgb(54.1176%, 60%, 54.1176%),
   success: rgb(32.9412%, 72.1569%, 47.451%),
+  info: rgb(56.0784%, 70.1961%, 81.9608%),
+  warning: rgb(83.9216%, 62.7451%, 21.9608%),
+  danger: rgb(83.9216%, 46.2745%, 43.9216%),
   method-get: rgb(56.0784%, 70.1961%, 81.9608%),
   method-post: rgb(70.9804%, 76.0784%, 47.8431%),
+  method-patch: rgb(78.8235%, 60.3922%, 74.1176%),
+  socket: rgb(43.5294%, 76.4706%, 83.9216%),
+  editor-foreground: rgb(88.2353%, 89.4118%, 90.9804%),
+  editor-keyword: rgb(97.6471%, 45.8824%, 51.3725%),
+  editor-entity: rgb(70.1961%, 57.2549%, 94.1176%),
+  editor-tag: rgb(52.1569%, 90.9804%, 61.5686%),
+  editor-variable: rgb(100%, 67.0588%, 43.9216%),
+  editor-constant: rgb(47.451%, 72.1569%, 100%),
+  editor-string: rgb(61.9608%, 79.6078%, 100%),
+  editor-regexp: rgb(85.8824%, 92.9412%, 100%),
+  editor-comment: rgb(41.5686%, 45.098%, 49.0196%),
+  editor-invalid: rgb(99.2157%, 68.2353%, 71.7647%),
+  editor-error: rgb(97.2549%, 31.7647%, 28.6275%),
+  editor-warning: rgb(82.3529%, 60%, 13.3333%),
   diff-added: rgb(29.4118%, 65.8824%, 43.1373%),
   diff-removed: rgb(83.9216%, 46.2745%, 43.9216%),
-  menu-edge: rgb(100%, 100%, 100%, 10.1961%)
+  diff-meta: rgb(83.9216%, 62.7451%, 21.9608%),
+  scrim: rgb(0%, 0%, 0%, 34.902%),
+  shadow: rgb(0%, 0%, 0%, 50.1961%),
+  // Control faces: fills() in theme.go.
+  muted: opacity(foreground, 7.0588%),
+  muted-hover: opacity(foreground, 10.9804%),
+  muted-pressed: opacity(foreground, 14.902%),
+  accent: opacity(foreground, 7.0588%),
+  // Selection ladder: list.go.
+  wash-hover: opacity(foreground, 3.9216%),
+  wash-chosen-dim: opacity(foreground, 5.8824%),
+  wash-chosen: opacity(foreground, 9.0196%),
+  // Faces written straight into a component, not named in Go.
+  tab-hover: opacity(foreground, 3.1373%),
+  tab-active: opacity(foreground, 5.098%),
+  secondary-hover: opacity(foreground, 5.098%),
+  field-edge: opacity(foreground, 14.902%),
+  find-toggle-edge: opacity(foreground, 27.8431%),
+  split-hover: opacity(foreground, 32.1569%),
+  sidebar-divider-hover: opacity(foreground, 14.1176%),
+  outline-check-edge: opacity(muted-foreground, 45.098%),
+  switch-off: opacity(muted-foreground, 20%),
+  scroll-thumb: opacity(muted-foreground, 40%),
+  scroll-thumb-hover: opacity(muted-foreground, 70.1961%),
+  scroll-thumb-active: opacity(foreground, 40%),
+  danger-hover: rgb(85.4902%, 52.549%, 50.1961%),
+  danger-pressed: rgb(86.6667%, 58.0392%, 55.2941%),
+  switch-knob-on: rgb(100%, 100%, 100%),
+  swatch-text: rgb(100%, 100%, 100%),
+  // Shadow layers: tokens.go. The app draws them at about 63% of the alpha
+  // written there (10%, and 80% and 60% under a dark menu); these are the drawn
+  // values.
+  shadow-ring: rgb(100%, 100%, 100%, 10.1961%),
+  shadow-kbd-ring: rgb(100%, 100%, 100%, 10.1961%),
+  shadow-layer: rgb(0%, 0%, 0%, 6.4235%),
+  shadow-menu-near: rgb(0%, 0%, 0%, 50.4000%),
+  shadow-menu-far: rgb(0%, 0%, 0%, 37.8000%)
 }

@@ -1,0 +1,208 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/button.elyx" as Button
+import "controls/text.elyx" as Text
+import "controls/field.elyx" as Field
+import "resources/icons/case-sensitive.svg" as case-sensitive-glyph
+import "resources/icons/regex.svg" as regex-glyph
+import "resources/icons/whole-word.svg" as whole-word-glyph
+
+// FormRow: MyGo's Field with the kit's control. An error is one more line; the
+// description stays.
+@variants(row-invalid)
+export row = frame {
+  left: 0px,
+  top: 0px,
+  layout: {stack: {align-items: .start, item-gap: Sizes.space.l}},
+  children: [name, body],
+
+  name = frame {
+    height: Sizes.heights.control,
+    layout: {stack: {align-items: .center, item-gap: 0px}},
+    children: [label],
+
+    label = text : Text.body {
+      contents: "端口",
+      line-height: 0
+    }
+  }
+
+  body = frame {
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.s}},
+    children: [control, about, problem],
+
+    control = frame : Field.field {
+
+      value {
+        contents: "8080"
+      }
+    }
+
+    about = text : Text.small {
+      contents: "留空自动选择；1024–65535。",
+      fill: Colors.colors.muted-foreground
+    }
+
+    problem = text : Text.small {
+      contents: "端口必须在 1024–65535 之间。",
+      display: .none,
+      fill: Colors.colors.danger
+    }
+  }
+}
+
+export row-invalid = frame : row {
+  left: 340px,
+  top: 0px,
+
+  body {
+
+    @with-variant(Field.field-invalid)
+    control {
+
+      value {
+        contents: "80"
+      }
+    }
+
+    problem {
+      display: .visible
+    }
+  }
+}
+
+// InputActionRow: the field takes what the actions leave.
+export input-action = frame {
+  left: 0px,
+  top: 96px,
+  width: 540px,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+  children: [path, file, folder],
+
+  path = frame : Field.field {
+    width: 100%,
+    overflow: .clip,
+
+    value {
+      contents: "response.json",
+      font-family: Sizes.families.mono,
+      letter-spacing: Sizes.tracking.mono-body
+    }
+  }
+
+  file = frame : Button.secondary {
+
+    label {
+      contents: "文件"
+    }
+  }
+
+  folder = frame : Button.secondary {
+
+    label {
+      contents: "文件夹"
+    }
+  }
+}
+
+// TextActionRow.
+export text-action = frame {
+  left: 0px,
+  top: 144px,
+  width: 540px,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+  children: [label, clear],
+
+  label = text : Text.body-strong {
+    contents: "response.json",
+    width: 100%
+  }
+
+  clear = frame : Button.link {
+
+    glyph {
+      display: .none
+    }
+
+    label {
+      contents: "清除"
+    }
+  }
+}
+
+// FindField with FindToggles: an option that is on takes the 7% face and a
+// 28% edge.
+export find = frame {
+  left: 0px,
+  top: 192px,
+  width: 280px,
+  height: Sizes.heights.control,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+  padding: [0px, Sizes.space.xs, 0px, 12px],
+  corner-radius: Sizes.radii.control,
+  fill: Colors.colors.background,
+  border: [{color: Colors.colors.field-edge, width: Sizes.strokes.hairline}, {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}],
+  children: [value, letter-case, whole-word, regex],
+
+  value = text : Text.small {
+    contents: "projects",
+    width: 100%,
+    line-height: 0
+  }
+
+  letter-case = frame {
+    width: Sizes.heights.control-small,
+    min-width: Sizes.heights.control-small,
+    height: Sizes.heights.control-small,
+    layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+    corner-radius: Sizes.radii.inner,
+    fill: Colors.colors.accent,
+    border: {color: Colors.colors.find-toggle-edge, width: Sizes.strokes.hairline},
+    children: [glyph],
+
+    glyph = asset {
+      width: Sizes.icons.inline,
+      height: Sizes.icons.inline,
+      fill: Colors.colors.foreground,
+      contents: case-sensitive-glyph
+    }
+  }
+
+  whole-word = frame {
+    width: Sizes.heights.control-small,
+    min-width: Sizes.heights.control-small,
+    height: Sizes.heights.control-small,
+    layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+    corner-radius: Sizes.radii.inner,
+    children: [glyph],
+
+    glyph = asset {
+      width: Sizes.icons.inline,
+      height: Sizes.icons.inline,
+      fill: Colors.colors.muted-foreground,
+      contents: whole-word-glyph
+    }
+  }
+
+  regex = frame {
+    width: Sizes.heights.control-small,
+    min-width: Sizes.heights.control-small,
+    height: Sizes.heights.control-small,
+    layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+    corner-radius: Sizes.radii.inner,
+    children: [glyph],
+
+    glyph = asset {
+      width: Sizes.icons.inline,
+      height: Sizes.icons.inline,
+      fill: Colors.colors.muted-foreground,
+      contents: regex-glyph
+    }
+  }
+}

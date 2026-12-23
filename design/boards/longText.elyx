@@ -1,0 +1,903 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/button.elyx" as Button
+import "controls/text.elyx" as Text
+import "controls/segmented.elyx" as Segmented
+import "controls/toggle.elyx" as Toggle
+import "controls/quietButton.elyx" as QuietButton
+import "controls/field.elyx" as Field
+import "controls/mark.elyx" as Mark
+import "controls/chip.elyx" as Chip
+import "controls/callout.elyx" as Callout
+import "blocks/menu.elyx" as Menu
+import "blocks/tooltip.elyx" as Tooltip
+import "blocks/hoverCard.elyx" as HoverCard
+import "blocks/dialog.elyx" as Dialog
+import "blocks/toast.elyx" as Toast
+import "blocks/palette.elyx" as Palette
+import "blocks/sidebar.elyx" as Sidebar
+import "blocks/documentTabs.elyx" as DocumentTabs
+import "blocks/paneHeader.elyx" as PaneHeader
+import "blocks/dataRow.elyx" as DataRow
+import "blocks/emptyState.elyx" as EmptyState
+import "blocks/settingsCard.elyx" as SettingsCard
+import "blocks/formRow.elyx" as FormRow
+import "blocks/keyValueTable.elyx" as KeyValueTable
+import "blocks/ruleRow.elyx" as RuleRow
+import "resources/icons/globe.svg" as globe-glyph
+
+// One long English sample for every kind of component.
+export english = frame {
+  left: 0px,
+  top: 0px,
+  width: 1600px,
+  height: 1256px,
+  fill: Colors.colors.background,
+  overflow: .clip,
+  children: [
+    board-title,
+    board-note,
+    primary-name,
+    primary,
+    secondary-name,
+    secondary,
+    compact-name,
+    compact,
+    link-name,
+    link,
+    toolbar-name,
+    toolbar,
+    segmented-name,
+    segmented,
+    check-name,
+    check,
+    tabs-name,
+    tabs,
+    field-name,
+    field,
+    select-name,
+    select,
+    search-name,
+    search,
+    chip-name,
+    chip,
+    callout-name,
+    callout,
+    form-name,
+    form,
+    status-name,
+    status,
+    badge-name,
+    badge,
+    menu-name,
+    menu,
+    tip-name,
+    tip,
+    hover-card-name,
+    hover-card,
+    dialog-name,
+    dialog,
+    toast-name,
+    toast,
+    empty-name,
+    empty,
+    sidebar-name,
+    sidebar,
+    document-name,
+    document,
+    row-name,
+    row,
+    rule-name,
+    rule,
+    card-name,
+    card,
+    table-name,
+    table,
+    command-name,
+    command
+  ],
+
+  board-title = text : Text.display {
+    left: 40px,
+    top: 32px,
+    contents: "英文长文案"
+  }
+
+  board-note = text : Text.small {
+    left: 40px,
+    top: 66px,
+    contents: "每类组件一个长例子：按钮和菜单跟着文字变宽，提示、弹窗和说明折行，行和标签从结尾省略。",
+    fill: Colors.colors.muted-foreground
+  }
+
+  primary-name = text : Text.meta {
+    left: 40px,
+    top: 104px,
+    contents: "主按钮",
+    line-height: 0,
+    height: 16px
+  }
+
+  primary = frame : Button.primary {
+    left: 40px,
+    top: 124px,
+
+    label {
+      contents: "Start capturing with the system proxy"
+    }
+  }
+
+  secondary-name = text : Text.meta {
+    left: 340px,
+    top: 104px,
+    contents: "次按钮",
+    line-height: 0,
+    height: 16px
+  }
+
+  secondary = frame : Button.secondary {
+    left: 340px,
+    top: 124px,
+
+    label {
+      contents: "Copy the selected requests as cURL"
+    }
+  }
+
+  compact-name = text : Text.meta {
+    left: 640px,
+    top: 104px,
+    contents: "小按钮",
+    line-height: 0,
+    height: 16px
+  }
+
+  compact = frame : Button.compact {
+    left: 640px,
+    top: 124px,
+
+    label {
+      contents: "Import the system hosts file…"
+    }
+  }
+
+  link-name = text : Text.meta {
+    left: 880px,
+    top: 104px,
+    contents: "链接按钮",
+    line-height: 0,
+    height: 16px
+  }
+
+  link = frame : Button.link {
+    left: 880px,
+    top: 124px,
+
+    label {
+      contents: "Add another header condition"
+    }
+  }
+
+  toolbar-name = text : Text.meta {
+    left: 1160px,
+    top: 104px,
+    contents: "工具条按钮",
+    line-height: 0,
+    height: 16px
+  }
+
+  toolbar = frame : QuietButton.toolbar {
+    left: 1160px,
+    top: 124px,
+
+    label {
+      contents: "Pause matching requests"
+    }
+  }
+
+  segmented-name = text : Text.meta {
+    left: 40px,
+    top: 176px,
+    contents: "分段控件，按文字变宽",
+    line-height: 0,
+    height: 16px
+  }
+
+  segmented = frame : Segmented.small {
+    left: 40px,
+    top: 196px,
+
+    on {
+      width: 110px,
+
+      label {
+        contents: "Personal settings"
+      }
+    }
+
+    off {
+      width: 120px,
+
+      label {
+        contents: "Workspace settings"
+      }
+    }
+  }
+
+  check-name = text : Text.meta {
+    left: 340px,
+    top: 176px,
+    contents: "勾选框",
+    line-height: 0,
+    height: 16px
+  }
+
+  check = frame : Toggle.check-on {
+    left: 340px,
+    top: 196px,
+
+    label {
+      contents: "Keep the original host name visible to the server"
+    }
+  }
+
+  tabs-name = text : Text.meta {
+    left: 880px,
+    top: 176px,
+    contents: "窗格标签",
+    line-height: 0,
+    height: 16px
+  }
+
+  tabs = frame : PaneHeader.strip {
+    left: 880px,
+    top: 196px,
+    width: 420px,
+
+    tab-0 {
+
+      label {
+        contents: "Response body"
+      }
+    }
+
+    tab-1 {
+
+      label {
+        contents: "Response headers"
+      }
+    }
+
+    tab-2 {
+
+      label {
+        contents: "Protocol insights"
+      }
+    }
+
+    tab-3 {
+
+      label {
+        contents: "Cookies"
+      }
+    }
+
+    tab-4 {
+
+      label {
+        contents: "Timing breakdown"
+      }
+    }
+
+    tab-5 {
+
+      label {
+        contents: "Raw"
+      }
+    }
+
+    tab-6 {
+
+      label {
+        contents: "Checks"
+      }
+    }
+  }
+
+  field-name = text : Text.meta {
+    left: 40px,
+    top: 248px,
+    contents: "输入框，放不下就截断",
+    line-height: 0,
+    height: 16px
+  }
+
+  field = frame : Field.field {
+    left: 40px,
+    top: 268px,
+    width: 240px,
+    overflow: .clip,
+
+    value {
+      contents: "api.staging.internal.example.co"
+    }
+  }
+
+  select-name = text : Text.meta {
+    left: 340px,
+    top: 248px,
+    contents: "选择框",
+    line-height: 0,
+    height: 16px
+  }
+
+  select = frame : Field.select {
+    left: 340px,
+    top: 268px,
+    width: 260px,
+    min-width: 260px,
+
+    value {
+      contents: "Always follow the system language"
+    }
+  }
+
+  search-name = text : Text.meta {
+    left: 640px,
+    top: 248px,
+    contents: "搜索框",
+    line-height: 0,
+    height: 16px
+  }
+
+  search = frame : Field.search {
+    left: 640px,
+    top: 268px,
+    width: 420px,
+
+    value {
+      contents: "Search settings, tools, rules, scripts, host profiles or @modified"
+    }
+  }
+
+  chip-name = text : Text.meta {
+    left: 1160px,
+    top: 248px,
+    contents: "条件标签",
+    line-height: 0,
+    height: 16px
+  }
+
+  chip = frame : Chip.query {
+    left: 1160px,
+    top: 268px,
+
+    term {
+
+      label {
+        contents: "header:x-forwarded-proto=https"
+      }
+    }
+  }
+
+  callout-name = text : Text.meta {
+    left: 40px,
+    top: 324px,
+    contents: "提示行，折行时图标停在第一行",
+    line-height: 0,
+    height: 16px
+  }
+
+  callout = frame : Callout.danger {
+    left: 40px,
+    top: 344px,
+    width: 440px,
+
+    label {
+      contents: "The proxy could not bind 127.0.0.1:7890 because another application is already listening on that port."
+    }
+
+    action {
+
+      label {
+        contents: "Try again"
+      }
+    }
+  }
+
+  form-name = text : Text.meta {
+    left: 560px,
+    top: 324px,
+    contents: "表单行，出错",
+    line-height: 0,
+    height: 16px
+  }
+
+  form = frame : FormRow.row-invalid {
+    left: 560px,
+    top: 344px,
+
+    name {
+
+      label {
+        contents: "Local port"
+      }
+    }
+
+    body {
+
+      control {
+
+        value {
+          contents: "80"
+        }
+      }
+
+      about {
+        contents: "Leave blank to pick a free port."
+      }
+
+      problem {
+        contents: "Port must be between 1024 and 65535."
+      }
+    }
+  }
+
+  status-name = text : Text.meta {
+    left: 980px,
+    top: 324px,
+    contents: "状态",
+    line-height: 0,
+    height: 16px
+  }
+
+  status = frame : Mark.response-status-server-error {
+    left: 980px,
+    top: 344px,
+
+    label {
+      contents: "511 Network Authentication Required"
+    }
+  }
+
+  badge-name = text : Text.meta {
+    left: 1240px,
+    top: 324px,
+    contents: "徽标",
+    line-height: 0,
+    height: 16px
+  }
+
+  badge = frame : Mark.badge-warning {
+    left: 1240px,
+    top: 344px,
+
+    label {
+      contents: "Not trusted yet"
+    }
+  }
+
+  menu-name = text : Text.meta {
+    left: 40px,
+    top: 444px,
+    contents: "菜单，随最长的一项变宽",
+    line-height: 0,
+    height: 16px
+  }
+
+  menu = frame : Menu.menu {
+    left: 40px,
+    top: 464px,
+    width: 380px,
+
+    curl {
+
+      label {
+        contents: "Copy the request as a cURL command"
+      }
+    }
+
+    fetch {
+
+      label {
+        contents: "Copy the request as a JavaScript fetch call"
+      }
+    }
+
+    replay {
+
+      label {
+        contents: "Replay with the same headers and body"
+      }
+    }
+
+    delete {
+
+      label {
+        contents: "Delete the selected requests"
+      }
+    }
+  }
+
+  tip-name = text : Text.meta {
+    left: 480px,
+    top: 444px,
+    contents: "提示，最宽 450 后折行",
+    line-height: 0,
+    height: 16px
+  }
+
+  tip = frame : Tooltip.wrapped {
+    left: 480px,
+    top: 464px,
+    width: 450px,
+
+    label {
+      contents: "https://api.example.com/v1/organizations/73/projects?\ninclude=members,permissions&page=2&per_page=50"
+    }
+  }
+
+  hover-card-name = text : Text.meta {
+    left: 1000px,
+    top: 444px,
+    contents: "悬停卡片",
+    line-height: 0,
+    height: 16px
+  }
+
+  hover-card = frame : HoverCard.card {
+    left: 1000px,
+    top: 464px,
+
+    title {
+      contents: "GET /v1/organizations/73/projects/members"
+    }
+
+    facts {
+
+      label {
+        contents: "200 · 1242 ms · 1.80 KB · application/json"
+      }
+    }
+
+    rows {
+
+      address {
+
+        value {
+          contents: "https://api.example.com/v1/organizations/73/\nprojects/members?page=2"
+        }
+      }
+
+      host {
+
+        key {
+          contents: "Host"
+        }
+      }
+
+      client {
+
+        key {
+          contents: "Client"
+        }
+
+        value {
+          contents: "Google Chrome Helper (Renderer)"
+        }
+      }
+    }
+  }
+
+  dialog-name = text : Text.meta {
+    left: 40px,
+    top: 648px,
+    contents: "确认弹窗",
+    line-height: 0,
+    height: 16px
+  }
+
+  dialog = frame : Dialog.delete {
+    left: 40px,
+    top: 668px,
+
+    head {
+
+      title {
+        contents: "Delete 3 requests from the shared collection?",
+        line-height: Sizes.line-heights.body
+      }
+    }
+
+    message {
+      contents: "They are removed for everyone who uses this workspace. Captured traffic is not affected.",
+      line-height: Sizes.line-heights.body
+    }
+
+    detail {
+      contents: "This cannot be undone."
+    }
+
+    actions {
+
+      back-out {
+
+        label {
+          contents: "Cancel"
+        }
+      }
+
+      yes {
+
+        label {
+          contents: "Delete requests"
+        }
+      }
+    }
+  }
+
+  toast-name = text : Text.meta {
+    left: 480px,
+    top: 648px,
+    contents: "通知",
+    line-height: 0,
+    height: 16px
+  }
+
+  toast = frame : Toast.warning {
+    left: 480px,
+    top: 668px,
+
+    line {
+
+      title {
+        contents: "The root certificate is not trusted on this computer"
+      }
+    }
+
+    detail {
+
+      label {
+        contents: "Install it to read the content of HTTPS requests and responses."
+      }
+    }
+  }
+
+  empty-name = text : Text.meta {
+    left: 1000px,
+    top: 648px,
+    contents: "空状态",
+    line-height: 0,
+    height: 16px
+  }
+
+  empty = frame : EmptyState.empty {
+    left: 1000px,
+    top: 668px,
+    height: 180px,
+
+    mark {
+      display: .none
+    }
+
+    title {
+      contents: "Right-click a capture to change it"
+    }
+
+    hint {
+      contents: "Right-click a value and choose Change to…, or a request and choose Forward to…."
+    }
+
+    actions {
+
+      primary {
+
+        label {
+          contents: "Open captures"
+        }
+      }
+
+      secondary {
+        display: .none
+      }
+    }
+  }
+
+  sidebar-name = text : Text.meta {
+    left: 40px,
+    top: 872px,
+    contents: "侧栏行，结尾省略",
+    line-height: 0,
+    height: 16px
+  }
+
+  sidebar = frame : Sidebar.row {
+    left: 40px,
+    top: 892px,
+
+    glyph {
+      contents: globe-glyph
+    }
+
+    label {
+      contents: "api.staging.internal.…"
+    }
+
+    count {
+      contents: "1,159"
+    }
+  }
+
+  document-name = text : Text.meta {
+    left: 340px,
+    top: 872px,
+    contents: "文档标签，最宽 200",
+    line-height: 0,
+    height: 16px
+  }
+
+  document = frame : DocumentTabs.tab-active {
+    left: 340px,
+    top: 892px,
+    width: 200px,
+
+    label {
+      contents: "List organization mem…"
+    }
+  }
+
+  row-name = text : Text.meta {
+    left: 640px,
+    top: 872px,
+    contents: "数据行",
+    line-height: 0,
+    height: 16px
+  }
+
+  row = frame : DataRow.row-chosen {
+    left: 640px,
+    top: 892px,
+
+    path {
+      contents: "/v1/organizations/73/projects/members/permissions?incl…"
+    }
+
+    facts {
+      contents: "200 · 1242 ms"
+    }
+  }
+
+  rule-name = text : Text.meta {
+    left: 40px,
+    top: 940px,
+    contents: "规则行",
+    line-height: 0,
+    height: 16px
+  }
+
+  rule = frame : RuleRow.rule {
+    left: 40px,
+    top: 960px,
+
+    words {
+
+      scope {
+        contents: "*.staging.example.com/v1/organizations/* +2 mo…"
+      }
+
+      outcome {
+
+        effect {
+          contents: "Forward to staging.example.com:8443/api/v1/"
+        }
+
+        name {
+          contents: "Organization requests → staging"
+        }
+      }
+    }
+  }
+
+  card-name = text : Text.meta {
+    left: 40px,
+    top: 1016px,
+    contents: "设置卡片，说明折行",
+    line-height: 0,
+    height: 16px
+  }
+
+  card = frame : SettingsCard.row {
+    left: 40px,
+    top: 1036px,
+
+    words {
+
+      title {
+        contents: "Attention signals",
+        line-height: Sizes.line-heights.body
+      }
+
+      about {
+        contents: "Automatic flashes the window, badges the app icon and sends a notification only while the window is in the background; On always signals; Off turns all three off."
+      }
+    }
+
+    control {
+
+      value {
+        contents: "Automatic"
+      }
+    }
+  }
+
+  table-name = text : Text.meta {
+    left: 880px,
+    top: 1016px,
+    contents: "键值表，值折行",
+    line-height: 0,
+    height: 16px
+  }
+
+  table = frame : KeyValueTable.read-only {
+    left: 880px,
+    top: 1036px,
+    width: 460px,
+
+    header {
+
+      key {
+
+        label {
+          contents: "Key"
+        }
+      }
+
+      value {
+
+        label {
+          contents: "Value"
+        }
+      }
+    }
+
+    cookie {
+
+      value {
+
+        label {
+          contents: "session=8f2c1e; theme=dark; locale=en-US; tracking=off; experiment=new-inspector"
+        }
+      }
+    }
+  }
+
+  command-name = text : Text.meta {
+    left: 40px,
+    top: 1172px,
+    contents: "命令面板的行",
+    line-height: 0,
+    height: 16px
+  }
+
+  command = frame : Palette.command-chosen {
+    left: 40px,
+    top: 1192px,
+
+    words {
+
+      label {
+        contents: "Replay the selected requests with the current environment"
+      }
+
+      detail {
+        contents: "Capture list · 3 requests selected"
+      }
+    }
+  }
+}

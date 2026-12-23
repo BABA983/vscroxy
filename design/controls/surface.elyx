@@ -1,0 +1,115 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+
+// The faces everything floats on. A block puts one behind its content as
+// back, so a corner, an edge or a shadow changes here for all of them.
+// menu: drawn menus, open selects, the quick pick. One ring, no inner line.
+// Elyx measures blur as a deviation, so each is half the number in tokens.go.
+export menu = frame {
+  left: 0px,
+  top: 0px,
+  width: 160px,
+  height: 96px,
+  corner-radius: Sizes.radii.menu,
+  fill: Colors.colors.background,
+  shadow: [{drop-shadow: {color: Colors.colors.shadow-ring, offset: point(0px, 0px), blur-radius: 0px, spread: 1px}}, {drop-shadow: {color: Colors.colors.shadow-menu-near, offset: point(0px, 4px), blur-radius: 3px, spread: -1px}}, {drop-shadow: {color: Colors.colors.shadow-menu-far, offset: point(0px, 2px), blur-radius: 2px, spread: -2px}}]
+}
+
+// tip: square, whatever its comment in tooltip.go says.
+export tip = frame {
+  left: 200px,
+  top: 0px,
+  width: 160px,
+  height: 96px,
+  corner-radius: Sizes.radii.tip,
+  fill: Colors.colors.background,
+  shadow: [{drop-shadow: {color: Colors.colors.shadow-ring, offset: point(0px, 0px), blur-radius: 0px, spread: 1px}}, {drop-shadow: {color: Colors.colors.shadow-layer, offset: point(0px, 4px), blur-radius: 3px, spread: -1px}}, {drop-shadow: {color: Colors.colors.shadow-layer, offset: point(0px, 2px), blur-radius: 2px, spread: -2px}}]
+}
+
+// card: the 320-point hover card.
+export card = frame {
+  left: 400px,
+  top: 0px,
+  width: 160px,
+  height: 96px,
+  corner-radius: Sizes.radii.control,
+  fill: Colors.colors.background,
+  shadow: [{drop-shadow: {color: Colors.colors.shadow-ring, offset: point(0px, 0px), blur-radius: 0px, spread: 1px}}, {drop-shadow: {color: Colors.colors.shadow-layer, offset: point(0px, 4px), blur-radius: 3px, spread: -1px}}, {drop-shadow: {color: Colors.colors.shadow-layer, offset: point(0px, 2px), blur-radius: 2px, spread: -2px}}]
+}
+
+// popover: detail cards and the command palette. A ring outside and a
+// hairline inside, so its edge reads as two points.
+export popover = frame {
+  left: 600px,
+  top: 0px,
+  width: 160px,
+  height: 96px,
+  corner-radius: Sizes.radii.card,
+  fill: Colors.colors.background,
+  border: {color: Colors.colors.border, width: Sizes.strokes.hairline},
+  shadow: [{drop-shadow: {color: Colors.colors.shadow-ring, offset: point(0px, 0px), blur-radius: 0px, spread: 1px}}, {drop-shadow: {color: Colors.colors.shadow-layer, offset: point(0px, 4px), blur-radius: 3px, spread: -1px}}, {drop-shadow: {color: Colors.colors.shadow-layer, offset: point(0px, 2px), blur-radius: 2px, spread: -2px}}]
+}
+
+// toast: the popover's edge and shadow with a dialog's corner.
+export toast = frame {
+  left: 800px,
+  top: 0px,
+  width: 160px,
+  height: 96px,
+  corner-radius: Sizes.radii.dialog,
+  fill: Colors.colors.background,
+  border: {color: Colors.colors.border, width: Sizes.strokes.hairline},
+  shadow: [{drop-shadow: {color: Colors.colors.shadow-ring, offset: point(0px, 0px), blur-radius: 0px, spread: 1px}}, {drop-shadow: {color: Colors.colors.shadow-layer, offset: point(0px, 4px), blur-radius: 3px, spread: -1px}}, {drop-shadow: {color: Colors.colors.shadow-layer, offset: point(0px, 2px), blur-radius: 2px, spread: -2px}}]
+}
+
+// dialog: Modal.
+export dialog = frame {
+  left: 0px,
+  top: 136px,
+  width: 160px,
+  height: 96px,
+  corner-radius: Sizes.radii.dialog,
+  fill: Colors.colors.background,
+  border: {color: Colors.colors.border, width: Sizes.strokes.hairline},
+  shadow: [{drop-shadow: {color: Colors.colors.shadow-layer, offset: point(0px, 10px), blur-radius: 7.5px, spread: -3px}}, {drop-shadow: {color: Colors.colors.shadow-layer, offset: point(0px, 4px), blur-radius: 3px, spread: -4px}}]
+}
+
+// confirm: ConfirmDialog, one corner step smaller than Modal.
+export confirm = frame {
+  left: 200px,
+  top: 136px,
+  width: 160px,
+  height: 96px,
+  corner-radius: Sizes.radii.card,
+  fill: Colors.colors.background,
+  border: {color: Colors.colors.border, width: Sizes.strokes.hairline},
+  shadow: [{drop-shadow: {color: Colors.colors.shadow-layer, offset: point(0px, 10px), blur-radius: 7.5px, spread: -3px}}, {drop-shadow: {color: Colors.colors.shadow-layer, offset: point(0px, 4px), blur-radius: 3px, spread: -4px}}]
+}
+
+// panel: a data area framed on the canvas.
+export panel = frame {
+  left: 400px,
+  top: 136px,
+  width: 160px,
+  height: 96px,
+  corner-radius: Sizes.radii.panel,
+  fill: Colors.colors.window,
+  border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+}
+
+// settings-card: a group of settings rows.
+export settings-card = frame {
+  left: 600px,
+  top: 136px,
+  width: 160px,
+  height: 96px,
+  corner-radius: Sizes.radii.card,
+  fill: Colors.colors.background,
+  border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+}

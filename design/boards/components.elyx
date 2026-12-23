@@ -1,0 +1,6089 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "controls/button.elyx" as Button
+import "controls/text.elyx" as Text
+import "controls/segmented.elyx" as Segmented
+import "controls/toggle.elyx" as Toggle
+import "controls/quietButton.elyx" as QuietButton
+import "controls/tab.elyx" as Tab
+import "controls/field.elyx" as Field
+import "controls/kbd.elyx" as Kbd
+import "controls/surface.elyx" as Surface
+import "controls/mark.elyx" as Mark
+import "controls/chip.elyx" as Chip
+import "controls/menuItem.elyx" as MenuItem
+import "controls/callout.elyx" as Callout
+import "controls/scrollbar.elyx" as Scrollbar
+import "blocks/menu.elyx" as Menu
+import "blocks/tooltip.elyx" as Tooltip
+import "blocks/hoverCard.elyx" as HoverCard
+import "blocks/dialog.elyx" as Dialog
+import "blocks/toast.elyx" as Toast
+import "blocks/palette.elyx" as Palette
+import "blocks/sidebar.elyx" as Sidebar
+import "blocks/documentTabs.elyx" as DocumentTabs
+import "blocks/paneHeader.elyx" as PaneHeader
+import "blocks/dataRow.elyx" as DataRow
+import "blocks/activityStrip.elyx" as ActivityStrip
+import "blocks/emptyState.elyx" as EmptyState
+import "blocks/settingsForm.elyx" as SettingsForm
+import "blocks/settingsCard.elyx" as SettingsCard
+import "blocks/formRow.elyx" as FormRow
+import "blocks/keyValueTable.elyx" as KeyValueTable
+import "blocks/codeBlock.elyx" as CodeBlock
+import "blocks/responseCard.elyx" as ResponseCard
+import "blocks/waterfall.elyx" as Waterfall
+import "blocks/shell.elyx" as Shell
+import "blocks/codeView.elyx" as CodeView
+import "blocks/captureTable.elyx" as CaptureTable
+import "blocks/settingsNav.elyx" as SettingsNav
+import "blocks/ruleRow.elyx" as RuleRow
+import "blocks/groupHeader.elyx" as GroupHeader
+
+export actions = frame {
+  left: 0px,
+  top: 0px,
+  width: 1600px,
+  height: 1989px,
+  fill: Colors.colors.background,
+  overflow: .clip,
+  children: [
+    board-title,
+    button-section,
+    button-primary-name,
+    button-primary-state,
+    button-primary,
+    button-primary-hover-state,
+    button-primary-hover,
+    button-primary-pressed-state,
+    button-primary-pressed,
+    button-primary-focus-state,
+    button-primary-focus,
+    button-primary-disabled-state,
+    button-primary-disabled,
+    button-primary-busy-state,
+    button-primary-busy,
+    button-destructive-name,
+    button-destructive-state,
+    button-destructive,
+    button-destructive-hover-state,
+    button-destructive-hover,
+    button-destructive-pressed-state,
+    button-destructive-pressed,
+    button-destructive-focus-state,
+    button-destructive-focus,
+    button-destructive-disabled-state,
+    button-destructive-disabled,
+    button-secondary-name,
+    button-secondary-state,
+    button-secondary,
+    button-secondary-hover-state,
+    button-secondary-hover,
+    button-secondary-focus-state,
+    button-secondary-focus,
+    button-secondary-disabled-state,
+    button-secondary-disabled,
+    button-compact-name,
+    button-compact-state,
+    button-compact,
+    button-compact-hover-state,
+    button-compact-hover,
+    button-compact-focus-state,
+    button-compact-focus,
+    button-compact-disabled-state,
+    button-compact-disabled,
+    button-link-name,
+    button-link-state,
+    button-link,
+    button-link-hover-state,
+    button-link-hover,
+    button-link-focus-state,
+    button-link-focus,
+    button-link-disabled-state,
+    button-link-disabled,
+    quietButton-section,
+    quietButton-toolbar-name,
+    quietButton-toolbar-state,
+    quietButton-toolbar,
+    quietButton-toolbar-hover-state,
+    quietButton-toolbar-hover,
+    quietButton-toolbar-pressed-state,
+    quietButton-toolbar-pressed,
+    quietButton-toolbar-focus-state,
+    quietButton-toolbar-focus,
+    quietButton-toolbar-on-state,
+    quietButton-toolbar-on,
+    quietButton-toolbar-disabled-state,
+    quietButton-toolbar-disabled,
+    quietButton-footer-name,
+    quietButton-footer-state,
+    quietButton-footer,
+    quietButton-footer-hover-state,
+    quietButton-footer-hover,
+    quietButton-footer-pressed-state,
+    quietButton-footer-pressed,
+    quietButton-footer-focus-state,
+    quietButton-footer-focus,
+    quietButton-footer-on-state,
+    quietButton-footer-on,
+    quietButton-footer-disabled-state,
+    quietButton-footer-disabled,
+    quietButton-icon-button-name,
+    quietButton-icon-button-state,
+    quietButton-icon-button,
+    quietButton-icon-button-hover-state,
+    quietButton-icon-button-hover,
+    quietButton-icon-button-pressed-state,
+    quietButton-icon-button-pressed,
+    quietButton-icon-button-focus-state,
+    quietButton-icon-button-focus,
+    quietButton-icon-button-disabled-state,
+    quietButton-icon-button-disabled,
+    quietButton-row-icon-button-name,
+    quietButton-row-icon-button-state,
+    quietButton-row-icon-button,
+    quietButton-row-icon-button-hover-state,
+    quietButton-row-icon-button-hover,
+    quietButton-row-icon-button-pressed-state,
+    quietButton-row-icon-button-pressed,
+    quietButton-row-icon-button-focus-state,
+    quietButton-row-icon-button-focus,
+    quietButton-row-icon-button-disabled-state,
+    quietButton-row-icon-button-disabled,
+    quietButton-mode-name,
+    quietButton-mode-state,
+    quietButton-mode,
+    quietButton-mode-hover-state,
+    quietButton-mode-hover,
+    quietButton-mode-pressed-state,
+    quietButton-mode-pressed,
+    quietButton-mode-focus-state,
+    quietButton-mode-focus,
+    quietButton-mode-on-state,
+    quietButton-mode-on,
+    quietButton-chip-name,
+    quietButton-chip-state,
+    quietButton-chip,
+    quietButton-chip-hover-state,
+    quietButton-chip-hover,
+    quietButton-chip-pressed-state,
+    quietButton-chip-pressed,
+    quietButton-chip-focus-state,
+    quietButton-chip-focus,
+    quietButton-chip-disabled-state,
+    quietButton-chip-disabled,
+    quietButton-toolbar-select-name,
+    quietButton-toolbar-select-state,
+    quietButton-toolbar-select,
+    quietButton-toolbar-select-hover-state,
+    quietButton-toolbar-select-hover,
+    quietButton-toolbar-select-pressed-state,
+    quietButton-toolbar-select-pressed,
+    quietButton-toolbar-select-focus-state,
+    quietButton-toolbar-select-focus,
+    quietButton-toolbar-select-disabled-state,
+    quietButton-toolbar-select-disabled,
+    quietButton-row-name,
+    quietButton-row-state,
+    quietButton-row,
+    quietButton-row-pressed-state,
+    quietButton-row-pressed,
+    quietButton-row-focus-state,
+    quietButton-row-focus,
+    quietButton-row-on-state,
+    quietButton-row-on,
+    quietButton-row-disabled-state,
+    quietButton-row-disabled,
+    tab-section,
+    tab-tab-name,
+    tab-tab-state,
+    tab-tab,
+    tab-tab-hover-state,
+    tab-tab-hover,
+    tab-tab-pressed-state,
+    tab-tab-pressed,
+    tab-tab-focus-state,
+    tab-tab-focus,
+    tab-tab-on-state,
+    tab-tab-on,
+    segmented-section,
+    segmented-segment-name,
+    segmented-segment-state,
+    segmented-segment,
+    segmented-segment-hover-state,
+    segmented-segment-hover,
+    segmented-segment-on-state,
+    segmented-segment-on,
+    segmented-segment-on-focus-state,
+    segmented-segment-on-focus,
+    segmented-small-state,
+    segmented-small,
+    segmented-fill-state,
+    segmented-fill,
+    segmented-large-state,
+    segmented-large,
+    segmented-three-state,
+    segmented-three,
+    toggle-section,
+    toggle-box-name,
+    toggle-box-state,
+    toggle-box,
+    toggle-box-off-state,
+    toggle-box-off,
+    toggle-outline-box-name,
+    toggle-outline-box-state,
+    toggle-outline-box,
+    toggle-outline-box-off-state,
+    toggle-outline-box-off,
+    toggle-radio-name,
+    toggle-radio-state,
+    toggle-radio,
+    toggle-radio-off-state,
+    toggle-radio-off,
+    toggle-check-off-name,
+    toggle-check-off-state,
+    toggle-check-off,
+    toggle-check-off-disabled-state,
+    toggle-check-off-disabled,
+    toggle-radio-row-name,
+    toggle-radio-row-state,
+    toggle-radio-row,
+    toggle-radio-row-off-state,
+    toggle-radio-row-off,
+    toggle-switch-name,
+    toggle-switch-state,
+    toggle-switch,
+    toggle-switch-off-state,
+    toggle-switch-off,
+    toggle-switch-focus-state,
+    toggle-switch-focus,
+    toggle-switch-disabled-state,
+    toggle-switch-disabled,
+    toggle-switch-off-disabled-state,
+    toggle-switch-off-disabled,
+    toggle-check-on-state,
+    toggle-check-on,
+    toggle-check-focus-state,
+    toggle-check-focus,
+    toggle-check-disabled-state,
+    toggle-check-disabled
+  ],
+
+  board-title = text : Text.display {
+    left: 40px,
+    top: 32px,
+    contents: "按钮和选择"
+  }
+
+  button-section = text : Text.heading {
+    left: 40px,
+    top: 88px,
+    contents: "按钮 Button"
+  }
+
+  button-primary-name = text : Text.meta {
+    left: 40px,
+    top: 128px,
+    contents: "primary",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  button-primary-state = text : Text.meta {
+    left: 160px,
+    top: 128px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-primary = frame : Button.primary {
+    left: 160px,
+    top: 150px
+  }
+
+  button-primary-hover-state = text : Text.meta {
+    left: 242.0px,
+    top: 128px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-primary-hover = frame : Button.primary-hover {
+    left: 242px,
+    top: 150px
+  }
+
+  button-primary-pressed-state = text : Text.meta {
+    left: 324.0px,
+    top: 128px,
+    contents: "按下",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-primary-pressed = frame : Button.primary-pressed {
+    left: 324px,
+    top: 150px
+  }
+
+  button-primary-focus-state = text : Text.meta {
+    left: 406.0px,
+    top: 128px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-primary-focus = frame : Button.primary-focus {
+    left: 406px,
+    top: 150px
+  }
+
+  button-primary-disabled-state = text : Text.meta {
+    left: 488.0px,
+    top: 128px,
+    contents: "禁用",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-primary-disabled = frame : Button.primary-disabled {
+    left: 488px,
+    top: 150px
+  }
+
+  button-primary-busy-state = text : Text.meta {
+    left: 570.0px,
+    top: 128px,
+    contents: "忙碌",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-primary-busy = frame : Button.primary-busy {
+    left: 570px,
+    top: 150px
+  }
+
+  button-destructive-name = text : Text.meta {
+    left: 40px,
+    top: 202.0px,
+    contents: "destructive",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  button-destructive-state = text : Text.meta {
+    left: 160px,
+    top: 202.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-destructive = frame : Button.destructive {
+    left: 160px,
+    top: 224px
+  }
+
+  button-destructive-hover-state = text : Text.meta {
+    left: 242.0px,
+    top: 202.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-destructive-hover = frame : Button.destructive-hover {
+    left: 242px,
+    top: 224px
+  }
+
+  button-destructive-pressed-state = text : Text.meta {
+    left: 324.0px,
+    top: 202.0px,
+    contents: "按下",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-destructive-pressed = frame : Button.destructive-pressed {
+    left: 324px,
+    top: 224px
+  }
+
+  button-destructive-focus-state = text : Text.meta {
+    left: 406.0px,
+    top: 202.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-destructive-focus = frame : Button.destructive-focus {
+    left: 406px,
+    top: 224px
+  }
+
+  button-destructive-disabled-state = text : Text.meta {
+    left: 488.0px,
+    top: 202.0px,
+    contents: "禁用",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-destructive-disabled = frame : Button.destructive-disabled {
+    left: 488px,
+    top: 224px
+  }
+
+  button-secondary-name = text : Text.meta {
+    left: 40px,
+    top: 276.0px,
+    contents: "secondary",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  button-secondary-state = text : Text.meta {
+    left: 160px,
+    top: 276.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-secondary = frame : Button.secondary {
+    left: 160px,
+    top: 298px
+  }
+
+  button-secondary-hover-state = text : Text.meta {
+    left: 279.0px,
+    top: 276.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-secondary-hover = frame : Button.secondary-hover {
+    left: 279px,
+    top: 298px
+  }
+
+  button-secondary-focus-state = text : Text.meta {
+    left: 398.0px,
+    top: 276.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-secondary-focus = frame : Button.secondary-focus {
+    left: 398px,
+    top: 298px
+  }
+
+  button-secondary-disabled-state = text : Text.meta {
+    left: 517.0px,
+    top: 276.0px,
+    contents: "禁用",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-secondary-disabled = frame : Button.secondary-disabled {
+    left: 517px,
+    top: 298px
+  }
+
+  button-compact-name = text : Text.meta {
+    left: 40px,
+    top: 348.0px,
+    contents: "compact",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  button-compact-state = text : Text.meta {
+    left: 160px,
+    top: 348.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-compact = frame : Button.compact {
+    left: 160px,
+    top: 370px
+  }
+
+  button-compact-hover-state = text : Text.meta {
+    left: 232.0px,
+    top: 348.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-compact-hover = frame : Button.compact-hover {
+    left: 232px,
+    top: 370px
+  }
+
+  button-compact-focus-state = text : Text.meta {
+    left: 308.0px,
+    top: 348.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-compact-focus = frame : Button.compact-focus {
+    left: 308px,
+    top: 370px
+  }
+
+  button-compact-disabled-state = text : Text.meta {
+    left: 384.0px,
+    top: 348.0px,
+    contents: "禁用",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-compact-disabled = frame : Button.compact-disabled {
+    left: 384px,
+    top: 370px
+  }
+
+  button-link-name = text : Text.meta {
+    left: 40px,
+    top: 416.0px,
+    contents: "link",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  button-link-state = text : Text.meta {
+    left: 160px,
+    top: 416.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-link = frame : Button.link {
+    left: 160px,
+    top: 438px
+  }
+
+  button-link-hover-state = text : Text.meta {
+    left: 270.0px,
+    top: 416.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-link-hover = frame : Button.link-hover {
+    left: 270px,
+    top: 438px
+  }
+
+  button-link-focus-state = text : Text.meta {
+    left: 380.0px,
+    top: 416.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-link-focus = frame : Button.link-focus {
+    left: 380px,
+    top: 438px
+  }
+
+  button-link-disabled-state = text : Text.meta {
+    left: 490.0px,
+    top: 416.0px,
+    contents: "禁用",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-link-disabled = frame : Button.link-disabled {
+    left: 490px,
+    top: 438px
+  }
+
+  quietButton-section = text : Text.heading {
+    left: 40px,
+    top: 504.0px,
+    contents: "安静按钮 ToolbarButton · FooterButton · IconButton · RowIconButton · ModeSwitch"
+  }
+
+  quietButton-toolbar-name = text : Text.meta {
+    left: 40px,
+    top: 544.0px,
+    contents: "toolbar",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  quietButton-toolbar-state = text : Text.meta {
+    left: 160px,
+    top: 544.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-toolbar = frame : QuietButton.toolbar {
+    left: 160px,
+    top: 566px
+  }
+
+  quietButton-toolbar-hover-state = text : Text.meta {
+    left: 242.0px,
+    top: 544.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-toolbar-hover = frame : QuietButton.toolbar-hover {
+    left: 242px,
+    top: 566px
+  }
+
+  quietButton-toolbar-pressed-state = text : Text.meta {
+    left: 324.0px,
+    top: 544.0px,
+    contents: "按下",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-toolbar-pressed = frame : QuietButton.toolbar-pressed {
+    left: 324px,
+    top: 566px
+  }
+
+  quietButton-toolbar-focus-state = text : Text.meta {
+    left: 406.0px,
+    top: 544.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-toolbar-focus = frame : QuietButton.toolbar-focus {
+    left: 406px,
+    top: 566px
+  }
+
+  quietButton-toolbar-on-state = text : Text.meta {
+    left: 488.0px,
+    top: 544.0px,
+    contents: "选中",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-toolbar-on = frame : QuietButton.toolbar-on {
+    left: 488px,
+    top: 566px
+  }
+
+  quietButton-toolbar-disabled-state = text : Text.meta {
+    left: 570.0px,
+    top: 544.0px,
+    contents: "禁用",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-toolbar-disabled = frame : QuietButton.toolbar-disabled {
+    left: 570px,
+    top: 566px
+  }
+
+  quietButton-footer-name = text : Text.meta {
+    left: 40px,
+    top: 618.0px,
+    contents: "footer",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  quietButton-footer-state = text : Text.meta {
+    left: 160px,
+    top: 618.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-footer = frame : QuietButton.footer {
+    left: 160px,
+    top: 640px
+  }
+
+  quietButton-footer-hover-state = text : Text.meta {
+    left: 232.0px,
+    top: 618.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-footer-hover = frame : QuietButton.footer-hover {
+    left: 232px,
+    top: 640px
+  }
+
+  quietButton-footer-pressed-state = text : Text.meta {
+    left: 308.0px,
+    top: 618.0px,
+    contents: "按下",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-footer-pressed = frame : QuietButton.footer-pressed {
+    left: 308px,
+    top: 640px
+  }
+
+  quietButton-footer-focus-state = text : Text.meta {
+    left: 380.0px,
+    top: 618.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-footer-focus = frame : QuietButton.footer-focus {
+    left: 380px,
+    top: 640px
+  }
+
+  quietButton-footer-on-state = text : Text.meta {
+    left: 456.0px,
+    top: 618.0px,
+    contents: "选中",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-footer-on = frame : QuietButton.footer-on {
+    left: 456px,
+    top: 640px
+  }
+
+  quietButton-footer-disabled-state = text : Text.meta {
+    left: 528.0px,
+    top: 618.0px,
+    contents: "禁用",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-footer-disabled = frame : QuietButton.footer-disabled {
+    left: 528px,
+    top: 640px
+  }
+
+  quietButton-icon-button-name = text : Text.meta {
+    left: 40px,
+    top: 686.0px,
+    contents: "icon-button",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  quietButton-icon-button-state = text : Text.meta {
+    left: 160px,
+    top: 686.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-icon-button = frame : QuietButton.icon-button {
+    left: 160px,
+    top: 708px
+  }
+
+  quietButton-icon-button-hover-state = text : Text.meta {
+    left: 220.0px,
+    top: 686.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-icon-button-hover = frame : QuietButton.icon-button-hover {
+    left: 220px,
+    top: 708px
+  }
+
+  quietButton-icon-button-pressed-state = text : Text.meta {
+    left: 296.0px,
+    top: 686.0px,
+    contents: "按下",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-icon-button-pressed = frame : QuietButton.icon-button-pressed {
+    left: 296px,
+    top: 708px
+  }
+
+  quietButton-icon-button-focus-state = text : Text.meta {
+    left: 356.0px,
+    top: 686.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-icon-button-focus = frame : QuietButton.icon-button-focus {
+    left: 356px,
+    top: 708px
+  }
+
+  quietButton-icon-button-disabled-state = text : Text.meta {
+    left: 432.0px,
+    top: 686.0px,
+    contents: "禁用",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-icon-button-disabled = frame : QuietButton.icon-button-disabled {
+    left: 432px,
+    top: 708px
+  }
+
+  quietButton-row-icon-button-name = text : Text.meta {
+    left: 40px,
+    top: 760.0px,
+    contents: "row-icon-button",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  quietButton-row-icon-button-state = text : Text.meta {
+    left: 160px,
+    top: 760.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-row-icon-button = frame : QuietButton.row-icon-button {
+    left: 160px,
+    top: 782px
+  }
+
+  quietButton-row-icon-button-hover-state = text : Text.meta {
+    left: 214px,
+    top: 760.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-row-icon-button-hover = frame : QuietButton.row-icon-button-hover {
+    left: 214px,
+    top: 782px
+  }
+
+  quietButton-row-icon-button-pressed-state = text : Text.meta {
+    left: 290px,
+    top: 760.0px,
+    contents: "按下",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-row-icon-button-pressed = frame : QuietButton.row-icon-button-pressed {
+    left: 290px,
+    top: 782px
+  }
+
+  quietButton-row-icon-button-focus-state = text : Text.meta {
+    left: 344px,
+    top: 760.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-row-icon-button-focus = frame : QuietButton.row-icon-button-focus {
+    left: 344px,
+    top: 782px
+  }
+
+  quietButton-row-icon-button-disabled-state = text : Text.meta {
+    left: 420px,
+    top: 760.0px,
+    contents: "禁用",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-row-icon-button-disabled = frame : QuietButton.row-icon-button-disabled {
+    left: 420px,
+    top: 782px
+  }
+
+  quietButton-mode-name = text : Text.meta {
+    left: 40px,
+    top: 826.0px,
+    contents: "mode",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  quietButton-mode-state = text : Text.meta {
+    left: 160px,
+    top: 826.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-mode = frame : QuietButton.mode {
+    left: 160px,
+    top: 848px
+  }
+
+  quietButton-mode-hover-state = text : Text.meta {
+    left: 220.0px,
+    top: 826.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-mode-hover = frame : QuietButton.mode-hover {
+    left: 220px,
+    top: 848px
+  }
+
+  quietButton-mode-pressed-state = text : Text.meta {
+    left: 296.0px,
+    top: 826.0px,
+    contents: "按下",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-mode-pressed = frame : QuietButton.mode-pressed {
+    left: 296px,
+    top: 848px
+  }
+
+  quietButton-mode-focus-state = text : Text.meta {
+    left: 356.0px,
+    top: 826.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-mode-focus = frame : QuietButton.mode-focus {
+    left: 356px,
+    top: 848px
+  }
+
+  quietButton-mode-on-state = text : Text.meta {
+    left: 432.0px,
+    top: 826.0px,
+    contents: "选中",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-mode-on = frame : QuietButton.mode-on {
+    left: 432px,
+    top: 848px
+  }
+
+  quietButton-chip-name = text : Text.meta {
+    left: 40px,
+    top: 900.0px,
+    contents: "chip",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  quietButton-chip-state = text : Text.meta {
+    left: 160px,
+    top: 900.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-chip = frame : QuietButton.chip {
+    left: 160px,
+    top: 922px
+  }
+
+  quietButton-chip-hover-state = text : Text.meta {
+    left: 247.0px,
+    top: 900.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-chip-hover = frame : QuietButton.chip-hover {
+    left: 247px,
+    top: 922px
+  }
+
+  quietButton-chip-pressed-state = text : Text.meta {
+    left: 334.0px,
+    top: 900.0px,
+    contents: "按下",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-chip-pressed = frame : QuietButton.chip-pressed {
+    left: 334px,
+    top: 922px
+  }
+
+  quietButton-chip-focus-state = text : Text.meta {
+    left: 421.0px,
+    top: 900.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-chip-focus = frame : QuietButton.chip-focus {
+    left: 421px,
+    top: 922px
+  }
+
+  quietButton-chip-disabled-state = text : Text.meta {
+    left: 508.0px,
+    top: 900.0px,
+    contents: "禁用",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-chip-disabled = frame : QuietButton.chip-disabled {
+    left: 508px,
+    top: 922px
+  }
+
+  quietButton-toolbar-select-name = text : Text.meta {
+    left: 40px,
+    top: 968.0px,
+    contents: "toolbar-select",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  quietButton-toolbar-select-state = text : Text.meta {
+    left: 160px,
+    top: 968.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-toolbar-select = frame : QuietButton.toolbar-select {
+    left: 160px,
+    top: 990px
+  }
+
+  quietButton-toolbar-select-hover-state = text : Text.meta {
+    left: 248.0px,
+    top: 968.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-toolbar-select-hover = frame : QuietButton.toolbar-select-hover {
+    left: 248px,
+    top: 990px
+  }
+
+  quietButton-toolbar-select-pressed-state = text : Text.meta {
+    left: 336.0px,
+    top: 968.0px,
+    contents: "按下",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-toolbar-select-pressed = frame : QuietButton.toolbar-select-pressed {
+    left: 336px,
+    top: 990px
+  }
+
+  quietButton-toolbar-select-focus-state = text : Text.meta {
+    left: 424.0px,
+    top: 968.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-toolbar-select-focus = frame : QuietButton.toolbar-select-focus {
+    left: 424px,
+    top: 990px
+  }
+
+  quietButton-toolbar-select-disabled-state = text : Text.meta {
+    left: 512.0px,
+    top: 968.0px,
+    contents: "禁用",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-toolbar-select-disabled = frame : QuietButton.toolbar-select-disabled {
+    left: 512px,
+    top: 990px
+  }
+
+  quietButton-row-name = text : Text.meta {
+    left: 40px,
+    top: 1042.0px,
+    contents: "row",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  quietButton-row-state = text : Text.meta {
+    left: 160px,
+    top: 1042.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-row = frame : QuietButton.row {
+    left: 160px,
+    top: 1064px
+  }
+
+  quietButton-row-pressed-state = text : Text.meta {
+    left: 412.0px,
+    top: 1042.0px,
+    contents: "按下",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-row-pressed = frame : QuietButton.row-pressed {
+    left: 412px,
+    top: 1064px
+  }
+
+  quietButton-row-focus-state = text : Text.meta {
+    left: 664.0px,
+    top: 1042.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-row-focus = frame : QuietButton.row-focus {
+    left: 664px,
+    top: 1064px
+  }
+
+  quietButton-row-on-state = text : Text.meta {
+    left: 916.0px,
+    top: 1042.0px,
+    contents: "选中",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-row-on = frame : QuietButton.row-on {
+    left: 916px,
+    top: 1064px
+  }
+
+  quietButton-row-disabled-state = text : Text.meta {
+    left: 1168.0px,
+    top: 1042.0px,
+    contents: "禁用",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-row-disabled = frame : QuietButton.row-disabled {
+    left: 1168px,
+    top: 1064px
+  }
+
+  tab-section = text : Text.heading {
+    left: 40px,
+    top: 1136.0px,
+    contents: "窗格标签 Tab"
+  }
+
+  tab-tab-name = text : Text.meta {
+    left: 40px,
+    top: 1176.0px,
+    contents: "tab",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  tab-tab-state = text : Text.meta {
+    left: 160px,
+    top: 1176.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  tab-tab = frame : Tab.tab {
+    left: 160px,
+    top: 1198px
+  }
+
+  tab-tab-hover-state = text : Text.meta {
+    left: 228.0px,
+    top: 1176.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  tab-tab-hover = frame : Tab.tab-hover {
+    left: 228px,
+    top: 1198px
+  }
+
+  tab-tab-pressed-state = text : Text.meta {
+    left: 304.0px,
+    top: 1176.0px,
+    contents: "按下",
+    line-height: 0,
+    height: 16px
+  }
+
+  tab-tab-pressed = frame : Tab.tab-pressed {
+    left: 304px,
+    top: 1198px
+  }
+
+  tab-tab-focus-state = text : Text.meta {
+    left: 372.0px,
+    top: 1176.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  tab-tab-focus = frame : Tab.tab-focus {
+    left: 372px,
+    top: 1198px
+  }
+
+  tab-tab-on-state = text : Text.meta {
+    left: 448.0px,
+    top: 1176.0px,
+    contents: "选中",
+    line-height: 0,
+    height: 16px
+  }
+
+  tab-tab-on = frame : Tab.tab-on {
+    left: 448px,
+    top: 1198px
+  }
+
+  segmented-section = text : Text.heading {
+    left: 40px,
+    top: 1266.0px,
+    contents: "分段控件 Segmented"
+  }
+
+  segmented-segment-name = text : Text.meta {
+    left: 40px,
+    top: 1306.0px,
+    contents: "segment",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  segmented-segment-state = text : Text.meta {
+    left: 160px,
+    top: 1306.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  segmented-segment = frame : Segmented.segment {
+    left: 160px,
+    top: 1328px,
+    width: 38px,
+    height: 20px,
+    padding: 0px
+  }
+
+  segmented-segment-hover-state = text : Text.meta {
+    left: 230px,
+    top: 1306.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  segmented-segment-hover = frame : Segmented.segment-hover {
+    left: 230px,
+    top: 1328px,
+    width: 38px,
+    height: 20px,
+    padding: 0px
+  }
+
+  segmented-segment-on-state = text : Text.meta {
+    left: 306px,
+    top: 1306.0px,
+    contents: "选中",
+    line-height: 0,
+    height: 16px
+  }
+
+  segmented-segment-on = frame : Segmented.segment-on {
+    left: 306px,
+    top: 1328px,
+    width: 38px,
+    height: 20px,
+    padding: 0px
+  }
+
+  segmented-segment-on-focus-state = text : Text.meta {
+    left: 376px,
+    top: 1306.0px,
+    contents: "选中，键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  segmented-segment-on-focus = frame : Segmented.segment-on-focus {
+    left: 376px,
+    top: 1328px,
+    width: 38px,
+    height: 20px,
+    padding: 0px
+  }
+
+  segmented-small-state = text : Text.meta {
+    left: 40px,
+    top: 1372.0px,
+    contents: "small",
+    line-height: 0,
+    height: 16px
+  }
+
+  segmented-small = frame : Segmented.small {
+    left: 40px,
+    top: 1394px
+  }
+
+  segmented-fill-state = text : Text.meta {
+    left: 152.0px,
+    top: 1372.0px,
+    contents: "fill",
+    line-height: 0,
+    height: 16px
+  }
+
+  segmented-fill = frame : Segmented.fill {
+    left: 152px,
+    top: 1394px
+  }
+
+  segmented-large-state = text : Text.meta {
+    left: 384.0px,
+    top: 1372.0px,
+    contents: "large",
+    line-height: 0,
+    height: 16px
+  }
+
+  segmented-large = frame : Segmented.large {
+    left: 384px,
+    top: 1394px
+  }
+
+  segmented-three-state = text : Text.meta {
+    left: 580.0px,
+    top: 1372.0px,
+    contents: "three",
+    line-height: 0,
+    height: 16px
+  }
+
+  segmented-three = frame : Segmented.three {
+    left: 580px,
+    top: 1394px
+  }
+
+  toggle-section = text : Text.heading {
+    left: 40px,
+    top: 1476.0px,
+    contents: "开关和勾选 Checkbox · Radio · Switch"
+  }
+
+  toggle-box-name = text : Text.meta {
+    left: 40px,
+    top: 1516.0px,
+    contents: "box",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  toggle-box-state = text : Text.meta {
+    left: 160px,
+    top: 1516.0px,
+    contents: "选中",
+    line-height: 0,
+    height: 16px
+  }
+
+  toggle-box = frame : Toggle.box {
+    left: 160px,
+    top: 1538px
+  }
+
+  toggle-box-off-state = text : Text.meta {
+    left: 214px,
+    top: 1516.0px,
+    contents: "未选",
+    line-height: 0,
+    height: 16px
+  }
+
+  toggle-box-off = frame : Toggle.box-off {
+    left: 214px,
+    top: 1538px
+  }
+
+  toggle-outline-box-name = text : Text.meta {
+    left: 40px,
+    top: 1578.0px,
+    contents: "outline-box",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  toggle-outline-box-state = text : Text.meta {
+    left: 160px,
+    top: 1578.0px,
+    contents: "选中",
+    line-height: 0,
+    height: 16px
+  }
+
+  toggle-outline-box = frame : Toggle.outline-box {
+    left: 160px,
+    top: 1600px
+  }
+
+  toggle-outline-box-off-state = text : Text.meta {
+    left: 214px,
+    top: 1578.0px,
+    contents: "未选",
+    line-height: 0,
+    height: 16px
+  }
+
+  toggle-outline-box-off = frame : Toggle.outline-box-off {
+    left: 214px,
+    top: 1600px
+  }
+
+  toggle-radio-name = text : Text.meta {
+    left: 40px,
+    top: 1640.0px,
+    contents: "radio",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  toggle-radio-state = text : Text.meta {
+    left: 160px,
+    top: 1640.0px,
+    contents: "选中",
+    line-height: 0,
+    height: 16px
+  }
+
+  toggle-radio = frame : Toggle.radio {
+    left: 160px,
+    top: 1662px
+  }
+
+  toggle-radio-off-state = text : Text.meta {
+    left: 214px,
+    top: 1640.0px,
+    contents: "未选",
+    line-height: 0,
+    height: 16px
+  }
+
+  toggle-radio-off = frame : Toggle.radio-off {
+    left: 214px,
+    top: 1662px
+  }
+
+  toggle-check-off-name = text : Text.meta {
+    left: 40px,
+    top: 1702.0px,
+    contents: "check-off",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  toggle-check-off-state = text : Text.meta {
+    left: 160px,
+    top: 1702.0px,
+    contents: "未选",
+    line-height: 0,
+    height: 16px
+  }
+
+  toggle-check-off = frame : Toggle.check-off {
+    left: 160px,
+    top: 1724px
+  }
+
+  toggle-check-off-disabled-state = text : Text.meta {
+    left: 281.0px,
+    top: 1702.0px,
+    contents: "禁用",
+    line-height: 0,
+    height: 16px
+  }
+
+  toggle-check-off-disabled = frame : Toggle.check-off-disabled {
+    left: 281px,
+    top: 1724px
+  }
+
+  toggle-radio-row-name = text : Text.meta {
+    left: 40px,
+    top: 1769.0px,
+    contents: "radio-row",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  toggle-radio-row-state = text : Text.meta {
+    left: 160px,
+    top: 1769.0px,
+    contents: "选中",
+    line-height: 0,
+    height: 16px
+  }
+
+  toggle-radio-row = frame : Toggle.radio-row {
+    left: 160px,
+    top: 1791px
+  }
+
+  toggle-radio-row-off-state = text : Text.meta {
+    left: 242.0px,
+    top: 1769.0px,
+    contents: "未选",
+    line-height: 0,
+    height: 16px
+  }
+
+  toggle-radio-row-off = frame : Toggle.radio-row-off {
+    left: 242px,
+    top: 1791px
+  }
+
+  toggle-switch-name = text : Text.meta {
+    left: 40px,
+    top: 1836.0px,
+    contents: "switch",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  toggle-switch-state = text : Text.meta {
+    left: 160px,
+    top: 1836.0px,
+    contents: "选中",
+    line-height: 0,
+    height: 16px
+  }
+
+  toggle-switch = frame : Toggle.switch {
+    left: 160px,
+    top: 1858px
+  }
+
+  toggle-switch-off-state = text : Text.meta {
+    left: 228.0px,
+    top: 1836.0px,
+    contents: "未选",
+    line-height: 0,
+    height: 16px
+  }
+
+  toggle-switch-off = frame : Toggle.switch-off {
+    left: 228px,
+    top: 1858px
+  }
+
+  toggle-switch-focus-state = text : Text.meta {
+    left: 296.0px,
+    top: 1836.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  toggle-switch-focus = frame : Toggle.switch-focus {
+    left: 296px,
+    top: 1858px
+  }
+
+  toggle-switch-disabled-state = text : Text.meta {
+    left: 372.0px,
+    top: 1836.0px,
+    contents: "禁用",
+    line-height: 0,
+    height: 16px
+  }
+
+  toggle-switch-disabled = frame : Toggle.switch-disabled {
+    left: 372px,
+    top: 1858px
+  }
+
+  toggle-switch-off-disabled-state = text : Text.meta {
+    left: 440.0px,
+    top: 1836.0px,
+    contents: "未选，禁用",
+    line-height: 0,
+    height: 16px
+  }
+
+  toggle-switch-off-disabled = frame : Toggle.switch-off-disabled {
+    left: 440px,
+    top: 1858px
+  }
+
+  toggle-check-on-state = text : Text.meta {
+    left: 40px,
+    top: 1902.0px,
+    contents: "check-on",
+    line-height: 0,
+    height: 16px
+  }
+
+  toggle-check-on = frame : Toggle.check-on {
+    left: 40px,
+    top: 1924px
+  }
+
+  toggle-check-focus-state = text : Text.meta {
+    left: 161.0px,
+    top: 1902.0px,
+    contents: "check-focus",
+    line-height: 0,
+    height: 16px
+  }
+
+  toggle-check-focus = frame : Toggle.check-focus {
+    left: 161px,
+    top: 1924px
+  }
+
+  toggle-check-disabled-state = text : Text.meta {
+    left: 282.0px,
+    top: 1902.0px,
+    contents: "check-disabled",
+    line-height: 0,
+    height: 16px
+  }
+
+  toggle-check-disabled = frame : Toggle.check-disabled {
+    left: 282px,
+    top: 1924px
+  }
+}
+
+export inputs = frame {
+  left: 0px,
+  top: 2069.0px,
+  width: 1600px,
+  height: 1507px,
+  fill: Colors.colors.background,
+  overflow: .clip,
+  children: [
+    board-title,
+    field-section,
+    field-field-name,
+    field-field-state,
+    field-field,
+    field-field-focus-state,
+    field-field-focus,
+    field-field-invalid-state,
+    field-field-invalid,
+    field-field-invalid-focus-state,
+    field-field-invalid-focus,
+    field-field-disabled-state,
+    field-field-disabled,
+    field-select-name,
+    field-select-state,
+    field-select,
+    field-select-focus-state,
+    field-select-focus,
+    field-select-disabled-state,
+    field-select-disabled,
+    field-search-name,
+    field-search-state,
+    field-search,
+    field-search-focus-state,
+    field-search-focus,
+    field-pane-search-name,
+    field-pane-search-state,
+    field-pane-search,
+    field-pane-search-focus-state,
+    field-pane-search-focus,
+    field-number-name,
+    field-number-state,
+    field-number,
+    field-number-focus-state,
+    field-number-focus,
+    field-number-invalid-state,
+    field-number-invalid,
+    field-number-invalid-focus-state,
+    field-number-invalid-focus,
+    field-number-disabled-state,
+    field-number-disabled,
+    field-area-name,
+    field-area-state,
+    field-area,
+    field-area-focus-state,
+    field-area-focus,
+    field-area-disabled-state,
+    field-area-disabled,
+    formRow-section,
+    formRow-row-name,
+    formRow-row-state,
+    formRow-row,
+    formRow-row-invalid-state,
+    formRow-row-invalid,
+    formRow-input-action-state,
+    formRow-input-action,
+    formRow-text-action-state,
+    formRow-text-action,
+    formRow-find-state,
+    formRow-find,
+    chip-section,
+    chip-query-name,
+    chip-query-state,
+    chip-query,
+    chip-query-hover-state,
+    chip-query-hover,
+    chip-query-remove-hover-state,
+    chip-query-remove-hover,
+    chip-query-focus-state,
+    chip-query-focus,
+    chip-filter-name,
+    chip-filter-state,
+    chip-filter,
+    chip-filter-hover-state,
+    chip-filter-hover,
+    chip-filter-on-state,
+    chip-filter-on,
+    chip-filter-focus-state,
+    chip-filter-focus,
+    chip-swatch-name,
+    chip-swatch-state,
+    chip-swatch,
+    chip-swatch-hover-state,
+    chip-swatch-hover,
+    chip-swatch-on-state,
+    chip-swatch-on,
+    chip-swatch-focus-state,
+    chip-swatch-focus,
+    text-section,
+    text-body-state,
+    text-body,
+    text-body-strong-state,
+    text-body-strong,
+    text-data-body-state,
+    text-data-body,
+    text-heading-state,
+    text-heading,
+    text-display-state,
+    text-display,
+    text-small-state,
+    text-small,
+    text-hint-state,
+    text-hint,
+    text-error-state,
+    text-error,
+    text-mono-state,
+    text-mono,
+    text-code-state,
+    text-code,
+    text-caption-state,
+    text-caption,
+    text-meta-state,
+    text-meta,
+    text-label-state,
+    text-label,
+    text-data-meta-state,
+    text-data-meta,
+    kbd-section,
+    kbd-kbd-state,
+    kbd-kbd
+  ],
+
+  board-title = text : Text.display {
+    left: 40px,
+    top: 32px,
+    contents: "输入和文字"
+  }
+
+  field-section = text : Text.heading {
+    left: 40px,
+    top: 88px,
+    contents: "输入框 Input · Select · Search · Number · TextArea"
+  }
+
+  field-field-name = text : Text.meta {
+    left: 40px,
+    top: 128px,
+    contents: "field",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  field-field-state = text : Text.meta {
+    left: 160px,
+    top: 128px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  field-field = frame : Field.field {
+    left: 160px,
+    top: 150px
+  }
+
+  field-field-focus-state = text : Text.meta {
+    left: 432.0px,
+    top: 128px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  field-field-focus = frame : Field.field-focus {
+    left: 432px,
+    top: 150px
+  }
+
+  field-field-invalid-state = text : Text.meta {
+    left: 704.0px,
+    top: 128px,
+    contents: "出错",
+    line-height: 0,
+    height: 16px
+  }
+
+  field-field-invalid = frame : Field.field-invalid {
+    left: 704px,
+    top: 150px
+  }
+
+  field-field-invalid-focus-state = text : Text.meta {
+    left: 976.0px,
+    top: 128px,
+    contents: "出错，有焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  field-field-invalid-focus = frame : Field.field-invalid-focus {
+    left: 976px,
+    top: 150px
+  }
+
+  field-field-disabled-state = text : Text.meta {
+    left: 1248.0px,
+    top: 128px,
+    contents: "禁用",
+    line-height: 0,
+    height: 16px
+  }
+
+  field-field-disabled = frame : Field.field-disabled {
+    left: 1248px,
+    top: 150px
+  }
+
+  field-select-name = text : Text.meta {
+    left: 40px,
+    top: 202.0px,
+    contents: "select",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  field-select-state = text : Text.meta {
+    left: 160px,
+    top: 202.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  field-select = frame : Field.select {
+    left: 160px,
+    top: 224px
+  }
+
+  field-select-focus-state = text : Text.meta {
+    left: 332.0px,
+    top: 202.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  field-select-focus = frame : Field.select-focus {
+    left: 332px,
+    top: 224px
+  }
+
+  field-select-disabled-state = text : Text.meta {
+    left: 504.0px,
+    top: 202.0px,
+    contents: "禁用",
+    line-height: 0,
+    height: 16px
+  }
+
+  field-select-disabled = frame : Field.select-disabled {
+    left: 504px,
+    top: 224px
+  }
+
+  field-search-name = text : Text.meta {
+    left: 40px,
+    top: 276.0px,
+    contents: "search",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  field-search-state = text : Text.meta {
+    left: 160px,
+    top: 276.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  field-search = frame : Field.search {
+    left: 160px,
+    top: 298px
+  }
+
+  field-search-focus-state = text : Text.meta {
+    left: 432.0px,
+    top: 276.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  field-search-focus = frame : Field.search-focus {
+    left: 432px,
+    top: 298px
+  }
+
+  field-pane-search-name = text : Text.meta {
+    left: 40px,
+    top: 354.0px,
+    contents: "pane-search",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  field-pane-search-state = text : Text.meta {
+    left: 160px,
+    top: 354.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  field-pane-search = frame : Field.pane-search {
+    left: 160px,
+    top: 376px
+  }
+
+  field-pane-search-focus-state = text : Text.meta {
+    left: 392.0px,
+    top: 354.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  field-pane-search-focus = frame : Field.pane-search-focus {
+    left: 392px,
+    top: 376px
+  }
+
+  field-number-name = text : Text.meta {
+    left: 40px,
+    top: 428.0px,
+    contents: "number",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  field-number-state = text : Text.meta {
+    left: 160px,
+    top: 428.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  field-number = frame : Field.number {
+    left: 160px,
+    top: 450px
+  }
+
+  field-number-focus-state = text : Text.meta {
+    left: 304.0px,
+    top: 428.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  field-number-focus = frame : Field.number-focus {
+    left: 304px,
+    top: 450px
+  }
+
+  field-number-invalid-state = text : Text.meta {
+    left: 448.0px,
+    top: 428.0px,
+    contents: "出错",
+    line-height: 0,
+    height: 16px
+  }
+
+  field-number-invalid = frame : Field.number-invalid {
+    left: 448px,
+    top: 450px
+  }
+
+  field-number-invalid-focus-state = text : Text.meta {
+    left: 592.0px,
+    top: 428.0px,
+    contents: "出错，有焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  field-number-invalid-focus = frame : Field.number-invalid-focus {
+    left: 592px,
+    top: 450px
+  }
+
+  field-number-disabled-state = text : Text.meta {
+    left: 736.0px,
+    top: 428.0px,
+    contents: "禁用",
+    line-height: 0,
+    height: 16px
+  }
+
+  field-number-disabled = frame : Field.number-disabled {
+    left: 736px,
+    top: 450px
+  }
+
+  field-area-name = text : Text.meta {
+    left: 40px,
+    top: 502.0px,
+    contents: "area",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  field-area-state = text : Text.meta {
+    left: 160px,
+    top: 502.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  field-area = frame : Field.area {
+    left: 160px,
+    top: 524px
+  }
+
+  field-area-focus-state = text : Text.meta {
+    left: 432.0px,
+    top: 502.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  field-area-focus = frame : Field.area-focus {
+    left: 432px,
+    top: 524px
+  }
+
+  field-area-disabled-state = text : Text.meta {
+    left: 704.0px,
+    top: 502.0px,
+    contents: "禁用",
+    line-height: 0,
+    height: 16px
+  }
+
+  field-area-disabled = frame : Field.area-disabled {
+    left: 704px,
+    top: 524px
+  }
+
+  formRow-section = text : Text.heading {
+    left: 40px,
+    top: 648.0px,
+    contents: "表单行 FormRow · ActionRow · FindField"
+  }
+
+  formRow-row-name = text : Text.meta {
+    left: 40px,
+    top: 688.0px,
+    contents: "row",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  formRow-row-state = text : Text.meta {
+    left: 160px,
+    top: 688.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  formRow-row = frame : FormRow.row {
+    left: 160px,
+    top: 710px
+  }
+
+  formRow-row-invalid-state = text : Text.meta {
+    left: 470.0px,
+    top: 688.0px,
+    contents: "出错",
+    line-height: 0,
+    height: 16px
+  }
+
+  formRow-row-invalid = frame : FormRow.row-invalid {
+    left: 470px,
+    top: 710px
+  }
+
+  formRow-input-action-state = text : Text.meta {
+    left: 40px,
+    top: 810.0px,
+    contents: "input-action",
+    line-height: 0,
+    height: 16px
+  }
+
+  formRow-input-action = frame : FormRow.input-action {
+    left: 40px,
+    top: 832px
+  }
+
+  formRow-text-action-state = text : Text.meta {
+    left: 612.0px,
+    top: 810.0px,
+    contents: "text-action",
+    line-height: 0,
+    height: 16px
+  }
+
+  formRow-text-action = frame : FormRow.text-action {
+    left: 612px,
+    top: 832px
+  }
+
+  formRow-find-state = text : Text.meta {
+    left: 1184.0px,
+    top: 810.0px,
+    contents: "find",
+    line-height: 0,
+    height: 16px
+  }
+
+  formRow-find = frame : FormRow.find {
+    left: 1184px,
+    top: 832px
+  }
+
+  chip-section = text : Text.heading {
+    left: 40px,
+    top: 904.0px,
+    contents: "条件标签 QueryChip · FilterChip · Swatch"
+  }
+
+  chip-query-name = text : Text.meta {
+    left: 40px,
+    top: 944.0px,
+    contents: "query",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  chip-query-state = text : Text.meta {
+    left: 160px,
+    top: 944.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  chip-query = frame : Chip.query {
+    left: 160px,
+    top: 966px
+  }
+
+  chip-query-hover-state = text : Text.meta {
+    left: 362.0px,
+    top: 944.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  chip-query-hover = frame : Chip.query-hover {
+    left: 362px,
+    top: 966px
+  }
+
+  chip-query-remove-hover-state = text : Text.meta {
+    left: 564.0px,
+    top: 944.0px,
+    contents: "× 悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  chip-query-remove-hover = frame : Chip.query-remove-hover {
+    left: 564px,
+    top: 966px
+  }
+
+  chip-query-focus-state = text : Text.meta {
+    left: 766.0px,
+    top: 944.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  chip-query-focus = frame : Chip.query-focus {
+    left: 766px,
+    top: 966px
+  }
+
+  chip-filter-name = text : Text.meta {
+    left: 40px,
+    top: 1008.0px,
+    contents: "filter",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  chip-filter-state = text : Text.meta {
+    left: 160px,
+    top: 1008.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  chip-filter = frame : Chip.filter {
+    left: 160px,
+    top: 1030px
+  }
+
+  chip-filter-hover-state = text : Text.meta {
+    left: 230.0px,
+    top: 1008.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  chip-filter-hover = frame : Chip.filter-hover {
+    left: 230px,
+    top: 1030px
+  }
+
+  chip-filter-on-state = text : Text.meta {
+    left: 306.0px,
+    top: 1008.0px,
+    contents: "选中",
+    line-height: 0,
+    height: 16px
+  }
+
+  chip-filter-on = frame : Chip.filter-on {
+    left: 306px,
+    top: 1030px
+  }
+
+  chip-filter-focus-state = text : Text.meta {
+    left: 376.0px,
+    top: 1008.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  chip-filter-focus = frame : Chip.filter-focus {
+    left: 376px,
+    top: 1030px
+  }
+
+  chip-swatch-name = text : Text.meta {
+    left: 40px,
+    top: 1072.0px,
+    contents: "swatch",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  chip-swatch-state = text : Text.meta {
+    left: 160px,
+    top: 1072.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  chip-swatch = frame : Chip.swatch {
+    left: 160px,
+    top: 1094px
+  }
+
+  chip-swatch-hover-state = text : Text.meta {
+    left: 220.0px,
+    top: 1072.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  chip-swatch-hover = frame : Chip.swatch-hover {
+    left: 220px,
+    top: 1094px
+  }
+
+  chip-swatch-on-state = text : Text.meta {
+    left: 296.0px,
+    top: 1072.0px,
+    contents: "选中",
+    line-height: 0,
+    height: 16px
+  }
+
+  chip-swatch-on = frame : Chip.swatch-on {
+    left: 296px,
+    top: 1094px
+  }
+
+  chip-swatch-focus-state = text : Text.meta {
+    left: 356.0px,
+    top: 1072.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  chip-swatch-focus = frame : Chip.swatch-focus {
+    left: 356px,
+    top: 1094px
+  }
+
+  text-section = text : Text.heading {
+    left: 40px,
+    top: 1166.0px,
+    contents: "文字角色 Text"
+  }
+
+  text-body-state = text : Text.meta {
+    left: 40px,
+    top: 1206.0px,
+    contents: "body",
+    line-height: 0,
+    height: 16px
+  }
+
+  text-body = text : Text.body {
+    left: 40px,
+    top: 1228px
+  }
+
+  text-body-strong-state = text : Text.meta {
+    left: 241.0px,
+    top: 1206.0px,
+    contents: "body-strong",
+    line-height: 0,
+    height: 16px
+  }
+
+  text-body-strong = text : Text.body-strong {
+    left: 241px,
+    top: 1228px
+  }
+
+  text-data-body-state = text : Text.meta {
+    left: 406.0px,
+    top: 1206.0px,
+    contents: "data-body",
+    line-height: 0,
+    height: 16px
+  }
+
+  text-data-body = text : Text.data-body {
+    left: 406px,
+    top: 1228px
+  }
+
+  text-heading-state = text : Text.meta {
+    left: 686.0px,
+    top: 1206.0px,
+    contents: "heading",
+    line-height: 0,
+    height: 16px
+  }
+
+  text-heading = text : Text.heading {
+    left: 686px,
+    top: 1228px
+  }
+
+  text-display-state = text : Text.meta {
+    left: 855.0px,
+    top: 1206.0px,
+    contents: "display",
+    line-height: 0,
+    height: 16px
+  }
+
+  text-display = text : Text.display {
+    left: 855px,
+    top: 1228px
+  }
+
+  text-small-state = text : Text.meta {
+    left: 930.4px,
+    top: 1206.0px,
+    contents: "small",
+    line-height: 0,
+    height: 16px
+  }
+
+  text-small = text : Text.small {
+    left: 930.4px,
+    top: 1228px
+  }
+
+  text-hint-state = text : Text.meta {
+    left: 1106.4px,
+    top: 1206.0px,
+    contents: "hint",
+    line-height: 0,
+    height: 16px
+  }
+
+  text-hint = text : Text.hint {
+    left: 1106.4px,
+    top: 1228px
+  }
+
+  text-error-state = text : Text.meta {
+    left: 1354.4px,
+    top: 1206.0px,
+    contents: "error",
+    line-height: 0,
+    height: 16px
+  }
+
+  text-error = text : Text.error {
+    left: 1354.4px,
+    top: 1228px
+  }
+
+  text-mono-state = text : Text.meta {
+    left: 40px,
+    top: 1282.0px,
+    contents: "mono",
+    line-height: 0,
+    height: 16px
+  }
+
+  text-mono = text : Text.mono {
+    left: 40px,
+    top: 1304px
+  }
+
+  text-code-state = text : Text.meta {
+    left: 359.0px,
+    top: 1282.0px,
+    contents: "code",
+    line-height: 0,
+    height: 16px
+  }
+
+  text-code = text : Text.code {
+    left: 359px,
+    top: 1304px
+  }
+
+  text-caption-state = text : Text.meta {
+    left: 601.0px,
+    top: 1282.0px,
+    contents: "caption",
+    line-height: 0,
+    height: 16px
+  }
+
+  text-caption = text : Text.caption {
+    left: 601px,
+    top: 1304px
+  }
+
+  text-meta-state = text : Text.meta {
+    left: 720.0px,
+    top: 1282.0px,
+    contents: "meta",
+    line-height: 0,
+    height: 16px
+  }
+
+  text-meta = text : Text.meta {
+    left: 720px,
+    top: 1304px
+  }
+
+  text-label-state = text : Text.meta {
+    left: 878.0px,
+    top: 1282.0px,
+    contents: "label",
+    line-height: 0,
+    height: 16px
+  }
+
+  text-label = text : Text.label {
+    left: 878px,
+    top: 1304px
+  }
+
+  text-data-meta-state = text : Text.meta {
+    left: 943.0px,
+    top: 1282.0px,
+    contents: "data-meta",
+    line-height: 0,
+    height: 16px
+  }
+
+  text-data-meta = text : Text.data-meta {
+    left: 943px,
+    top: 1304px
+  }
+
+  kbd-section = text : Text.heading {
+    left: 40px,
+    top: 1382.0px,
+    contents: "键帽 Kbd"
+  }
+
+  kbd-kbd-state = text : Text.meta {
+    left: 40px,
+    top: 1422.0px,
+    contents: "kbd",
+    line-height: 0,
+    height: 16px
+  }
+
+  kbd-kbd = frame : Kbd.kbd {
+    left: 40px,
+    top: 1444px
+  }
+}
+
+export marks = frame {
+  left: 0px,
+  top: 3656.0px,
+  width: 1600px,
+  height: 2148px,
+  fill: Colors.colors.background,
+  overflow: .clip,
+  children: [
+    board-title,
+    mark-section,
+    mark-badge-name,
+    mark-badge-state,
+    mark-badge,
+    mark-badge-success-state,
+    mark-badge-success,
+    mark-badge-warning-state,
+    mark-badge-warning,
+    mark-badge-danger-state,
+    mark-badge-danger,
+    mark-badge-info-state,
+    mark-badge-info,
+    mark-status-name,
+    mark-status-state,
+    mark-status,
+    mark-status-redirect-state,
+    mark-status-redirect,
+    mark-status-client-error-state,
+    mark-status-client-error,
+    mark-status-server-error-state,
+    mark-status-server-error,
+    mark-status-ok-state,
+    mark-status-ok,
+    mark-response-status-name,
+    mark-response-status-state,
+    mark-response-status,
+    mark-response-status-redirect-state,
+    mark-response-status-redirect,
+    mark-response-status-client-error-state,
+    mark-response-status-client-error,
+    mark-response-status-server-error-state,
+    mark-response-status-server-error,
+    mark-method-name,
+    mark-method-state,
+    mark-method,
+    mark-method-post-state,
+    mark-method-post,
+    mark-method-put-state,
+    mark-method-put,
+    mark-method-delete-state,
+    mark-method-delete,
+    mark-method-patch-state,
+    mark-method-patch,
+    mark-method-ws-state,
+    mark-method-ws,
+    mark-method-head-state,
+    mark-method-head,
+    mark-method-tag-name,
+    mark-method-tag-state,
+    mark-method-tag,
+    mark-method-tag-post-state,
+    mark-method-tag-post,
+    mark-method-tag-put-state,
+    mark-method-tag-put,
+    mark-method-tag-delete-state,
+    mark-method-tag-delete,
+    mark-method-tag-patch-state,
+    mark-method-tag-patch,
+    mark-method-tag-ws-state,
+    mark-method-tag-ws,
+    mark-method-tag-head-state,
+    mark-method-tag-head,
+    mark-dot-name,
+    mark-dot-state,
+    mark-dot,
+    mark-dot-danger-state,
+    mark-dot-danger,
+    mark-dot-warning-state,
+    mark-dot-warning,
+    mark-dot-info-state,
+    mark-dot-info,
+    mark-dot-ink-state,
+    mark-dot-ink,
+    mark-progress-name,
+    mark-progress-state,
+    mark-progress,
+    mark-progress-full-state,
+    mark-progress-full,
+    mark-progress-busy-state,
+    mark-progress-busy,
+    mark-sparkline-name,
+    mark-sparkline-state,
+    mark-sparkline,
+    mark-sparkline-success-state,
+    mark-sparkline-success,
+    mark-spinner-state,
+    mark-spinner,
+    mark-letter-state,
+    mark-letter,
+    callout-section,
+    callout-info-state,
+    callout-info,
+    callout-success-state,
+    callout-success,
+    callout-warning-state,
+    callout-warning,
+    callout-danger-state,
+    callout-danger,
+    toast-section,
+    toast-success-state,
+    toast-success,
+    toast-warning-state,
+    toast-warning,
+    toast-error-state,
+    toast-error,
+    toast-info-state,
+    toast-info,
+    activityStrip-section,
+    activityStrip-strip-name,
+    activityStrip-strip-state,
+    activityStrip-strip,
+    activityStrip-strip-brushed-state,
+    activityStrip-strip-brushed,
+    activityStrip-strip-focus-state,
+    activityStrip-strip-focus,
+    waterfall-section,
+    waterfall-waterfall-state,
+    waterfall-waterfall,
+    scrollbar-section,
+    scrollbar-thumb-name,
+    scrollbar-thumb-state,
+    scrollbar-thumb,
+    scrollbar-thumb-hover-state,
+    scrollbar-thumb-hover,
+    scrollbar-thumb-active-state,
+    scrollbar-thumb-active,
+    emptyState-section,
+    emptyState-next-step-name,
+    emptyState-next-step-state,
+    emptyState-next-step,
+    emptyState-next-step-hover-state,
+    emptyState-next-step-hover,
+    emptyState-next-step-pressed-state,
+    emptyState-next-step-pressed,
+    emptyState-next-step-focus-state,
+    emptyState-next-step-focus,
+    emptyState-empty-state,
+    emptyState-empty
+  ],
+
+  board-title = text : Text.display {
+    left: 40px,
+    top: 32px,
+    contents: "状态和反馈"
+  }
+
+  mark-section = text : Text.heading {
+    left: 40px,
+    top: 88px,
+    contents: "状态标记 Badge · Status · Method · Progress · Sparkline"
+  }
+
+  mark-badge-name = text : Text.meta {
+    left: 40px,
+    top: 128px,
+    contents: "badge",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  mark-badge-state = text : Text.meta {
+    left: 160px,
+    top: 128px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-badge = frame : Mark.badge {
+    left: 160px,
+    top: 150px
+  }
+
+  mark-badge-success-state = text : Text.meta {
+    left: 218.0px,
+    top: 128px,
+    contents: "成功",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-badge-success = frame : Mark.badge-success {
+    left: 218px,
+    top: 150px
+  }
+
+  mark-badge-warning-state = text : Text.meta {
+    left: 282.0px,
+    top: 128px,
+    contents: "警告",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-badge-warning = frame : Mark.badge-warning {
+    left: 282px,
+    top: 150px
+  }
+
+  mark-badge-danger-state = text : Text.meta {
+    left: 346.0px,
+    top: 128px,
+    contents: "危险",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-badge-danger = frame : Mark.badge-danger {
+    left: 346px,
+    top: 150px
+  }
+
+  mark-badge-info-state = text : Text.meta {
+    left: 410.0px,
+    top: 128px,
+    contents: "提示",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-badge-info = frame : Mark.badge-info {
+    left: 410px,
+    top: 150px
+  }
+
+  mark-status-name = text : Text.meta {
+    left: 40px,
+    top: 192.0px,
+    contents: "status",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  mark-status-state = text : Text.meta {
+    left: 160px,
+    top: 192.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-status = frame : Mark.status {
+    left: 160px,
+    top: 214px
+  }
+
+  mark-status-redirect-state = text : Text.meta {
+    left: 246.0px,
+    top: 192.0px,
+    contents: "3xx",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-status-redirect = frame : Mark.status-redirect {
+    left: 246px,
+    top: 214px
+  }
+
+  mark-status-client-error-state = text : Text.meta {
+    left: 349.0px,
+    top: 192.0px,
+    contents: "4xx",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-status-client-error = frame : Mark.status-client-error {
+    left: 349px,
+    top: 214px
+  }
+
+  mark-status-server-error-state = text : Text.meta {
+    left: 475.0px,
+    top: 192.0px,
+    contents: "5xx",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-status-server-error = frame : Mark.status-server-error {
+    left: 475px,
+    top: 214px
+  }
+
+  mark-status-ok-state = text : Text.meta {
+    left: 571.0px,
+    top: 192.0px,
+    contents: "正常",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-status-ok = frame : Mark.status-ok {
+    left: 571px,
+    top: 214px
+  }
+
+  mark-response-status-name = text : Text.meta {
+    left: 40px,
+    top: 260.0px,
+    contents: "response-status",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  mark-response-status-state = text : Text.meta {
+    left: 160px,
+    top: 260.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-response-status = frame : Mark.response-status {
+    left: 160px,
+    top: 282px
+  }
+
+  mark-response-status-redirect-state = text : Text.meta {
+    left: 248.0px,
+    top: 260.0px,
+    contents: "3xx",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-response-status-redirect = frame : Mark.response-status-redirect {
+    left: 248px,
+    top: 282px
+  }
+
+  mark-response-status-client-error-state = text : Text.meta {
+    left: 390.0px,
+    top: 260.0px,
+    contents: "4xx",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-response-status-client-error = frame : Mark.response-status-client-error {
+    left: 390px,
+    top: 282px
+  }
+
+  mark-response-status-server-error-state = text : Text.meta {
+    left: 519.0px,
+    top: 260.0px,
+    contents: "5xx",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-response-status-server-error = frame : Mark.response-status-server-error {
+    left: 519px,
+    top: 282px
+  }
+
+  mark-method-name = text : Text.meta {
+    left: 40px,
+    top: 327.0px,
+    contents: "method",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  mark-method-state = text : Text.meta {
+    left: 160px,
+    top: 327.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-method = text : Mark.method {
+    left: 160px,
+    top: 349px
+  }
+
+  mark-method-post-state = text : Text.meta {
+    left: 214px,
+    top: 327.0px,
+    contents: "POST",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-method-post = text : Mark.method-post {
+    left: 214px,
+    top: 349px
+  }
+
+  mark-method-put-state = text : Text.meta {
+    left: 274.0px,
+    top: 327.0px,
+    contents: "PUT",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-method-put = text : Mark.method-put {
+    left: 274px,
+    top: 349px
+  }
+
+  mark-method-delete-state = text : Text.meta {
+    left: 327.0px,
+    top: 327.0px,
+    contents: "DELETE",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-method-delete = text : Mark.method-delete {
+    left: 327px,
+    top: 349px
+  }
+
+  mark-method-patch-state = text : Text.meta {
+    left: 401.0px,
+    top: 327.0px,
+    contents: "PATCH",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-method-patch = text : Mark.method-patch {
+    left: 401px,
+    top: 349px
+  }
+
+  mark-method-ws-state = text : Text.meta {
+    left: 468.0px,
+    top: 327.0px,
+    contents: "WS",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-method-ws = text : Mark.method-ws {
+    left: 468px,
+    top: 349px
+  }
+
+  mark-method-head-state = text : Text.meta {
+    left: 514.0px,
+    top: 327.0px,
+    contents: "HEAD",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-method-head = text : Mark.method-head {
+    left: 514px,
+    top: 349px
+  }
+
+  mark-method-tag-name = text : Text.meta {
+    left: 40px,
+    top: 389.0px,
+    contents: "method-tag",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  mark-method-tag-state = text : Text.meta {
+    left: 160px,
+    top: 389.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-method-tag = text : Mark.method-tag {
+    left: 160px,
+    top: 411px
+  }
+
+  mark-method-tag-post-state = text : Text.meta {
+    left: 214px,
+    top: 389.0px,
+    contents: "POST",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-method-tag-post = text : Mark.method-tag-post {
+    left: 214px,
+    top: 411px
+  }
+
+  mark-method-tag-put-state = text : Text.meta {
+    left: 270.8px,
+    top: 389.0px,
+    contents: "PUT",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-method-tag-put = text : Mark.method-tag-put {
+    left: 270.8px,
+    top: 411px
+  }
+
+  mark-method-tag-delete-state = text : Text.meta {
+    left: 321.40000000000003px,
+    top: 389.0px,
+    contents: "DELETE",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-method-tag-delete = text : Mark.method-tag-delete {
+    left: 321.4px,
+    top: 411px
+  }
+
+  mark-method-tag-patch-state = text : Text.meta {
+    left: 390.6px,
+    top: 389.0px,
+    contents: "PATCH",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-method-tag-patch = text : Mark.method-tag-patch {
+    left: 390.6px,
+    top: 411px
+  }
+
+  mark-method-tag-ws-state = text : Text.meta {
+    left: 453.6px,
+    top: 389.0px,
+    contents: "WS",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-method-tag-ws = text : Mark.method-tag-ws {
+    left: 453.6px,
+    top: 411px
+  }
+
+  mark-method-tag-head-state = text : Text.meta {
+    left: 498.0px,
+    top: 389.0px,
+    contents: "HEAD",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-method-tag-head = text : Mark.method-tag-head {
+    left: 498px,
+    top: 411px
+  }
+
+  mark-dot-name = text : Text.meta {
+    left: 40px,
+    top: 448.0px,
+    contents: "dot",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  mark-dot-state = text : Text.meta {
+    left: 160px,
+    top: 448.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-dot = shape : Mark.dot {
+    left: 160px,
+    top: 470px
+  }
+
+  mark-dot-danger-state = text : Text.meta {
+    left: 214px,
+    top: 448.0px,
+    contents: "危险",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-dot-danger = shape : Mark.dot-danger {
+    left: 214px,
+    top: 470px
+  }
+
+  mark-dot-warning-state = text : Text.meta {
+    left: 268px,
+    top: 448.0px,
+    contents: "警告",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-dot-warning = shape : Mark.dot-warning {
+    left: 268px,
+    top: 470px
+  }
+
+  mark-dot-info-state = text : Text.meta {
+    left: 322px,
+    top: 448.0px,
+    contents: "提示",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-dot-info = shape : Mark.dot-info {
+    left: 322px,
+    top: 470px
+  }
+
+  mark-dot-ink-state = text : Text.meta {
+    left: 376px,
+    top: 448.0px,
+    contents: "正文色",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-dot-ink = shape : Mark.dot-ink {
+    left: 376px,
+    top: 470px
+  }
+
+  mark-progress-name = text : Text.meta {
+    left: 40px,
+    top: 500.0px,
+    contents: "progress",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  mark-progress-state = text : Text.meta {
+    left: 160px,
+    top: 500.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-progress = frame : Mark.progress {
+    left: 160px,
+    top: 522px
+  }
+
+  mark-progress-full-state = text : Text.meta {
+    left: 460.0px,
+    top: 500.0px,
+    contents: "满",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-progress-full = frame : Mark.progress-full {
+    left: 460px,
+    top: 522px
+  }
+
+  mark-progress-busy-state = text : Text.meta {
+    left: 760.0px,
+    top: 500.0px,
+    contents: "忙碌",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-progress-busy = frame : Mark.progress-busy {
+    left: 760px,
+    top: 522px
+  }
+
+  mark-sparkline-name = text : Text.meta {
+    left: 40px,
+    top: 558.0px,
+    contents: "sparkline",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  mark-sparkline-state = text : Text.meta {
+    left: 160px,
+    top: 558.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-sparkline = frame : Mark.sparkline {
+    left: 160px,
+    top: 580px
+  }
+
+  mark-sparkline-success-state = text : Text.meta {
+    left: 248.0px,
+    top: 558.0px,
+    contents: "成功",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-sparkline-success = frame : Mark.sparkline-success {
+    left: 248px,
+    top: 580px
+  }
+
+  mark-spinner-state = text : Text.meta {
+    left: 40px,
+    top: 618.0px,
+    contents: "spinner",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-spinner = asset : Mark.spinner {
+    left: 40px,
+    top: 640px
+  }
+
+  mark-letter-state = text : Text.meta {
+    left: 115.4px,
+    top: 618.0px,
+    contents: "letter",
+    line-height: 0,
+    height: 16px
+  }
+
+  mark-letter = frame : Mark.letter {
+    left: 115.4px,
+    top: 640px
+  }
+
+  callout-section = text : Text.heading {
+    left: 40px,
+    top: 701.75px,
+    contents: "提示行 Callout"
+  }
+
+  callout-info-state = text : Text.meta {
+    left: 40px,
+    top: 741.75px,
+    contents: "info",
+    line-height: 0,
+    height: 16px
+  }
+
+  callout-info = frame : Callout.info {
+    left: 40px,
+    top: 763.75px
+  }
+
+  callout-success-state = text : Text.meta {
+    left: 472.0px,
+    top: 741.75px,
+    contents: "success",
+    line-height: 0,
+    height: 16px
+  }
+
+  callout-success = frame : Callout.success {
+    left: 472px,
+    top: 763.75px
+  }
+
+  callout-warning-state = text : Text.meta {
+    left: 904.0px,
+    top: 741.75px,
+    contents: "warning",
+    line-height: 0,
+    height: 16px
+  }
+
+  callout-warning = frame : Callout.warning {
+    left: 904px,
+    top: 763.75px
+  }
+
+  callout-danger-state = text : Text.meta {
+    left: 40px,
+    top: 809.75px,
+    contents: "danger",
+    line-height: 0,
+    height: 16px
+  }
+
+  callout-danger = frame : Callout.danger {
+    left: 40px,
+    top: 831.75px
+  }
+
+  toast-section = text : Text.heading {
+    left: 40px,
+    top: 899.75px,
+    contents: "通知 Toast"
+  }
+
+  toast-success-state = text : Text.meta {
+    left: 40px,
+    top: 939.75px,
+    contents: "success",
+    line-height: 0,
+    height: 16px
+  }
+
+  toast-success = frame : Toast.success {
+    left: 40px,
+    top: 961.75px
+  }
+
+  toast-warning-state = text : Text.meta {
+    left: 552.0px,
+    top: 939.75px,
+    contents: "warning",
+    line-height: 0,
+    height: 16px
+  }
+
+  toast-warning = frame : Toast.warning {
+    left: 552px,
+    top: 961.75px
+  }
+
+  toast-error-state = text : Text.meta {
+    left: 1064.0px,
+    top: 939.75px,
+    contents: "error",
+    line-height: 0,
+    height: 16px
+  }
+
+  toast-error = frame : Toast.error {
+    left: 1064px,
+    top: 961.75px
+  }
+
+  toast-info-state = text : Text.meta {
+    left: 40px,
+    top: 1043.75px,
+    contents: "info",
+    line-height: 0,
+    height: 16px
+  }
+
+  toast-info = frame : Toast.info {
+    left: 40px,
+    top: 1065.75px
+  }
+
+  activityStrip-section = text : Text.heading {
+    left: 40px,
+    top: 1147.75px,
+    contents: "流量条 ActivityStrip"
+  }
+
+  activityStrip-strip-name = text : Text.meta {
+    left: 40px,
+    top: 1187.75px,
+    contents: "strip",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  activityStrip-strip-state = text : Text.meta {
+    left: 160px,
+    top: 1187.75px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  activityStrip-strip = frame : ActivityStrip.strip {
+    left: 160px,
+    top: 1209.75px
+  }
+
+  activityStrip-strip-brushed-state = text : Text.meta {
+    left: 832.0px,
+    top: 1187.75px,
+    contents: "圈选一段",
+    line-height: 0,
+    height: 16px
+  }
+
+  activityStrip-strip-brushed = frame : ActivityStrip.strip-brushed {
+    left: 832px,
+    top: 1209.75px
+  }
+
+  activityStrip-strip-focus-state = text : Text.meta {
+    left: 160px,
+    top: 1257.75px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  activityStrip-strip-focus = frame : ActivityStrip.strip-focus {
+    left: 160px,
+    top: 1279.75px
+  }
+
+  waterfall-section = text : Text.heading {
+    left: 40px,
+    top: 1347.75px,
+    contents: "耗时瀑布"
+  }
+
+  waterfall-waterfall-state = text : Text.meta {
+    left: 40px,
+    top: 1387.75px,
+    contents: "waterfall",
+    line-height: 0,
+    height: 16px
+  }
+
+  waterfall-waterfall = frame : Waterfall.waterfall {
+    left: 40px,
+    top: 1409.75px
+  }
+
+  scrollbar-section = text : Text.heading {
+    left: 40px,
+    top: 1541.75px,
+    contents: "滚动条"
+  }
+
+  scrollbar-thumb-name = text : Text.meta {
+    left: 40px,
+    top: 1581.75px,
+    contents: "thumb",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  scrollbar-thumb-state = text : Text.meta {
+    left: 160px,
+    top: 1581.75px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  scrollbar-thumb = frame : Scrollbar.thumb {
+    left: 160px,
+    top: 1603.75px
+  }
+
+  scrollbar-thumb-hover-state = text : Text.meta {
+    left: 214px,
+    top: 1581.75px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  scrollbar-thumb-hover = frame : Scrollbar.thumb-hover {
+    left: 214px,
+    top: 1603.75px
+  }
+
+  scrollbar-thumb-active-state = text : Text.meta {
+    left: 290px,
+    top: 1581.75px,
+    contents: "当前",
+    line-height: 0,
+    height: 16px
+  }
+
+  scrollbar-thumb-active = frame : Scrollbar.thumb-active {
+    left: 290px,
+    top: 1603.75px
+  }
+
+  emptyState-section = text : Text.heading {
+    left: 40px,
+    top: 1727.75px,
+    contents: "空状态 EmptyState · NextStepRow"
+  }
+
+  emptyState-next-step-name = text : Text.meta {
+    left: 40px,
+    top: 1767.75px,
+    contents: "next-step",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  emptyState-next-step-state = text : Text.meta {
+    left: 160px,
+    top: 1767.75px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  emptyState-next-step = frame : EmptyState.next-step {
+    left: 160px,
+    top: 1789.75px
+  }
+
+  emptyState-next-step-hover-state = text : Text.meta {
+    left: 432.0px,
+    top: 1767.75px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  emptyState-next-step-hover = frame : EmptyState.next-step-hover {
+    left: 432px,
+    top: 1789.75px
+  }
+
+  emptyState-next-step-pressed-state = text : Text.meta {
+    left: 704.0px,
+    top: 1767.75px,
+    contents: "按下",
+    line-height: 0,
+    height: 16px
+  }
+
+  emptyState-next-step-pressed = frame : EmptyState.next-step-pressed {
+    left: 704px,
+    top: 1789.75px
+  }
+
+  emptyState-next-step-focus-state = text : Text.meta {
+    left: 976.0px,
+    top: 1767.75px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  emptyState-next-step-focus = frame : EmptyState.next-step-focus {
+    left: 976px,
+    top: 1789.75px
+  }
+
+  emptyState-empty-state = text : Text.meta {
+    left: 40px,
+    top: 1841.75px,
+    contents: "empty",
+    line-height: 0,
+    height: 16px
+  }
+
+  emptyState-empty = frame : EmptyState.empty {
+    left: 40px,
+    top: 1863.75px
+  }
+}
+
+export overlays = frame {
+  left: 0px,
+  top: 5883.75px,
+  width: 1600px,
+  height: 2962px,
+  fill: Colors.colors.background,
+  overflow: .clip,
+  children: [
+    board-title,
+    surface-section,
+    surface-menu-state,
+    surface-menu,
+    surface-tip-state,
+    surface-tip,
+    surface-card-state,
+    surface-card,
+    surface-popover-state,
+    surface-popover,
+    surface-toast-state,
+    surface-toast,
+    surface-dialog-state,
+    surface-dialog,
+    surface-confirm-state,
+    surface-confirm,
+    surface-panel-state,
+    surface-panel,
+    surface-settings-card-state,
+    surface-settings-card,
+    menuItem-section,
+    menuItem-item-name,
+    menuItem-item-state,
+    menuItem-item,
+    menuItem-item-hover-state,
+    menuItem-item-hover,
+    menuItem-item-danger-state,
+    menuItem-item-danger,
+    menuItem-item-disabled-state,
+    menuItem-item-disabled,
+    menuItem-item-checked-state,
+    menuItem-item-checked,
+    menuItem-item-submenu-state,
+    menuItem-item-submenu,
+    menuItem-command-name,
+    menuItem-command-state,
+    menuItem-command,
+    menuItem-command-hover-state,
+    menuItem-command-hover,
+    menuItem-command-shortcut-state,
+    menuItem-command-shortcut,
+    menuItem-command-submenu-state,
+    menuItem-command-submenu,
+    menuItem-command-disabled-state,
+    menuItem-command-disabled,
+    menuItem-header-state,
+    menuItem-header,
+    menuItem-divider-state,
+    menuItem-divider,
+    menu-section,
+    menu-menu-state,
+    menu-menu,
+    menu-options-state,
+    menu-options,
+    menu-grouped-state,
+    menu-grouped,
+    menu-long-state,
+    menu-long,
+    menu-manage-state,
+    menu-manage,
+    tooltip-section,
+    tooltip-tip-state,
+    tooltip-tip,
+    tooltip-shortcut-state,
+    tooltip-shortcut,
+    tooltip-wrapped-state,
+    tooltip-wrapped,
+    hoverCard-section,
+    hoverCard-card-state,
+    hoverCard-card,
+    responseCard-section,
+    responseCard-status-state,
+    responseCard-status,
+    responseCard-size-state,
+    responseCard-size,
+    responseCard-time-state,
+    responseCard-time,
+    dialog-section,
+    dialog-cancel-name,
+    dialog-cancel-state,
+    dialog-cancel,
+    dialog-cancel-hover-state,
+    dialog-cancel-hover,
+    dialog-cancel-pressed-state,
+    dialog-cancel-pressed,
+    dialog-cancel-focus-state,
+    dialog-cancel-focus,
+    dialog-save-state,
+    dialog-save,
+    dialog-delete-state,
+    dialog-delete,
+    dialog-modal-state,
+    dialog-modal,
+    dialog-popover-state,
+    dialog-popover,
+    palette-section,
+    palette-command-name,
+    palette-command-state,
+    palette-command,
+    palette-command-chosen-state,
+    palette-command-chosen,
+    palette-command-palette-state,
+    palette-command-palette,
+    palette-quick-pick-state,
+    palette-quick-pick
+  ],
+
+  board-title = text : Text.display {
+    left: 40px,
+    top: 32px,
+    contents: "浮层"
+  }
+
+  surface-section = text : Text.heading {
+    left: 40px,
+    top: 88px,
+    contents: "浮层底面 Surface"
+  }
+
+  surface-menu-state = text : Text.meta {
+    left: 40px,
+    top: 128px,
+    contents: "menu",
+    line-height: 0,
+    height: 16px
+  }
+
+  surface-menu = frame : Surface.menu {
+    left: 40px,
+    top: 150px
+  }
+
+  surface-tip-state = text : Text.meta {
+    left: 232.0px,
+    top: 128px,
+    contents: "tip",
+    line-height: 0,
+    height: 16px
+  }
+
+  surface-tip = frame : Surface.tip {
+    left: 232px,
+    top: 150px
+  }
+
+  surface-card-state = text : Text.meta {
+    left: 424.0px,
+    top: 128px,
+    contents: "card",
+    line-height: 0,
+    height: 16px
+  }
+
+  surface-card = frame : Surface.card {
+    left: 424px,
+    top: 150px
+  }
+
+  surface-popover-state = text : Text.meta {
+    left: 616.0px,
+    top: 128px,
+    contents: "popover",
+    line-height: 0,
+    height: 16px
+  }
+
+  surface-popover = frame : Surface.popover {
+    left: 616px,
+    top: 150px
+  }
+
+  surface-toast-state = text : Text.meta {
+    left: 808.0px,
+    top: 128px,
+    contents: "toast",
+    line-height: 0,
+    height: 16px
+  }
+
+  surface-toast = frame : Surface.toast {
+    left: 808px,
+    top: 150px
+  }
+
+  surface-dialog-state = text : Text.meta {
+    left: 1000.0px,
+    top: 128px,
+    contents: "dialog",
+    line-height: 0,
+    height: 16px
+  }
+
+  surface-dialog = frame : Surface.dialog {
+    left: 1000px,
+    top: 150px
+  }
+
+  surface-confirm-state = text : Text.meta {
+    left: 1192.0px,
+    top: 128px,
+    contents: "confirm",
+    line-height: 0,
+    height: 16px
+  }
+
+  surface-confirm = frame : Surface.confirm {
+    left: 1192px,
+    top: 150px
+  }
+
+  surface-panel-state = text : Text.meta {
+    left: 1384.0px,
+    top: 128px,
+    contents: "panel",
+    line-height: 0,
+    height: 16px
+  }
+
+  surface-panel = frame : Surface.panel {
+    left: 1384px,
+    top: 150px
+  }
+
+  surface-settings-card-state = text : Text.meta {
+    left: 40px,
+    top: 270.0px,
+    contents: "settings-card",
+    line-height: 0,
+    height: 16px
+  }
+
+  surface-settings-card = frame : Surface.settings-card {
+    left: 40px,
+    top: 292px
+  }
+
+  menuItem-section = text : Text.heading {
+    left: 40px,
+    top: 432.0px,
+    contents: "菜单项 MenuItem"
+  }
+
+  menuItem-item-name = text : Text.meta {
+    left: 40px,
+    top: 472.0px,
+    contents: "item",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  menuItem-item-state = text : Text.meta {
+    left: 160px,
+    top: 472.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  menuItem-item = frame : MenuItem.item {
+    left: 160px,
+    top: 494px
+  }
+
+  menuItem-item-hover-state = text : Text.meta {
+    left: 420.0px,
+    top: 472.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  menuItem-item-hover = frame : MenuItem.item-hover {
+    left: 420px,
+    top: 494px
+  }
+
+  menuItem-item-danger-state = text : Text.meta {
+    left: 680.0px,
+    top: 472.0px,
+    contents: "危险",
+    line-height: 0,
+    height: 16px
+  }
+
+  menuItem-item-danger = frame : MenuItem.item-danger {
+    left: 680px,
+    top: 494px
+  }
+
+  menuItem-item-disabled-state = text : Text.meta {
+    left: 940.0px,
+    top: 472.0px,
+    contents: "禁用",
+    line-height: 0,
+    height: 16px
+  }
+
+  menuItem-item-disabled = frame : MenuItem.item-disabled {
+    left: 940px,
+    top: 494px
+  }
+
+  menuItem-item-checked-state = text : Text.meta {
+    left: 1200.0px,
+    top: 472.0px,
+    contents: "已选",
+    line-height: 0,
+    height: 16px
+  }
+
+  menuItem-item-checked = frame : MenuItem.item-checked {
+    left: 1200px,
+    top: 494px
+  }
+
+  menuItem-item-submenu-state = text : Text.meta {
+    left: 160px,
+    top: 546.0px,
+    contents: "有下级",
+    line-height: 0,
+    height: 16px
+  }
+
+  menuItem-item-submenu = frame : MenuItem.item-submenu {
+    left: 160px,
+    top: 568px
+  }
+
+  menuItem-command-name = text : Text.meta {
+    left: 40px,
+    top: 620.0px,
+    contents: "command",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  menuItem-command-state = text : Text.meta {
+    left: 160px,
+    top: 620.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  menuItem-command = frame : MenuItem.command {
+    left: 160px,
+    top: 642px
+  }
+
+  menuItem-command-hover-state = text : Text.meta {
+    left: 420.0px,
+    top: 620.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  menuItem-command-hover = frame : MenuItem.command-hover {
+    left: 420px,
+    top: 642px
+  }
+
+  menuItem-command-shortcut-state = text : Text.meta {
+    left: 680.0px,
+    top: 620.0px,
+    contents: "有快捷键",
+    line-height: 0,
+    height: 16px
+  }
+
+  menuItem-command-shortcut = frame : MenuItem.command-shortcut {
+    left: 680px,
+    top: 642px
+  }
+
+  menuItem-command-submenu-state = text : Text.meta {
+    left: 940.0px,
+    top: 620.0px,
+    contents: "有下级",
+    line-height: 0,
+    height: 16px
+  }
+
+  menuItem-command-submenu = frame : MenuItem.command-submenu {
+    left: 940px,
+    top: 642px
+  }
+
+  menuItem-command-disabled-state = text : Text.meta {
+    left: 1200.0px,
+    top: 620.0px,
+    contents: "禁用",
+    line-height: 0,
+    height: 16px
+  }
+
+  menuItem-command-disabled = frame : MenuItem.command-disabled {
+    left: 1200px,
+    top: 642px
+  }
+
+  menuItem-header-state = text : Text.meta {
+    left: 40px,
+    top: 694.0px,
+    contents: "header",
+    line-height: 0,
+    height: 16px
+  }
+
+  menuItem-header = frame : MenuItem.header {
+    left: 40px,
+    top: 716px
+  }
+
+  menuItem-divider-state = text : Text.meta {
+    left: 300.0px,
+    top: 694.0px,
+    contents: "divider",
+    line-height: 0,
+    height: 16px
+  }
+
+  menuItem-divider = frame : MenuItem.divider {
+    left: 300px,
+    top: 716px
+  }
+
+  menu-section = text : Text.heading {
+    left: 40px,
+    top: 784.0px,
+    contents: "菜单 Menu · 展开的 Select"
+  }
+
+  menu-menu-state = text : Text.meta {
+    left: 40px,
+    top: 824.0px,
+    contents: "menu",
+    line-height: 0,
+    height: 16px
+  }
+
+  menu-menu = frame : Menu.menu {
+    left: 40px,
+    top: 846px
+  }
+
+  menu-options-state = text : Text.meta {
+    left: 308.0px,
+    top: 824.0px,
+    contents: "options",
+    line-height: 0,
+    height: 16px
+  }
+
+  menu-options = frame : Menu.options {
+    left: 308px,
+    top: 846px
+  }
+
+  menu-grouped-state = text : Text.meta {
+    left: 480.0px,
+    top: 824.0px,
+    contents: "grouped",
+    line-height: 0,
+    height: 16px
+  }
+
+  menu-grouped = frame : Menu.grouped {
+    left: 480px,
+    top: 846px
+  }
+
+  menu-long-state = text : Text.meta {
+    left: 732.0px,
+    top: 824.0px,
+    contents: "long",
+    line-height: 0,
+    height: 16px
+  }
+
+  menu-long = frame : Menu.long {
+    left: 732px,
+    top: 846px
+  }
+
+  menu-manage-state = text : Text.meta {
+    left: 984.0px,
+    top: 824.0px,
+    contents: "manage",
+    line-height: 0,
+    height: 16px
+  }
+
+  menu-manage = frame : Menu.manage {
+    left: 984px,
+    top: 846px
+  }
+
+  tooltip-section = text : Text.heading {
+    left: 40px,
+    top: 1252.0px,
+    contents: "提示 Tip"
+  }
+
+  tooltip-tip-state = text : Text.meta {
+    left: 40px,
+    top: 1292.0px,
+    contents: "tip",
+    line-height: 0,
+    height: 16px
+  }
+
+  tooltip-tip = frame : Tooltip.tip {
+    left: 40px,
+    top: 1314px
+  }
+
+  tooltip-shortcut-state = text : Text.meta {
+    left: 149.0px,
+    top: 1292.0px,
+    contents: "shortcut",
+    line-height: 0,
+    height: 16px
+  }
+
+  tooltip-shortcut = frame : Tooltip.shortcut {
+    left: 149px,
+    top: 1314px
+  }
+
+  tooltip-wrapped-state = text : Text.meta {
+    left: 262.0px,
+    top: 1292.0px,
+    contents: "wrapped",
+    line-height: 0,
+    height: 16px
+  }
+
+  tooltip-wrapped = frame : Tooltip.wrapped {
+    left: 262px,
+    top: 1314px
+  }
+
+  hoverCard-section = text : Text.heading {
+    left: 40px,
+    top: 1396.0px,
+    contents: "悬停卡片 CardTip"
+  }
+
+  hoverCard-card-state = text : Text.meta {
+    left: 40px,
+    top: 1436.0px,
+    contents: "card",
+    line-height: 0,
+    height: 16px
+  }
+
+  hoverCard-card = frame : HoverCard.card {
+    left: 40px,
+    top: 1458px
+  }
+
+  responseCard-section = text : Text.heading {
+    left: 40px,
+    top: 1656.0px,
+    contents: "响应卡片"
+  }
+
+  responseCard-status-state = text : Text.meta {
+    left: 40px,
+    top: 1696.0px,
+    contents: "status",
+    line-height: 0,
+    height: 16px
+  }
+
+  responseCard-status = frame : ResponseCard.status {
+    left: 40px,
+    top: 1718px
+  }
+
+  responseCard-size-state = text : Text.meta {
+    left: 352.0px,
+    top: 1696.0px,
+    contents: "size",
+    line-height: 0,
+    height: 16px
+  }
+
+  responseCard-size = frame : ResponseCard.size {
+    left: 352px,
+    top: 1718px
+  }
+
+  responseCard-time-state = text : Text.meta {
+    left: 644.0px,
+    top: 1696.0px,
+    contents: "time",
+    line-height: 0,
+    height: 16px
+  }
+
+  responseCard-time = frame : ResponseCard.time {
+    left: 644px,
+    top: 1718px
+  }
+
+  dialog-section = text : Text.heading {
+    left: 40px,
+    top: 1965.0px,
+    contents: "弹窗 ConfirmDialog · Modal · Popover"
+  }
+
+  dialog-cancel-name = text : Text.meta {
+    left: 40px,
+    top: 2005.0px,
+    contents: "cancel",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  dialog-cancel-state = text : Text.meta {
+    left: 160px,
+    top: 2005.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  dialog-cancel = frame : Dialog.cancel {
+    left: 160px,
+    top: 2027px
+  }
+
+  dialog-cancel-hover-state = text : Text.meta {
+    left: 242.0px,
+    top: 2005.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  dialog-cancel-hover = frame : Dialog.cancel-hover {
+    left: 242px,
+    top: 2027px
+  }
+
+  dialog-cancel-pressed-state = text : Text.meta {
+    left: 324.0px,
+    top: 2005.0px,
+    contents: "按下",
+    line-height: 0,
+    height: 16px
+  }
+
+  dialog-cancel-pressed = frame : Dialog.cancel-pressed {
+    left: 324px,
+    top: 2027px
+  }
+
+  dialog-cancel-focus-state = text : Text.meta {
+    left: 406.0px,
+    top: 2005.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  dialog-cancel-focus = frame : Dialog.cancel-focus {
+    left: 406px,
+    top: 2027px
+  }
+
+  dialog-save-state = text : Text.meta {
+    left: 40px,
+    top: 2079.0px,
+    contents: "save",
+    line-height: 0,
+    height: 16px
+  }
+
+  dialog-save = frame : Dialog.save {
+    left: 40px,
+    top: 2101px
+  }
+
+  dialog-delete-state = text : Text.meta {
+    left: 472.0px,
+    top: 2079.0px,
+    contents: "delete",
+    line-height: 0,
+    height: 16px
+  }
+
+  dialog-delete = frame : Dialog.delete {
+    left: 472px,
+    top: 2101px
+  }
+
+  dialog-modal-state = text : Text.meta {
+    left: 904.0px,
+    top: 2079.0px,
+    contents: "modal",
+    line-height: 0,
+    height: 16px
+  }
+
+  dialog-modal = frame : Dialog.modal {
+    left: 904px,
+    top: 2101px
+  }
+
+  dialog-popover-state = text : Text.meta {
+    left: 40px,
+    top: 2289.0px,
+    contents: "popover",
+    line-height: 0,
+    height: 16px
+  }
+
+  dialog-popover = frame : Dialog.popover {
+    left: 40px,
+    top: 2311px
+  }
+
+  palette-section = text : Text.heading {
+    left: 40px,
+    top: 2426.0px,
+    contents: "命令面板和快速选择"
+  }
+
+  palette-command-name = text : Text.meta {
+    left: 40px,
+    top: 2466.0px,
+    contents: "command",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  palette-command-state = text : Text.meta {
+    left: 160px,
+    top: 2466.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  palette-command = frame : Palette.command {
+    left: 160px,
+    top: 2488px
+  }
+
+  palette-command-chosen-state = text : Text.meta {
+    left: 160px,
+    top: 2552.0px,
+    contents: "选中",
+    line-height: 0,
+    height: 16px
+  }
+
+  palette-command-chosen = frame : Palette.command-chosen {
+    left: 160px,
+    top: 2574px
+  }
+
+  palette-command-palette-state = text : Text.meta {
+    left: 40px,
+    top: 2638.0px,
+    contents: "command-palette",
+    line-height: 0,
+    height: 16px
+  }
+
+  palette-command-palette = frame : Palette.command-palette {
+    left: 40px,
+    top: 2660px
+  }
+
+  palette-quick-pick-state = text : Text.meta {
+    left: 792.0px,
+    top: 2638.0px,
+    contents: "quick-pick",
+    line-height: 0,
+    height: 16px
+  }
+
+  palette-quick-pick = frame : Palette.quick-pick {
+    left: 792px,
+    top: 2660px
+  }
+}
+
+export navigation = frame {
+  left: 0px,
+  top: 8925.75px,
+  width: 1600px,
+  height: 2728px,
+  fill: Colors.colors.window,
+  overflow: .clip,
+  children: [
+    board-title,
+    shell-section,
+    shell-footer-name,
+    shell-footer-state,
+    shell-footer,
+    shell-footer-tools-state,
+    shell-footer-tools,
+    shell-footer-live-state,
+    shell-footer-live,
+    shell-title-bar-state,
+    shell-title-bar,
+    shell-modes-state,
+    shell-modes,
+    shell-bottom-panel-state,
+    shell-bottom-panel,
+    sidebar-section,
+    sidebar-row-name,
+    sidebar-row-state,
+    sidebar-row,
+    sidebar-row-hover-state,
+    sidebar-row-hover,
+    sidebar-row-chosen-state,
+    sidebar-row-chosen,
+    sidebar-row-chosen-dim-state,
+    sidebar-row-chosen-dim,
+    sidebar-row-focus-state,
+    sidebar-row-focus,
+    sidebar-action-name,
+    sidebar-action-state,
+    sidebar-action,
+    sidebar-action-hover-state,
+    sidebar-action-hover,
+    sidebar-action-pressed-state,
+    sidebar-action-pressed,
+    sidebar-action-focus-state,
+    sidebar-action-focus,
+    sidebar-heading-name,
+    sidebar-heading-state,
+    sidebar-heading,
+    sidebar-heading-hover-state,
+    sidebar-heading-hover,
+    sidebar-heading-folded-state,
+    sidebar-heading-folded,
+    sidebar-request-name,
+    sidebar-request-state,
+    sidebar-request,
+    sidebar-request-chosen-state,
+    sidebar-request-chosen,
+    sidebar-request-dirty-state,
+    sidebar-request-dirty,
+    sidebar-divider-name,
+    sidebar-divider-state,
+    sidebar-divider,
+    sidebar-divider-hover-state,
+    sidebar-divider-hover,
+    sidebar-folder-state,
+    sidebar-folder,
+    sidebar-region-state,
+    sidebar-region,
+    documentTabs-section,
+    documentTabs-tab-name,
+    documentTabs-tab-state,
+    documentTabs-tab,
+    documentTabs-tab-hover-state,
+    documentTabs-tab-hover,
+    documentTabs-tab-pressed-state,
+    documentTabs-tab-pressed,
+    documentTabs-tab-active-state,
+    documentTabs-tab-active,
+    documentTabs-tab-dirty-state,
+    documentTabs-tab-dirty,
+    documentTabs-tab-focus-state,
+    documentTabs-tab-focus,
+    documentTabs-tab-fixed-state,
+    documentTabs-tab-fixed,
+    documentTabs-tab-fixed-active-state,
+    documentTabs-tab-fixed-active,
+    documentTabs-new-name,
+    documentTabs-new-state,
+    documentTabs-new,
+    documentTabs-new-hover-state,
+    documentTabs-new-hover,
+    documentTabs-overflow-name,
+    documentTabs-overflow-state,
+    documentTabs-overflow,
+    documentTabs-overflow-hover-state,
+    documentTabs-overflow-hover,
+    documentTabs-strip-name,
+    documentTabs-strip-state,
+    documentTabs-strip,
+    documentTabs-strip-full-state,
+    documentTabs-strip-full,
+    paneHeader-section,
+    paneHeader-title-name,
+    paneHeader-title-state,
+    paneHeader-title,
+    paneHeader-title-error-state,
+    paneHeader-title-error,
+    paneHeader-title-focus-state,
+    paneHeader-title-focus,
+    paneHeader-tab-menu-name,
+    paneHeader-tab-menu-state,
+    paneHeader-tab-menu,
+    paneHeader-tab-menu-hover-state,
+    paneHeader-tab-menu-hover,
+    paneHeader-tab-menu-pressed-state,
+    paneHeader-tab-menu-pressed,
+    paneHeader-tab-menu-focus-state,
+    paneHeader-tab-menu-focus,
+    paneHeader-request-state,
+    paneHeader-request,
+    paneHeader-response-state,
+    paneHeader-response,
+    paneHeader-strip-state,
+    paneHeader-strip,
+    settingsNav-section,
+    settingsNav-nav-state,
+    settingsNav-nav
+  ],
+
+  board-title = text : Text.display {
+    left: 40px,
+    top: 32px,
+    contents: "导航"
+  }
+
+  shell-section = text : Text.heading {
+    left: 40px,
+    top: 88px,
+    contents: "窗口外壳"
+  }
+
+  shell-footer-name = text : Text.meta {
+    left: 40px,
+    top: 128px,
+    contents: "footer",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  shell-footer-state = text : Text.meta {
+    left: 160px,
+    top: 128px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  shell-footer = frame : Shell.footer {
+    left: 160px,
+    top: 150px
+  }
+
+  shell-footer-tools-state = text : Text.meta {
+    left: 160px,
+    top: 202.0px,
+    contents: "有工具打开",
+    line-height: 0,
+    height: 16px
+  }
+
+  shell-footer-tools = frame : Shell.footer-tools {
+    left: 160px,
+    top: 224px
+  }
+
+  shell-footer-live-state = text : Text.meta {
+    left: 160px,
+    top: 276.0px,
+    contents: "录制中",
+    line-height: 0,
+    height: 16px
+  }
+
+  shell-footer-live = frame : Shell.footer-live {
+    left: 160px,
+    top: 298px
+  }
+
+  shell-title-bar-state = text : Text.meta {
+    left: 40px,
+    top: 344.0px,
+    contents: "title-bar",
+    line-height: 0,
+    height: 16px
+  }
+
+  shell-title-bar = frame : Shell.title-bar {
+    left: 40px,
+    top: 366px
+  }
+
+  shell-modes-state = text : Text.meta {
+    left: 40px,
+    top: 430.0px,
+    contents: "modes",
+    line-height: 0,
+    height: 16px
+  }
+
+  shell-modes = frame : Shell.modes {
+    left: 40px,
+    top: 452px
+  }
+
+  shell-bottom-panel-state = text : Text.meta {
+    left: 292.0px,
+    top: 430.0px,
+    contents: "bottom-panel",
+    line-height: 0,
+    height: 16px
+  }
+
+  shell-bottom-panel = frame : Shell.bottom-panel {
+    left: 292px,
+    top: 452px
+  }
+
+  sidebar-section = text : Text.heading {
+    left: 40px,
+    top: 759.0px,
+    contents: "侧栏 SidebarItem"
+  }
+
+  sidebar-row-name = text : Text.meta {
+    left: 40px,
+    top: 799.0px,
+    contents: "row",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  sidebar-row-state = text : Text.meta {
+    left: 160px,
+    top: 799.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  sidebar-row = frame : Sidebar.row {
+    left: 160px,
+    top: 821px
+  }
+
+  sidebar-row-hover-state = text : Text.meta {
+    left: 400.0px,
+    top: 799.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  sidebar-row-hover = frame : Sidebar.row-hover {
+    left: 400px,
+    top: 821px
+  }
+
+  sidebar-row-chosen-state = text : Text.meta {
+    left: 640.0px,
+    top: 799.0px,
+    contents: "选中",
+    line-height: 0,
+    height: 16px
+  }
+
+  sidebar-row-chosen = frame : Sidebar.row-chosen {
+    left: 640px,
+    top: 821px
+  }
+
+  sidebar-row-chosen-dim-state = text : Text.meta {
+    left: 880.0px,
+    top: 799.0px,
+    contents: "选中，失去焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  sidebar-row-chosen-dim = frame : Sidebar.row-chosen-dim {
+    left: 880px,
+    top: 821px
+  }
+
+  sidebar-row-focus-state = text : Text.meta {
+    left: 1120.0px,
+    top: 799.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  sidebar-row-focus = frame : Sidebar.row-focus {
+    left: 1120px,
+    top: 821px
+  }
+
+  sidebar-action-name = text : Text.meta {
+    left: 40px,
+    top: 869.0px,
+    contents: "action",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  sidebar-action-state = text : Text.meta {
+    left: 160px,
+    top: 869.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  sidebar-action = frame : Sidebar.action {
+    left: 160px,
+    top: 891px
+  }
+
+  sidebar-action-hover-state = text : Text.meta {
+    left: 400.0px,
+    top: 869.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  sidebar-action-hover = frame : Sidebar.action-hover {
+    left: 400px,
+    top: 891px
+  }
+
+  sidebar-action-pressed-state = text : Text.meta {
+    left: 640.0px,
+    top: 869.0px,
+    contents: "按下",
+    line-height: 0,
+    height: 16px
+  }
+
+  sidebar-action-pressed = frame : Sidebar.action-pressed {
+    left: 640px,
+    top: 891px
+  }
+
+  sidebar-action-focus-state = text : Text.meta {
+    left: 880.0px,
+    top: 869.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  sidebar-action-focus = frame : Sidebar.action-focus {
+    left: 880px,
+    top: 891px
+  }
+
+  sidebar-heading-name = text : Text.meta {
+    left: 40px,
+    top: 939.0px,
+    contents: "heading",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  sidebar-heading-state = text : Text.meta {
+    left: 160px,
+    top: 939.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  sidebar-heading = frame : Sidebar.heading {
+    left: 160px,
+    top: 961px
+  }
+
+  sidebar-heading-hover-state = text : Text.meta {
+    left: 412.0px,
+    top: 939.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  sidebar-heading-hover = frame : Sidebar.heading-hover {
+    left: 412px,
+    top: 961px
+  }
+
+  sidebar-heading-folded-state = text : Text.meta {
+    left: 664.0px,
+    top: 939.0px,
+    contents: "收起",
+    line-height: 0,
+    height: 16px
+  }
+
+  sidebar-heading-folded = frame : Sidebar.heading-folded {
+    left: 664px,
+    top: 961px
+  }
+
+  sidebar-request-name = text : Text.meta {
+    left: 40px,
+    top: 1009.0px,
+    contents: "request",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  sidebar-request-state = text : Text.meta {
+    left: 160px,
+    top: 1009.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  sidebar-request = frame : Sidebar.request {
+    left: 160px,
+    top: 1031px
+  }
+
+  sidebar-request-chosen-state = text : Text.meta {
+    left: 400.0px,
+    top: 1009.0px,
+    contents: "选中",
+    line-height: 0,
+    height: 16px
+  }
+
+  sidebar-request-chosen = frame : Sidebar.request-chosen {
+    left: 400px,
+    top: 1031px
+  }
+
+  sidebar-request-dirty-state = text : Text.meta {
+    left: 640.0px,
+    top: 1009.0px,
+    contents: "有改动",
+    line-height: 0,
+    height: 16px
+  }
+
+  sidebar-request-dirty = frame : Sidebar.request-dirty {
+    left: 640px,
+    top: 1031px
+  }
+
+  sidebar-divider-name = text : Text.meta {
+    left: 40px,
+    top: 1079.0px,
+    contents: "divider",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  sidebar-divider-state = text : Text.meta {
+    left: 160px,
+    top: 1079.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  sidebar-divider = frame : Sidebar.divider {
+    left: 160px,
+    top: 1101px
+  }
+
+  sidebar-divider-hover-state = text : Text.meta {
+    left: 412.0px,
+    top: 1079.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  sidebar-divider-hover = frame : Sidebar.divider-hover {
+    left: 412px,
+    top: 1101px
+  }
+
+  sidebar-folder-state = text : Text.meta {
+    left: 40px,
+    top: 1132.0px,
+    contents: "folder",
+    line-height: 0,
+    height: 16px
+  }
+
+  sidebar-folder = frame : Sidebar.folder {
+    left: 40px,
+    top: 1154px
+  }
+
+  sidebar-region-state = text : Text.meta {
+    left: 280.0px,
+    top: 1132.0px,
+    contents: "region",
+    line-height: 0,
+    height: 16px
+  }
+
+  sidebar-region = frame : Sidebar.region {
+    left: 280px,
+    top: 1154px
+  }
+
+  documentTabs-section = text : Text.heading {
+    left: 40px,
+    top: 1498.0px,
+    contents: "文档标签 DocumentTabs"
+  }
+
+  documentTabs-tab-name = text : Text.meta {
+    left: 40px,
+    top: 1538.0px,
+    contents: "tab",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  documentTabs-tab-state = text : Text.meta {
+    left: 160px,
+    top: 1538.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  documentTabs-tab = frame : DocumentTabs.tab {
+    left: 160px,
+    top: 1560px
+  }
+
+  documentTabs-tab-hover-state = text : Text.meta {
+    left: 293.0px,
+    top: 1538.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  documentTabs-tab-hover = frame : DocumentTabs.tab-hover {
+    left: 293px,
+    top: 1560px
+  }
+
+  documentTabs-tab-pressed-state = text : Text.meta {
+    left: 426.0px,
+    top: 1538.0px,
+    contents: "按下",
+    line-height: 0,
+    height: 16px
+  }
+
+  documentTabs-tab-pressed = frame : DocumentTabs.tab-pressed {
+    left: 426px,
+    top: 1560px
+  }
+
+  documentTabs-tab-active-state = text : Text.meta {
+    left: 559.0px,
+    top: 1538.0px,
+    contents: "当前",
+    line-height: 0,
+    height: 16px
+  }
+
+  documentTabs-tab-active = frame : DocumentTabs.tab-active {
+    left: 559px,
+    top: 1560px
+  }
+
+  documentTabs-tab-dirty-state = text : Text.meta {
+    left: 692.0px,
+    top: 1538.0px,
+    contents: "有改动",
+    line-height: 0,
+    height: 16px
+  }
+
+  documentTabs-tab-dirty = frame : DocumentTabs.tab-dirty {
+    left: 692px,
+    top: 1560px
+  }
+
+  documentTabs-tab-focus-state = text : Text.meta {
+    left: 825.0px,
+    top: 1538.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  documentTabs-tab-focus = frame : DocumentTabs.tab-focus {
+    left: 825px,
+    top: 1560px
+  }
+
+  documentTabs-tab-fixed-state = text : Text.meta {
+    left: 958.0px,
+    top: 1538.0px,
+    contents: "固定",
+    line-height: 0,
+    height: 16px
+  }
+
+  documentTabs-tab-fixed = frame : DocumentTabs.tab-fixed {
+    left: 958px,
+    top: 1560px
+  }
+
+  documentTabs-tab-fixed-active-state = text : Text.meta {
+    left: 1042.0px,
+    top: 1538.0px,
+    contents: "固定，当前",
+    line-height: 0,
+    height: 16px
+  }
+
+  documentTabs-tab-fixed-active = frame : DocumentTabs.tab-fixed-active {
+    left: 1042px,
+    top: 1560px
+  }
+
+  documentTabs-new-name = text : Text.meta {
+    left: 40px,
+    top: 1608.0px,
+    contents: "new",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  documentTabs-new-state = text : Text.meta {
+    left: 160px,
+    top: 1608.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  documentTabs-new = frame : DocumentTabs.new {
+    left: 160px,
+    top: 1630px
+  }
+
+  documentTabs-new-hover-state = text : Text.meta {
+    left: 216.0px,
+    top: 1608.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  documentTabs-new-hover = frame : DocumentTabs.new-hover {
+    left: 216px,
+    top: 1630px
+  }
+
+  documentTabs-overflow-name = text : Text.meta {
+    left: 40px,
+    top: 1678.0px,
+    contents: "overflow",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  documentTabs-overflow-state = text : Text.meta {
+    left: 160px,
+    top: 1678.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  documentTabs-overflow = frame : DocumentTabs.overflow {
+    left: 160px,
+    top: 1700px
+  }
+
+  documentTabs-overflow-hover-state = text : Text.meta {
+    left: 232.0px,
+    top: 1678.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  documentTabs-overflow-hover = frame : DocumentTabs.overflow-hover {
+    left: 232px,
+    top: 1700px
+  }
+
+  documentTabs-strip-name = text : Text.meta {
+    left: 40px,
+    top: 1746.0px,
+    contents: "strip",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  documentTabs-strip-state = text : Text.meta {
+    left: 160px,
+    top: 1746.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  documentTabs-strip = frame : DocumentTabs.strip {
+    left: 160px,
+    top: 1768px
+  }
+
+  documentTabs-strip-full-state = text : Text.meta {
+    left: 160px,
+    top: 1824.0px,
+    contents: "满",
+    line-height: 0,
+    height: 16px
+  }
+
+  documentTabs-strip-full = frame : DocumentTabs.strip-full {
+    left: 160px,
+    top: 1846px
+  }
+
+  paneHeader-section = text : Text.heading {
+    left: 40px,
+    top: 1922.0px,
+    contents: "窗格头 PaneHeader · TabMenu"
+  }
+
+  paneHeader-title-name = text : Text.meta {
+    left: 40px,
+    top: 1962.0px,
+    contents: "title",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  paneHeader-title-state = text : Text.meta {
+    left: 160px,
+    top: 1962.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  paneHeader-title = frame : PaneHeader.title {
+    left: 160px,
+    top: 1984px
+  }
+
+  paneHeader-title-error-state = text : Text.meta {
+    left: 218.0px,
+    top: 1962.0px,
+    contents: "出错",
+    line-height: 0,
+    height: 16px
+  }
+
+  paneHeader-title-error = frame : PaneHeader.title-error {
+    left: 218px,
+    top: 1984px
+  }
+
+  paneHeader-title-focus-state = text : Text.meta {
+    left: 414.0px,
+    top: 1962.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  paneHeader-title-focus = frame : PaneHeader.title-focus {
+    left: 414px,
+    top: 1984px
+  }
+
+  paneHeader-tab-menu-name = text : Text.meta {
+    left: 40px,
+    top: 2030.0px,
+    contents: "tab-menu",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  paneHeader-tab-menu-state = text : Text.meta {
+    left: 160px,
+    top: 2030.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  paneHeader-tab-menu = frame : PaneHeader.tab-menu {
+    left: 160px,
+    top: 2052px
+  }
+
+  paneHeader-tab-menu-hover-state = text : Text.meta {
+    left: 234.0px,
+    top: 2030.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  paneHeader-tab-menu-hover = frame : PaneHeader.tab-menu-hover {
+    left: 234px,
+    top: 2052px
+  }
+
+  paneHeader-tab-menu-pressed-state = text : Text.meta {
+    left: 310.0px,
+    top: 2030.0px,
+    contents: "按下",
+    line-height: 0,
+    height: 16px
+  }
+
+  paneHeader-tab-menu-pressed = frame : PaneHeader.tab-menu-pressed {
+    left: 310px,
+    top: 2052px
+  }
+
+  paneHeader-tab-menu-focus-state = text : Text.meta {
+    left: 384.0px,
+    top: 2030.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  paneHeader-tab-menu-focus = frame : PaneHeader.tab-menu-focus {
+    left: 384px,
+    top: 2052px
+  }
+
+  paneHeader-request-state = text : Text.meta {
+    left: 40px,
+    top: 2108.0px,
+    contents: "request",
+    line-height: 0,
+    height: 16px
+  }
+
+  paneHeader-request = frame : PaneHeader.request {
+    left: 40px,
+    top: 2130px
+  }
+
+  paneHeader-response-state = text : Text.meta {
+    left: 750.0px,
+    top: 2108.0px,
+    contents: "response",
+    line-height: 0,
+    height: 16px
+  }
+
+  paneHeader-response = frame : PaneHeader.response {
+    left: 750px,
+    top: 2130px
+  }
+
+  paneHeader-strip-state = text : Text.meta {
+    left: 40px,
+    top: 2186.0px,
+    contents: "strip",
+    line-height: 0,
+    height: 16px
+  }
+
+  paneHeader-strip = frame : PaneHeader.strip {
+    left: 40px,
+    top: 2208px
+  }
+
+  settingsNav-section = text : Text.heading {
+    left: 40px,
+    top: 2276.0px,
+    contents: "设置分类"
+  }
+
+  settingsNav-nav-state = text : Text.meta {
+    left: 40px,
+    top: 2316.0px,
+    contents: "nav",
+    line-height: 0,
+    height: 16px
+  }
+
+  settingsNav-nav = frame : SettingsNav.nav {
+    left: 40px,
+    top: 2338px
+  }
+}
+
+export rows = frame {
+  left: 0px,
+  top: 11733.75px,
+  width: 1600px,
+  height: 3421px,
+  fill: Colors.colors.background,
+  overflow: .clip,
+  children: [
+    board-title,
+    dataRow-section,
+    dataRow-row-name,
+    dataRow-row-state,
+    dataRow-row,
+    dataRow-row-hover-state,
+    dataRow-row-hover,
+    dataRow-row-chosen-state,
+    dataRow-row-chosen,
+    dataRow-row-chosen-dim-state,
+    dataRow-row-chosen-dim,
+    dataRow-key-value-state,
+    dataRow-key-value,
+    captureTable-section,
+    captureTable-row-name,
+    captureTable-row-state,
+    captureTable-row,
+    captureTable-row-hover-state,
+    captureTable-row-hover,
+    captureTable-row-chosen-state,
+    captureTable-row-chosen,
+    captureTable-row-chosen-dim-state,
+    captureTable-row-chosen-dim,
+    captureTable-toolbar-state,
+    captureTable-toolbar,
+    captureTable-toolbar-wide-state,
+    captureTable-toolbar-wide,
+    captureTable-head-state,
+    captureTable-head,
+    ruleRow-section,
+    ruleRow-rule-name,
+    ruleRow-rule-state,
+    ruleRow-rule,
+    ruleRow-rule-hover-state,
+    ruleRow-rule-hover,
+    ruleRow-rule-chosen-state,
+    ruleRow-rule-chosen,
+    ruleRow-rule-off-state,
+    ruleRow-rule-off,
+    groupHeader-section,
+    groupHeader-scenario-name,
+    groupHeader-scenario-state,
+    groupHeader-scenario,
+    groupHeader-scenario-folded-state,
+    groupHeader-scenario-folded,
+    groupHeader-always-state,
+    groupHeader-always,
+    keyValueTable-section,
+    keyValueTable-table-state,
+    keyValueTable-table,
+    keyValueTable-read-only-state,
+    keyValueTable-read-only,
+    codeBlock-section,
+    codeBlock-block-name,
+    codeBlock-block-state,
+    codeBlock-block,
+    codeBlock-block-copied-state,
+    codeBlock-block-copied,
+    codeView-section,
+    codeView-projects-state,
+    codeView-projects,
+    codeView-hosts-state,
+    codeView-hosts,
+    settingsForm-section,
+    settingsForm-row-state,
+    settingsForm-row,
+    settingsForm-page-state,
+    settingsForm-page,
+    settingsCard-section,
+    settingsCard-row-name,
+    settingsCard-row-state,
+    settingsCard-row,
+    settingsCard-row-modified-state,
+    settingsCard-row-modified,
+    settingsCard-page-state,
+    settingsCard-page
+  ],
+
+  board-title = text : Text.display {
+    left: 40px,
+    top: 32px,
+    contents: "列表、表格和表单"
+  }
+
+  dataRow-section = text : Text.heading {
+    left: 40px,
+    top: 88px,
+    contents: "数据行 DataRow · KVRow"
+  }
+
+  dataRow-row-name = text : Text.meta {
+    left: 40px,
+    top: 128px,
+    contents: "row",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  dataRow-row-state = text : Text.meta {
+    left: 160px,
+    top: 128px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  dataRow-row = frame : DataRow.row {
+    left: 160px,
+    top: 150px
+  }
+
+  dataRow-row-hover-state = text : Text.meta {
+    left: 752.0px,
+    top: 128px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  dataRow-row-hover = frame : DataRow.row-hover {
+    left: 752px,
+    top: 150px
+  }
+
+  dataRow-row-chosen-state = text : Text.meta {
+    left: 160px,
+    top: 198.0px,
+    contents: "选中",
+    line-height: 0,
+    height: 16px
+  }
+
+  dataRow-row-chosen = frame : DataRow.row-chosen {
+    left: 160px,
+    top: 220px
+  }
+
+  dataRow-row-chosen-dim-state = text : Text.meta {
+    left: 752.0px,
+    top: 198.0px,
+    contents: "选中，失去焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  dataRow-row-chosen-dim = frame : DataRow.row-chosen-dim {
+    left: 752px,
+    top: 220px
+  }
+
+  dataRow-key-value-state = text : Text.meta {
+    left: 40px,
+    top: 268.0px,
+    contents: "key-value",
+    line-height: 0,
+    height: 16px
+  }
+
+  dataRow-key-value = frame : DataRow.key-value {
+    left: 40px,
+    top: 290px
+  }
+
+  captureTable-section = text : Text.heading {
+    left: 40px,
+    top: 359.0px,
+    contents: "抓包列表"
+  }
+
+  captureTable-row-name = text : Text.meta {
+    left: 40px,
+    top: 399.0px,
+    contents: "row",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  captureTable-row-state = text : Text.meta {
+    left: 160px,
+    top: 399.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  captureTable-row = frame : CaptureTable.row {
+    left: 160px,
+    top: 421px
+  }
+
+  captureTable-row-hover-state = text : Text.meta {
+    left: 869.0px,
+    top: 399.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  captureTable-row-hover = frame : CaptureTable.row-hover {
+    left: 869px,
+    top: 421px
+  }
+
+  captureTable-row-chosen-state = text : Text.meta {
+    left: 160px,
+    top: 469.0px,
+    contents: "选中",
+    line-height: 0,
+    height: 16px
+  }
+
+  captureTable-row-chosen = frame : CaptureTable.row-chosen {
+    left: 160px,
+    top: 491px
+  }
+
+  captureTable-row-chosen-dim-state = text : Text.meta {
+    left: 869.0px,
+    top: 469.0px,
+    contents: "选中，失去焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  captureTable-row-chosen-dim = frame : CaptureTable.row-chosen-dim {
+    left: 869px,
+    top: 491px
+  }
+
+  captureTable-toolbar-state = text : Text.meta {
+    left: 40px,
+    top: 539.0px,
+    contents: "toolbar",
+    line-height: 0,
+    height: 16px
+  }
+
+  captureTable-toolbar = frame : CaptureTable.toolbar {
+    left: 40px,
+    top: 561px
+  }
+
+  captureTable-toolbar-wide-state = text : Text.meta {
+    left: 40px,
+    top: 617.0px,
+    contents: "toolbar-wide",
+    line-height: 0,
+    height: 16px
+  }
+
+  captureTable-toolbar-wide = frame : CaptureTable.toolbar-wide {
+    left: 40px,
+    top: 639px
+  }
+
+  captureTable-head-state = text : Text.meta {
+    left: 40px,
+    top: 695.0px,
+    contents: "head",
+    line-height: 0,
+    height: 16px
+  }
+
+  captureTable-head = frame : CaptureTable.head {
+    left: 40px,
+    top: 717px
+  }
+
+  ruleRow-section = text : Text.heading {
+    left: 40px,
+    top: 785.0px,
+    contents: "规则行"
+  }
+
+  ruleRow-rule-name = text : Text.meta {
+    left: 40px,
+    top: 825.0px,
+    contents: "rule",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  ruleRow-rule-state = text : Text.meta {
+    left: 160px,
+    top: 825.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  ruleRow-rule = frame : RuleRow.rule {
+    left: 160px,
+    top: 847px
+  }
+
+  ruleRow-rule-hover-state = text : Text.meta {
+    left: 160px,
+    top: 903.0px,
+    contents: "鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  ruleRow-rule-hover = frame : RuleRow.rule-hover {
+    left: 160px,
+    top: 925px
+  }
+
+  ruleRow-rule-chosen-state = text : Text.meta {
+    left: 160px,
+    top: 981.0px,
+    contents: "选中",
+    line-height: 0,
+    height: 16px
+  }
+
+  ruleRow-rule-chosen = frame : RuleRow.rule-chosen {
+    left: 160px,
+    top: 1003px
+  }
+
+  ruleRow-rule-off-state = text : Text.meta {
+    left: 160px,
+    top: 1059.0px,
+    contents: "未选",
+    line-height: 0,
+    height: 16px
+  }
+
+  ruleRow-rule-off = frame : RuleRow.rule-off {
+    left: 160px,
+    top: 1081px
+  }
+
+  groupHeader-section = text : Text.heading {
+    left: 40px,
+    top: 1157.0px,
+    contents: "场景行"
+  }
+
+  groupHeader-scenario-name = text : Text.meta {
+    left: 40px,
+    top: 1197.0px,
+    contents: "scenario",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  groupHeader-scenario-state = text : Text.meta {
+    left: 160px,
+    top: 1197.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  groupHeader-scenario = frame : GroupHeader.scenario {
+    left: 160px,
+    top: 1219px
+  }
+
+  groupHeader-scenario-folded-state = text : Text.meta {
+    left: 160px,
+    top: 1283.0px,
+    contents: "收起",
+    line-height: 0,
+    height: 16px
+  }
+
+  groupHeader-scenario-folded = frame : GroupHeader.scenario-folded {
+    left: 160px,
+    top: 1305px
+  }
+
+  groupHeader-always-state = text : Text.meta {
+    left: 40px,
+    top: 1369.0px,
+    contents: "always",
+    line-height: 0,
+    height: 16px
+  }
+
+  groupHeader-always = frame : GroupHeader.always {
+    left: 40px,
+    top: 1391px
+  }
+
+  keyValueTable-section = text : Text.heading {
+    left: 40px,
+    top: 1475.0px,
+    contents: "键值表 KeyValueTable"
+  }
+
+  keyValueTable-table-state = text : Text.meta {
+    left: 40px,
+    top: 1515.0px,
+    contents: "table",
+    line-height: 0,
+    height: 16px
+  }
+
+  keyValueTable-table = frame : KeyValueTable.table {
+    left: 40px,
+    top: 1537px
+  }
+
+  keyValueTable-read-only-state = text : Text.meta {
+    left: 524.0px,
+    top: 1515.0px,
+    contents: "read-only",
+    line-height: 0,
+    height: 16px
+  }
+
+  keyValueTable-read-only = frame : KeyValueTable.read-only {
+    left: 524px,
+    top: 1537px
+  }
+
+  codeBlock-section = text : Text.heading {
+    left: 40px,
+    top: 1688.0px,
+    contents: "代码块 CodeBlock"
+  }
+
+  codeBlock-block-name = text : Text.meta {
+    left: 40px,
+    top: 1728.0px,
+    contents: "block",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  codeBlock-block-state = text : Text.meta {
+    left: 160px,
+    top: 1728.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  codeBlock-block = frame : CodeBlock.block {
+    left: 160px,
+    top: 1750px
+  }
+
+  codeBlock-block-copied-state = text : Text.meta {
+    left: 632.0px,
+    top: 1728.0px,
+    contents: "已复制",
+    line-height: 0,
+    height: 16px
+  }
+
+  codeBlock-block-copied = frame : CodeBlock.block-copied {
+    left: 632px,
+    top: 1750px
+  }
+
+  codeView-section = text : Text.heading {
+    left: 40px,
+    top: 1854.0px,
+    contents: "代码编辑器"
+  }
+
+  codeView-projects-state = text : Text.meta {
+    left: 40px,
+    top: 1894.0px,
+    contents: "projects",
+    line-height: 0,
+    height: 16px
+  }
+
+  codeView-projects = frame : CodeView.projects {
+    left: 40px,
+    top: 1916px
+  }
+
+  codeView-hosts-state = text : Text.meta {
+    left: 452.0px,
+    top: 1894.0px,
+    contents: "hosts",
+    line-height: 0,
+    height: 16px
+  }
+
+  codeView-hosts = frame : CodeView.hosts {
+    left: 452px,
+    top: 1916px
+  }
+
+  settingsForm-section = text : Text.heading {
+    left: 40px,
+    top: 2155.0px,
+    contents: "设置表单 SettingsPage"
+  }
+
+  settingsForm-row-state = text : Text.meta {
+    left: 40px,
+    top: 2195.0px,
+    contents: "row",
+    line-height: 0,
+    height: 16px
+  }
+
+  settingsForm-row = frame : SettingsForm.row {
+    left: 40px,
+    top: 2217px
+  }
+
+  settingsForm-page-state = text : Text.meta {
+    left: 712.0px,
+    top: 2195.0px,
+    contents: "page",
+    line-height: 0,
+    height: 16px
+  }
+
+  settingsForm-page = frame : SettingsForm.page {
+    left: 712px,
+    top: 2217px
+  }
+
+  settingsCard-section = text : Text.heading {
+    left: 40px,
+    top: 2706.0px,
+    contents: "设置卡片 SettingsCard"
+  }
+
+  settingsCard-row-name = text : Text.meta {
+    left: 40px,
+    top: 2746.0px,
+    contents: "row",
+    line-height: 0,
+    height: 16px,
+    width: 116px
+  }
+
+  settingsCard-row-state = text : Text.meta {
+    left: 160px,
+    top: 2746.0px,
+    contents: "默认",
+    line-height: 0,
+    height: 16px
+  }
+
+  settingsCard-row = frame : SettingsCard.row {
+    left: 160px,
+    top: 2768px
+  }
+
+  settingsCard-row-modified-state = text : Text.meta {
+    left: 160px,
+    top: 2855.0px,
+    contents: "改过",
+    line-height: 0,
+    height: 16px
+  }
+
+  settingsCard-row-modified = frame : SettingsCard.row-modified {
+    left: 160px,
+    top: 2877px
+  }
+
+  settingsCard-page-state = text : Text.meta {
+    left: 40px,
+    top: 2964.0px,
+    contents: "page",
+    line-height: 0,
+    height: 16px
+  }
+
+  settingsCard-page = frame : SettingsCard.page {
+    left: 40px,
+    top: 2986px
+  }
+}

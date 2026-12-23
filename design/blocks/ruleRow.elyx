@@ -1,92 +1,98 @@
 use "resources/fonts/Geist-Regular.ttf"
 use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
 use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
 
 import "tokens/colors.elyx" as Colors
 import "tokens/sizes.elyx" as Sizes
+import "controls/text.elyx" as Text
 import "controls/toggle.elyx" as Toggle
-import "resources/icons/arrow-right-left.svg" as forward
+import "resources/icons/arrow-right-left.svg" as arrow-right-left-glyph
 
-// One rule as a sentence: which requests, then what happens to them.
-@variants(selected, off)
-export row = frame {
-  width: 888px,
-  height: Sizes.heights.row,
-  corner-radius: Sizes.radii.control,
-  children: [mark, glyph, scope, effect, hits],
+// One rule as a sentence: which requests, then what happens to them. The name
+// is a quiet note after it.
+@variants(rule-hover, rule-chosen, rule-off)
+export rule = frame {
+  left: 0px,
+  top: 0px,
+  width: 1059px,
+  height: 32px,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+  padding: [0px, Sizes.space.m, 0px, 28px],
+  children: [marker, power, glyph, words],
 
-  mark = frame : Toggle.box {
-    left: 28px,
-    top: 9px
+  marker = frame {
+    display: .none,
+    ignore-stack: .true,
+    left: 0px,
+    top: Sizes.space.s,
+    width: Sizes.strokes.row-marker,
+    height: 20px,
+    corner-radius: 1px,
+    fill: Colors.colors.primary
   }
+
+  power = frame : Toggle.box {}
 
   glyph = asset {
-    left: 54px,
-    top: 9px,
-    width: 14px,
-    height: 14px,
+    width: Sizes.icons.inline,
+    height: Sizes.icons.inline,
     fill: Colors.colors.muted-foreground,
-    contents: forward
+    contents: arrow-right-left-glyph
   }
 
-  scope = text {
-    left: 78px,
-    top: 0px,
-    height: 100%,
-    vertical-align: .center,
-    contents: "app.test.example.com",
-    font-family: "Geist Mono",
-    font-size: Sizes.type-sizes.small,
-    fill: Colors.colors.foreground
-  }
+  words = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: 0px}},
+    children: [scope, outcome],
 
-  effect = text {
-    left: 312px,
-    top: 0px,
-    height: 100%,
-    vertical-align: .center,
-    contents: "转发到 localhost:3000",
-    font-size: Sizes.type-sizes.body,
-    fill: Colors.colors.foreground
-  }
+    scope = text : Text.data-body {
+      contents: "*.example.com/v1/orders/*",
+      width: 40%,
+      line-height: 0,
+      min-width: 40%
+    }
 
-  hits = text {
-    right: 12px,
-    top: 0px,
-    height: 100%,
-    vertical-align: .center,
-    contents: "12 次",
-    font-size: Sizes.type-sizes.meta,
-    fill: Colors.colors.muted-foreground
-  }
-}
+    outcome = frame {
+      width: 100%,
+      layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+      padding: [0px, 0px, 0px, 5px],
+      children: [effect, name],
 
-export selected = frame : row {
-  top: 48px,
-  fill: Colors.colors.muted
-}
+      effect = text : Text.body {
+        contents: "转发到 staging.example.com:8443/api/v1/",
+        line-height: 0
+      }
 
-export off = frame : row {
-  top: 96px,
-
-  mark {
-    fill: Colors.colors.muted,
-    border: {color: Colors.colors.ring, width: 1px},
-
-    tick {
-      display: .none
+      name = text : Text.meta {
+        contents: "Orders → staging",
+        line-height: 0
+      }
     }
   }
+}
 
-  scope {
-    fill: Colors.colors.faint
-  }
+export rule-hover = frame : rule {
+  left: 1100px,
+  top: 0px,
+  fill: Colors.colors.wash-hover
+}
 
-  effect {
-    fill: Colors.colors.faint
-  }
+export rule-chosen = frame : rule {
+  left: 2200px,
+  top: 0px,
+  fill: Colors.colors.wash-chosen,
 
-  hits {
-    display: .none
+  marker {
+    display: .visible
   }
+}
+
+export rule-off = frame : rule {
+  left: 3300px,
+  top: 0px,
+
+  @with-variant(Toggle.box-off)
+  power {}
 }

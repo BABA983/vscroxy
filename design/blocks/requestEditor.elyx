@@ -1,0 +1,632 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/button.elyx" as Button
+import "controls/text.elyx" as Text
+import "controls/quietButton.elyx" as QuietButton
+import "controls/tab.elyx" as Tab
+import "controls/mark.elyx" as Mark
+import "blocks/paneHeader.elyx" as PaneHeader
+import "blocks/codeView.elyx" as CodeView
+import "resources/icons/braces.svg" as braces-glyph
+import "resources/icons/chevron-down.svg" as chevron-down-glyph
+import "resources/icons/chevron-right.svg" as chevron-right-glyph
+import "resources/icons/cookie.svg" as cookie-glyph
+import "resources/icons/copy.svg" as copy-glyph
+import "resources/icons/ellipsis.svg" as ellipsis-glyph
+import "resources/icons/list-filter.svg" as list-filter-glyph
+import "resources/icons/locate-fixed.svg" as locate-fixed-glyph
+import "resources/icons/save.svg" as save-glyph
+import "resources/icons/search.svg" as search-glyph
+import "resources/icons/wrap-text.svg" as wrap-text-glyph
+import "resources/marks/chevron.svg" as chevron-mark
+
+// The request on the left, its response on the right.
+export editor = frame {
+  left: 0px,
+  top: 0px,
+  width: 1058px,
+  height: 700px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+  fill: Colors.colors.background,
+  overflow: .clip,
+  children: [lead, crumbs, gap, url, halves],
+
+  lead = frame {
+    width: 100%,
+    height: 3px
+  }
+
+  crumbs = frame {
+    width: 100%,
+    height: 38px,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+    padding: [0px, Sizes.space.l],
+    children: [locate, workspace, step-1, folder, step-2, name, preview, save, more],
+
+    locate = frame : QuietButton.row-icon-button {
+
+      glyph {
+        contents: locate-fixed-glyph
+      }
+    }
+
+    workspace = text : Text.body {
+      contents: "Workspace",
+      line-height: 0,
+      fill: Colors.colors.muted-foreground
+    }
+
+    step-1 = asset {
+      width: Sizes.icons.mark,
+      height: Sizes.icons.mark,
+      fill: Colors.colors.muted-foreground,
+      contents: chevron-right-glyph
+    }
+
+    folder = text : Text.body {
+      contents: "API",
+      line-height: 0,
+      fill: Colors.colors.muted-foreground
+    }
+
+    step-2 = asset {
+      width: Sizes.icons.mark,
+      height: Sizes.icons.mark,
+      fill: Colors.colors.muted-foreground,
+      contents: chevron-right-glyph
+    }
+
+    name = frame {
+      width: 100%,
+      layout: {stack: {align-items: .center, item-gap: 0px}},
+      padding: [0px, Sizes.space.xs],
+      children: [label],
+
+      label = text : Text.body-strong {
+        contents: "Create project",
+        line-height: 0
+      }
+    }
+
+    preview = frame : Button.compact {
+
+      label {
+        contents: "请求预览"
+      }
+    }
+
+    save = frame : Button.secondary {
+
+      label {
+        contents: "保存"
+      }
+    }
+
+    more = frame : QuietButton.row-icon-button {
+
+      glyph {
+        contents: ellipsis-glyph
+      }
+    }
+  }
+
+  gap = frame {
+    width: 100%,
+    height: 3px
+  }
+
+  url = frame {
+    width: 100%,
+    height: 34px,
+    layout: {stack: {align-items: .start, item-gap: Sizes.space.m}},
+    padding: [0px, Sizes.space.l],
+    children: [address, send],
+
+    address = frame {
+      width: 100%,
+      height: Sizes.heights.control,
+      layout: {stack: {align-items: .center, item-gap: 0px}},
+      corner-radius: Sizes.radii.control,
+      border: {color: Colors.colors.field-edge, width: Sizes.strokes.hairline},
+      children: [method, cut, url],
+
+      method = frame {
+        width: 122px,
+        min-width: 122px,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .space-between}},
+        padding: [0px, Sizes.space.s],
+        children: [label, open],
+
+        label = text : Text.body-strong {
+          contents: "POST",
+          line-height: 0,
+          fill: Colors.colors.method-post
+        }
+
+        open = asset {
+          width: Sizes.icons.inline,
+          height: Sizes.icons.inline,
+          fill: Colors.colors.muted-foreground,
+          contents: chevron-down-glyph
+        }
+      }
+
+      cut = frame {
+        width: 1px,
+        min-width: 1px,
+        height: 18px,
+        fill: opacity(Colors.colors.faint, 34%)
+      }
+
+      url = frame {
+        width: 100%,
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        padding: [0px, Sizes.space.m],
+        children: [label],
+
+        label = text : Text.data-body {
+          contents: "https://api.example.com/v1/projects",
+          line-height: 0
+        }
+      }
+    }
+
+    send = frame {
+      layout: {stack: {align-items: .center, item-gap: 0px}},
+      children: [go, cut, more],
+
+      go = frame : Button.primary {
+        width: 80px,
+        min-width: 80px,
+        corner-radius: [Sizes.radii.control, 0px, 0px, Sizes.radii.control],
+
+        label {
+          contents: "发送"
+        }
+      }
+
+      cut = frame {
+        width: 1px,
+        height: 28px,
+        fill: opacity(Colors.colors.primary-foreground, 30%)
+      }
+
+      more = frame {
+        width: 24px,
+        height: 28px,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+        corner-radius: [0px, Sizes.radii.control, Sizes.radii.control, 0px],
+        fill: Colors.colors.primary,
+        children: [open],
+
+        open = asset {
+          width: Sizes.icons.inline,
+          height: Sizes.icons.inline,
+          fill: Colors.colors.primary-foreground,
+          contents: chevron-down-glyph
+        }
+      }
+    }
+  }
+
+  halves = frame {
+    width: 100%,
+    height: 100%,
+    layout: {stack: {align-items: .start, item-gap: 0px}},
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.top]},
+    children: [request, response],
+
+    request = frame {
+      width: 370px,
+      min-width: 370px,
+      height: 100%,
+      layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+      padding: [1px, 0px, 0px, 0px],
+      children: [views, kinds, gap, body, state],
+
+      views = frame {
+        width: 100%,
+        height: Sizes.heights.tabs,
+        layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+        padding: [0px, Sizes.space.l],
+        children: [tabs, gap, cookies, more],
+
+        tabs = frame {
+          layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+          children: [tab-0, tab-1, tab-2, tab-3, tab-4],
+
+          tab-0 = frame : Tab.tab {
+
+            label {
+              contents: "参数"
+            }
+          }
+
+          tab-1 = frame : Tab.tab {
+
+            label {
+              contents: "请求头"
+            }
+
+            count {
+              contents: "1",
+              display: .visible
+            }
+          }
+
+          tab-2 = frame : Tab.tab-on {
+
+            label {
+              contents: "正文"
+            }
+
+            dot {
+              display: .visible
+            }
+          }
+
+          tab-3 = frame : Tab.tab {
+
+            label {
+              contents: "认证"
+            }
+          }
+
+          tab-4 = frame : Tab.tab {
+
+            label {
+              contents: "脚本"
+            }
+          }
+        }
+
+        gap = frame {
+          width: 100%,
+          height: 1px
+        }
+
+        cookies = frame : QuietButton.icon-button {
+          width: 24px,
+          height: 24px,
+
+          glyph {
+            contents: cookie-glyph
+          }
+        }
+
+        more = frame : PaneHeader.tab-menu {}
+      }
+
+      kinds = frame {
+        width: 100%,
+        height: 44px,
+        layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+        padding: [0px, Sizes.space.l],
+        children: [kind, language, look, format],
+
+        kind = frame : QuietButton.toolbar-select {
+
+          label {
+            contents: "原始"
+          }
+        }
+
+        language = frame : QuietButton.toolbar-select {
+
+          label {
+            contents: "JSON"
+          }
+        }
+
+        look = frame : QuietButton.toolbar-select {
+
+          label {
+            contents: "视图: 编辑器"
+          }
+        }
+
+        format = frame {
+          height: Sizes.heights.control,
+          layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+          padding: [0px, Sizes.space.l],
+          corner-radius: Sizes.radii.control,
+          children: [glyph, label],
+
+          glyph = asset {
+            width: Sizes.icons.inline,
+            height: Sizes.icons.inline,
+            fill: Colors.colors.muted-foreground,
+            contents: braces-glyph
+          }
+
+          label = text : Text.meta {
+            contents: "格式化",
+            font-size: Sizes.type-sizes.meta,
+            line-height: 0
+          }
+        }
+      }
+
+      gap = frame {
+        width: 100%,
+        height: 8px
+      }
+
+      body = frame {
+        width: 100%,
+        height: 100%,
+        padding: [0px, Sizes.space.l],
+        layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+        children: [code],
+
+        code = frame : CodeView.draft {
+          width: 100%
+        }
+      }
+
+      state = frame {
+        width: 100%,
+        height: 38px,
+        layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+        padding: [0px, Sizes.space.l],
+        children: [encoding, size, ending],
+
+        encoding = text : Text.meta {
+          contents: "文本 UTF-8 · 发送不转码",
+          width: 100%,
+          line-height: 0
+        }
+
+        size = text : Text.meta {
+          contents: "草稿 23 B",
+          width: 49px,
+          min-width: 49px,
+          line-height: 0
+        }
+
+        ending = frame : QuietButton.toolbar-select-disabled {
+          width: 93px,
+          height: Sizes.heights.control-small,
+
+          label {
+            contents: "LF（默认）",
+            fill: Colors.colors.muted-foreground
+          }
+        }
+      }
+    }
+
+    response = frame {
+      width: 100%,
+      height: 100%,
+      layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+      border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.left]},
+      padding: [1px, 0px, 0px, 1px],
+      children: [views, lead, tools, gap, code],
+
+      views = frame {
+        width: 100%,
+        height: Sizes.heights.tabs,
+        layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+        padding: [0px, Sizes.space.l],
+        children: [tabs, gap, said, more],
+
+        tabs = frame {
+          layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+          children: [tab-0, tab-1, tab-2, tab-3, tab-4, tab-5],
+
+          tab-0 = frame : Tab.tab-on {
+
+            label {
+              contents: "正文"
+            }
+          }
+
+          tab-1 = frame : Tab.tab {
+
+            label {
+              contents: "检查项"
+            }
+
+            count {
+              contents: "1/2",
+              display: .visible
+            }
+          }
+
+          tab-2 = frame : Tab.tab {
+
+            label {
+              contents: "响应头"
+            }
+
+            count {
+              contents: "3",
+              display: .visible
+            }
+          }
+
+          tab-3 = frame : Tab.tab {
+
+            label {
+              contents: "协议洞察"
+            }
+          }
+
+          tab-4 = frame : Tab.tab {
+
+            label {
+              contents: "Cookie"
+            }
+          }
+
+          tab-5 = frame : Tab.tab {
+
+            label {
+              contents: "耗时"
+            }
+          }
+        }
+
+        gap = frame {
+          width: 100%,
+          height: 1px
+        }
+
+        said = frame {
+          layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+          padding: [0px, Sizes.space.m, 0px, 0px],
+          children: [status, dot-0, fact-0, dot-1, fact-1],
+
+          status = frame : Mark.response-status {
+
+            label {
+              contents: "201 Created"
+            }
+          }
+
+          dot-0 = text : Text.small {
+            contents: "·",
+            line-height: 0,
+            fill: Colors.colors.muted-foreground
+          }
+
+          fact-0 = text : Text.small {
+            contents: "47 ms",
+            line-height: 0
+          }
+
+          dot-1 = text : Text.small {
+            contents: "·",
+            line-height: 0,
+            fill: Colors.colors.muted-foreground
+          }
+
+          fact-1 = text : Text.small {
+            contents: "43 B",
+            line-height: 0
+          }
+        }
+
+        more = frame : QuietButton.row-icon-button {
+
+          glyph {
+            contents: ellipsis-glyph
+          }
+        }
+      }
+
+      lead = frame {
+        width: 100%,
+        height: 8px
+      }
+
+      tools = frame {
+        width: 100%,
+        height: Sizes.heights.control,
+        layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+        padding: [0px, Sizes.space.l, 0px, 6px],
+        children: [format, gap, wrap, query, find, copy, save],
+
+        format = frame {
+          height: Sizes.heights.control-small,
+          layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+          padding: [0px, Sizes.space.s],
+          corner-radius: Sizes.radii.inner,
+          children: [glyph, label, chevron],
+
+          glyph = asset {
+            width: Sizes.icons.inline,
+            height: Sizes.icons.inline,
+            fill: Colors.colors.muted-foreground,
+            contents: braces-glyph
+          }
+
+          label = text : Text.body {
+            contents: "美化",
+            line-height: 0
+          }
+
+          chevron = asset {
+            width: 10px,
+            height: 10px,
+            fill: Colors.colors.muted-foreground,
+            contents: chevron-mark
+          }
+        }
+
+        gap = frame {
+          width: 100%,
+          height: 1px
+        }
+
+        wrap = frame : QuietButton.icon-button {
+          width: Sizes.heights.control-small,
+          height: Sizes.heights.control-small,
+          corner-radius: Sizes.radii.inner,
+          fill: Colors.colors.wash-chosen,
+
+          glyph {
+            contents: wrap-text-glyph,
+            fill: Colors.colors.foreground
+          }
+        }
+
+        query = frame : QuietButton.icon-button {
+          width: Sizes.heights.control-small,
+          height: Sizes.heights.control-small,
+          corner-radius: Sizes.radii.inner,
+
+          glyph {
+            contents: list-filter-glyph
+          }
+        }
+
+        find = frame : QuietButton.icon-button {
+          width: Sizes.heights.control-small,
+          height: Sizes.heights.control-small,
+          corner-radius: Sizes.radii.inner,
+
+          glyph {
+            contents: search-glyph
+          }
+        }
+
+        copy = frame : QuietButton.icon-button {
+          width: Sizes.heights.control-small,
+          height: Sizes.heights.control-small,
+          corner-radius: Sizes.radii.inner,
+
+          glyph {
+            contents: copy-glyph
+          }
+        }
+
+        save = frame : QuietButton.icon-button {
+          width: Sizes.heights.control-small,
+          height: Sizes.heights.control-small,
+          corner-radius: Sizes.radii.inner,
+
+          glyph {
+            contents: save-glyph
+          }
+        }
+      }
+
+      gap = frame {
+        width: 100%,
+        height: 16px
+      }
+
+      code = frame : CodeView.created {
+        width: 100%
+      }
+    }
+  }
+}

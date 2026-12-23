@@ -1,0 +1,68 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "controls/field.elyx" as Field
+import "blocks/sidebar.elyx" as Sidebar
+import "blocks/shell.elyx" as Shell
+import "blocks/settingsNav.elyx" as SettingsNav
+import "blocks/settingsGeneral.elyx" as SettingsGeneral
+
+// Settings, General. The page is 760 wide from x 220 and leaves the rest of
+// a wide window empty.
+export general = frame {
+  left: 0px,
+  top: 0px,
+  width: 1280px,
+  height: 800px,
+  overflow: .clip,
+  children: [shell, search, nav, page],
+
+  shell = frame : Shell.window-bare {
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%,
+
+    foot {
+
+      scenario {
+        display: .none
+      }
+    }
+  }
+
+  search = frame : Field.search {
+    left: 24px,
+    top: 80px,
+    width: 1240px,
+
+    value {
+      contents: "设置、工具、规则、脚本、Host 配置或 @modified"
+    }
+  }
+
+  nav = frame : SettingsNav.nav {
+    left: 22px,
+    top: 128px,
+
+    @with-variant(Sidebar.row-chosen)
+    general {}
+  }
+
+  page = frame {
+    left: 196px,
+    top: 120px,
+    width: 1084px,
+    height: 652px,
+    overflow: .clip,
+    children: [cards],
+
+    cards = frame : SettingsGeneral.page {
+      left: 24px,
+      top: 0px
+    }
+  }
+}
