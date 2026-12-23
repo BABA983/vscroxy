@@ -394,7 +394,14 @@ then:
   - replace: {response.body: "sorry\n"}
   - delay: 30ms`}, {Type: RuleRewrite, Target: `when: request.path = /empty
 then:
-  - replace: {response.status: 204}`}}); err != nil {
+  - replace: {response.status: 204}`}, {Type: RuleRewrite, Target: `when: request.path = /both
+then:
+  - replace: {response.status: 404}
+  - replace: {response.json.name: always}
+  - replace: {response.header.Content-Type: text/html}`}, {Type: RuleRewrite, Scenario: "On", ScenarioActive: true, Target: `when: request.path = /both
+then:
+  - replace: {response.status: 503}
+  - replace: {response.body: '{"name":"scenario"}'}`}}); err != nil {
 		t.Fatal(err)
 	}
 	client := clientFor(t, s, nil)
@@ -406,6 +413,8 @@ then:
 	}{
 		{"/down", 503, "sorry\n", map[string]string{"response.status": "200", "response.body": "hello", "delay": ""}},
 		{"/empty", 204, "", map[string]string{"response.status": "200"}},
+		// The scenario keeps the fields it changes; the rest still applies.
+		{"/both", 503, `{"name":"scenario"}`, map[string]string{"response.status": "200", "response.body": "hello", "response.header.Content-Type": "text/plain"}},
 		{"/other", 200, "hello", nil},
 	} {
 		resp, err := client.Get(upstream.URL + tc.path)

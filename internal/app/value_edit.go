@@ -160,7 +160,8 @@ func changesValue(doc capture.RewriteDocument, step capture.RewriteAction, scope
 	return len(guard) == 0 || len(guard) == 1 && guard[0] == match
 }
 
-// valueHome is the step that changes a field: the last one, which wins.
+// valueHome is the step that changes a field: the last one, which wins, of
+// the scenario that is on if it has one.
 type valueHome struct {
 	rule, step int
 	path       string // the step's own, which may name every item of a list
@@ -174,6 +175,9 @@ func (a *app) findValueChange(f flow, path, match string) (home valueHome, found
 		return home, false
 	}
 	for i, r := range a.rules {
+		if found && r.Scenario != a.rules[home.rule].Scenario {
+			break // the scenario's rules come first, and keep the field
+		}
 		if doc, ok := a.valueRule(r, scope); ok {
 			for j, s := range doc.Then {
 				if changesValue(doc, s, len(scope), path, match) {
@@ -219,6 +223,9 @@ func (a *app) saveValueChanges(f flow, changes []valueChange) error {
 		}
 		placed := false
 		for _, i := range slices.Sorted(maps.Keys(docs)) {
+			if placed && next[i].Scenario != scenario {
+				break // the scenario has its own; what always applies stays
+			}
 			doc, kept := docs[i], []capture.RewriteAction(nil)
 			for _, s := range doc.Then {
 				at, _ := stepValue(s)

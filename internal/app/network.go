@@ -78,15 +78,22 @@ func (d networkDraft) value() (capture.Throttle, error) {
 	return t, t.Validate()
 }
 
+// networkInput is one condition of a draft and its text.
+type networkInput struct {
+	label string
+	value *string
+}
+
+func (d *networkDraft) inputs() []networkInput {
+	return []networkInput{
+		{locales.NetworkLatency(), &d.latency}, {locales.NetworkFailure(), &d.failure},
+		{locales.NetworkDown(), &d.down}, {locales.NetworkUp(), &d.up},
+	}
+}
+
 func (d *networkDraft) fields() {
 	// The four fields are the same on every mount: only their values move.
-	for _, field := range []struct {
-		label string
-		value *string
-	}{
-		{"Download (bytes/s)", &d.down}, {"Upload (bytes/s)", &d.up},
-		{"Latency (ms)", &d.latency}, {"Failure (%)", &d.failure},
-	} {
+	for _, field := range d.inputs() {
 		ui.Field(field.label, func() {
 			uikit.Input(bindField(field.value)).Label(field.label).Style(s.Width(s.Fill))
 		}).Key(field.label).

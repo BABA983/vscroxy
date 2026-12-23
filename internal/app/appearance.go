@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"strconv"
@@ -129,7 +130,7 @@ func (a *app) closeSettings() {
 func (a *app) settingsClosed() {
 	a.settingsOpen = false
 	a.systemProxy.shown = false
-	if a.ruleUI.kind == "Rewrite" {
+	if a.ruleUI.draft.Type == capture.RuleRewrite {
 		a.ruleUI.finishRewrite()
 	}
 	if a.toolsOpen {
@@ -256,7 +257,7 @@ func (a *app) settingsContent(t *ui.Theme, active func() bool, footer func(), se
 					uikit.Label(locales.Tools()).Style(s.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceS), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS)))
 					for _, page := range toolPages() {
 						uikit.SidebarItem(page.id, page.icon, page.label, observeValue(func() bool {
-							return a.settingsChoice == page.id || page.id == "rules" && (a.settingsChoice == "scripts" || a.settingsChoice == "scenarios" || a.settingsChoice == "mocks")
+							return a.settingsChoice == page.id || page.id == "rules" && a.settingsChoice == "scripts"
 						}).Get, active).Label(locales.ToolsCategory(page.label))
 					}
 				}).Style(s.Width(188), s.Padding(t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceHair)))

@@ -5737,6 +5737,17 @@ func TestGraphQLRuleEditorPersistsAndPreviewsSelection(t *testing.T) {
 		tt.Type(value)
 		tt.Frame()
 	}
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+	}
+	click("Add condition")
+	if err := chooseMenu(tt, "GraphQL operation"); err != nil {
+		t.Fatal(err)
+	}
+	step(tt)
 	edit("Match GraphQL operation", "Search*")
 	if err := tt.Click("Save rule"); err != nil {
 		t.Fatal(err)
@@ -5752,6 +5763,7 @@ func TestGraphQLRuleEditorPersistsAndPreviewsSelection(t *testing.T) {
 	if err != nil || len(saved) != 1 || saved[0].Operation != "Search" {
 		t.Fatalf("operation lost: %+v, %v", saved, err)
 	}
+	click("Test a request")
 	edit("Test a request", "POST https://api.example.com/graphql")
 	edit("Test GraphQL body", `{"query":"query Search { a } query Other { b }","operationName":"Other"}`)
 	if !tt.HasText("No rule acts · it goes upstream unchanged") {
@@ -5784,15 +5796,19 @@ func TestRuleEditorPersistsOrderingTogglesAndCapturedMock(t *testing.T) {
 			if err := tt.Click(label); err == nil {
 				break
 			}
-			name, ok := tt.Find("Rule name") // above the form, never scrolled away
-			if !ok {
-				t.Fatalf("no Rule name to scroll from for %q", label)
-			}
-			tt.Scroll(ui.Point{X: name.X + 20, Y: name.Y + name.H + 60}, 0, 120)
+			tt.Scroll(ui.Point{X: 900, Y: 400}, 0, 120)
 			tt.Frame()
 		}
 		tt.Key(ui.Cmd, ui.KeyA)
 		tt.Type(value)
+	}
+	choose := func(button, item string) {
+		t.Helper()
+		click(button)
+		if err := chooseMenu(tt, item); err != nil {
+			t.Fatal(err)
+		}
+		step(tt)
 	}
 	load := func() []capture.Rule {
 		t.Helper()
@@ -5806,7 +5822,7 @@ func TestRuleEditorPersistsOrderingTogglesAndCapturedMock(t *testing.T) {
 	if err := chooseMenu(tt, "Debugging rules…"); err != nil {
 		t.Fatal(err)
 	}
-	click("New rule")
+	choose("New rule", "Forward…")
 	tt.Resize(960, 600)
 	tt.Frame()
 	for _, label := range []string{"Close tab: Settings", "Save rule"} {
@@ -5821,46 +5837,47 @@ func TestRuleEditorPersistsOrderingTogglesAndCapturedMock(t *testing.T) {
 	if !tt.HasText("rule 1: enter a URL to match") || len(load()) != 0 {
 		t.Fatal("invalid rule was saved or validation was hidden")
 	}
-	edit("Rule name", "Development API")
 	edit("Match URL", "/projects")
-	edit("Target base URL", "http://127.0.0.1:8081")
+	edit("Target base URL", "127.0.0.1:8081")
+	choose("Rule actions", "Rewrite path")
 	edit("Rewrite path from", "/v1/")
+	choose("Rule actions", "Rule name")
+	edit("Rule name", "Development API")
 	click("Save rule")
 	if !strings.Contains(a.ruleUI.problem, "a path rewrite goes from") || len(load()) != 0 {
 		t.Fatalf("a rewrite without a destination was saved: %q", a.ruleUI.problem)
 	}
 	edit("Rewrite path to", "/api/v1/")
-	tt.Resize(1100, 1000) // the form scrolls the option out of a short window
-	tt.Frame()
-	click("Keep the original Host header")
-	tt.Resize(1100, 650)
-	tt.Frame()
 	click("Save rule")
-	if r := load(); len(r) != 1 || r[0].PathFrom != "/v1/" || r[0].PathTo != "/api/v1/" || !r[0].KeepHost {
+	if r := load(); len(r) != 1 || r[0].Target != "http://127.0.0.1:8081" || r[0].PathFrom != "/v1/" || r[0].PathTo != "/api/v1/" || !r[0].KeepHost {
 		t.Fatalf("Map Remote options not persisted: %+v", r)
 	}
-	click("New rule")
-	click("Rule type")
-	click("Block")
+	choose("New rule", "Block…")
+	choose("Rule actions", "Rule name")
 	edit("Rule name", "Block projects")
+	choose("Add condition", "URL match")
 	click("Regex")
 	edit("Match URL", "(projects")
 	click("Save rule")
 	if !strings.Contains(a.ruleUI.problem, "URL regex") || len(load()) != 1 {
 		t.Fatalf("an invalid regex was saved or not explained: %q", a.ruleUI.problem)
 	}
-	click("Drop connection")
+	choose("Block action", "Drop connection")
 	click("Wildcard")
 	edit("Match URL", "*/projects*")
+	choose("Add condition", "Apps")
 	edit("Match apps", "curl, Google Chrome*")
+	choose("Add condition", "Headers")
 	click("Add header condition")
 	edit("Header 1 name", "X-Env")
 	edit("Header 1 value", "staging")
 	click("Save rule")
-	click("Rule actions")
-	if err := chooseMenu(tt, "Move up"); err != nil {
-		t.Fatal(err)
+	if a.ruleUI.open {
+		t.Fatal("saving left the editor open")
 	}
+	click("Rule 2: Block projects")
+	step(tt)
+	choose("Rule actions", "Move up")
 	if a.ruleUI.index != 0 || a.ruleUI.draft.Name != "Block projects" {
 		t.Fatal("the moved rule left the editor")
 	}
@@ -5873,10 +5890,7 @@ func TestRuleEditorPersistsOrderingTogglesAndCapturedMock(t *testing.T) {
 		len(r.When) != 1 || r.When[0].Name != "X-Env" || r.When[0].Op != "equals" || r.When[0].Value != "staging" {
 		t.Fatalf("match conditions not persisted: %+v", r)
 	}
-	click("Rule actions")
-	if err := chooseMenu(tt, "Delete rule…"); err != nil {
-		t.Fatal(err)
-	}
+	choose("Rule actions", "Delete rule…")
 	click("Delete")
 	if rules = load(); len(rules) != 1 || rules[0].Name != "Development API" {
 		t.Fatalf("delete not persisted: %+v", rules)
@@ -5897,8 +5911,7 @@ func TestRuleEditorPersistsOrderingTogglesAndCapturedMock(t *testing.T) {
 			if b, ok := tt.Find(label); ok && b.H > 0 {
 				return
 			}
-			name, _ := tt.Find("Rule name") // above the form, never scrolled away
-			tt.Scroll(ui.Point{X: name.X + 20, Y: name.Y + name.H + 60}, 0, dy)
+			tt.Scroll(ui.Point{X: 900, Y: 400}, 0, dy)
 		}
 		t.Fatalf("%q never scrolled into view", label)
 	}
@@ -5913,6 +5926,8 @@ func TestRuleEditorPersistsOrderingTogglesAndCapturedMock(t *testing.T) {
 		t.Fatalf("mock body %q: %v", body, err)
 	}
 	// The body is edited in place and saved to the rule's file.
+	a.editRule(1, a.rules[1])
+	step(tt)
 	reveal("Response body")
 	edit("Response body", `{"projects":[{"id":1}]}`)
 	click("Save rule")
@@ -5920,12 +5935,7 @@ func TestRuleEditorPersistsOrderingTogglesAndCapturedMock(t *testing.T) {
 		t.Fatalf("edited body %q: %v", body, err)
 	}
 	// A rule with a body but no file gets one in the mocks folder.
-	click("New rule")
-	reveal("Rule type")
-	click("Rule type")
-	if err := chooseMenu(tt, "Map Local"); err != nil {
-		t.Fatal(err)
-	}
+	choose("New rule", "Return a local file…")
 	edit("Match URL", "/typed")
 	reveal("Response body")
 	edit("Response body", "typed")
@@ -5942,6 +5952,8 @@ func TestRuleEditorPersistsOrderingTogglesAndCapturedMock(t *testing.T) {
 	if err := chooseMenu(tt, "Debugging rules…"); err != nil {
 		t.Fatal(err)
 	}
+	click("Rule 1: Development API")
+	step(tt)
 	edit("Rule name", "Should not apply")
 	a.rulesPath = t.TempDir() // a directory cannot be replaced by a rule file
 	click("Save rule")

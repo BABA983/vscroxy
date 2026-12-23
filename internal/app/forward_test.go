@@ -177,10 +177,10 @@ func TestScenarioFromCaptures(t *testing.T) {
 	tt.Type("Local login")
 	tt.Frame()
 	// The rule for the one address stays outside.
-	if err := tt.Click(a.rules[0].Name); err != nil {
+	outside := a.ruleName(a.rules[0])
+	if err := tt.Click(outside); err != nil {
 		t.Fatal(err)
 	}
-	outside := a.rules[0].Name
 	tt.Frame()
 	if err := tt.Click("Save"); err != nil {
 		t.Fatal(err)
@@ -191,8 +191,8 @@ func TestScenarioFromCaptures(t *testing.T) {
 		t.Fatalf("saved %v %v", saved, err)
 	}
 	for _, r := range saved {
-		if (r.Scenario == "") != (r.Name == outside) {
-			t.Errorf("%q is in %q", r.Name, r.Scenario)
+		if (r.Scenario == "") != (a.ruleName(r) == outside) {
+			t.Errorf("%q is in %q", a.ruleName(r), r.Scenario)
 		}
 	}
 
@@ -213,14 +213,28 @@ func TestScenarioFromCaptures(t *testing.T) {
 		t.Error("switching it off did not switch exactly its own rules")
 	}
 
-	// A change made outside keeps its rule when it is edited in a scenario.
+	// What always applies stays as it is where the scenario does otherwise.
 	change("response.status", 404)
 	step(tt)
 	global := len(a.rules)
 	pick(ui.RoleMenuItemRadio, "Local login")
+	change("response.status", 500)
 	forward("/service/user", "5000")
-	if len(a.rules) != global || a.rules[a.forwardedBy(f)].Scenario != "" || a.rules[a.forwardedBy(f)].Target != "http://localhost:5000" {
+	if i := a.forwardedBy(f); len(a.rules) != global+1 || i < 0 || a.rules[i].Scenario != "Local login" || a.rules[i].Target != "http://localhost:5000" {
 		t.Errorf("forwarding again: %v", a.rules)
+	}
+	status := func() any {
+		home, _ := a.findValueChange(f, "response.status", "")
+		doc, _ := capture.ReadRewrite(a.rules[home.rule].Target)
+		_, value := stepValue(doc.Then[home.step])
+		return value
+	}
+	if got := status(); got != 500 {
+		t.Errorf("the scenario answers %v", got)
+	}
+	pick(ui.RoleMenuItemRadio, "No scenario")
+	if got := status(); got != 404 || a.rules[a.forwardedBy(f)].Target != "http://localhost:4000" {
+		t.Errorf("without it: status %v, %v", got, a.rules)
 	}
 }
 

@@ -149,3 +149,5 @@ file
 text/plain
 application/xml
 2s
+YAML
+api.example.com/v1/users

@@ -271,6 +271,7 @@ type rewritePlan struct {
 	originals                              map[string]string // outside a preview, by canonical field path
 	preview, requestEdited, responseEdited bool
 	queryEdited                            bool
+	held                                   []string // fields to leave as they are
 }
 
 func newRewritePlan(x condition.Exchange, preview bool) *rewritePlan {
@@ -330,10 +331,39 @@ func (p *rewritePlan) run(w Rewrite, response bool) bool {
 		if s.guard != nil {
 			c.Reason = mismatch(s.guard, p.Exchange)
 		}
+		if slices.ContainsFunc(p.held, s.changes) {
+			c.Reason = "changed by the scenario"
+		}
 		if c.Reason == "" {
 			p.apply(s, response, &c)
 		}
 		p.record(c)
+	}
+	return true
+}
+
+// changes reports whether the step would change the field at path, what is
+// in it, or what it is in.
+func (s rewriteStep) changes(path string) bool {
+	at := s.path
+	if s.header != "" {
+		at = at[:len(at)-len(s.header)] + s.header
+	}
+	parts := func(path string) []string {
+		message, field, _ := strings.Cut(path, ".")
+		if field == "body" { // the same text as the JSON
+			return []string{message, "json"}
+		}
+		if field != "json" && !strings.HasPrefix(field, "json.") && !strings.HasPrefix(field, "json[") {
+			return []string{path}
+		}
+		return strings.FieldsFunc(path, func(r rune) bool { return r == '.' || r == '[' })
+	}
+	a, b := parts(at), parts(path)
+	for i := range min(len(a), len(b)) {
+		if a[i] != b[i] && a[i] != "*]" {
+			return false
+		}
 	}
 	return true
 }

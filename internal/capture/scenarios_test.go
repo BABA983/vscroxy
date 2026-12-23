@@ -170,6 +170,8 @@ func TestScenarioSavedSelectionAndPreviewFollowLiveProxy(t *testing.T) {
 	}
 	s, client := scenarioProxy(t)
 	path := filepath.Join(dir, "rules.json")
+	// Loading groups them: Empty account 0-1, Server error 2, Remote 3, then
+	// the global /global 4, break 5, POST 6, fallback 7 and /item 8.
 	hits := map[int]int{} // GETs each winner answered, across the cases
 	for _, tc := range []struct {
 		name   string
@@ -177,11 +179,11 @@ func TestScenarioSavedSelectionAndPreviewFollowLiveProxy(t *testing.T) {
 		status int
 		body   string
 	}{
-		{"Empty account", 3, 201, "empty"},
-		{"Server error", 4, 503, "error"},
-		{"Remote", 5, 203, "remote /item?q=7"},
+		{"Empty account", 1, 201, "empty"},
+		{"Server error", 2, 503, "error"},
+		{"Remote", 3, 203, "remote /item?q=7"},
 		{"", 7, 202, "global fallback"},
-		{"Empty account", 3, 201, "empty"},
+		{"Empty account", 1, 201, "empty"},
 	} {
 		t.Run(fmt.Sprintf("%s-%d", tc.name, tc.winner), func(t *testing.T) {
 			next, err := capture.SelectScenario(rules, tc.name)
@@ -195,7 +197,7 @@ func TestScenarioSavedSelectionAndPreviewFollowLiveProxy(t *testing.T) {
 				t.Fatal(err)
 			}
 			loaded, err := capture.LoadRules(path)
-			if err != nil || capture.ActiveScenario(loaded) != tc.name || !loaded[2].Disabled {
+			if err != nil || capture.ActiveScenario(loaded) != tc.name || !loaded[0].Disabled {
 				t.Fatalf("selection/disabled state did not survive restart: %+v, %v", loaded, err)
 			}
 			if err := s.SetRules(loaded); err != nil {
@@ -203,11 +205,11 @@ func TestScenarioSavedSelectionAndPreviewFollowLiveProxy(t *testing.T) {
 			}
 			target := upstream.URL + "/item?q=7"
 			preview := capture.PreviewRules(s.Rules(), previewRequest("GET", target), false)
-			if preview[tc.winner].Step != 1 || preview[8].Reason != fmt.Sprintf("shadowed by rule %d", tc.winner+1) || !strings.Contains(preview[2].Reason, "disabled") || preview[1].Reason != "breakpoints are off" || preview[6].Reason != "method does not match" || preview[0].Reason != "URL does not match" {
+			if preview[tc.winner].Step != 1 || preview[8].Reason != fmt.Sprintf("shadowed by rule %d", tc.winner+1) || !strings.Contains(preview[0].Reason, "disabled") || preview[5].Reason != "breakpoints are off" || preview[6].Reason != "method does not match" || preview[4].Reason != "URL does not match" {
 				t.Fatalf("incorrect preview: %+v", preview)
 			}
-			if tc.name != "Empty account" && !strings.Contains(preview[2].Reason, `inactive scenario "Empty account"`) {
-				t.Fatalf("inactive and disabled reasons not both shown: %+v", preview[2])
+			if tc.name != "Empty account" && !strings.Contains(preview[0].Reason, `inactive scenario "Empty account"`) {
+				t.Fatalf("inactive and disabled reasons not both shown: %+v", preview[0])
 			}
 			scenarioRequest(t, client, "GET", target, tc.status, tc.body)
 			scenarioRequest(t, client, "POST", target, 403, "blocked by vscroxy\n")
@@ -242,7 +244,7 @@ func TestScenarioSavedSelectionAndPreviewFollowLiveProxy(t *testing.T) {
 		t.Fatal("mocked/blocked requests contacted the upstream")
 	}
 	scenarioRequest(t, client, "GET", upstream.URL+"/unmatched", 200, "upstream")
-	// A global rule moved ahead of the active scenario still wins.
+	// A global rule listed ahead of the active scenario still comes after it.
 	next, err := capture.SelectScenario(rules, "Empty account")
 	if err != nil {
 		t.Fatal(err)
@@ -258,8 +260,8 @@ func TestScenarioSavedSelectionAndPreviewFollowLiveProxy(t *testing.T) {
 	if err := s.SetRules(next); err != nil {
 		t.Fatal(err)
 	}
-	scenarioRequest(t, client, "GET", upstream.URL+"/item", 202, "global fallback")
-	if p := capture.PreviewRules(s.Rules(), previewRequest("GET", upstream.URL+"/item"), false); p[0].Step != 1 || p[3].Reason != "shadowed by rule 1" {
+	scenarioRequest(t, client, "GET", upstream.URL+"/item", 201, "empty")
+	if p := capture.PreviewRules(s.Rules(), previewRequest("GET", upstream.URL+"/item"), false); p[1].Step != 1 || p[4].Reason != "shadowed by rule 2" {
 		t.Fatalf("global order diverged from proxy: %+v", p)
 	}
 }

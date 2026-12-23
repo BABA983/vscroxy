@@ -378,12 +378,6 @@ func (g *Gallery) setup(screen string) bool {
 		galleryScripts(a)
 		a.rules = []capture.Rule{{Name: "Debug headers", Type: capture.RuleScript, Match: "api.example.com/v1/", Target: "Debug headers.js"}}
 		a.openScript("Debug headers")
-	case "tools-mocks":
-		galleryRules(a)
-		a.openTools("mocks")
-	case "tools-scenarios":
-		galleryRules(a)
-		a.openTools("scenarios")
 	case "client-setup":
 		galleryClientSetup(a)
 	case "diagnostics":

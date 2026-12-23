@@ -5,6 +5,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
+	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/condition"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
@@ -12,11 +13,9 @@ import (
 
 func TestHostFamilyCompletionKeepsMethod(t *testing.T) {
 	a, tt := rulesApp(t)
-	if err := tt.Click(locales.RewriteHeader()); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if err := tt.Click(locales.QuickRewrite()); err != nil {
+	a.newRule(capture.RuleRewrite)
+	step(tt)
+	if err := tt.Click(locales.MatchUrl()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Type("request.method = GET AND request.host = example.com")
@@ -63,11 +62,9 @@ func TestSearchTabKeepsFollowingClauseEditable(t *testing.T) {
 
 func TestCompletionEditsMiddleComparison(t *testing.T) {
 	a, tt := rulesApp(t)
-	if err := tt.Click(locales.RewriteJSON()); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if err := tt.Click(locales.QuickRewrite()); err != nil {
+	a.newRule(capture.RuleRewrite)
+	step(tt)
+	if err := tt.Click(locales.MatchUrl()); err != nil {
 		t.Fatal(err)
 	}
 	const left = `request.path = "中文🙂 (AND) \"OR\"" and NOT(`
@@ -133,10 +130,9 @@ func TestYAMLCompletionContext(t *testing.T) {
 
 func TestYAMLTabCompletesFieldAndValue(t *testing.T) {
 	a, tt := rulesApp(t)
-	if err := tt.Click("YAML"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
+	a.newRule(capture.RuleRewrite)
+	a.toggleRewriteYAML()
+	step(tt)
 	if err := tt.Click("YAML · " + locales.QuickRewrite()); err != nil {
 		t.Fatal(err)
 	}

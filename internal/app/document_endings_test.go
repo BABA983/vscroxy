@@ -101,9 +101,11 @@ func TestDocumentEndingsMapLocal(t *testing.T) {
 	if err != nil || e.problem != "" || len(a.rules) != 1 || a.rules[0].Status != 201 || !os.SameFile(before, after) || !before.ModTime().Equal(after.ModTime()) {
 		t.Fatalf("metadata save failed or rewrote body: %s, %v", e.problem, err)
 	}
+	a.editRule(0, a.rules[0]) // saving closed the editor
 	a.loadRuleBody()
 	e.body.Buffer.Edit(editor.Edit{Text: "!"})
 	a.saveRule()
+	a.editRule(0, a.rules[0])
 	a.loadRuleBody()
 	if e.problem != "" || e.bodyText != "!"+body || e.ruleBodyEdited() || e.body.Buffer.CanUndo() {
 		t.Fatalf("reopened body %q, problem %s", e.bodyText, e.problem)

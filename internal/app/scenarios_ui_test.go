@@ -188,24 +188,6 @@ func TestRequestConsoleAndRunsAreVisibleWithoutReexecution(t *testing.T) {
 	}
 }
 
-func TestScenarioNameIsALabelledField(t *testing.T) {
-	a := workspaceApp()
-	galleryRules(a)
-	a.openTools("scenarios")
-	tt := newTester(t, a.view, 1100, 650)
-	tt.Frame()
-	label, ok := tt.Find("Scenario name")
-	if !ok || label.H == 0 {
-		t.Fatalf("the scenario name has no visible label: %+v", label)
-	}
-	if !tt.HasText("On: its rules apply. Rules with no scenario also apply.") {
-		t.Fatalf("the active scenario status is missing or unclear: %v", tt.Texts())
-	}
-	if !tt.HasText("Offline demo") {
-		t.Fatalf("the scenario name field is missing: %v", tt.Texts())
-	}
-}
-
 func TestScenarioRulesUIControlsSavedAndRunningConfiguration(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, "real response")
@@ -316,13 +298,14 @@ func TestScenarioRulesUIControlsSavedAndRunningConfiguration(t *testing.T) {
 		t.Fatalf("badge %q is in no rule's row", step)
 		return ""
 	}
-	chooseScenario := func(name string) {
+	pick := func(menu, name string) {
 		t.Helper()
-		click("Active scenario")
-		tt.Frame()
+		step(tt)
+		click(menu)
+		step(tt)
 		item, ok := tt.AccessByRole(ui.RoleMenuItemRadio, name)
 		if !ok {
-			t.Fatalf("the active scenario menu has no %q: %v", name, tt.Texts())
+			t.Fatalf("the menu %q has no %q: %v", menu, name, tt.Texts())
 		}
 		tt.ClickAt(ui.Point{X: item.Bounds.X + item.Bounds.W/2, Y: item.Bounds.Y + item.Bounds.H/2})
 		tt.Frame()
@@ -332,7 +315,7 @@ func TestScenarioRulesUIControlsSavedAndRunningConfiguration(t *testing.T) {
 	if acts("first") != "Global block" || acts("second") != "" || !tt.HasText("1 rule acts, in the order numbered") {
 		t.Fatalf("the test did not number the global rule alone: %q", tt.Texts())
 	}
-	chooseScenario("Empty account")
+	pick("Switch scenario", "Empty account")
 	check("Empty account", 201, "empty response")
 	if acts("first") != "Empty response" {
 		t.Fatal("the test did not follow activation")
@@ -342,24 +325,32 @@ func TestScenarioRulesUIControlsSavedAndRunningConfiguration(t *testing.T) {
 		t.Fatal("the test did not use the exact method")
 	}
 	edit("Test a request", "")
-	chooseScenario("Error")
+	pick("Switch scenario", "Error")
 	check("Error", 503, "empty response")
 	click("Rule 4: Global block")
-	edit("Rule scenario", " Error ")
+	dismissToasts(t, tt) // the last save's notice sits over the form's bottom
+	pick("Rule scenario", "Error")
 	click("Save rule")
 	joined := check("Error", 503, "empty response")
 	if joined[3].Scenario != "Error" || !joined[3].ScenarioActive {
 		t.Fatal("joining an active group did not inherit its selection state")
 	}
-	edit("Rule scenario", "Maintenance")
+	click("Rule 4: Global block")
+	dismissToasts(t, tt)
+	click("Rule scenario")
+	if err := chooseMenu(tt, "New scenario…"); err != nil {
+		t.Fatal(err)
+	}
+	step(tt)
+	tt.Type("Maintenance")
 	click("Save rule")
-	chooseScenario("Maintenance")
+	pick("Switch scenario", "Maintenance")
 	check("Maintenance", 403, "blocked by vscroxy\n")
-	chooseScenario("No scenario")
+	pick("Switch scenario", "No scenario")
 	check("", 200, "real response")
 	// Failed persistence must not activate either the editor or the runtime.
 	a.rulesPath = t.TempDir()
-	chooseScenario("Maintenance")
+	pick("Switch scenario", "Maintenance")
 	if capture.ActiveScenario(a.srv.Rules()) != "" || capture.ActiveScenario(a.rules) != "" {
 		t.Fatal("failed save activated a scenario")
 	}
@@ -420,10 +411,10 @@ func TestCollectionExamplesBecomeAScenarioThatAnswersForEachRequest(t *testing.T
 	}
 	tt.Key(ui.Cmd, ui.KeyW) // closes the Settings tab
 	tt.Frame()
-	if len(a.rules) != 4 || a.rules[0].Name != global.Name {
+	if len(a.rules) != 4 || a.rules[3].Name != global.Name {
 		t.Fatalf("rules = %+v", a.rules)
 	}
-	for _, r := range a.rules[1:] {
+	for _, r := range a.rules[:3] {
 		if r.Scenario != "Shop" || r.ScenarioActive {
 			t.Fatalf("a new scenario changed traffic: %+v", r)
 		}
@@ -446,9 +437,9 @@ func TestCollectionExamplesBecomeAScenarioThatAnswersForEachRequest(t *testing.T
 	}
 
 	// Rebuilding replaces the scenario's rules and their files, keeping it on.
-	old := a.rules[1].Target
+	old := a.rules[0].Target
 	mock("Rebuild scenario “Shop” from examples")
-	if len(a.rules) != 4 || !a.rules[1].ScenarioActive || capture.ActiveScenario(a.rules) != "Shop" {
+	if len(a.rules) != 4 || !a.rules[0].ScenarioActive || capture.ActiveScenario(a.rules) != "Shop" {
 		t.Fatalf("rebuilt = %+v", a.rules)
 	}
 	if _, err := os.Stat(old); !os.IsNotExist(err) {
@@ -515,15 +506,14 @@ func TestDeleteQuestionsCloseOnConfirm(t *testing.T) {
 		}
 		step(tt)
 	}
-	a, tt := open("scenarios", block("a", "First"), block("b", "Second"))
-	a.scenarioUI.deleting = true
+	a, tt := open("rules", block("a", "First"), block("b", "Second"))
+	a.scenarioUI.choice, a.scenarioUI.deleting = "First", true
 	confirm(tt)
 	if a.scenarioUI.deleting || !slices.Equal(a.scenarioNames(), []string{"Second"}) {
 		t.Errorf("scenario: open %v, left %v", a.scenarioUI.deleting, a.scenarioNames())
 	}
 	a, tt = open("rules", block("a", ""))
-	a.editRule(0, a.rules[0])
-	a.ruleUI.deleting = true
+	a.ruleUI.deleting, a.ruleUI.deletingRule = true, 0
 	confirm(tt)
 	if a.ruleUI.deleting || len(a.rules) != 0 {
 		t.Errorf("last rule: open %v, left %d", a.ruleUI.deleting, len(a.rules))

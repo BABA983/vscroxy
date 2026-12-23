@@ -1,7 +1,7 @@
 package app
 
-// Tools is the window for what changes traffic and is switched often: rules,
-// scenarios, rule scripts, Host profiles and mocks. It shares the main
+// Tools is the window for what changes traffic and is switched often: rules
+// and their scenarios, rule scripts and Host profiles. It shares the main
 // window's state, as Settings does.
 
 import (
@@ -20,8 +20,8 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 )
 
-// openTools shows a debugging tool's page ("rules", "scenarios", "scripts",
-// "hosts", "mocks" or "git") in the Settings window, whose categories list
+// openTools shows a debugging tool's page ("rules", "scripts", "hosts" or
+// "git") in the Settings window, whose categories list
 // the tools below the settings, as one place to find and change anything.
 func (a *app) openTools(page string) {
 	a.profiles.menuOpen = false
@@ -59,7 +59,7 @@ func toolPages() []struct {
 func (a *app) toolsPageContent(t *ui.Theme, active bool) {
 	if a.toolsMenuAction == "request.save" {
 		switch a.toolsPage {
-		case "rules", "mocks":
+		case "rules":
 			if a.ruleUI.open {
 				a.saveRule()
 			}
@@ -77,25 +77,16 @@ func (a *app) toolsPageContent(t *ui.Theme, active bool) {
 	// The search bar above takes the place of the window's title inset.
 	top := t.Space(uikit.SpaceXS)
 	switch a.toolsPage {
-	case "rules", "mocks", "scripts", "scenarios":
+	case "rules", "scripts":
 		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0)).Children(func() {
 			if a.toolsPage != "rules" {
-				uikit.LinkButton("‹ " + locales.Rules()).OnClick(act(func() {
-					if a.toolsPage == "mocks" {
-						a.discardRuleDraft()
-						a.ruleUI.finishRewrite()
-					}
-					a.openRules()
-				}))
+				uikit.LinkButton("‹ " + locales.Rules()).OnClick(act(a.openRules))
 			}
 			ui.Row().Style(style.Grow(1), style.MinHeight(0), style.Align(style.Stretch)).Children(func() {
-				switch a.toolsPage {
-				case "scenarios":
-					a.scenariosPage(t, top, active)
-				case "scripts":
+				if a.toolsPage == "scripts" {
 					a.scriptsPage(t, top, active)
-				default:
-					a.rulesPage(t, top, active)
+				} else {
+					a.rulesPage(t, top)
 				}
 			})
 		})

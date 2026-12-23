@@ -349,10 +349,8 @@ type Rule struct {
 	DelayMS int64 `json:"delayMS,omitempty"`
 	// Color marks every row this rule acts on, from MarkColorNames.
 	Color string `json:"color,omitempty"`
-	// Folder organizes the rule in the editor's tree as "a/b". It never
-	// changes matching or the order the proxy tries rules in.
-	Folder string `json:"folder,omitempty"`
 	// Scenario groups response-affecting rules; empty is always global.
+	// The active group is tried before the global rules, see RuleOrder.
 	// Every member of a group has the same ScenarioActive value, and at most
 	// one group is active. Disabled remains an independent per-rule choice.
 	Scenario       string `json:"scenario,omitempty"`
@@ -1110,7 +1108,7 @@ func (s *Server) SetRules(rules []Rule) error {
 		return err
 	}
 	s.rulesMu.Lock()
-	s.rules = cloneRules(rules)
+	s.rules = cloneRules(GroupRules(rules))
 	for i, r := range s.rules {
 		if r.Type == RuleRewrite {
 			w, _ := CompileRewrite(r.Target)
@@ -1593,7 +1591,7 @@ func (s *Server) willBreakResponse(f *proxy.Flow) bool {
 	return ok
 }
 
-// ParseRules reads and validates rules; no data is no rules.
+// ParseRules reads and validates rules, in RuleOrder; no data is no rules.
 func ParseRules(data []byte) ([]Rule, error) {
 	if len(data) == 0 {
 		return nil, nil
@@ -1609,7 +1607,7 @@ func ParseRules(data []byte) ([]Rule, error) {
 	if err := ValidateRules(file.Rules); err != nil {
 		return nil, err
 	}
-	return file.Rules, nil
+	return GroupRules(file.Rules), nil
 }
 
 // LoadRules reads a rules file. A missing file is no rules, not an error.

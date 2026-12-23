@@ -63,7 +63,7 @@ func (a *app) controlRules(command control.Command) (any, error) {
 		if err := a.controlSaveRules(next); err != nil {
 			return nil, err
 		}
-		return map[string]any{"index": len(next) - 1, "key": controlRuleKey(rule)}, nil
+		return map[string]any{"index": slices.Index(capture.RuleOrder(next), len(next)-1), "key": controlRuleKey(rule)}, nil
 	}
 	p, err := controlParams[struct {
 		Index   *int         `json:"index"`
@@ -98,7 +98,7 @@ func (a *app) controlRules(command control.Command) (any, error) {
 	if err := a.controlSaveRules(next); err != nil {
 		return nil, err
 	}
-	return map[string]any{"index": *p.Index, "key": controlRuleKey(rule)}, nil
+	return map[string]any{"index": slices.Index(capture.RuleOrder(next), *p.Index), "key": controlRuleKey(rule)}, nil
 }
 
 // controlRuleDraft applies the same normalization the rule editor does to a

@@ -152,7 +152,13 @@
   "findingPathLimit": "Showing the first 8 errors.",
   "captureFocus": "Focus",
   "focusGraphQL": "GraphQL · {name}",
-  "@focusGraphQL": {"placeholders": {"name": {"type": "String"}}},
+  "@focusGraphQL": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "focusIntoView": "Move focus to new view",
   "focusBack": "Back one level (Esc)",
   "ruleChain": "Rule chain",
@@ -207,7 +213,6 @@
   },
   "forwardDecrypted": "{host} is set to be decrypted, but this connection was not. Drop the open connections, reload the page, then right-click the request to forward.",
   "forwardCertificate": "The client must trust the CA certificate. An app that refuses it cannot connect while its host is decrypted.",
-  "pageRoutes": "Page routes",
   "pageRoutesFallback": "Answer pages without a file with index.html",
   "pageRoutesHelp": "For a single-page app: reloading /user/1 opens it. Missing scripts, images and API calls still go to the server.",
   "switchScenario": "Switch scenario",
@@ -246,15 +251,7 @@
   "completeAbove": "Greater than",
   "completeAtMost": "At most",
   "completeYAML": "Tab completes a condition or target. ↑ ↓ select a suggestion. Esc dismisses it.",
-  "rewriteHelp": "Tab completes a field. Use = for an exact match, : for text containing a value, and OR for alternatives.",
-  "rewriteScopeHint": "Match this host only. Use *.example.com for subdomains only.",
-  "rewriteExamples": "Right-click a value in a capture, or choose an action",
-  "rewriteAll": "Match all conditions",
-  "rewriteHost": "All paths",
-  "rewriteThen": "Actions",
-  "rewriteSet": "Set",
   "rewriteIf": "Add condition",
-  "rewriteAdded": "Add if missing, otherwise overwrite.",
   "rewriteExisting": "Only replace an existing header. Skip if missing.",
   "rewriteSkip": "Skip missing fields. Replace objects in full, without merging.",
   "rewriteRemoved": "Fields removed",
@@ -279,8 +276,6 @@
   "rewriteFuture": "After a request changes, the recorded response cannot predict the new response.",
   "rewriteSample": "Select a capture to preview the changes.",
   "rewriteValue": "New value",
-  "rewriteJSON": "Replace JSON",
-  "rewriteHeader": "Set header",
   "rewriteForm": "Visual editor",
   "rewriteConflict": "A response condition cannot change a request already sent.",
   "negotiationTitle": "Content negotiation",
@@ -538,7 +533,13 @@
   "overviewNoFailures": "No failures in this scope",
   "overviewNoDurations": "No recorded durations",
   "overviewFiltered": "Current filter · {count} captures",
-  "@overviewFiltered": {"placeholders": {"count": {"type": "int"}}},
+  "@overviewFiltered": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "expandSourcePaths": "Show apps and paths for {host}",
   "collapseSourcePaths": "Hide apps and paths for {host}",
   "moreSourcePaths": "Show more paths",
@@ -853,7 +854,6 @@
       }
     }
   },
-  "blockDropConnection": "Block · drop connection",
   "blockHide": "Block · hide",
   "blockRefuseHide": "Block · refuse and hide",
   "bodiesAndStreamMessages": "Bodies and stream messages",
@@ -1641,13 +1641,6 @@
   "durationMustBeBetween1s": "Duration must be between 1s and 10m (for example, 30s)",
   "editBreakpointRules": "Edit breakpoint rules",
   "editReverseProxy": "Edit reverse proxy",
-  "@editRule": {
-    "placeholders": {
-      "index": {
-        "type": "int"
-      }
-    }
-  },
   "editScopedNetworkConditions": "Edit scoped network conditions",
   "editTheAllowList": "Edit the allow list",
   "editUpstreamProxySettings": "Edit upstream proxy settings",
@@ -2337,14 +2330,6 @@
     }
   },
   "importedVariablesIntoGlobals": "Imported {count, plural, one {{count, number, ::group-off} variable} other {{count, number, ::group-off} variables}} into globals",
-  "@inScenario": {
-    "placeholders": {
-      "scenario": {
-        "type": "String"
-      }
-    }
-  },
-  "inScenario": "In scenario {scenario}",
   "@incompleteBodyNotice": {
     "placeholders": {
       "problem": {
@@ -2815,7 +2800,6 @@
   },
   "mockFromExamples": "Mock “{path}” from examples",
   "mockThisResponse": "Mock this response…",
-  "mocksEmptyHint": "Answer requests from local files or JavaScript. Create a Map Local or Code Mock rule here; saved examples can also become mocks.",
   "mqttClientId": "MQTT client ID",
   "@mqttClientNote": {
     "placeholders": {
@@ -2950,7 +2934,6 @@
   "noMessageMatches": "No message matches",
   "noMessagesInBody": "No messages in this body (a trailers-only gRPC response is valid)",
   "noMessagesRetained": "No messages retained",
-  "noMocks": "No mocks",
   "@noResponseBodyExpected": {
     "placeholders": {
       "method": {
@@ -2968,7 +2951,6 @@
   "noResponseReceived": "No response was received",
   "noRuleActs": "No rule acts · it goes upstream unchanged",
   "noRuleRunsYet": "No rule runs it yet; add a Script or Code Mock rule.",
-  "noRules": "No rules",
   "noScenario": "No scenario",
   "noSchema": "No schema",
   "noScripts": "No scripts",
@@ -3603,7 +3585,6 @@
     }
   },
   "rulesChangedSinceLaunch": "{count, plural, one {Changed # request since launch} other {Changed # requests since launch}}",
-  "rulesEmptyHint": "Map, redirect, block, script or pause matching requests. Create one here, or from a request’s Tools menu.",
   "rulesStorageUnavailable": "Rules storage is unavailable",
   "@runByRules": {
     "placeholders": {
@@ -3746,8 +3727,6 @@
   },
   "savedSessionsEvidence": "{count} local snapshots · read-only evidence",
   "savedUngrouped": "Saved (ungrouped)",
-  "scenarioOff": "Off: its rules do nothing.",
-  "scenarioOn": "On: its rules apply. Rules with no scenario also apply.",
   "schemaFetching": "Schema · fetching…",
   "schemaInvalid": "Schema is invalid",
   "schemaLess": "Schema-less: field numbers, not names. Load a schema to resolve types.",
@@ -5207,7 +5186,6 @@
   "untilTime": ", until {time}",
   "untitled": "Untitled",
   "untitledApi": "Untitled API",
-  "untitledRule": "Untitled rule",
   "unvalidatedChangesValidateBeforeUsing": "Unvalidated changes — validate before using endpoints or exporting.",
   "@updatedAgo": {
     "placeholders": {
@@ -5384,17 +5362,13 @@
   "aChangeAppliesToNew": "A change applies to new connections; existing connections keep theirs.",
   "aColorShowsInThe": "A color shows in the table beside the method, and the note in the URL cell and the detail header.",
   "aFileOrAFolder": "A file or a folder",
-  "aFileUpTo8": "A file or a folder that answers with the file at the request’s path; a missing file is left to the server. Files over 8 MiB are streamed from disk.",
   "aFilterKeepsThisView": "A filter keeps this view's URL, content and triage conditions. Applying one changes this view; the other views keep their own.",
   "aHigherProfileMapsThe": "A higher profile maps the same host elsewhere",
   "aLocalPacFileOr": "A local .pac file or http(s) URL. FindProxyForURL runs with a timeout; native allocation calls cannot be interrupted.",
   "aLocalPacFileOrFindProxyForUrlEx": "A local .pac file or http(s) URL. FindProxyForURL or FindProxyForURLEx runs with a timeout; native allocation calls cannot be interrupted.",
   "aNewViewWithIts": "A new view with its own filters, selection and scroll position",
-  "aPathStartingWithThe": "A path starting with the first part starts with the second instead.",
   "aProfileFetchedFromA": "A profile fetched from a URL, refreshed hourly",
   "aReconnectReAppliesThe": "A reconnect re-applies the active subscriptions; retained messages may arrive again.",
-  "aRuleInAScenario": "A rule in a scenario applies only while that scenario is active.",
-  "aScenarioIsRulesSwitched": "A scenario is rules switched on and off together, such as an offline demo. Name one in a rule’s Scenario field, or make one from a collection’s examples with Mock from examples.",
   "aSecondEntryForClients": "A second entry for clients that cannot use an HTTP proxy. Plaintext HTTP and HTTPS with the same decryption rules. Applies after a restart.",
   "abortStatus": "Abort status",
   "access": "Access",
@@ -5775,14 +5749,6 @@
   "cipherName": "Cipher name",
   "chooseACertificate": "Choose a certificate…",
   "cleanStartSession": "Clean start / clean session",
-  "@collapseFolder": {
-    "placeholders": {
-      "folder": {
-        "type": "String"
-      }
-    }
-  },
-  "collapseFolder": "Collapse folder {folder}",
   "collectionFolderEnvironmentVariables": "Collection, folder and environment variables",
   "@cookieExpiresAt": {
     "placeholders": {
@@ -5801,14 +5767,6 @@
   "excludeConnectTunnels": "Exclude CONNECT tunnels",
   "excludeNetworkFailures": "Exclude network failures",
   "excludeStaticResources": "Exclude static resources",
-  "@expandFolder": {
-    "placeholders": {
-      "folder": {
-        "type": "String"
-      }
-    }
-  },
-  "expandFolder": "Expand folder {folder}",
   "exportUnredacted": "Export unredacted (include original values)",
   "hashNonFormBody": "Hash a non-form body",
   "hasContent": "Has content",
@@ -5876,7 +5834,6 @@
   "changeTheSearchOrWait": "Change the search or wait for the server.",
   "changeTheSearchOrWait2": "Change the search or wait for a message.",
   "changeTheSearchOrWait3": "Change the search or wait for an event.",
-  "changesApplyToNewRequests": "Changes apply to new requests.",
   "checkAgain": "Check again",
   "checkOrInstallTheLocal": "Check or install the local CA; this client may still need its own trust or a debug build",
   "checks": "Checks",
@@ -6016,7 +5973,6 @@
   "columnNameOrJsonPointer": "Column name or JSON pointer",
   "columnSource": "Column source",
   "combine": "Combine",
-  "commaSeparatedAppNamesMatches": "Comma-separated app names; * matches any text, as in Google Chrome*.",
   "commaSeparatedEGX": "Comma-separated, e.g. X-Test1,X-Test2",
   "command": "Command",
   "commands": "Commands…",
@@ -6111,7 +6067,6 @@
     }
   },
   "contentTypeOfRow": "{noun} content type {index}",
-  "continueOrAbortInThe": "Continue or abort in the breakpoint dialog.",
   "continueOriginal": "Continue original",
   "contract": "Contract",
   "contractChecked": "{count} saved contracts checked",
@@ -6161,7 +6116,6 @@
   "copiedUrl": "Copied URL",
   "copiesDisplayedTextHexUse": "Copies displayed text/hex; use Copy decoded in Protobuf mode",
   "copiesTheJdkSCacerts": "Copies the JDK's cacerts into this app's own truststore, then adds the public CA. No JDK files change.",
-  "copiesValuesLaterPresetEdits": "Copies values. Later preset edits do not change this rule.",
   "copy": "Copy",
   "copyJsonKey": "Copy key",
   "copyJsonPath": "Copy JSONPath",
@@ -6308,7 +6262,6 @@
   "defineThePayloadSchemaRequest": "Define the payload schema; request values were intentionally omitted.",
   "delay": "Delay",
   "delayMs": "Delay (ms)",
-  "delayMapLocalHelp": "Waits before answering, as a slow file would. 0 answers immediately.",
   "delegation": "Delegation",
   "delete": "Delete",
   "delete2": "Delete…",
@@ -6420,7 +6373,6 @@
   "compareRight": "Right",
   "viewCaptureDraft": "View draft",
   "copyOriginalAs": "Copy original as…",
-  "editRule": "Edit rule {index}",
   "editScript": "Edit script",
   "editChecks": "Edit checks",
   "searchCheckResults": "Search checks and errors…",
@@ -6469,17 +6421,44 @@
     }
   },
   "encodingLabel": "Encoding: {encoding}",
-  "@rawPosition": {"placeholders":{"line":{"type":"int"},"column":{"type":"int"}}},
+  "@rawPosition": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      },
+      "column": {
+        "type": "int"
+      }
+    }
+  },
   "rawPosition": "Ln {line}, Col {column}",
-  "@rawDraftBytes": {"placeholders":{"size":{"type":"int"}}},
+  "@rawDraftBytes": {
+    "placeholders": {
+      "size": {
+        "type": "int"
+      }
+    }
+  },
   "rawDraftBytes": "Draft {size} B",
-  "@rawSelectedBytes": {"placeholders":{"size":{"type":"int"}}},
+  "@rawSelectedBytes": {
+    "placeholders": {
+      "size": {
+        "type": "int"
+      }
+    }
+  },
   "rawSelectedBytes": "Selected {size} B",
   "rawEncoding": "Text UTF-8 · No transcoding on send",
   "rawEncodingHint": "The editor reads UTF-8. A charset header does not transcode the body. Variables, JSON comments and scripts can change the sent bytes.",
   "rawMixed": "Mixed",
   "rawDefaultLF": "LF (default)",
-  "@rawConvertEnding": {"placeholders":{"ending":{"type":"String"}}},
+  "@rawConvertEnding": {
+    "placeholders": {
+      "ending": {
+        "type": "String"
+      }
+    }
+  },
   "rawConvertEnding": "Convert all line endings to {ending}",
   "@endpointNamed": {
     "placeholders": {
@@ -6536,7 +6515,6 @@
   "evidenceNotProofOfAuthentication": "Evidence, not proof of authentication. Values are hidden. Changes require review and explicit Apply; no requests are sent.",
   "exactExecutablePathsNotApp": "Exact executable paths, not app names or parent/Helper groups. Add from a captured request or an App's context menu.",
   "exactHostnameAnyPortOr": "Exact hostname (any port) or host:port. Empty = all hosts; no wildcards.",
-  "exactSelectedOperationNameCase": "Exact selected operation name, case-sensitive. Unknown, ambiguous or unavailable queries do not match. All conditions combine with AND.",
   "exactSidebarAppLabelsEmpty": "Exact sidebar App labels. Empty = all apps. Host and App filters intersect.",
   "exactValueMatchTokenCapture": "Exact value match · token •••• · capture-time ordering",
   "exampleName": "Example name",
@@ -6745,7 +6723,6 @@
   "folders": "Folders",
   "followListEnd": "Follow list end",
   "followRedirects": "Follow redirects",
-  "forAServerThatServes": "For a server that serves several sites by name. Otherwise it gets the target’s host.",
   "forgetSavedProxy": "Forget saved proxy",
   "forgotAndroidProxy": "Forgot saved Android proxy for {serial}",
   "formDataFileValuesAre": "FORM DATA · file values are local paths, up to 1 GiB in total",
@@ -6873,7 +6850,6 @@
   "http4xxAnd5xxResponses": "HTTP 4xx and 5xx responses are kept for error examples. Streams and non-HTTP traffic cannot become requests.",
   "httpAuth": "HTTP auth",
   "httpInspectedHttpsAndSse": "HTTP, inspected HTTPS, SSE and WebSocket messages; not opaque CONNECT. Conditions apply to new exchanges and new WebSocket connections.",
-  "httpInspectedHttpsAndSse2": "HTTP, inspected HTTPS, SSE and WebSocket messages; not opaque CONNECT. Failure disconnects HTTP requests and drops WebSocket messages, not TCP packets. Streamed bodies cannot match a POST GraphQL operation.",
   "httpSHops": "Applies to HTTP(S) requests",
   "hops": "hops",
   "https": "HTTPS",
@@ -7129,7 +7105,6 @@
   "localAssetsProtectedSavingDisabled": "Local assets protected · saving disabled",
   "localClientSetup": "Local client setup…",
   "localExecutableIdentityUnavailable": "Local executable identity unavailable",
-  "localFilesAndCodeMocks": "Local files and code mocks, tried from the top.",
   "localPathOrUploadPath": "Local path or '{{upload_path}}'",
   "localPort": "Local port",
   "localPreviewDoesNotChange": "Local preview · does not change or send the request",
@@ -7144,6 +7119,157 @@
   "manageExceptions": "Manage exceptions…",
   "manageHostProfiles": "Manage Host profiles…",
   "manageProfiles": "Manage profiles…",
+  "ruleForward": "Forward",
+  "ruleForwardHint": "Send requests to another server",
+  "ruleChange": "Change content",
+  "ruleChangeHint": "Parameters, headers, body or status",
+  "ruleFile": "Return a local file",
+  "ruleFileHint": "Answer from a file or a folder",
+  "ruleRefuse": "Block",
+  "ruleRefuseHint": "Keep requests from being sent",
+  "ruleSlow": "Delay and slow network",
+  "ruleSlowHint": "A slow endpoint or a bad connection",
+  "rulePause": "Breakpoint",
+  "rulePauseHint": "Stop a request, edit it, let it go",
+  "ruleRun": "Run a script",
+  "ruleRunHint": "Handle it with JavaScript",
+  "scenarioNew": "New scenario…",
+  "scenarioNewHint": "Rules switched on and off together",
+  "scenarioNeedsRules": "Create a rule outside any scenario first",
+  "ruleAlways": "Always on",
+  "ruleRequests": "Which requests",
+  "ruleForwardTo": "Forward to",
+  "ruleKeepHost": "Let the server see the original domain",
+  "ruleChangeTo": "Change to",
+  "ruleChangeMore": "Change another value",
+  "ruleChangeNone": "Choose something to change first",
+  "@ruleHits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleHits": "{count, plural, one {# time} other {# times}}",
+  "@ruleRecent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleRecent": "{count, plural, one {Acted # time since launch} other {Acted # times since launch}}",
+  "@effectForward": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "effectForward": "Forward to {target}",
+  "@effectFile": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "effectFile": "Return {file}",
+  "@effectSaved": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "effectSaved": "Return a saved {status} response",
+  "@effectChange": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "effectChange": "{field} becomes {value}",
+  "@effectMore": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "effectMore": "{change}, and {count} more",
+  "@effectDelay": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "effectDelay": "Delay {time}",
+  "@effectFail": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "effectFail": "{percent}% fail",
+  "@effectRun": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "effectRun": "Run {name}",
+  "@effectAnswer": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "effectAnswer": "Answered by {name}",
+  "effectPauseRequest": "Pause the request",
+  "effectPauseResponse": "Pause the response",
+  "effectPauseMessage": "Pause WebSocket messages",
+  "effectHide": "Keep out of the capture list",
+  "placeQuery": "URL parameter",
+  "placeRequestHeader": "Request header",
+  "placeRequestBody": "Request body",
+  "placeStatus": "Status code",
+  "placeResponseHeader": "Response header",
+  "placeResponseBody": "Response body",
+  "ruleOnlyWas": "Only when it was this value",
+  "ruleAnyValue": "Change it whatever it was",
+  "ruleTry": "Try it on a capture",
+  "ruleEmptyTitle": "Right-click a capture to change it",
+  "ruleEmptyHint": "Right-click a value and choose Change to…, or a request and choose Forward to…. The rule shows up here.",
+  "ruleGoCapture": "Open captures",
+  "scenarioRename": "Rename scenario",
+  "scriptHandles": "Changes traffic",
+  "scriptAnswers": "Answers by itself",
+  "blockHelpRefuse": "Answers 403 without contacting the server.",
+  "blockHelpDrop": "Closes the client’s connection without an answer, as a network failure would. Clients may retry GET.",
+  "blockHelpHide": "Proxies it as usual but keeps it out of the table. Rules below it do not act on it.",
+  "blockHelpRefuseHide": "Answers 403 without contacting the server and keeps the blocked request out of the table.",
+  "ruleChangeFirst": "Choose what to change",
+  "rulePauseNote": "Pauses only while Breakpoints is on.",
+  "networkDown": "Download (bytes/s)",
+  "networkUp": "Upload (bytes/s)",
+  "networkLatency": "Latency (ms)",
+  "networkFailure": "Failure (%)",
+  "directionBoth": "Both",
+  "directionIn": "Server → client",
+  "directionOut": "Client → server",
+  "moreRuleOptions": "More rule options",
   "manageRules": "Manage rules…",
   "manageSavedFilters": "Manage saved filters…",
   "manualFallbackUseShowCertificate": "Manual fallback: use Show certificate to locate the public CA, import it in Keychain Access, then set Trust → When using this certificate to Always Trust. Check again afterwards.",
@@ -7403,7 +7529,6 @@
   "noSavedAndroidProxy": "No saved Android proxy for {serial}",
   "noSavedFiltersYet": "No saved filters yet",
   "noSavedRequests": "No saved requests",
-  "noScenarios": "No scenarios",
   "noSocketIoConnectionYet": "No Socket.IO connection yet",
   "noSocketIoEventsYet": "No events yet",
   "noTimingForThisFlow": "No timing for this flow",
@@ -7445,7 +7570,6 @@
   "ok": "OK",
   "onConnect": "On connect",
   "oneAtATime": "One at a time",
-  "oneAtATimeIts": "Only one scenario is on at a time. Rules outside any scenario always apply.",
   "oneClick": "One-click",
   "oneClickSetup": "One-click setup",
   "oneFileWithTheSettings": "One file with the settings, lists, rules and the files they answer from, rule scripts, Host profiles and breakpoint templates. Never secrets or variables.",
@@ -7455,7 +7579,6 @@
   "onlyRunsLinkedToThis": "Only runs linked to this request; never matched by URL.",
   "onlyShowAllowedTraffic": "Only show allowed traffic",
   "onlyStandaloneJsonYamlIs": "Only standalone JSON/YAML is supported. Internal #/ references are resolved; external files and URLs are never fetched. Original source is preserved on save/export.",
-  "onlyTheActiveScenarioS": "Only the active scenario’s rules apply, with the rules in none",
   "onlyThePathIsSaved": "Only the path is saved. Content-Type defaults to application/octet-stream.",
   "onlyVerifiedSelectedOperationsMatch": "Only verified selected operations match; persisted-only queries and unavailable bodies do not.",
   "onmockReadsPmRequestAnd": "onMock reads pm.request and builds pm.response locally. First matching response rule wins; errors return 502, never upstream. Text bodies up to 1 MiB; HTTPS requires inspection.",
@@ -7487,7 +7610,6 @@
     }
   },
   "openRequestNamed": "Open request: {name}",
-  "openRules": "Open Rules",
   "openSession": "Open session…",
   "openSession2": "Open session",
   "openSettings": "Open settings…",
@@ -7951,7 +8073,6 @@
   "rfc1929WithoutItThe": "RFC 1929. Without it the entry accepts any local client that can reach the port.",
   "rightClickTheTableS": "Right-click the table's header to hide columns or remove this one.",
   "ruleActions": "Rule actions",
-  "ruleEnabled": "Rule enabled",
   "@ruleIndexName": {
     "placeholders": {
       "index": {
@@ -7974,7 +8095,6 @@
   "rulesAreTriedFromThe": "Rules are tried from the top.",
   "rulesConfigurationFilesAndHelp": "Language, notifications, logging and project files.",
   "rulesCount": "{count, plural, one {# rule} other {# rules}}",
-  "rulesKeepTheirPlaceIn": "Rules keep their place in the Rules order; turn one off to leave it out of the scenario.",
   "rulesSavedApplyToNew": "Rules saved · apply to new requests",
   "rulesShowingOnly": "Showing only {type}",
   "rulesStorageIsUnavailable": "Rules storage is unavailable",
@@ -8199,7 +8319,6 @@
   "schema": "Schema…",
   "schema2": "Schema",
   "schemaFile": "Schema file",
-  "schemeHostAndPortA": "Scheme, host and port. A path here goes before the request’s path; a query replaces its query. WebSockets follow, as ws or wss.",
   "scope": "Scope",
   "scopeSummary": "{included} included · {omitted} omitted · {endpoints} endpoints",
   "script": "Script",
@@ -8275,7 +8394,6 @@
   "sendText": "Send text",
   "sendTheRequestThenChoose": "Send the request, then choose Save as example beside the response.",
   "sendTheRequestThenSave": "Send the request, then save a response as an example.",
-  "sendTo": "Send to",
   "sendTrafficFromOtherDevices": "Send traffic from other devices and programs through vscroxy.",
   "sending": "Sending…",
   "sendsInCaptureOrderThrough": "Sends in capture order through the current rules. POST, PUT, PATCH and DELETE can change server data. WebSocket, SSE and tunnels are excluded.",
@@ -8624,7 +8742,13 @@
   "timingServer": "Server-Timing",
   "timingServerNote": "Server-reported durations may overlap. Bars compare lengths, not start times.",
   "timingServerLimit": "Showing the first 64 server metrics.",
-  "@timingHistory": {"placeholders": {"count": {"type": "int"}}},
+  "@timingHistory": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "timingHistory": "Same endpoint · {count} previous requests",
   "timingMatch": "Same method, origin, path, status and connection reuse. Query parameters may differ.",
   "timingMedian": "Median",
@@ -8896,7 +9020,6 @@
   "whatThisRequestDoesIts": "What this request does, its parameters and responses",
   "whatToTry": "What to try",
   "whereVscroxyListensAndWhere": "Where vscroxy listens, and where requests go next.",
-  "whileBreakpointsIsOn": "While Breakpoints is on",
   "whileBreakpointsIsOnEdit": "While Breakpoints is on, edit text or binary base64, continue original, or drop only this message. WSS requires inspection; handshakes and control frames are not paused.",
   "wholeNumbersRates01073741824": "Whole numbers: rates 0–1073741824 bytes/s, latency 0–60000 ms, failure 0–100%. Only custom presets are saved; active conditions restart Off.",
   "wildcard": "Wildcard",
@@ -9127,8 +9250,6 @@
   "encodeUrlAutomaticallyHint": "When off, query rows are sent as typed, without escaping.",
   "sendCookiesFromTheJar": "Send cookies from the jar",
   "sendCookiesFromTheJarHint": "When off, the request neither sends jar cookies nor stores the response's. An explicit Cookie header still goes out.",
-  "folderHelp": "Use / to nest folders. Folders organize the list; a rule's step number, not its folder, is its place in the order.",
-  "folderPlaceholder": "API / Auth",
   "saveForThisUrl": "Save for this URL",
   "savedProtobufTypeForUrl": "Saved the message type for this URL",
   "forgetUrlRule": "Forget URL rule",
@@ -9937,18 +10058,42 @@
   "installCliInPath": "Install vscroxy-cli in PATH",
   "uninstallCli": "Uninstall",
   "cliNotInstalled": "Not installed",
-  "@cliInstalledAt": {"placeholders": {"path": {"type": "String"}}},
+  "@cliInstalledAt": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "cliInstalledAt": "Installed at {path}",
-  "@cliInstalledByPackage": {"placeholders": {"path": {"type": "String"}}},
+  "@cliInstalledByPackage": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "cliInstalledByPackage": "Installed by the package at {path}",
   "cliNotInAppBundle": "The app package does not include vscroxy-cli. A development build cannot install it.",
   "cliNeedsAdminTitle": "Administrator privileges needed",
   "cliInstallAdminMessage": "Installing vscroxy-cli in /usr/local/bin needs administrator privileges.",
   "cliUninstallAdminMessage": "Removing /usr/local/bin/vscroxy-cli needs administrator privileges.",
   "continueAsAdmin": "Continue",
-  "@cliInstalledFallback": {"placeholders": {"path": {"type": "String"}}},
+  "@cliInstalledFallback": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "cliInstalledFallback": "Installed vscroxy-cli at {path}. Add that folder to PATH to run it.",
-  "@cliUninstalledAt": {"placeholders": {"path": {"type": "String"}}},
+  "@cliUninstalledAt": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "cliUninstalledAt": "Removed vscroxy-cli from {path}",
   "authBasic": "Basic",
   "authNtlm": "NTLM",
@@ -10064,15 +10209,36 @@
   "hideRightSidebar": "Hide right sidebar",
   "showRightSidebar": "Show right sidebar",
   "variablesInRequest": "Variables in request",
-  "@variableOverrides": {"placeholders": {"scopes": {"type": "String"}}},
+  "@variableOverrides": {
+    "placeholders": {
+      "scopes": {
+        "type": "String"
+      }
+    }
+  },
   "variableOverrides": "Overrides: {scopes}",
   "variableImpact": "Affected references",
   "variableImpactHint": "Only uses that resolve to this scope in the current environment are listed. Other definitions are excluded.",
   "olderRun": "Older run",
   "newerRun": "Newer run",
-  "@editVariableNamed": {"placeholders": {"name": {"type": "String"}}},
+  "@editVariableNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "editVariableNamed": "Edit variable: {name}",
-  "@authOverrideSource": {"placeholders": {"authType": {"type": "String"}, "path": {"type": "String"}}},
+  "@authOverrideSource": {
+    "placeholders": {
+      "authType": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "authOverrideSource": "This request overrides {authType} from {path}.",
   "useParentAuth": "Use parent auth",
   "allVariables": "All variables",
@@ -10335,20 +10501,41 @@
   "factoryResetEllipsis": "Factory Reset…",
   "factoryResetTitle": "Reset vscroxy to a fresh install?",
   "factoryResetMessage": "vscroxy quits, moves its data folder {folder} aside and starts again with default settings. Settings, rules, captures, environments, scripts, the CA and collections kept in that folder go with it; nothing is deleted.",
-  "@factoryResetMessage": {"placeholders": {"folder": {"type": "String"}}},
+  "@factoryResetMessage": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
   "factoryResetDetail": "Collections in a project folder stay where they are. Clients that trust the current CA must trust the new one; remove the old one from their trust stores.",
   "factoryResetAndRestart": "Reset and Restart",
   "factoryResetCancelled": "Factory reset cancelled; nothing was changed.",
   "factoryResetNoDataFolder": "Factory reset needs a data folder, and this launch has none.",
   "factoryResetDone": "vscroxy was reset to a fresh install.",
   "factoryResetPreviousData": "Your previous data folder is {folder}. Move it back over the new one to undo the reset.",
-  "@factoryResetPreviousData": {"placeholders": {"folder": {"type": "String"}}},
+  "@factoryResetPreviousData": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
   "openDataFolder": "Open Data Folder",
   "openBackupFolder": "Open Backup Folder",
   "openFolder": "Open folder",
   "updateStartingDownload": "Starting the download",
   "updateDownloading": "Downloading {done} of {total}",
-  "@updateDownloading": {"placeholders": {"done": {"type": "String"}, "total": {"type": "String"}}},
+  "@updateDownloading": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "updateInstallingStep": "Installing",
   "updateRestarting": "Restarting"
 }

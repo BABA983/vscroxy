@@ -11,7 +11,8 @@ The first public release. Everything below is in this version; the items under
   HTTPS decryption, an ignore list, an allow list, and blocking.
 - SOCKS5 and reverse proxy entries; upstream proxies with host rules, a bypass
   list and PAC scripts.
-- Rules: block, map local, map remote, rewrite and scripts, with scenarios.
+- Rules: forward, change content, local files, block, delay, breakpoints and
+  scripts, in one list grouped by scenario. The active scenario goes first.
 - Breakpoints for requests and responses, with templates.
 - Network conditions (presets, custom presets, per-rule scope).
 - Host profiles, including subscriptions, and remote-IP attribution.

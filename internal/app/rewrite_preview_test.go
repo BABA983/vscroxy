@@ -55,6 +55,10 @@ func TestRewriteHistorySelection(t *testing.T) {
 then:
   - replace: {request.header.Accept: text/html}`})
 	step(tt)
+	if err := tt.Click(locales.RuleTry()); err != nil {
+		t.Fatal(err)
+	}
+	step(tt)
 	if err := tt.Click(locales.RewriteHistory()); err != nil {
 		t.Fatal(err)
 	}

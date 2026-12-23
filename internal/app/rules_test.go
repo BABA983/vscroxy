@@ -1,6 +1,7 @@
 package app
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/capture"
@@ -19,44 +20,39 @@ func TestRulePreviewSnapshotOwnsMutableConditions(t *testing.T) {
 	}
 }
 
-func TestRuleListGroupsNestedFolders(t *testing.T) {
+// The list shows the order rules are tried in: each scenario under its header,
+// folded while it is off, and the rules in none last.
+func TestRuleListGroupsRulesByScenario(t *testing.T) {
 	a := workspaceApp()
-	a.rules = []capture.Rule{
-		{Name: "root", Type: capture.RuleBlock, Match: "/root"},
-		{Name: "auth", Type: capture.RuleBlock, Match: "/auth", Folder: "API/Auth"},
-		{Name: "users", Type: capture.RuleBlock, Match: "/users", Folder: "API"},
-		{Name: "other", Type: capture.RuleBlock, Match: "/other", Folder: "Other"},
+	a.rules = []capture.Rule{{Type: capture.RuleBlock, Match: "/always"}}
+	list := func() string {
+		var out []string
+		for _, row := range a.ruleListRows() {
+			if row.index < 0 {
+				out = append(out, "["+row.scenario+"]")
+			} else {
+				out = append(out, a.rules[row.index].Match)
+			}
+		}
+		return strings.Join(out, " ")
 	}
-	rows := a.ruleListRows()
-	want := []struct {
-		folder string
-		depth  int
-		index  int
-	}{{"", 0, 0}, {"API", 1, -1}, {"", 1, 2}, {"API/Auth", 2, -1}, {"", 2, 1}, {"Other", 1, -1}, {"", 1, 3}}
-	if len(rows) != len(want) {
-		t.Fatalf("rows: %+v", rows)
-	}
-	for i, w := range want {
-		if rows[i].folder != w.folder || rows[i].depth != w.depth || rows[i].index != w.index {
-			t.Fatalf("row %d = %+v, want %+v", i, rows[i], w)
+	check := func(want string) {
+		t.Helper()
+		if got := list(); got != want {
+			t.Fatalf("list = %q, want %q", got, want)
 		}
 	}
-	if a.folderCount("API") != 2 || a.folderCount("API/Auth") != 1 || a.folderCount("Other") != 1 {
-		t.Fatal("folder counts do not include nested rules")
-	}
-	a.ruleUI.collapsed = map[string]bool{"API": true}
-	rows = a.ruleListRows()
-	want = []struct {
-		folder string
-		depth  int
-		index  int
-	}{{"", 0, 0}, {"API", 1, -1}, {"Other", 1, -1}, {"", 1, 3}}
-	if len(rows) != len(want) {
-		t.Fatalf("collapsed rows: %+v", rows)
-	}
-	for i, w := range want {
-		if rows[i].folder != w.folder || rows[i].depth != w.depth || rows[i].index != w.index {
-			t.Fatalf("collapsed row %d = %+v, want %+v", i, rows[i], w)
-		}
-	}
+	check("/always") // nothing to tell apart, so no header
+	a.rules = append(a.rules,
+		capture.Rule{Type: capture.RuleBlock, Match: "/off", Scenario: "Off"},
+		capture.Rule{Type: capture.RuleBlock, Match: "/on1", Scenario: "On", ScenarioActive: true},
+		capture.Rule{Type: capture.RuleMapRemote, Match: "/on2", Scenario: "On", ScenarioActive: true},
+	)
+	check("[Off] [On] /on1 /on2 [] /always")
+	a.ruleUI.folded = map[string]bool{"Off": false, "On": true}
+	check("[Off] /off [On] [] /always")
+	a.ruleUI.query = "/on" // a match is shown even in a folded group
+	check("[On] /on1 /on2")
+	a.ruleUI.query, a.ruleUI.filter = "", ruleFilterMapRemote
+	check("[On]")
 }

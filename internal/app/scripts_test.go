@@ -324,6 +324,7 @@ func TestConfigExportImportRoundTrip(t *testing.T) {
 		{Name: "Dynamic", Type: capture.RuleCodeMock, Match: "/dynamic", Target: "Mock.js", Scenario: "Demo"},
 		{Name: "Slow", Type: capture.RuleNetwork, Match: "/slow", Scenario: "Demo", Network: new(capture.Throttle{DownPerSec: 1024, Latency: time.Millisecond})},
 	}
+	rules = capture.GroupRules(rules) // Demo's first: User again, Dynamic, Slow, User, Folder, Auth
 	if !a.applyRuleChanges(rules) {
 		t.Fatal(a.ruleUI.problem)
 	}
@@ -355,9 +356,9 @@ func TestConfigExportImportRoundTrip(t *testing.T) {
 	if err := c.importConfig(parsed, [3]bool{true, true, true}); err != nil {
 		t.Fatal(err)
 	}
-	if len(c.rules) != 6 || c.rules[0].Target != c.rules[1].Target || filepath.Dir(c.rules[0].Target) != c.mocksDir() || c.rules[2].Target != src ||
-		c.rules[4].Type != capture.RuleCodeMock || c.rules[4].Target != "Mock.js" || scriptHooks(&c.scripts, "Mock") != "onMock" ||
-		c.rules[5].Network == nil || *c.rules[5].Network != *rules[5].Network {
+	if len(c.rules) != 6 || c.rules[0].Target != c.rules[3].Target || filepath.Dir(c.rules[0].Target) != c.mocksDir() || c.rules[4].Target != src ||
+		c.rules[1].Type != capture.RuleCodeMock || c.rules[1].Target != "Mock.js" || scriptHooks(&c.scripts, "Mock") != "onMock" ||
+		c.rules[2].Network == nil || *c.rules[2].Network != *rules[2].Network {
 		t.Fatalf("rules = %+v", c.rules)
 	}
 	if body, _ := os.ReadFile(c.rules[0].Target); string(body) != `{"id":42}` {
@@ -482,19 +483,18 @@ func TestCodeMockEditorAndSavedRuleLifecycle(t *testing.T) {
 	a.srv, a.rulesPath = requestProxy(t), filepath.Join(dir, "rules.json")
 	a.scripts.dir, a.addons.dir = filepath.Join(dir, "scripts"), filepath.Join(dir, "addons")
 	a.loadScripts()
-	a.openTools("mocks")
+	a.openRules()
 	tt := newTester(t, a.view, 960, 600)
-	for _, label := range []string{"New rule", "Rule type", "Code Mock"} {
+	for _, label := range []string{"New rule", "Run a script…", "Answers by itself"} {
 		if err := tt.Click(label); err != nil {
 			t.Fatal(err)
 		}
 	}
-	for _, field := range [][2]string{{"Rule name", "API mock"}, {"Match URL", "/mock"}} {
-		if err := tt.Click(field[0]); err != nil {
-			t.Fatal(err)
-		}
-		tt.Type(field[1])
+	a.ruleUI.draft.Name = "API mock" // names the new script
+	if err := tt.Click("Match URL"); err != nil {
+		t.Fatal(err)
 	}
+	tt.Type("/mock")
 	for _, label := range []string{"Rule script", "New script", "Save rule"} {
 		if err := tt.Click(label); err != nil {
 			t.Fatal(err)
@@ -504,12 +504,13 @@ func TestCodeMockEditorAndSavedRuleLifecycle(t *testing.T) {
 		a.scripts.texts["API mock"] != newMockScriptText || scriptHooks(&a.scripts, "API mock") != "onMock" {
 		t.Fatalf("saved Code Mock = %+v, scripts=%v", a.rules, a.scripts.texts)
 	}
+	a.editRule(0, a.rules[0])
 	for _, dark := range []bool{false, true} {
 		a.appearance = appearanceOf(dark)
 		for _, width := range []int{960, 1280} {
 			tt.Resize(float32(width), 600)
 			step(tt)
-			if !tt.HasText("Edit script") || !tt.HasText("Code Mock") || !tt.HasText("Save rule") {
+			if !tt.HasText("Edit script") || !tt.HasText("Answers by itself") || !tt.HasText("Save rule") {
 				t.Fatalf("mock editor missing controls at width=%d dark=%v: %v", width, dark, tt.Texts())
 			}
 		}
@@ -526,7 +527,7 @@ func TestCodeMockEditorAndSavedRuleLifecycle(t *testing.T) {
 	if err := tt.Click("New Code Mock rule"); err != nil {
 		t.Fatal(err)
 	}
-	if a.toolsPage != "mocks" || a.ruleUI.draft.Target != "API mock.js" || a.ruleUI.kind != "Code Mock" {
+	if a.toolsPage != "rules" || a.ruleUI.draft.Target != "API mock.js" || a.ruleUI.draft.Type != capture.RuleCodeMock {
 		t.Fatalf("script action did not create a code mock: %+v", a.ruleUI)
 	}
 	// The saved files, not the draft/old runtime, must survive reload.

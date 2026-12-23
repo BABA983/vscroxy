@@ -34,6 +34,24 @@ type exchangeDebug struct {
 	locals  map[string]string
 	// originals are the fields rewrite rules changed, before the first change.
 	originals map[string]string
+	// held are the fields the scenario changed, which rules in none leave.
+	held []string
+}
+
+// keepRewrite records the fields rewrite r changed.
+func (d *exchangeDebug) keepRewrite(r Rule, fields map[string]string) {
+	d.keepOriginals(fields)
+	if r.Scenario != "" {
+		d.held = slices.AppendSeq(d.held, maps.Keys(fields))
+	}
+}
+
+// heldFrom are the fields r must leave as the scenario made them.
+func (d *exchangeDebug) heldFrom(r Rule) []string {
+	if r.Scenario != "" {
+		return nil
+	}
+	return d.held
 }
 
 func (d *exchangeDebug) keepOriginals(fields map[string]string) {

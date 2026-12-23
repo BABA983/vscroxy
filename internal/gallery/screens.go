@@ -78,11 +78,9 @@ func (g *Gallery) screensGroup() *Group {
 		{"keyboard-shortcuts", "Keyboard Shortcuts", "The shortcut reference, grouped by the part of the app each command acts on", 1280, 800},
 		{"sidebar-collapsed", "Sidebar collapsed", "The capture screen with the sidebar hidden: the content takes the window", 1280, 800},
 
-		{"tools-rules", "Tools · Rules", "The Rules page: matching conditions, actions and the test box", 1280, 800},
+		{"tools-rules", "Tools · Rules", "The Rules page: rules grouped by scenario, with the active one switched on", 1280, 800},
 		{"tools-hosts", "Tools · Host profiles", "Host profiles in priority order beside the chosen hosts file", 1280, 800},
 		{"tools-scripts", "Tools · Scripts", "A rule script open with its hooks, console and parse problem", 1280, 800},
-		{"tools-mocks", "Tools · Mocks", "The Mocks page: Map Local rules and the files they answer from", 1280, 800},
-		{"tools-scenarios", "Tools · Scenarios", "Scenarios with their rule counts and the active one switched on", 1280, 800},
 		{"client-setup", "Client setup", "One-click client setup for a local terminal, capture stopped", 1280, 800},
 		{"diagnostics", "Diagnostics · listener stopped", "A stale system proxy points at a stopped listener; certificate and decryption pass, traffic waits", 1280, 800},
 		{"diagnostics-pass", "Diagnostics · all pass", "The same checks with a healthy listener and live traffic", 1280, 800},

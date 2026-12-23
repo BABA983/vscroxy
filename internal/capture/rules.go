@@ -360,6 +360,41 @@ func SelectScenario(rules []Rule, name string) ([]Rule, error) {
 	return next, nil
 }
 
+// RuleOrder is the order rules are tried in, as indexes into rules: each
+// scenario's together, then the rules in none, so that a scenario overrides
+// what always applies. Rules keep their order within a group.
+func RuleOrder(rules []Rule) []int {
+	var names []string
+	order := make([]int, len(rules))
+	for i, r := range rules {
+		order[i] = i
+		if r.Scenario != "" && !slices.Contains(names, r.Scenario) {
+			names = append(names, r.Scenario)
+		}
+	}
+	rank := func(i int) int {
+		if rules[i].Scenario == "" {
+			return len(names)
+		}
+		return slices.Index(names, rules[i].Scenario)
+	}
+	slices.SortStableFunc(order, func(a, b int) int { return rank(a) - rank(b) })
+	return order
+}
+
+// GroupRules returns rules in RuleOrder.
+func GroupRules(rules []Rule) []Rule {
+	order := RuleOrder(rules)
+	if slices.IsSorted(order) {
+		return rules
+	}
+	next := make([]Rule, len(rules))
+	for i, from := range order {
+		next[i] = rules[from]
+	}
+	return next
+}
+
 func cloneRules(rules []Rule) []Rule {
 	copy := slices.Clone(rules)
 	for i := range copy {
@@ -424,23 +459,6 @@ func ValidateRules(rules []Rule) error {
 		}
 		if r.Color != "" && !slices.Contains(MarkColorNames, r.Color) {
 			return fail("mark color must be one of " + strings.Join(MarkColorNames, ", "))
-		}
-		if r.Folder != "" {
-			if r.Folder != strings.TrimSpace(r.Folder) || !utf8.ValidString(r.Folder) || strings.ContainsFunc(r.Folder, unicode.IsControl) {
-				return fail("folder names must be trimmed text without control characters")
-			}
-			levels := strings.Split(r.Folder, "/")
-			if len(levels) > 8 {
-				return fail("folders nest at most 8 levels")
-			}
-			for _, level := range levels {
-				if level != strings.TrimSpace(level) || level == "" {
-					return fail("folder levels must be trimmed and non-empty")
-				}
-				if len(level) > 64 {
-					return fail("each folder level is at most 64 bytes")
-				}
-			}
 		}
 		switch r.Type {
 		case RuleNetwork:

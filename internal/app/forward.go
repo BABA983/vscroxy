@@ -83,6 +83,16 @@ func forwardTarget(text string) (*url.URL, error) {
 	return u, nil
 }
 
+// shortTarget is a server's address as a person would type it.
+func shortTarget(target string) string {
+	if _, rest, ok := strings.Cut(target, "://"); ok {
+		if u, err := forwardTarget(rest); err == nil && u.String() == target {
+			return rest
+		}
+	}
+	return target
+}
+
 // rule is the rule the dialog stands for, and the first captured address as
 // it will be sent.
 func (e *forwardEdit) rule() (r capture.Rule, sent string, err error) {
@@ -105,7 +115,6 @@ func (e *forwardEdit) rule() (r capture.Rule, sent string, err error) {
 		}
 		r.PathFrom, r.PathTo = e.scope, path
 	}
-	r.Name = from.Host + e.scope + " → " + to.Host + r.PathTo
 	u, err := r.RemoteURL(from)
 	if err != nil {
 		return r, "", err
@@ -169,7 +178,8 @@ func (a *app) openForward(f flow) {
 
 // saveForward replaces the rule that already forwards the same addresses, or
 // puts a new one ahead of the first rule that would take all of them. A new
-// one joins the scenario that is on.
+// one joins the scenario that is on, as does one for addresses that the
+// scenario takes from a rule outside it.
 func (a *app) saveForward() error {
 	e := &a.forward
 	r, _, err := e.rule()
@@ -179,18 +189,23 @@ func (a *app) saveForward() error {
 	next := slices.Clone(a.rules)
 	r.Scenario = capture.ActiveScenario(a.rules)
 	r.ScenarioActive = r.Scenario != ""
-	if i := slices.IndexFunc(next, func(o capture.Rule) bool {
-		return (o.Scenario == r.Scenario || o.Scenario == "" && !o.Disabled) && o.Type == r.Type && o.MatchMode == r.MatchMode && o.Match == r.Match && o.Method == "" && len(o.Apps) == 0 && len(o.When) == 0 && o.Operation == ""
-	}); i >= 0 {
-		r.Folder, r.Color, r.Scenario, r.ScenarioActive = next[i].Folder, next[i].Color, next[i].Scenario, next[i].ScenarioActive
+	probe := e.source.url
+	if u, err := url.Parse(probe); err == nil && strings.HasSuffix(e.scope, "/") {
+		// No narrower rule names this address, so one that takes it is wider.
+		probe = u.Scheme + "://" + u.Host + e.scope + "any-address"
+	}
+	at := a.winningRule(e.source, probe)
+	same := func(o capture.Rule) bool {
+		return o.Type == r.Type && o.MatchMode == r.MatchMode && o.Match == r.Match && o.Method == "" && len(o.Apps) == 0 && len(o.When) == 0 && o.Operation == ""
+	}
+	i := slices.IndexFunc(next, func(o capture.Rule) bool { return o.Scenario == r.Scenario && same(o) })
+	if i < 0 && at >= 0 && same(next[at]) {
+		i = at
+	}
+	if i >= 0 {
+		r.Name, r.Color, r.Scenario, r.ScenarioActive = next[i].Name, next[i].Color, next[i].Scenario, next[i].ScenarioActive
 		next[i] = r
 	} else {
-		probe := e.source.url
-		if u, err := url.Parse(probe); err == nil && strings.HasSuffix(e.scope, "/") {
-			// No narrower rule names this address, so one that takes it is wider.
-			probe = u.Scheme + "://" + u.Host + e.scope + "any-address"
-		}
-		at := a.winningRule(e.source, probe)
 		if at < 0 {
 			at = len(next)
 		}

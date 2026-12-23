@@ -1,7 +1,9 @@
 package app
 
 import (
+	"cmp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/baba983/vscroxy/internal/capture"
@@ -53,30 +55,31 @@ func (a *app) rewriteInput(t *ui.Theme, text *ui.Signal[string], step *rewriteRo
 	return in
 }
 
-func (a *app) quickRewrite(t *ui.Theme) {
-	uikit.Meta(locales.RewriteExamples())
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-		for i, label := range []string{locales.RewriteHeader(), locales.RewriteJSON(), locales.Delay(), "YAML"} {
-			uikit.SecondaryButton(label).OnClick(act(func() {
-				a.editRule(-1, capture.Rule{Type: capture.RuleRewrite})
-				d := &a.ruleUI.rewrite
-				switch i {
-				case 1:
-					d.rows[0] = rewriteRow{action: "replace", path: "response.json."}
-				case 2:
-					d.rows[0] = rewriteRow{action: "delay", value: "2s"}
-				case 3:
-					d.raw = true
-				}
-			}))
-		}
-	})
+// changeKinds are what a rewrite can change, as the rule paths that start it.
+func changeKinds() []struct {
+	label string
+	row   rewriteRow
+} {
+	return []struct {
+		label string
+		row   rewriteRow
+	}{
+		{locales.PlaceQuery(), rewriteRow{action: "set", path: "request.query.", naming: true}},
+		{locales.PlaceRequestHeader(), rewriteRow{action: "set", path: "request.header.", naming: true}},
+		{locales.PlaceRequestBody(), rewriteRow{action: "replace", path: "request.json.", naming: true}},
+		{locales.PlaceStatus(), rewriteRow{action: "set", path: "response.status"}},
+		{locales.PlaceResponseHeader(), rewriteRow{action: "set", path: "response.header.", naming: true}},
+		{locales.PlaceResponseBody(), rewriteRow{action: "replace", path: "response.json.", naming: true}},
+		{locales.Delay(), rewriteRow{action: "delay", value: "2s"}},
+	}
 }
 
+// rewriteForm edits a rewrite: the requests, and each changed value under
+// what it was.
 func (a *app) rewriteForm(t *ui.Theme) {
 	e := &a.ruleUI
 	d := &e.rewrite
-	preview, run := a.newRewritePreview()
+	run := func(bool) {} // the preview's, while it shows
 	field := func(value *string) *ui.Signal[string] {
 		text := ui.NewSignal(*value)
 		ui.Watch(text.Get, func(next, _ string) {
@@ -85,125 +88,163 @@ func (a *app) rewriteForm(t *ui.Theme) {
 		})
 		return text
 	}
-	row := func(draw func()) {
-		ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceS))).Children(draw)
-	}
-	input := func(value *ui.Signal[string], step *rewriteRow, target bool) {
-		ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-			in := a.rewriteInput(t, value, step, target)
-			if !target {
-				in.Placeholder(locales.RewritePlaceholder())
-			}
+	try := func() {
+		trying := ui.NewSignal(false)
+		ui.Show(trying.Get, func() {
+			preview, again := a.newRewritePreview()
+			run = again
+			ui.OnCleanup(func() { run = func(bool) {} })
+			ui.Column().Style(style.Width(style.Fill), style.NoShrink(true), style.Gap(t.Space(uikit.SpaceM))).Children(func() { previewPanel(t, preview, again) })
+		}, func() {
+			ui.Row().Children(func() { addButton(locales.RuleTry()).OnClick(func() { trying.Set(true) }) })
 		})
 	}
-	lines := func(list *capture.Conditions, step *rewriteRow) {
-		global := step == nil
-		for i, line := range *list {
-			row(func() {
-				if !global {
-					uikit.Meta("if")
-				}
-				input(field(&(*list)[i]), step, false)
-				remove := act(func() { *list = slices.Delete(*list, i, i+1); e.draftRev++ })
-				if global && len(*list) > 1 && strings.HasPrefix(line, "request.path = ") && !strings.ContainsAny(strings.TrimPrefix(line, "request.path = "), " \t") {
-					uikit.LinkButton(locales.RewriteHost()).OnClick(remove)
-				} else if !global || len(*list) > 1 {
-					uikit.RowIconButton(locales.RemoveCondition(), locales.RemoveCondition(), closeIcon).OnClick(remove)
+	if d.raw {
+		ruleSection(t, "YAML", func() {
+			a.rewriteYAML(t, field(&d.text))
+			ui.Row().Children(func() {
+				addButton(locales.Copy()).OnClick(act(func() {
+					text := d.text
+					a.copyText("YAML", func() (string, error) { return text, nil })
+				}))
+			})
+		})
+		try()
+		return
+	}
+	line := func(list *capture.Conditions, i int, step *rewriteRow) {
+		ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+			ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+				in := a.rewriteInput(t, field(&(*list)[i]), step, false)
+				in.Placeholder(locales.RewritePlaceholder())
+				if (*list)[i] == "" {
+					in.AutoFocus()
 				}
 			})
-		}
-	}
-	ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-		row(func() {
-			if d.raw {
-				uikit.BodyStrong("YAML")
-				ui.Spacer()
-				uikit.LinkButton(locales.Copy()).OnClick(act(func() { text := d.text; a.copyText("YAML", func() (string, error) { return text, nil }) }))
-				uikit.LinkButton(locales.RewriteForm()).OnClick(act(func() {
-					r := capture.Rule{Type: capture.RuleRewrite, Target: d.text}
-					if err := capture.ValidateRules([]capture.Rule{r}); err != nil {
-						e.problem = rewriteProblem(err)
-						return
-					}
-					source := d.source
-					*d = newRewriteDraft(r)
-					d.source = source
-					e.problem = ""
-					e.draftRev++
-				}))
-				return
-			}
-			uikit.Tip(uikit.BodyStrong(locales.RewriteAll()), locales.RewriteScopeHint())
-			ui.Spacer()
-			uikit.LinkButton("+ " + locales.RewriteIf()).OnClick(act(func() { d.when = append(d.when, ""); e.draftRev++ }))
-			uikit.LinkButton("YAML").OnClick(act(func() {
-				text, err := d.document()
-				if err != nil {
-					e.problem = err.Error()
-					return
-				}
-				d.text, d.raw = text, true
+			uikit.RowIconButton(locales.RemoveCondition(), locales.RemoveCondition(), closeIcon).OnClick(act(func() {
+				*list = slices.Delete(*list, i, i+1)
 				e.draftRev++
 			}))
 		})
-		if d.raw {
-			a.rewriteYAML(t, field(&d.text))
-		} else {
-			lines(&d.when, nil)
-			uikit.Meta(locales.RewriteHelp())
-			ui.Divider()
-			row(func() {
-				uikit.BodyStrong(locales.RewriteThen())
-				ui.Spacer()
-				uikit.LinkButton("+ " + locales.Add()).OnClick(act(func() { d.rows = append(d.rows, rewriteRow{action: "set", path: "request.header."}); e.draftRev++ }))
-			})
-			for i := range d.rows {
-				step := &d.rows[i]
-				path := field(&step.path)
-				row(func() {
-					uikit.MenuSelect(map[string]string{"set": locales.RewriteSet(), "replace": locales.Replace(), "delay": locales.Delay()}[step.action], func(m *ui.Menu) {
-						for j, op := range []string{"set", "replace", "delay"} {
-							m.Item([]string{locales.RewriteSet(), locales.Replace(), locales.Delay()}[j]).OnClick(act(func() {
-								if op == "delay" {
-									step.path, step.value = "", "2s"
-								} else if step.action == "delay" {
-									step.path, step.value = "request.header.", ""
-								}
-								step.action = op
-								e.draftRev++
-							}))
-						}
-					})
-					if step.action != "delay" {
-						input(path, step, true)
-						uikit.Meta("→")
-					}
-					v := uikit.Input(field(&step.value))
-					v.Placeholder(locales.RewriteValue()).Label(locales.RewriteValue()).Style(style.Width(uikit.WidthField), style.MinWidth(0), style.Font(uikit.FontMono))
-					v.OnSubmit(act(a.saveRule))
-					if i == 0 && len(d.when) > 1 && step.value == "" {
-						v.AutoFocus()
-					}
-					uikit.LinkButton("+ if").OnClick(act(func() { step.guard = append(step.guard, ""); e.draftRev++ }))
-					if len(d.rows) > 1 {
-						uikit.RowIconButton(locales.Remove(), locales.Remove(), closeIcon).OnClick(act(func() { d.rows = slices.Delete(d.rows, i, i+1); e.draftRev++ }))
+	}
+	ruleSection(t, locales.RuleRequests(), func() {
+		scope, rest := splitScope(d.when)
+		used := len(d.when) - len(rest)
+		text := ui.NewSignal(scope)
+		ui.Watch(text.Get, func(next, _ string) {
+			lines := scopeConditions(next)
+			d.when = slices.Concat(lines, d.when[used:])
+			used = len(lines)
+			run(false)
+		})
+		in := a.rewriteInput(t, text, nil, false)
+		in.Label(locales.MatchUrl()).Placeholder("api.example.com/v1/users")
+		if e.index < 0 && scope == "" {
+			in.AutoFocus()
+		}
+		// The address takes one or two conditions as it is typed, so a line
+		// finds its own from the end.
+		for i := range rest {
+			ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+				value := ui.NewSignal(rest[i])
+				at := func() int { return len(d.when) - len(rest) + i }
+				ui.Watch(value.Get, func(next, _ string) {
+					d.when[at()] = next
+					run(false)
+				})
+				ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+					in := a.rewriteInput(t, value, nil, false)
+					in.Placeholder(locales.RewritePlaceholder())
+					if rest[i] == "" {
+						in.AutoFocus()
 					}
 				})
-				lines(&step.guard, step)
-				switch step.action {
-				case "set":
-					uikit.Meta(locales.RewriteAdded())
-				case "replace":
-					uikit.Meta(func() string {
-						if strings.Contains(path.Get(), ".header.") {
-							return locales.RewriteExisting()
+				uikit.RowIconButton(locales.RemoveCondition(), locales.RemoveCondition(), closeIcon).OnClick(act(func() {
+					d.when = slices.Delete(slices.Clone(d.when), at(), at()+1)
+					e.draftRev++
+				}))
+			})
+		}
+		ui.Row().Children(func() {
+			addButton(locales.RewriteIf(), plusIcon).OnClick(act(func() {
+				if len(d.when) == 0 {
+					d.when = capture.Conditions{""}
+				}
+				d.when = append(d.when, "")
+				e.draftRev++
+			}))
+		})
+	})
+	ruleSection(t, locales.RuleChangeTo(), func() {
+		for i := range d.rows {
+			step := &d.rows[i]
+			ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceXS)), style.Padding(0, 0, t.Space(uikit.SpaceS), 0)).Children(func() {
+				ui.Row().Style(style.Width(style.Fill), style.MinHeight(uikit.HeightRowAction), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+					if step.naming {
+						ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+							in := a.rewriteInput(t, field(&step.path), step, true)
+							in.Label(locales.CaptureRewriteTarget())
+							if i == len(d.rows)-1 && step.value == "" {
+								in.AutoFocus()
+							}
+						})
+					} else {
+						name, place := changePlace(step.path)
+						uikit.Tip(uikit.DataBody(name).Style(style.SingleLine(true), style.MinWidth(0), style.Shrink(1)), cmp.Or(step.path, name))
+						uikit.Meta(place).Style(style.SingleLine(true), style.NoShrink(true))
+						ui.Spacer()
+					}
+					uikit.MoreMenu(locales.CaptureRewriteTarget(), func(m *ui.Menu) {
+						if !step.naming && step.action != "delay" {
+							m.Item(locales.Rename()).OnClick(act(func() { step.naming = true; e.draftRev++ }))
 						}
-						return locales.RewriteSkip()
+						m.Item(locales.RewriteIf()).OnClick(act(func() { step.guard = append(step.guard, ""); e.draftRev++ }))
+						m.Item(locales.Remove()).Danger().OnClick(act(func() { d.rows = slices.Delete(d.rows, i, i+1); e.draftRev++ }))
+					})
+				})
+				for j, guard := range step.guard {
+					was, ok := strings.CutPrefix(guard, step.path+" = ")
+					if !ok || step.path == "" {
+						line(&step.guard, j, step)
+						continue
+					}
+					ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+						uikit.Tip(uikit.DataBody("− "+plainText(was)).Style(style.TextColor(uikit.Colors(t).DiffRemoved), style.Grow(1), style.MinWidth(0), style.SingleLine(true)), locales.RuleOnlyWas())
+						uikit.RowIconButton(locales.RuleAnyValue(), locales.RuleAnyValue(), closeIcon).OnClick(act(func() {
+							step.guard = slices.Delete(step.guard, j, j+1)
+							e.draftRev++
+						}))
 					})
 				}
-			}
+				value := uikit.Input(field(&step.value))
+				value.Label(locales.RewriteValue()).Placeholder(locales.RewriteValue()).Style(style.Width(style.Fill), style.Font(uikit.FontMono), style.TextColor(uikit.Colors(t).DiffAdded))
+				value.OnSubmit(act(a.saveRule))
+				if step.value == "" && !step.naming && i == len(d.rows)-1 {
+					value.AutoFocus()
+				}
+			})
 		}
-		ui.Divider()
-		previewPanel(t, preview, run)
+		more := locales.RuleChangeMore()
+		if len(d.rows) == 0 {
+			more = locales.RuleChangeFirst()
+		}
+		ui.Row().Children(func() {
+			uikit.PopoverMenuButton(addButton(more, plusIcon), func(m *ui.Menu) {
+				for _, kind := range changeKinds() {
+					m.Item(kind.label).OnClick(act(func() { d.rows = append(d.rows, kind.row); e.draftRev++ }))
+				}
+			})
+		})
 	})
+	if len(d.rows) > 0 {
+		try()
+	}
+}
+
+// plainText is a value of a condition as people type it, without quotes.
+func plainText(value string) string {
+	if text, err := strconv.Unquote(value); err == nil {
+		return text
+	}
+	return value
 }

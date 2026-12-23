@@ -1,7 +1,7 @@
 package app
 
-// The Scenarios page of Tools: the groups of rules switched together, at
-// most one at a time, with the rules in each.
+// Scenarios are groups of rules switched together, at most one at a time.
+// Rules lists them; the footer's chip switches them.
 
 import (
 	"cmp"
@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"unicode"
 
@@ -18,26 +17,18 @@ import (
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
-// scenarioUI is the scenario the page shows and its name as being edited.
+// scenarioUI is what the dialogs about scenarios hold.
 type scenarioUI struct {
-	choice, name, nameFor string
-	deleting              bool
+	choice, name       string // the scenario a dialog is about, and its name as typed
+	renaming, deleting bool
 
 	// The dialog that makes a scenario of rules in none: its name, and the
 	// rules it takes, by index.
 	saving  bool
 	newName string
 	take    map[int]bool
-}
-
-// scenarioRuleRow is one rule of the shown scenario: its index in the rules,
-// and the key its row is kept by.
-type scenarioRuleRow struct {
-	index int
-	key   string
 }
 
 // scenarioNames are the scenarios the rules name, in the order they first
@@ -68,23 +59,15 @@ func (a *app) scenarioRuleCount(name string) int {
 	return n
 }
 
-// scenarioRuleRows are the rules of scenario name, keyed so a row is made
-// again when its rule changed and kept when only its switch flipped.
-func (a *app) scenarioRuleRows(name string) []scenarioRuleRow {
-	var rows []scenarioRuleRow
-	for i, r := range a.rules {
-		if r.Scenario != name {
-			continue
-		}
-		rows = append(rows, scenarioRuleRow{index: i, key: strconv.Itoa(i) + "\x00" + ruleKey(r)})
-	}
-	return rows
-}
-
 // ruleKey identifies a rule by what it does, so a list row is made again when
 // the rule it shows changed, and kept when only its switch flipped.
 func ruleKey(r capture.Rule) string {
-	return strings.Join([]string{r.Scenario, r.Name, string(r.Type), r.Method, r.Match, r.Target}, "\x00")
+	r.Disabled, r.ScenarioActive = false, false
+	var network capture.Throttle
+	if r.Network != nil {
+		network, r.Network = *r.Network, nil
+	}
+	return fmt.Sprintf("%+v %+v", r, network)
 }
 
 // ruleDisabled reports whether rule i is switched off; an index past the
@@ -93,12 +76,12 @@ func (a *app) ruleDisabled(i int) bool {
 	return i < 0 || i >= len(a.rules) || a.rules[i].Disabled
 }
 
-// ruleSwitch is the switch that enables or disables rule i, following the
-// rule as the model changes.
-func (a *app) ruleSwitch(i int, label string) ui.Element {
+// ruleCheckbox enables or disables rule i, following the rule as the model
+// changes.
+func (a *app) ruleCheckbox(i int) ui.Element {
 	on := ui.NewSignal(!a.ruleDisabled(i))
 	ui.Watch(derive(func() bool { return !a.ruleDisabled(i) }).Get, func(v, _ bool) { on.Set(v) })
-	return uikit.Switch(on).Label(label).OnChange(act(func() { a.switchRule(i, on.Peek()) }))
+	return uikit.Checkbox(on, "").Label(locales.EnableRule(i + 1)).OnChange(act(func() { a.switchRule(i, on.Peek()) }))
 }
 
 // scenarioSwitch is the switch that switches scenario name on, or off when
@@ -138,26 +121,20 @@ func (a *app) changeScenarioWithDrop(name string, change func(r *capture.Rule) b
 	return true
 }
 
-func (a *app) renameScenario(old, name string) {
+func (a *app) renameScenario(old, name string) error {
 	if name == old {
-		a.scenarioUI.name = old
-		return
+		return nil
 	}
 	if name == "" || strings.ContainsFunc(name, unicode.IsControl) {
-		a.warn(locales.EnterAScenarioNameWithout())
-		a.scenarioUI.name = old
-		return
+		return errors.New(locales.EnterAScenarioNameWithout())
 	}
 	if slices.Contains(a.scenarioNames(), name) {
-		a.warn(locales.ScenarioExists(name))
-		a.scenarioUI.name = old
-		return
+		return errors.New(locales.ScenarioExists(name))
 	}
-	if a.changeScenario(old, func(r *capture.Rule) bool { r.Scenario = name; return true }) {
-		a.scenarioUI.choice, a.scenarioUI.nameFor = name, ""
-	} else {
-		a.scenarioUI.name = old
+	if !a.changeScenario(old, func(r *capture.Rule) bool { r.Scenario = name; return true }) {
+		return errors.New(a.ruleUI.problem)
 	}
+	return nil
 }
 
 // deleteScenario removes its rules. The mock files only they read wait for
@@ -187,47 +164,58 @@ func (a *app) deleteScenario(name string) {
 	if !a.changeScenarioWithDrop(name, func(*capture.Rule) bool { return false }, drop) {
 		return
 	}
-	// The page shows another scenario now, or none.
-	a.scenarioUI.choice, a.scenarioUI.nameFor = "", ""
-	if names := a.scenarioNames(); len(names) > 0 {
-		a.scenarioUI.choice = names[0]
-	}
 	a.done(locales.ScenarioDeleted(name, len(gone)))
 }
 
-func (a *app) scenariosPage(t *ui.Theme, top float32, active bool) {
-	s := &a.scenarioUI
-	// The page opens on a scenario; the rules may have changed while another
-	// page showed, so the choice is settled as the page is made.
-	names := a.scenarioNames()
-	if !slices.Contains(names, s.choice) {
-		s.choice = ""
-		if len(names) > 0 {
-			s.choice = names[0]
-		}
-	}
-	ui.Column().Style(style.Width(268), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-		uikit.Heading(locales.Scenarios())
-		uikit.Meta(locales.OneAtATimeIts())
-		choice := bindField(&s.choice)
-		uikit.DataList(collectionValues(a.scenarioNames), func(name string) string { return name }, func(name string, row ui.ListRow) {
-			a.scenarioRow(t, name)
-		}).Select(choice).Label(locales.Scenarios()).Style(style.Grow(1), style.MinHeight(0))
-	})
-	ui.Divider()
-	ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
-		ui.DynamicOn(observeField(&s.choice).Get, func(name string) {
-			if name == "" {
-				uikit.EmptyState(locales.NoScenarios(), locales.AScenarioIsRulesSwitched(), func() {
-					uikit.PrimaryButton(locales.OpenRules()).OnClick(act(func() { a.openRules() }))
-				})
-				return
-			}
-			a.scenarioDetail(t, name)
+// ruleGroupHeader is a scenario's line above its rules: its name, how many
+// rules it holds, its menu and its switch. The rules in no scenario have the
+// name and the count alone.
+func (a *app) ruleGroupHeader(t *ui.Theme, name string) {
+	e := &a.ruleUI
+	ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightBar), style.PaddingEnd(t.Space(uikit.SpaceM)),
+		style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Background(uikit.P.Background)).Children(func() {
+		title := cmp.Or(name, locales.RuleAlways())
+		folded := derive(func() bool { return a.groupFolded(name) })
+		uikit.RowButton(title).Expanded(func() bool { return !folded.Get() }).
+			Style(style.Grow(1), style.MinWidth(0), style.Justify(style.Start), style.Padding(0, t.Space(uikit.SpaceS))).
+			OnClick(act(func() {
+				if e.folded == nil {
+					e.folded = map[string]bool{}
+				}
+				e.folded[name] = !folded.Peek()
+			})).Children(func() {
+			ui.DynamicOn(folded.Get, func(folded bool) {
+				icon := chevronIcon
+				if folded {
+					icon = statusMoreIcon
+				}
+				uikit.Glyph(icon).Style(style.NoShrink(true))
+			})
+			uikit.BodyStrong(title).Style(style.SingleLine(true), style.MinWidth(0), style.Shrink(1))
+			uikit.Meta(derive(func() string { return locales.RulesCount(a.scenarioRuleCount(name)) }).Get).Style(style.SingleLine(true), style.NoShrink(true))
 		})
+		if name == "" {
+			return
+		}
+		uikit.MoreMenu(locales.ScenarioActions(), func(m *ui.Menu) {
+			actionMenu(m, []action{
+				do("scenarios.rename", locales.ScenarioRename()+"…", func() { a.scenarioUI.choice, a.scenarioUI.name, a.scenarioUI.renaming = name, name, true }).in("edit"),
+				do("scenarios.rebuild", locales.RebuildFromExamples(), func() { a.scenarioFromExamples(name) }).
+					when(a.examplesUnder(name), locales.OnlyAScenarioNamedFor()).in("edit"),
+				do("scenarios.ungroup", locales.UngroupRules(), func() {
+					a.changeScenario(name, func(r *capture.Rule) bool { r.Scenario, r.ScenarioActive = "", false; return true })
+				}).in("edit"),
+				do("scenarios.delete", locales.DeleteWithItsRules(), func() { a.scenarioUI.choice, a.scenarioUI.deleting = name, true }).in("danger"),
+			})
+		})
+		a.scenarioSwitch(name, locales.ScenarioActiveNamed(name))
 	})
-	deleting := bindField(&s.deleting)
-	uikit.ConfirmDialog(deleting, func() uikit.ConfirmOptions {
+}
+
+// scenarioDialogs ask for a scenario's new name, and before deleting one.
+func (a *app) scenarioDialogs(t *ui.Theme) {
+	s := &a.scenarioUI
+	uikit.ConfirmDialog(bindField(&s.deleting), func() uikit.ConfirmOptions {
 		return uikit.ConfirmOptions{
 			Title:         locales.DeleteScenarioTitle(),
 			Message:       locales.DeleteScenarioMessage(),
@@ -241,88 +229,31 @@ func (a *app) scenariosPage(t *ui.Theme, top float32, active bool) {
 			}),
 		}
 	})
-}
-
-// scenarioRow is one scenario in the page's list: its switch, its name and
-// how many rules it holds.
-func (a *app) scenarioRow(t *ui.Theme, name string) {
-	ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl)).Children(func() {
-		a.scenarioSwitch(name, locales.ScenarioActiveNamed(name))
-		uikit.Body(name).Style(style.Grow(1), style.SingleLine(true))
-		uikit.Tip(uikit.Meta(derive(func() string { return fmt.Sprint(a.scenarioRuleCount(name)) }).Get).Style(style.Font(uikit.FontMono), style.FontFeatures("tnum")),
-			derive(func() string { return locales.RulesCount(a.scenarioRuleCount(name)) }).Get)
-	})
-}
-
-// scenarioDetail is a scenario's name, switch, actions and rules.
-func (a *app) scenarioDetail(t *ui.Theme, name string) {
-	s := &a.scenarioUI
-	if s.nameFor != name {
-		s.name, s.nameFor = name, name
-	}
-	// The name is a field like any other page's, with its label above it,
-	// not a title that happens to accept typing.
-	uikit.FormRow(locales.ScenarioName(), "", "", func() {
-		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			typed := bindField(&s.name)
-			in := uikit.Input(typed)
-			uikit.Committed(in, act(func() { a.renameScenario(name, strings.TrimSpace(s.name)) }))
-			uikit.Reverted(in.Element, typed, name)
-			in.Label(locales.ScenarioName()).Style(style.Grow(1), style.MaxWidth(360), style.Height(uikit.HeightControl))
-			a.scenarioSwitch(name, locales.ScenarioActive())
-		})
-	})
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-		uikit.Meta(derive(func() string {
-			if a.scenarioActive(name) {
-				return locales.ScenarioOn()
+	open := bindField(&s.renaming)
+	uikit.Modal(open, locales.ScenarioRename(), func() {
+		problem := ui.NewSignal("")
+		save := act(func() {
+			problem.Set("")
+			if err := a.renameScenario(s.choice, strings.TrimSpace(s.name)); err != nil {
+				problem.Set(err.Error())
+				return
 			}
-			return locales.ScenarioOff()
-		}).Get).Style(style.Grow(1), style.SingleLine(true))
-		uikit.MoreMenu(locales.ScenarioActions(), func(m *ui.Menu) {
-			actionMenu(m, []action{
-				do("scenarios.rebuild", locales.RebuildFromExamples(), func() { a.scenarioFromExamples(name) }).
-					when(a.examplesUnder(name), locales.OnlyAScenarioNamedFor()).in("edit"),
-				do("scenarios.ungroup", locales.UngroupRules(), func() {
-					a.changeScenario(name, func(r *capture.Rule) bool { r.Scenario, r.ScenarioActive = "", false; return true })
-				}).in("edit"),
-				do("scenarios.delete", locales.DeleteWithItsRules(), func() { s.deleting = true }).in("danger"),
+			s.renaming = false
+		})
+		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
+			uikit.DialogTitle(locales.ScenarioRename())
+			uikit.FormRow(locales.ScenarioName(), "", problem.Get, func() {
+				in := uikit.Input(bindField(&s.name))
+				in.Label(locales.ScenarioName()).Style(style.Width(style.Fill))
+				in.OnSubmit(save)
+				in.AutoFocus()
+			})
+			uikit.DialogFooter().Children(func() {
+				ui.Spacer()
+				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
+				uikit.PrimaryButton(locales.Save()).OnClick(save)
 			})
 		})
-	})
-	uikit.Meta(locales.RulesKeepTheirPlaceIn()).Style(style.SingleLine(true))
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceHair))).Children(func() {
-		ui.For(collectionValues(func() []scenarioRuleRow { return a.scenarioRuleRows(name) }), func(r scenarioRuleRow) string { return r.key }, func(r scenarioRuleRow) {
-			a.scenarioRuleRow(t, name, r)
-		})
-	})
-}
-
-// scenarioRuleRow is one rule of the shown scenario: its switch, its kind and
-// name, and the way to its editor. A rule the scenario leaves off, or one of
-// a scenario that is not the active one, reads faded.
-func (a *app) scenarioRuleRow(t *ui.Theme, name string, row scenarioRuleRow) {
-	r := a.rules[row.index]
-	ui.Row().Style(
-		style.Height(uikit.HeightControl+12), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)),
-		style.Align(style.Center), style.Radius(uikit.RadiusControl),
-		style.Opacity(derive(func() float32 {
-			if !a.scenarioActive(name) || a.ruleDisabled(row.index) {
-				return 0.6
-			}
-			return 1
-		}).Get),
-	).Children(func() {
-		a.ruleSwitch(row.index, locales.EnableRule(row.index+1))
-		uikit.Tip(uikit.Glyph(ruleIcons[max(slices.Index(ruleTypes, r.Type), 0)]), ruleLabel(r.Type))
-		ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-			uikit.Body(cmp.Or(r.Name, r.Match)).Style(style.SingleLine(true))
-			uikit.Meta(ruleSummary(r)).Style(style.Font(uikit.FontMono), style.SingleLine(true))
-		})
-		uikit.RowIconButton(locales.EditRule(row.index+1), locales.Edit2(), lucide.Pencil()).OnClick(act(func() {
-			a.editRule(row.index, r)
-			a.openTools("rules")
-		}))
 	})
 }
 
@@ -363,6 +294,8 @@ func (a *app) scenarioChip() (footerChip, bool) {
 		chip.label = locales.NoScenario()
 	}
 	chip.menu = func(m *ui.Menu) {
+		// The chip stays while its label does, so read the rules as they are.
+		loose, names, active := len(a.looseRules()), a.scenarioNames(), capture.ActiveScenario(a.rules)
 		if len(names) > 0 {
 			m.Item(locales.NoScenario()).Radio(active == "").OnClick(choose(""))
 			for _, name := range names {
@@ -443,7 +376,7 @@ func (a *app) scenarioSaveModal(t *ui.Theme) {
 					for _, i := range a.looseRules() {
 						r := a.rules[i]
 						take := ui.NewSignal(s.take[i])
-						uikit.Tip(uikit.Checkbox(take, cmp.Or(r.Name, ruleSummary(r))).OnChange(func() {
+						uikit.Tip(uikit.Checkbox(take, a.ruleName(r)).OnChange(func() {
 							s.take[i] = take.Peek()
 							n := 0
 							for _, on := range s.take {

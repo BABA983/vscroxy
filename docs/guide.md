@@ -520,8 +520,8 @@ the names of unselected operations or a guessed name from `operationName`.
 
 **Filters… → GraphQL operation** or `operation:Search` in search selects
 an exact name, even without the column. Saved filters keep it. In
-**Tools → Rules**, **GraphQL operation** adds the same condition to URL,
-method, App and headers with AND. A batch matches when a verified selected
+**Settings → Rules**, **Add condition → GraphQL operation** adds the same
+condition to URL, method, App and headers with AND. A batch matches when a verified selected
 member has the exact name; a malformed member invalidates the whole batch.
 The rule test accepts a **Test GraphQL body**; POST defaults to a JSON
 envelope, or set `; Content-Type: application/graphql` for a raw query.
@@ -835,20 +835,30 @@ an object removes any previous fields omitted from the new object. Keep
 quotes around strings that look like numbers. `delay: 2s` delays the
 response. Response conditions cannot change an already sent request.
 Malformed JSON and streamed bodies are left alone. Rules are stored in
-plain text in `rules.json`; use test values. Use **+** for the full editor
-and **⋯** for mocks, scenarios and scripts.
+plain text in `rules.json`; use test values.
 
-Other ways to open Rules include **⋯ → Debugging
-rules…**, **Settings → General → Manage rules…**, a request's **Tools** menu
-or the Breakpoints and Scenario chips. The list shows the rules in the order
-they are tried, each with its switch, type icon, name, method and match, its
-scenario and how many requests it changed since launch (changing what it
-matches or does starts the count again).
-Drag a row, or use **⋯ → Move up/Move down**, to change the order; **⋯ →
-Delete rule…** deletes it. The chosen rule is edited beside the list. **Save
-rule** (Ctrl/Cmd+S) applies it to new requests only, without restarting
-capture. A failed save leaves the running rules unchanged. Closing Tools
-discards unsaved field edits.
+**Settings → Rules** lists every rule in the order they are tried: each
+scenario's rules under its name, then the ones that are always on. A row says
+which requests the rule takes, what it does to them, and how many it changed
+since launch (changing what it matches or does starts the count again). Its
+check box turns the rule off. A scenario that is off shows its name alone;
+click the name to open it. **⋯ → Debugging rules…**, **Settings → General →
+Manage rules…**, a request's **Tools** menu and the Breakpoints and scenario
+chips lead here too.
+
+**New rule** asks what the rule is for: forward, change content, return a local
+file, block, delay and slow network, breakpoint, or run a script. The form
+beside the list then has only the fields that kind needs. **Add condition**
+narrows the requests by method, app, header, GraphQL operation or the way the
+URL is matched, and **⋯** has the rest, such as a name, a color or a path
+rewrite. In **Change content**, the address takes a host, a path, or a folder
+ending in `*`.
+
+Click a rule to edit it. **Save** (Ctrl/Cmd+S) applies it to new requests only,
+without restarting capture, and closes the form. A failed save leaves the
+running rules unchanged and the form open; **Cancel** or leaving the page
+discards unsaved edits. Right-click a rule to move it up or down within its
+group or to delete it. A filter field appears once there are ten rules.
 
 **Test a request** above the list takes a URL, optionally after a method, then
 an app after `@` and headers after `;`
@@ -857,17 +867,9 @@ and https otherwise). The rules that
 would act on it are numbered in the order they act: the first matching request
 breakpoint (after every matching Script rule), then the Map or Block rule that wins, then the first matching
 response breakpoint for a response from upstream, matched against the URL a
-Map Remote rule sent it to. The other rules fade; hovering one says why it does
-not act (disabled, inactive scenario, shadowed by a rule above, URL or method
-mismatch, breakpoints off). Clearing the field brings the list back. Testing
+Map Remote rule sent it to. The other rules fade. Clearing the field brings the list back. Testing
 uses saved rules and the current Breakpoints switch, sends nothing and does not
 read response files or run scripts.
-
-**Folder** on a rule puts it in a tree, as `API` or `API/Auth`; typing a new
-path creates the folder. Folder rows collapse and show how many rules they
-hold, and dragging still moves rules in the saved order. A folder only
-organizes the list: it never changes matching, and the step numbers from a
-test, not the folder, say a rule's place in the order.
 
 Rules live in `~/.vscroxy/rules.json`. Enabled Map Local, Map Remote and Block
 rules apply in order, first match wins. Breakpoints match independently at their
@@ -909,10 +911,10 @@ want to switch together; the same menu then switches between scenarios, and
 **×** beside the name turns the scenario off. While a scenario is on, new
 changes and forwards made from captures join it. A change made before stays
 in the rule that has it. A rule's own form also has a scenario field. At most
-one named scenario is active. **No scenario** leaves only global
-(blank-scenario) rules eligible. Global rules keep their place
-in first-match order, including ahead of scenario rules; switching never changes
-individual enabled switches. Breakpoints remain global and independent.
+one named scenario is active. **No scenario** leaves only the rules that are
+always on. The active scenario comes before those: its rules are tried first,
+and a field it changes keeps the scenario's value. Switching never changes the
+rules' own check boxes. Breakpoints are always on, in no scenario.
 
 Selection lives in the same `rules.json` snapshot (`scenario` and matching
 `scenarioActive` fields on every member), not a second settings store. Mixed
@@ -920,13 +922,12 @@ selection states and multiple active groups are rejected on load/save/apply.
 Changes affect new requests, never an in-flight response. Captured **Applied**
 evidence includes the scenario that actually won, so later switches do not
 rewrite its provenance. Map Local, Map Remote, Block and Script rules can belong
-to a scenario. This is not a delay/fault-injection engine.
+to a scenario, as can content changes and network conditions.
 
-**Rules → ⋯ → Scenarios** lists the scenarios with their switches (one on at a time)
-and the rules in each: rename a scenario, rebuild one made from a collection's
-examples, ungroup its rules, or delete it with its rules and the mock files
-only they answer from. **Rules → ⋯ → Mocks** is the Rules page for the Map Local
-rules alone; a new rule there is a Map Local rule.
+**New rule → New scenario…** groups rules that are always on now. On the
+Rules page, the switch beside a scenario turns it on, and its **⋯** renames it,
+rebuilds one made from a collection's examples, ungroups its rules, or deletes
+it with its rules and the mock files only they answer from.
 
 ```json
 [
@@ -1243,7 +1244,7 @@ export async function onResponse() {
 
 ### Code mocks
 
-**Rules → ⋯ → Mocks → New rule → Type: Code Mock** answers matching HTTP requests
+**New rule → Run a script… → Answers by itself** (a Code Mock) answers matching HTTP requests
 with JavaScript instead of contacting their original server. Choose a script,
 or choose **New script** for an `onMock` template, then **Edit script**. Save
 both the script and the rule. The script's actions also offer **New Code Mock

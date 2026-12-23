@@ -443,9 +443,13 @@ func TestNetworkRuleEditorCopiesConditionsAndPersists(t *testing.T) {
 	if *a.rules[0].Network != want {
 		t.Fatal("changing a preset changed saved network conditions")
 	}
-	if err := clickVisible(tt, 850, 400, "Failure (%)"); err != nil {
-		t.Fatal(err)
+	a.editRule(0, a.rules[0]) // saving closed the editor
+	step(tt)
+	field, ok := tt.AccessByRole(ui.RoleTextField, "Failure (%)")
+	if !ok {
+		t.Fatal("no failure field", tt.Texts())
 	}
+	tt.ClickAt(field.Bounds.Center())
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("101")
 	tt.Frame()
@@ -456,6 +460,9 @@ func TestNetworkRuleEditorCopiesConditionsAndPersists(t *testing.T) {
 		t.Fatal("invalid rule conditions were saved")
 	}
 	// A preview describes the probabilistic branch, not guaranteed later steps.
+	if err := tt.Click("Test a request"); err != nil {
+		t.Fatal(err)
+	}
 	a.ruleUI.test = "GET https://example.test/api"
 	step(tt)
 	if !tt.HasText("25% chance of disconnect; later steps assume the request continues") {
@@ -463,7 +470,7 @@ func TestNetworkRuleEditorCopiesConditionsAndPersists(t *testing.T) {
 	}
 	// Changing rule kinds removes the old network payload rather than keeping
 	// invalid hidden conditions. The failed draft never mutated the saved rule.
-	a.ruleUI.kind = "Block"
+	a.ruleUI.draft.Type = capture.RuleBlock
 	a.saveRule()
 	saved, err = capture.LoadRules(a.rulesPath)
 	if err != nil || len(saved) != 1 || saved[0].Type != capture.RuleBlock || saved[0].Network != nil {

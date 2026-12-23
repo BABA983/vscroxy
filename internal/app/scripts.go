@@ -821,7 +821,7 @@ func (a *app) scriptEditor(t *ui.Theme, s *scriptStore, name string) {
 					a.openTools("rules")
 				}).in("edit"), do("scripts.mock-rule", locales.NewCodeMockRule(), func() {
 					a.editRule(-1, capture.Rule{Name: name, Type: capture.RuleCodeMock, Target: scriptFile(name)})
-					a.openTools("mocks")
+					a.openTools("rules")
 				}).in("edit"))
 			}
 			actionMenu(m, append(actions, do("scripts.delete", locales.Delete2(), func() { s.deleting = true }).in("danger")))

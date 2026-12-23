@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
@@ -26,6 +27,7 @@ type rewriteDraft struct {
 type rewriteRow struct {
 	guard               capture.Conditions
 	action, path, value string
+	naming              bool // the form asks for path instead of showing it
 }
 
 func newRewriteDraft(r capture.Rule) rewriteDraft {
@@ -189,14 +191,142 @@ func valueScope(f flow) (capture.Conditions, bool) {
 	if err != nil || u.Hostname() == "" {
 		return nil, false
 	}
-	route := u.EscapedPath()
-	if route == "" {
-		route = "/"
-	}
+	return capture.Conditions{hostCondition + u.Hostname(), pathCondition + conditionText(cmp.Or(u.EscapedPath(), "/"))}, true
+}
+
+const (
+	hostCondition   = "request.host = "
+	pathCondition   = "request.path = "
+	folderCondition = "request.path:"
+)
+
+func conditionText(route string) string {
 	if strings.ContainsAny(route, "()") {
-		route = strconv.Quote(route)
+		return strconv.Quote(route)
 	}
-	return capture.Conditions{"request.host = " + u.Hostname(), "request.path = " + route}, true
+	return route
+}
+
+// splitScope reads the conditions that name an address as the address, with
+// a * at the end for all below it, and returns the conditions left. Without
+// such conditions the first one stands for it.
+func splitScope(when capture.Conditions) (scope string, rest capture.Conditions) {
+	if len(when) == 0 {
+		return "", nil
+	}
+	host, ok := strings.CutPrefix(when[0], hostCondition)
+	if !ok || strings.ContainsAny(host, " \t\"()") {
+		return when[0], when[1:]
+	}
+	if len(when) > 1 {
+		for prefix, below := range map[string]string{pathCondition: "", folderCondition: "*"} {
+			if route, ok := strings.CutPrefix(when[1], prefix); ok {
+				if plain, err := strconv.Unquote(route); err == nil {
+					route = plain
+				}
+				if strings.HasPrefix(route, "/") && !strings.ContainsAny(route, " \t\"") {
+					return host + route + below, when[2:]
+				}
+			}
+		}
+	}
+	return host, when[1:]
+}
+
+// scopeConditions is the inverse of splitScope. What is no address is a
+// condition as typed.
+func scopeConditions(text string) capture.Conditions {
+	text = strings.TrimSpace(text)
+	address := text
+	if _, rest, ok := strings.Cut(address, "://"); ok {
+		address = rest
+	}
+	address, _, _ = strings.Cut(address, "?")
+	host, route, hasPath := strings.Cut(address, "/")
+	if name, port, ok := strings.Cut(host, ":"); ok && strings.Trim(port, "0123456789") == "" {
+		host = name
+	}
+	if _, field := condition.Lookup(text); field || host == "" || strings.ContainsAny(address, " \t\"()=<>") || strings.Contains(host, ":") || !hasPath && !strings.Contains(host, ".") && host != "localhost" {
+		return capture.Conditions{text}
+	}
+	if !hasPath || route == "*" {
+		return capture.Conditions{hostCondition + host}
+	}
+	if folder, ok := strings.CutSuffix(route, "*"); ok {
+		return capture.Conditions{hostCondition + host, folderCondition + conditionText("/"+folder)}
+	}
+	return capture.Conditions{hostCondition + host, pathCondition + conditionText("/"+route)}
+}
+
+// changePlace names the field at a rule's path: its own name, and the part of
+// the message it is in.
+func changePlace(path string) (name, place string) {
+	for _, p := range []struct {
+		prefix string
+		place  func() string
+	}{
+		{"request.query.", locales.PlaceQuery}, {"request.header.", locales.PlaceRequestHeader}, {"response.header.", locales.PlaceResponseHeader},
+		{"request.json", locales.PlaceRequestBody}, {"response.json", locales.PlaceResponseBody},
+		{"request.body", locales.PlaceRequestBody}, {"response.body", locales.PlaceResponseBody}, {"response.status", locales.PlaceStatus},
+	} {
+		if rest, ok := strings.CutPrefix(path, p.prefix); ok {
+			if rewriteJSONTarget(path) {
+				rest = rest[strings.LastIndex(rest, ".")+1:]
+			}
+			if rest == "" {
+				return p.place(), ""
+			}
+			return rest, p.place()
+		}
+	}
+	return cmp.Or(path, locales.Delay()), ""
+}
+
+// rewriteEffect is a rule's first change and how many more it makes.
+func (a *app) rewriteEffect(r capture.Rule) string {
+	rows := newRewriteDraft(r).rows
+	if len(rows) == 0 {
+		return "YAML"
+	}
+	first := rows[0]
+	effect := locales.EffectDelay(first.value)
+	if first.action != "delay" {
+		name, _ := changePlace(first.path)
+		effect = locales.EffectChange(name, a.fieldSecrets().rewriteDisplayValue(first.path, first.value))
+	}
+	if len(rows) > 1 {
+		return locales.EffectMore(effect, len(rows)-1)
+	}
+	return effect
+}
+
+// toggleRewriteYAML shows the rule as YAML, or as a form again if the form
+// can say what the YAML does.
+func (a *app) toggleRewriteYAML() {
+	e := &a.ruleUI
+	d := &e.rewrite
+	if !d.raw {
+		text := ""
+		if len(d.rows) > 0 {
+			var err error
+			if text, err = d.document(); err != nil {
+				e.problem = err.Error()
+				return
+			}
+		}
+		d.text, d.raw = text, true
+	} else {
+		r := capture.Rule{Type: capture.RuleRewrite, Target: d.text}
+		if err := capture.ValidateRules([]capture.Rule{r}); err != nil {
+			e.problem = rewriteProblem(err)
+			return
+		}
+		source := d.source
+		*d = newRewriteDraft(r)
+		d.source = source
+	}
+	e.problem = ""
+	e.draftRev++
 }
 
 // draftValueRewrite starts a rule that replaces the value at path in requests
@@ -273,13 +403,20 @@ func rewriteJSONPath(n *jsonNode, requestSide bool) string {
 
 func (a *app) saveRewrite() {
 	e := &a.ruleUI
+	if !e.rewrite.raw && len(e.rewrite.rows) == 0 {
+		e.problem = locales.RuleChangeNone()
+		return
+	}
 	text, err := e.rewrite.document()
 	if err != nil {
 		e.problem = err.Error()
 		return
 	}
-	r := capture.Rule{Type: capture.RuleRewrite, Target: text, Name: e.draft.Name, Disabled: e.draft.Disabled, Scenario: e.draft.Scenario, Folder: e.draft.Folder, Color: e.draft.Color}
-	r.ScenarioActive = r.Scenario != "" && r.Scenario == capture.ActiveScenario(a.rules)
+	r := capture.Rule{Type: capture.RuleRewrite, Target: text, Name: e.draft.Name, Disabled: e.draft.Disabled, Scenario: e.draft.Scenario, Color: e.draft.Color}
+	if err := a.joinScenario(&r); err != nil {
+		e.problem = err.Error()
+		return
+	}
 	if err := capture.ValidateRules([]capture.Rule{r}); err != nil {
 		e.problem = rewriteProblem(err)
 		return
@@ -306,7 +443,9 @@ func rewriteProblem(err error) string {
 func (e *ruleEditor) finishRewrite() {
 	e.problem, e.open, e.index = "", false, -1
 	e.rewrite = rewriteDraft{}
-	e.chosen.Clear()
+	if e.chosen != nil {
+		e.chosen.Clear()
+	}
 }
 
 func previewExchange(f flow) condition.Exchange {

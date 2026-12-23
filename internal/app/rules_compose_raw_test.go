@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -26,14 +27,13 @@ func rulesApp(t *testing.T, rules ...capture.Rule) (*app, *ui.Tester) {
 func TestQuickRewriteCompletesAndSaves(t *testing.T) {
 	a, tt := rulesApp(t)
 	a.flows[0].resBody = `{"data":[{"name":"david"}]}`
-	if err := tt.Click(locales.RewriteJSON()); err != nil {
+	if err := tt.Click(locales.NewRule()); err != nil {
 		t.Fatal(err)
 	}
-	tt.Frame()
-	if err := tt.Click(locales.QuickRewrite()); err != nil {
+	if err := chooseMenu(tt, locales.RuleChange()+"…"); err != nil {
 		t.Fatal(err)
 	}
-	step(tt)
+	step(tt) // the address has the focus
 	trace := &updateTrace{}
 	a.updates.trace = trace
 	tt.Type("meth")
@@ -44,13 +44,16 @@ func TestQuickRewriteCompletesAndSaves(t *testing.T) {
 	if trace.scans != 0 || trace.syncs != 0 || trace.menuScans != 0 {
 		t.Fatalf("completion woke the workspace: %+v", trace)
 	}
-	if a.ruleUI.rewrite.when[0] != "request.method = " {
+	if strings.TrimSpace(a.ruleUI.rewrite.when[0]) != "request.method =" {
 		t.Fatalf("Tab produced %q", a.ruleUI.rewrite.when)
 	}
 	n := parseJSON(a.flows[0].resBody).roots[0].children[0].children[0].children[0]
 	a.rewriteFromValue(a.flows[0], rewriteJSONPath(n, false), n.value)
 	a.picked = 1
 	step(tt)
+	if err := tt.Click(locales.RuleTry()); err != nil {
+		t.Fatal(err)
+	}
 	if err := tt.Click(locales.RewriteValue()); err != nil {
 		t.Fatal(err)
 	}
@@ -70,19 +73,21 @@ func TestQuickRewriteCompletesAndSaves(t *testing.T) {
 	if err != nil || len(saved) != 1 || !strings.Contains(saved[0].Target, `response.json.data[0].name = "david"`) || !strings.Contains(saved[0].Target, `response.json.data[0].name: lucy`) || a.ruleUI.open {
 		t.Fatalf("Enter: %v, %v, %s", saved, err, a.ruleUI.problem)
 	}
-	if err := tt.Click("Rule 1: response.json.data[0].name"); err != nil {
+	if err := tt.Click("Rule 1: " + ruleSummary(a.rules[0])); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
 	if !tt.HasText(locales.SaveRule()) || a.ruleUI.rewrite.rows[0].value != "lucy" {
 		t.Fatal("row did not reopen the editor")
 	}
-	if err := tt.Click(locales.RewriteHost()); err != nil {
+	if err := tt.Click(locales.MatchUrl()); err != nil {
 		t.Fatal(err)
 	}
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("api.example.com")
 	tt.Frame()
-	if len(a.ruleUI.rewrite.when) != 2 || !strings.HasPrefix(a.ruleUI.rewrite.when[1], "response.json.") {
-		t.Fatal("all paths must preserve other conditions")
+	if when := a.ruleUI.rewrite.when; len(when) != 2 || when[0] != "request.host = api.example.com" || !strings.HasPrefix(when[1], "response.json.") {
+		t.Fatalf("a wider address must keep the other conditions: %q", when)
 	}
 }
 
@@ -129,10 +134,14 @@ func TestRewriteFromSearchPreservesExpression(t *testing.T) {
 // TestRulesFilterHidesNonMatchingRows filters by name, type and URL, says when
 // nothing matches, and clears the filter from that empty state.
 func TestRulesFilterHidesNonMatchingRows(t *testing.T) {
-	_, tt := rulesApp(t,
-		capture.Rule{Name: "Alpha", Type: capture.RuleBlock, Match: "/alpha"},
-		capture.Rule{Name: "Beta", Type: capture.RuleMapRemote, Match: "/beta"},
-	)
+	list := []capture.Rule{
+		{Name: "Alpha", Type: capture.RuleBlock, Match: "/alpha"},
+		{Name: "Beta", Type: capture.RuleMapRemote, Match: "/beta"},
+	}
+	for len(list) < manyRules { // a short list has no filter
+		list = append(list, capture.Rule{Type: capture.RuleBlock, Match: fmt.Sprint("/other/", len(list))})
+	}
+	_, tt := rulesApp(t, list...)
 	if !tt.HasText("Rule 1: Alpha") || !tt.HasText("Rule 2: Beta") {
 		t.Fatalf("rules did not list before filtering: %q", tt.Texts())
 	}

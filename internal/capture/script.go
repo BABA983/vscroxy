@@ -176,6 +176,7 @@ func (s *Server) runRequestScripts(f *proxy.Flow) {
 				continue
 			}
 			p := newRewritePlan(*s.rewriteExchange(f), false)
+			p.held = d.heldFrom(r)
 			if !p.run(*r.rewrite, false) {
 				continue
 			}
@@ -195,7 +196,7 @@ func (s *Server) runRequestScripts(f *proxy.Flow) {
 				s.hit(r)
 				markFlow(f, r.Color, false)
 				recordAction(f, "Rewrite request")
-				d.keepOriginals(p.originals)
+				d.keepRewrite(r, p.originals)
 			}
 			continue
 		}
@@ -275,6 +276,7 @@ func (s *Server) runResponseScripts(f *proxy.Flow, body []byte) (ran, bodyEdited
 			s.mu.Unlock()
 			x.Duration = int(time.Since(start).Milliseconds())
 			p := newRewritePlan(*x, false)
+			p.held = d.heldFrom(r)
 			p.run(*r.rewrite, true)
 			if p.result.Delay > 0 {
 				_ = networkWait(s.scriptContext(f), s.closed, nil, p.result.Delay)
@@ -290,7 +292,7 @@ func (s *Server) runResponseScripts(f *proxy.Flow, body []byte) (ran, bodyEdited
 				}
 				markFlow(f, r.Color, false)
 				recordAction(f, "Rewrite response")
-				d.keepOriginals(p.originals)
+				d.keepRewrite(r, p.originals)
 			}
 			continue
 		}

@@ -1534,8 +1534,9 @@ func snapshotStates(t *testing.T) []snapshot {
 		{name: "tools-rules-regex", setup: func(a *app) {
 			snapshotRules(a)
 			a.openRules()
-			a.editRule(4, a.rules[4])
-			a.ruleUI.draft.MatchMode, a.ruleUI.draft.Match = "regex", `/v1/payments/\d+$`
+			r := a.rules[4]
+			r.MatchMode, r.Match = "regex", `/v1/payments/\d+$`
+			a.editRule(4, r)
 		}, want: "A Go regular expression found anywhere in the full URL."},
 		{name: "tools-rules-block", setup: func(a *app) {
 			snapshotRules(a)
@@ -1582,7 +1583,7 @@ func snapshotStates(t *testing.T) []snapshot {
 			a.editRule(len(a.rules)-3, a.rules[len(a.rules)-3])
 			a.openTools("rules")
 		}, want: "Get project · Not found"},
-		{name: "tools-rules-empty", setup: func(a *app) { a.openRules() }, want: "Replace JSON"},
+		{name: "tools-rules-empty", setup: func(a *app) { a.openRules() }, want: "Right-click a capture to change it"},
 		{name: "tools-rules-script", setup: func(a *app) {
 			snapshotRules(a)
 			snapshotScripts(a)
@@ -1607,10 +1608,6 @@ func snapshotStates(t *testing.T) []snapshot {
 			a.openTools("scripts")
 		}, want: "Required by 1 script"},
 		{name: "tools-addons-empty", setup: func(a *app) { a.addons.addon, a.addonsShown = true, true; a.openTools("scripts") }, want: "No addons"},
-		{name: "tools-scenarios", setup: func(a *app) { snapshotRules(a); a.openTools("scenarios") }, want: "On: its rules apply"},
-		{name: "tools-scenarios-empty", setup: func(a *app) { a.openTools("scenarios") }, want: "No scenarios"},
-		{name: "tools-mocks", setup: func(a *app) { snapshotRules(a); a.openTools("mocks") }, want: "Local files and code mocks, tried from the top."},
-		{name: "tools-mocks-empty", setup: func(a *app) { a.openTools("mocks") }, want: "No mocks"},
 		{name: "tools-git", setup: func(a *app) {
 			a.projectDir, a.projectInput = "/Users/me/project", "/Users/me/project"
 			a.git = gitPanel{dir: a.projectDir, root: a.projectDir, branch: "main", loaded: true,

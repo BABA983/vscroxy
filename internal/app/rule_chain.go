@@ -64,9 +64,8 @@ func (a *app) ruleChain(t *ui.Theme, f flow) {
 								if idx := a.linkedRule(text); idx >= 0 {
 									open.Set(false)
 									a.ruleUI.filter, a.ruleUI.query = ruleFilterAll, ""
-									clear(a.ruleUI.collapsed)
 									a.editRule(idx, a.rules[idx])
-									a.showRules()
+									a.openTools("rules")
 								}
 							}))
 						}
