@@ -57,7 +57,7 @@ func (a *app) envQuickLookButton(t *ui.Theme) {
 			if s.forEnv != a.activeEnv {
 				a.refreshEnvQuickLook()
 			}
-			ui.ScrollView().Style(style.MaxHeight(480), style.PaddingEnd(uikit.ScrollbarInset(t))).ScrollbarStyle(uikit.OverlayScrollbar(t)).
+			ui.ScrollView().Style(style.MaxHeight(480), style.PaddingEnd(uikit.SmallScrollbar.TrackWidth)).ScrollbarStyle(uikit.SmallScrollbar).
 				Children(func() {
 					a.envQuickLookActive(t)
 					ui.Box().Style(style.Height(uikit.HairlineWidth), style.Margin(t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceM), 0), style.Background(uikit.P.Border))

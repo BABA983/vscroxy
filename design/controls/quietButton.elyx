@@ -52,7 +52,7 @@ export toolbar-pressed = frame : toolbar {
 export toolbar-focus = frame : toolbar {
   left: 240px,
   top: 0px,
-  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }
 
 export toolbar-on = frame : toolbar {
@@ -123,7 +123,7 @@ export footer-pressed = frame : footer {
 export footer-focus = frame : footer {
   left: 240px,
   top: 48px,
-  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }
 
 export footer-on = frame : footer {
@@ -182,7 +182,7 @@ export icon-button-pressed = frame : icon-button {
 export icon-button-focus = frame : icon-button {
   left: 144px,
   top: 96px,
-  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }
 
 export icon-button-disabled = frame : icon-button {
@@ -232,7 +232,7 @@ export row-icon-button-pressed = frame : row-icon-button {
 export row-icon-button-focus = frame : row-icon-button {
   left: 144px,
   top: 144px,
-  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }
 
 export row-icon-button-disabled = frame : row-icon-button {
@@ -282,7 +282,7 @@ export mode-pressed = frame : mode {
 export mode-focus = frame : mode {
   left: 144px,
   top: 192px,
-  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }
 
 export mode-on = frame : mode {
@@ -337,7 +337,7 @@ export chip-pressed = frame : chip {
 export chip-focus = frame : chip {
   left: 240px,
   top: 240px,
-  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }
 
 export chip-disabled = frame : chip {
@@ -386,7 +386,7 @@ export toolbar-select-pressed = frame : toolbar-select {
 export toolbar-select-focus = frame : toolbar-select {
   left: 240px,
   top: 288px,
-  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }
 
 export toolbar-select-disabled = frame : toolbar-select {
@@ -424,7 +424,7 @@ export row-pressed = frame : row {
 export row-focus = frame : row {
   left: 480px,
   top: 336px,
-  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }
 
 export row-on = frame : row {
@@ -487,7 +487,7 @@ export toolbar-small-pressed = frame : toolbar-small {
 export toolbar-small-focus = frame : toolbar-small {
   left: 240px,
   top: 384px,
-  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }
 
 export toolbar-small-disabled = frame : toolbar-small {

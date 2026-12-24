@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -9,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/baba983/vscroxy/locales"
 	"github.com/bufbuild/protocompile"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protodesc"
@@ -38,25 +40,25 @@ func readProtoFile(path string) ([]byte, error) {
 	defer f.Close()
 	data, err := io.ReadAll(io.LimitReader(f, maxProtoBytes+1))
 	if err == nil && len(data) > maxProtoBytes {
-		err = fmt.Errorf("protobuf inputs are limited to %s", humanBytes(maxProtoBytes))
+		err = errors.New(locales.ProblemProtoSize(humanBytes(maxProtoBytes)))
 	}
 	return data, err
 }
 
 func parseProtoSchema(data []byte) (*protoSchema, error) {
 	if len(data) > maxProtoBytes {
-		return nil, fmt.Errorf("descriptor set is larger than %s", humanBytes(maxProtoBytes))
+		return nil, errors.New(locales.ProblemProtoSetSize(humanBytes(maxProtoBytes)))
 	}
 	var set descriptorpb.FileDescriptorSet
 	if err := proto.Unmarshal(data, &set); err != nil {
-		return nil, fmt.Errorf("read FileDescriptorSet: %w", err)
+		return nil, fmt.Errorf("%s: %w", locales.ProblemProtoSetRead(), err)
 	}
 	if len(set.File) == 0 {
-		return nil, fmt.Errorf("descriptor set contains no files (use protoc --include_imports --descriptor_set_out)")
+		return nil, errors.New(locales.ProblemProtoSetEmpty())
 	}
 	files, err := protodesc.NewFiles(&set)
 	if err != nil {
-		return nil, fmt.Errorf("link descriptors; include all imports: %w", err)
+		return nil, fmt.Errorf("%s: %w", locales.ProblemProtoLink(), err)
 	}
 	s := &protoSchema{files: files, types: dynamicpb.NewTypes(files)}
 	var messages func(protoreflect.MessageDescriptors)
@@ -86,11 +88,11 @@ func parseProtoSchema(data []byte) (*protoSchema, error) {
 
 func (s *protoSchema) method(path string) (protoreflect.MethodDescriptor, error) {
 	if s == nil {
-		return nil, fmt.Errorf("import a schema or reflect services first")
+		return nil, errors.New(locales.ProblemProtoSchema())
 	}
 	service, name, ok := strings.Cut(strings.TrimPrefix(path, "/"), "/")
 	if !ok {
-		return nil, fmt.Errorf("select a gRPC service/method")
+		return nil, errors.New(locales.ProblemProtoMethod())
 	}
 	d, err := s.files.FindDescriptorByName(protoreflect.FullName(service + "." + name))
 	if err != nil {
@@ -98,7 +100,7 @@ func (s *protoSchema) method(path string) (protoreflect.MethodDescriptor, error)
 	}
 	m, ok := d.(protoreflect.MethodDescriptor)
 	if !ok {
-		return nil, fmt.Errorf("%s is not a gRPC method", path)
+		return nil, errors.New(locales.ProblemProtoNotMethod(path))
 	}
 	return m, nil
 }
@@ -169,7 +171,7 @@ func (s *protoSchema) message(name, path string, response bool) (protoreflect.Me
 		}
 		m, ok := d.(protoreflect.MessageDescriptor)
 		if !ok {
-			return nil, fmt.Errorf("%s is not a message type", name)
+			return nil, errors.New(locales.ProblemProtoNotMessage(name))
 		}
 		return m, nil
 	}

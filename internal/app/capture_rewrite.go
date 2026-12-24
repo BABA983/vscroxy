@@ -45,7 +45,7 @@ func (a *app) captureRewriteModal(t *ui.Theme) {
 		})
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(locales.QuickRewrite())
-			ui.ScrollView().Style(style.Width(style.Fill), style.MinHeight(0), style.Grow(1), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.PaneScroll().Style(style.MinHeight(0), style.Grow(1), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				uikit.BodyStrong(locales.CaptureRewriteScope())
 				for i := range d.when {
 					if i == 2 {

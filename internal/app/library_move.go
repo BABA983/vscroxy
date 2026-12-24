@@ -3,7 +3,6 @@ package app
 import (
 	"cmp"
 	"errors"
-	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -309,7 +308,7 @@ func (a *app) applyPendingMove() {
 func (a *app) moveSavedRequest(key, parent string, before libraryDrag) error {
 	at := slices.IndexFunc(a.requests, func(r savedRequest) bool { return r.key() == key })
 	if at < 0 {
-		return errors.New("the request is no longer in the library")
+		return errors.New(locales.ProblemLibraryRequestGone())
 	}
 	r := a.requests[at]
 	from := r.Collection
@@ -317,7 +316,7 @@ func (a *app) moveSavedRequest(key, parent string, before libraryDrag) error {
 	if slices.ContainsFunc(a.requests, func(other savedRequest) bool {
 		return other.key() != key && other.Collection == parent && other.Name == r.Name
 	}) {
-		return fmt.Errorf("“%s” already exists in %q", r.Name, parent)
+		return errors.New(locales.ProblemLibraryExistsIn(r.Name, parent))
 	}
 	requests := slices.Delete(slices.Clone(a.requests), at, at+1)
 	r.Collection = parent
@@ -396,12 +395,12 @@ func (a *app) moveFolderTo(from, to string, before libraryDrag, keepOrder bool) 
 	moved := func(p string) string { return to + strings.TrimPrefix(p, from) }
 	for _, r := range a.requests {
 		if under(r.Collection, to) {
-			return fmt.Errorf("“%s” already exists", to)
+			return errors.New(locales.ProblemLibraryExists(to))
 		}
 	}
 	for _, f := range a.folders {
 		if under(f.Path, to) {
-			return fmt.Errorf("“%s” already exists", to)
+			return errors.New(locales.ProblemLibraryExists(to))
 		}
 	}
 	requests, folders := slices.Clone(a.requests), slices.Clone(a.folders)

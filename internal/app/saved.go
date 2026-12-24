@@ -2,11 +2,13 @@ package app
 
 import (
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"slices"
 	"uuid"
 
 	"github.com/baba983/vscroxy/internal/request"
+	"github.com/baba983/vscroxy/locales"
 )
 
 // savedRequest is a library asset: the portable request plus the capture it
@@ -26,7 +28,7 @@ func assignIDs(list []savedRequest) error {
 			list[i].ID = fmt.Sprintf("legacy-%x", sha256.Sum256([]byte(list[i].Collection+"\x00"+list[i].Name)))
 		}
 		if seen[list[i].ID] {
-			return fmt.Errorf("duplicate request identity %q", list[i].ID)
+			return errors.New(locales.ProblemDuplicateRequest(list[i].ID))
 		}
 		seen[list[i].ID] = true
 	}

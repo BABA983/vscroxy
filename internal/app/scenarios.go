@@ -372,7 +372,7 @@ func (a *app) scenarioSaveModal(t *ui.Theme) {
 				in.AutoFocus()
 			})
 			uikit.FormRow(locales.Rules(), "", "", func() {
-				ui.ScrollView().Style(style.Width(style.Fill), style.MaxHeight(280), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.Width(style.Fill), style.MaxHeight(280), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 					for _, i := range a.looseRules() {
 						r := a.rules[i]
 						take := ui.NewSignal(s.take[i])

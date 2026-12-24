@@ -296,7 +296,7 @@ func (a *app) notificationList(t *ui.Theme, anchor, panel ui.Element) {
 	ui.Show(derive(func() bool { return len(a.notificationItems()) == 0 }), func() {
 		uikit.Hint(locales.NoNewNotifications()).Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)))
 	})
-	ui.ScrollView().Style(s.Width(s.Fill), s.MinHeight(0), s.MaxHeight(func() float32 { return min(440, size.Get().Height-160) })).Children(func() {
+	ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(s.Width(s.Fill), s.MinHeight(0), s.MaxHeight(func() float32 { return min(440, size.Get().Height-160) })).Children(func() {
 		// A notice is acted on or spent in place; its row follows that and
 		// the history, and the folds keep their own signals.
 		ui.DynamicOn(derive(a.noticeListKey).Get, func(string) {

@@ -2,7 +2,7 @@ package app
 
 import (
 	"encoding/json/v2"
-	"fmt"
+	"errors"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -24,22 +24,22 @@ const maxSavedQueries = 200
 
 func validateSavedQueries(list []savedQuery) error {
 	if len(list) > maxSavedQueries {
-		return fmt.Errorf("keep at most %d saved queries", maxSavedQueries)
+		return errors.New(locales.ProblemQueryCount(maxSavedQueries))
 	}
 	for i, q := range list {
 		if q.Name == "" || q.Name != strings.TrimSpace(q.Name) || len(q.Name) > 64 ||
 			!utf8.ValidString(q.Name) || strings.ContainsFunc(q.Name, unicode.IsControl) {
-			return fmt.Errorf("query %d: names must be trimmed text of 1–64 bytes", i+1)
+			return errors.New(locales.ProblemQueryName(i + 1))
 		}
 		if q.Dialect != "JSONPath" && q.Dialect != "jq" {
-			return fmt.Errorf("query %d: choose JSONPath or jq", i+1)
+			return errors.New(locales.ProblemQueryLanguage(i + 1))
 		}
 		if q.Expression == "" || len(q.Expression) > 4096 || !utf8.ValidString(q.Expression) {
-			return fmt.Errorf("query %d: enter an expression of at most 4096 bytes", i+1)
+			return errors.New(locales.ProblemQueryExpression(i + 1))
 		}
 		for _, other := range list[:i] {
 			if strings.EqualFold(q.Name, other.Name) {
-				return fmt.Errorf("a saved query named %q already exists", q.Name)
+				return errors.New(locales.ProblemQueryExists(q.Name))
 			}
 		}
 	}

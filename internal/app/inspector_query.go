@@ -35,29 +35,29 @@ func (b inspectionBody) read(ctx context.Context) (string, error) {
 		return "", err
 	}
 	if b.problem != "" {
-		return "", errors.New("body is incomplete; inspect Raw for the capture error")
+		return "", errors.New(locales.ProblemQueryBodyIncomplete())
 	}
 	if b.size > 1<<20 || len(b.text) > 1<<20 {
-		return "", errors.New("body inspection is limited to 1 MiB")
+		return "", errors.New(locales.ProblemQueryBodySize())
 	}
 	text := b.text
 	if b.file != "" {
 		f, err := os.Open(b.file)
 		if err != nil {
-			return "", errors.New("retained body is unavailable")
+			return "", errors.New(locales.ProblemQueryBodyUnavailable())
 		}
 		defer f.Close()
 		data, err := io.ReadAll(io.LimitReader(f, 1<<20+1))
 		if err != nil {
-			return "", errors.New("cannot read retained body")
+			return "", errors.New(locales.ProblemQueryBodyRead())
 		}
 		text = string(data)
 	}
 	if len(text) > 1<<20 {
-		return "", errors.New("body inspection is limited to 1 MiB")
+		return "", errors.New(locales.ProblemQueryBodySize())
 	}
 	if len(text) < b.size {
-		return "", errors.New("body is incomplete; a preview cannot be queried as a full document")
+		return "", errors.New(locales.ProblemQueryBodyPreview())
 	}
 	return text, ctx.Err()
 }

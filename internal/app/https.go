@@ -305,7 +305,7 @@ func (a *app) httpsSettings(t *ui.Theme) {
 					uikit.SecondaryButton(locales.TlsKeyLog2()).OnClick(act(func() {
 						a.openKeyLog()
 					}))
-					uikit.Tip(uikit.Mono(cmp.Or(a.keyLogPath, "Off")).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.MaxWidth(260)), a.keyLogPath)
+					uikit.Tip(uikit.Mono(cmp.Or(a.keyLogPath, locales.Off())).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.MaxWidth(260)), a.keyLogPath)
 				})
 			}, locales.WriteTlsSecretsToA())
 		})

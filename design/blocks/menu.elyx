@@ -240,7 +240,7 @@ export grouped = frame {
   }
 }
 
-// A menu taller than the window scrolls under a 6-point thumb.
+// A menu taller than the window scrolls under SmallScrollbar.
 export long = frame {
   left: 720px,
   top: 0px,
@@ -350,11 +350,11 @@ export long = frame {
     }
   }
 
-  thumb = frame : Scrollbar.thumb {
+  thumb = frame : Scrollbar.small {
     ignore-stack: .true,
-    left: 211px,
-    top: 3px,
-    height: 48px
+    left: 214px,
+    top: 2px,
+    height: 88px
   }
 }
 

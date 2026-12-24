@@ -38,7 +38,7 @@ type historyView struct {
 // suffix; the name path is only a fallback for a file edited outside the app.
 func (a *app) savedRequestPath(r savedRequest) (string, error) {
 	if a.library.root == "" {
-		return "", errors.New("no library folder is open")
+		return "", errors.New(locales.ProblemNoLibrary())
 	}
 	files, err := libraryFiles(a.requests, a.folders, a.library.folderOrder)
 	if err != nil {
@@ -278,7 +278,7 @@ func (a *app) historyDiff(t *ui.Theme, v *historyView) {
 	// a deletion and fill an addition; a version's old and new sides read as
 	// the same kind of mark in the danger and success inks instead.
 	v.diff.Indicators = editor.DiffNoIndicators
-	view := editor.DiffView(v.diff).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill))
+	view := uikit.DiffView(v.diff).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill))
 	diffBars(view, v.diff, t)
 }
 

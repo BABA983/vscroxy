@@ -88,7 +88,7 @@ func parseOpenAPIAt(path, source string) (*openapi3.T, []openapi.Issue, error) {
 
 func parseOpenAPI(source string) (*openapi3.T, error) {
 	if len(source) > 16<<20 {
-		return nil, errors.New("OpenAPI documents are limited to 16 MiB")
+		return nil, errors.New(locales.ProblemOpenAPISize())
 	}
 	data := []byte(source)
 	if !jsontext.Value(data).IsValid() {
@@ -105,7 +105,7 @@ func parseOpenAPI(source string) (*openapi3.T, error) {
 		return nil, err
 	}
 	if version := doc.OpenAPIMajorMinor(); version != "3.0" && version != "3.1" {
-		return nil, fmt.Errorf("supported versions are OpenAPI 3.0.x and 3.1.x, not %q", doc.OpenAPI)
+		return nil, errors.New(locales.ProblemOpenAPIVersion(doc.OpenAPI))
 	}
 	if err := doc.Validate(context.Background(), openapi3.EnableMultiError()); err != nil {
 		return nil, err
@@ -137,7 +137,7 @@ var pathVariable = regexp.MustCompile(`\{([^{}]+)\}`)
 func generateOpenAPI(requests []savedRequest, collection string) (apiSpec, error) {
 	list := collectionRequests(requests, collection)
 	if len(list) == 0 {
-		return apiSpec{}, errors.New("save at least one request in this collection first")
+		return apiSpec{}, errors.New(locales.ProblemOpenAPIEmpty())
 	}
 	doc := &openapi3.T{
 		OpenAPI: "3.0.3", Info: &openapi3.Info{Title: cmp.Or(collection, locales.SavedRequests()), Version: "1.0.0"},
@@ -232,14 +232,14 @@ func generateOpenAPI(requests []savedRequest, collection string) (apiSpec, error
 		}
 	}
 	if doc.Paths.Len() == 0 {
-		return apiSpec{}, errors.New("this collection contains no supported HTTP endpoints")
+		return apiSpec{}, errors.New(locales.ProblemOpenAPINoEndpoints())
 	}
 	data, err := json.Marshal(doc, jsontext.WithIndent("  "), json.Deterministic(true))
 	if err != nil {
 		return apiSpec{}, err
 	}
 	if _, err := parseOpenAPI(string(data)); err != nil {
-		return apiSpec{}, fmt.Errorf("generated draft: %w", err)
+		return apiSpec{}, fmt.Errorf("%s: %w", locales.ProblemOpenAPIDraft(), err)
 	}
 	return apiSpec{Source: string(data), Collection: collection, Fingerprint: collectionFingerprint(list), Notes: notes}, nil
 }

@@ -3,7 +3,6 @@ package app
 import (
 	"errors"
 	"fmt"
-	"github.com/baba983/vscroxy/internal/uikit"
 	"io/fs"
 	"maps"
 	"os"
@@ -13,11 +12,13 @@ import (
 
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/store"
+	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/internal/vault"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 // vaultKeyName is the vault key's entry in the system's credential store.
@@ -99,7 +100,7 @@ func (a *app) vaultKey(create bool) (key []byte, inFile bool, err error) {
 	case err == nil:
 		return key, false, nil
 	case !errors.Is(err, mygo.ErrSecretNotFound) && !unsupported:
-		return nil, false, fmt.Errorf("read the vault key: %w", err)
+		return nil, false, fmt.Errorf("%s: %w", locales.ProblemVaultRead(), err)
 	}
 	if key, err := os.ReadFile(v.keyPath); err == nil {
 		return key, true, nil
@@ -107,13 +108,13 @@ func (a *app) vaultKey(create bool) (key []byte, inFile bool, err error) {
 		return nil, false, err
 	}
 	if !create {
-		return nil, false, errors.New("the vault key is missing from this system's credential store, so the vault cannot be opened")
+		return nil, false, errors.New(locales.ProblemVaultMissing())
 	}
 	key = vault.NewKey()
 	if err := credentials.Set(vaultKeyName, key); err == nil {
 		return key, false, nil
 	} else if !errors.Is(err, errors.ErrUnsupported) {
-		return nil, false, fmt.Errorf("keep the vault key: %w", err)
+		return nil, false, fmt.Errorf("%s: %w", locales.ProblemVaultKeep(), err)
 	}
 	if err := os.MkdirAll(filepath.Dir(v.keyPath), 0o700); err != nil {
 		return nil, false, err
@@ -150,7 +151,9 @@ func (a *app) requestContext(r request.Request, resolve request.Resolver) reques
 	reads := slices.ContainsFunc(names, func(name string) bool { return strings.HasPrefix(name, "vault:") })
 	if reads || in.ScriptVault {
 		if err := a.ensureVault(); err != nil {
-			in.Vault = func(string, string) (string, error) { return "", fmt.Errorf("the vault is locked: %w", err) }
+			in.Vault = func(string, string) (string, error) {
+				return "", fmt.Errorf("%s: %w", locales.ProblemVaultLocked(), err)
+			}
 			return in
 		}
 	}
@@ -247,16 +250,18 @@ func (v *vaultState) rowEditor(i int) {
 		})
 		label := derive(func() string {
 			if v.rows[i].revealed {
-				return locales.Hide()
+				return locales.SecretRow(locales.Hide(), i+1)
 			}
-			return locales.Reveal()
+			return locales.SecretRow(locales.Reveal(), i+1)
 		}).Get
-
-		uikit.Tip(uikit.SecondaryButton("◉").Label(derive(func() string { return locales.SecretRow(label(), i+1) }).Get), derive(func() string {
-			return locales.SecretRow(label(), i+1)
-		}).Get).Style(style.Width(34), style.Padding(0)).OnClick(act(func() { v.rows[i].revealed = !v.rows[i].revealed }))
-		uikit.Tip(uikit.SecondaryButton("×").Label(locales.RemoveSecret(i+1)), locales.RemoveSecret(i+1)).
-			Style(style.Width(34), style.Padding(0)).
+		uikit.Tip(uikit.ToolbarButton("", "", false).Label(label), label).Style(style.Width(uikit.HeightControl), style.Padding(0), style.Justify(style.Center)).Children(func() {
+			ui.Show(func() bool { return v.rows[i].revealed }, func() {
+				ui.Icon(hideIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
+			}, func() {
+				ui.Icon(lucide.Eye()).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
+			})
+		}).OnClick(act(func() { v.rows[i].revealed = !v.rows[i].revealed }))
+		uikit.IconButton(locales.RemoveSecret(i+1), locales.RemoveSecret(i+1), closeIcon).
 			OnClick(act(func() { v.rows = slices.Delete(v.rows, i, i+1) }))
 	})
 }
@@ -270,7 +275,7 @@ func (a *app) vaultModal(t *ui.Theme) {
 			uikit.DialogTitle(locales.Vault2())
 			uikit.Meta(locales.UseVaultNameInA())
 			ui.Show(observeValue(func() bool { return v.problem != "" }).Get, func() {
-				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
+				uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
 					uikit.Callout(uikit.CalloutDanger, v.problem, nil)
 				})
 				uikit.DialogFooter().Children(func() {
@@ -287,9 +292,9 @@ func (a *app) vaultModal(t *ui.Theme) {
 					where = locales.EncryptedKeyNoStore(v.keyPath)
 				}
 				uikit.Meta(where)
-				// The rows' scroll leaves the same side room for input focus rings.
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceXS))).Children(func() {
-					for i, label := range []string{"NAME", "VALUE", "ALLOWED DOMAINS"} {
+				// The rows' scroll leaves the same room at its end for its bar.
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.PaddingEnd(t.Space(uikit.SpaceM))).Children(func() {
+					for i, label := range []string{locales.VaultNameColumn(), locales.VaultValueColumn(), locales.VaultDomainsColumn()} {
 						grow := float32(2)
 						if i == 0 {
 							grow = 1
@@ -298,9 +303,9 @@ func (a *app) vaultModal(t *ui.Theme) {
 							uikit.Label(label).Style(style.Width(style.Fill), style.Padding(0, t.Space(uikit.SpaceM)))
 						})
 					}
-					ui.Box().Style(style.Width(76)) // the two row buttons and the gap between them
+					ui.Box().Style(style.Width(2*uikit.HeightControl + t.Space(uikit.SpaceM))) // the two row buttons and the gap between them
 				})
-				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceXS))).Children(func() {
+				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.PaddingEnd(t.Space(uikit.SpaceM))).Children(func() {
 					ui.DynamicOn(observeValue(func() int { return len(v.rows) }).Get, func(n int) {
 						for i := range n {
 							v.rowEditor(i)

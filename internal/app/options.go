@@ -27,6 +27,7 @@ var optionSets = map[string][]string{
 	"body types":        bodyTypes,
 	"response formats":  responseFormats,
 	"directions":        directions,
+	"session colors":    sessionColors,
 }
 
 // optionLabel says an option's value in the app's language. A value without a
@@ -131,6 +132,8 @@ func optionLabelFor(msgs locales.Messages, value string) string {
 		return msgs.Any()
 	case "Marked":
 		return msgs.Marked()
+	case "No color":
+		return msgs.NoColor()
 	case "Red":
 		return msgs.ColorRed()
 	case "Orange":

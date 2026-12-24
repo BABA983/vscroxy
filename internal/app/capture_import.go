@@ -3,7 +3,7 @@ package app
 import (
 	"cmp"
 	"context"
-	"fmt"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -26,7 +26,7 @@ func (a *app) importCaptureSession() {
 		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
 			Title: locales.ImportCaptureSession2(),
 			Filters: []mygo.FileFilter{{
-				Name:       "Charles or Proxyman capture",
+				Name:       locales.FileCharlesCapture(),
 				Extensions: []string{"chlsj", "chlsx", "chlz", "chls", "proxymanlogv2", "proxymanlog"},
 			}},
 		})
@@ -60,7 +60,7 @@ func (a *app) importCharlesSettings() {
 		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
 			Title: locales.ImportCharlesSettings2(),
 			Filters: []mygo.FileFilter{{
-				Name:       "Charles settings export",
+				Name:       locales.FileCharlesSettings(),
 				Extensions: []string{"xml"},
 			}},
 		})
@@ -82,7 +82,7 @@ func (a *app) importCharlesSettingsFile(path string) {
 		return
 	}
 	if info.Size() > imports.MaxCaptureFileSize {
-		a.fail(locales.ImportCharlesSettings2(), fmt.Errorf("%s: the file is larger than %d MiB", filepath.Base(path), imports.MaxCaptureFileSize>>20))
+		a.fail(locales.ImportCharlesSettings2(), errors.New(locales.ProblemFileTooLarge(filepath.Base(path), imports.MaxCaptureFileSize>>20)))
 		return
 	}
 	data, err := os.ReadFile(path)
@@ -313,19 +313,19 @@ func readCapturePath(path string) (imports.Capture, error) {
 		return imports.Capture{}, err
 	}
 	if info.Mode()&os.ModeSymlink != 0 {
-		return imports.Capture{}, fmt.Errorf("%s: choose a real file or folder, not a symbolic link", filepath.Base(path))
+		return imports.Capture{}, errors.New(locales.ProblemFileSymlink(filepath.Base(path)))
 	}
 	if info.IsDir() {
 		if strings.EqualFold(filepath.Ext(path), ".proxymanlog") {
 			return imports.ReadProxymanDir(path)
 		}
-		return imports.Capture{}, fmt.Errorf("%s: choose a capture file, or a .proxymanlog folder", filepath.Base(path))
+		return imports.Capture{}, errors.New(locales.ProblemFileCapture(filepath.Base(path)))
 	}
 	if !info.Mode().IsRegular() {
-		return imports.Capture{}, fmt.Errorf("%s: not a regular file", filepath.Base(path))
+		return imports.Capture{}, errors.New(locales.ProblemFileNotRegular(filepath.Base(path)))
 	}
 	if info.Size() > imports.MaxCaptureFileSize {
-		return imports.Capture{}, fmt.Errorf("%s: the file is larger than %d MiB", filepath.Base(path), imports.MaxCaptureFileSize>>20)
+		return imports.Capture{}, errors.New(locales.ProblemFileTooLarge(filepath.Base(path), imports.MaxCaptureFileSize>>20))
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {

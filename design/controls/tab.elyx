@@ -63,7 +63,7 @@ export tab-pressed = frame : tab {
 export tab-focus = frame : tab {
   left: 216px,
   top: 0px,
-  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }
 
 export tab-on = frame : tab {

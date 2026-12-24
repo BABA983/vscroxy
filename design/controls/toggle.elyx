@@ -84,7 +84,7 @@ export radio-off = frame : radio {
   }
 }
 
-// Checkbox with its label. The focus ring goes round the box alone.
+// Checkbox with its label. The focus ring sits just inside the box's own edge.
 @variants(check-off, check-focus, check-disabled, check-off-disabled)
 export check-on = frame {
   top: 40px,
@@ -117,8 +117,8 @@ export check-focus = frame : check-on {
   @with-variant(box-off)
   mark {
     border: [
-      {color: Colors.colors.primary, width: Sizes.strokes.hairline},
-      {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+      {color: Colors.colors.ring, width: 2px},
+      {color: Colors.colors.primary, width: Sizes.strokes.hairline}
     ]
   }
 }
@@ -184,7 +184,10 @@ export radio-row-focus = frame : radio-row {
   left: 240px,
 
   mark {
-    border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+    border: [
+      {color: Colors.colors.primary-foreground, width: 2px},
+      {color: Colors.colors.primary, width: Sizes.strokes.hairline}
+    ]
   }
 }
 
@@ -222,7 +225,10 @@ export switch-off = frame : switch {
 export switch-focus = frame : switch {
   top: 120px,
   left: 120px,
-  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  border: [
+    {color: Colors.colors.primary-foreground, width: 2px},
+    {color: Colors.colors.switch-on, width: Sizes.strokes.hairline}
+  ]
 }
 
 export switch-disabled = frame : switch {
@@ -300,7 +306,10 @@ export compact-radio-focus = frame : compact-radio {
   left: 240px,
 
   mark {
-    border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+    border: [
+      {color: Colors.colors.primary-foreground, width: 2px},
+      {color: Colors.colors.primary, width: Sizes.strokes.hairline}
+    ]
   }
 }
 

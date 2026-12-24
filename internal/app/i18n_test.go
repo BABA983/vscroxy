@@ -9,6 +9,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"iter"
 	"maps"
 	"os"
 	"path/filepath"
@@ -45,7 +46,7 @@ func TestCatalogsMatch(t *testing.T) {
 	sameInChinese := map[string]bool{
 		"rewritePlaceholder": true, // A valid condition in either locale.
 		"addedUpdated":       true, "android": true, "authBasic": true, "authNtlm": true, "base64": true, "bearer": true, "contentTypeApplicationJson": true,
-		"cookieUrl": true, "cookieHttpOnlyColumn": true, "cookieSecureColumn": true, "cookieSameSite": true,
+		"diagCaFingerprint": true, "cookieUrl": true, "cookieHttpOnlyColumn": true, "cookieSecureColumn": true, "cookieSameSite": true,
 		"eventLineKind": true, "eventLineNameSize": true, "eventLineSize": true, "grpcEventLine": true,
 		// Find's compact option marks are VS Code's glyphs in every language.
 		"findCaseMark": true, "findRegexpMark": true, "findWordMark": true, "preserveCaseBadge": true,
@@ -155,7 +156,8 @@ type textArgs struct {
 
 // textPositions maps the functions that show text to where they take it. The
 // kit's are read from its signatures, so a parameter added or moved there is
-// followed here; only MyGo's own and this package's are listed by hand.
+// followed here, and this package's from where they pass their parameters on;
+// only MyGo's own and the notices are listed by hand.
 func textPositions(t *testing.T) map[string]textArgs {
 	t.Helper()
 	first := textArgs{at: []int{0}}
@@ -228,7 +230,124 @@ func textPositions(t *testing.T) map[string]textArgs {
 			}
 		}
 	}
+	files, err = filepath.Glob("*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	funcs := map[string][]function{}
+	for _, path := range files {
+		if strings.HasSuffix(path, "_test.go") {
+			continue
+		}
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, decl := range file.Decls {
+			if d, ok := decl.(*ast.FuncDecl); ok && d.Body != nil {
+				funcs[d.Name.Name] = append(funcs[d.Name.Name], function{d.Type, d.Body})
+			}
+		}
+	}
+	followText(positions, funcs)
 	return positions
+}
+
+// function is the signature and the body of a function or a closure.
+type function struct {
+	sig  *ast.FuncType
+	body *ast.BlockStmt
+}
+
+// followText adds to positions the string parameters that funcs hand on to a
+// position already there, directly or through one another.
+func followText(positions map[string]textArgs, funcs map[string][]function) {
+	for changed := true; changed; {
+		changed = false
+		for name, fns := range funcs {
+			for _, fn := range fns {
+				index, i := map[string]int{}, 0
+				for _, param := range fn.sig.Params.List {
+					id, ok := param.Type.(*ast.Ident)
+					for _, p := range param.Names {
+						if ok && id.Name == "string" {
+							index[p.Name] = i
+						}
+						i++
+					}
+				}
+				ast.Inspect(fn.body, func(n ast.Node) bool {
+					call, ok := n.(*ast.CallExpr)
+					if !ok {
+						return true
+					}
+					args := slices.Collect(textIn(call, positions))
+					if isError(call) {
+						args = append(args, call.Args[0])
+					}
+					for _, arg := range args {
+						id, ok := arg.(*ast.Ident)
+						if !ok {
+							continue
+						}
+						at, ok := index[id.Name]
+						if pos := positions[name]; ok && !slices.Contains(pos.at, at) {
+							pos.at = append(slices.Clip(pos.at), at)
+							positions[name], changed = pos, true
+						}
+					}
+					return true
+				})
+			}
+		}
+	}
+}
+
+// isError reports a call that makes an error of its first argument, which a
+// notice or a field then shows.
+func isError(call *ast.CallExpr) bool {
+	fn, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok || len(call.Args) == 0 {
+		return false
+	}
+	pkg, ok := fn.X.(*ast.Ident)
+	return ok && (pkg.Name == "errors" && fn.Sel.Name == "New" || pkg.Name == "fmt" && fn.Sel.Name == "Errorf")
+}
+
+// textIn yields the arguments of call that a screen shows as text.
+func textIn(call *ast.CallExpr, positions map[string]textArgs) iter.Seq[ast.Expr] {
+	name := ""
+	switch fn := call.Fun.(type) {
+	case *ast.SelectorExpr:
+		name = fn.Sel.Name
+	case *ast.Ident:
+		name = fn.Name
+	}
+	pos := positions[name]
+	return func(yield func(ast.Expr) bool) {
+		for i, arg := range call.Args {
+			if (slices.Contains(pos.at, i) || pos.rest > 0 && i >= pos.rest) && !yield(arg) {
+				return
+			}
+		}
+	}
+}
+
+// closures are the functions body binds to a name.
+func closures(body ast.Node) map[string][]function {
+	found := map[string][]function{}
+	ast.Inspect(body, func(n ast.Node) bool {
+		if x, ok := n.(*ast.AssignStmt); ok && len(x.Lhs) == len(x.Rhs) {
+			for i, l := range x.Lhs {
+				id, named := l.(*ast.Ident)
+				if fn, ok := x.Rhs[i].(*ast.FuncLit); ok && named {
+					found[id.Name] = append(found[id.Name], function{fn.Type, fn.Body})
+				}
+			}
+		}
+		return true
+	})
+	return found
 }
 
 // The check above passes when it looks in the wrong places, so this one gives
@@ -248,6 +367,20 @@ func screen() {
 	uikit.Tabs(tab, "not-shown", "a tab", "another tab")
 	uikit.Tabs(tab, "not-shown", uikit.Tab{Label: "a counted tab", Count: "3"})
 	do("not-shown", "an action", run)
+	field := func(placeholder, key string) { uikit.Input(a.value(key)).Placeholder(placeholder) }
+	short := func(key, hint string) { field(hint, key) }
+	field("a closure's text", "not-shown")
+	short("not-shown", "text through two closures")
+	uikit.Hint(map[string]string{"not-shown": "text from a map"}[kind])
+	for _, heading := range []string{"a heading"} {
+		uikit.Label(heading)
+	}
+	check.detail = append(check.detail, "a line added to a field")
+	for _, line := range check.detail {
+		uikit.Hint(cmp.Or(line, "a fallback"))
+	}
+	a.fail(title(), errors.New("an error's text"))
+	open([]mygo.FileFilter{{Name: "a file type", Extensions: []string{"not-shown"}}})
 }`
 	if err := os.WriteFile(path, []byte(source), 0o600); err != nil {
 		t.Fatal(err)
@@ -255,8 +388,8 @@ func screen() {
 	got := screenStrings(t, path, textPositions(t))
 	slices.Sort(got)
 	want := []string{
-		"a button", "a check box", "a counted tab", "a description", "a label", "a paragraph", "a setting",
-		"a sidebar row", "a tab", "a tip", "a tooltip", "a variable", "an action", "an error", "another tab", "its hint",
+		"a button", "a check box", "a closure's text", "a counted tab", "a description", "a fallback", "a file type", "a heading", "a label", "a line added to a field", "a paragraph", "a setting",
+		"a sidebar row", "a tab", "a tip", "a tooltip", "a variable", "an action", "an error", "an error's text", "another tab", "its hint", "text from a map", "text through two closures",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("found %q\nwant  %q", got, want)
@@ -290,23 +423,36 @@ func screenStrings(t *testing.T, path string, positions map[string]textArgs) []s
 	}
 	// screen collects the strings the UI positions in node take.
 	screen := func(node ast.Node, s *scope) {
+		positions, local := maps.Clone(positions), closures(node)
+		for name := range local {
+			// A closure hides the package's function of the same name.
+			delete(positions, name)
+		}
+		followText(positions, local)
 		ast.Inspect(node, func(n ast.Node) bool {
 			switch x := n.(type) {
 			case *ast.CallExpr:
-				name := ""
-				switch fn := x.Fun.(type) {
-				case *ast.SelectorExpr:
-					name = fn.Sel.Name
-				case *ast.Ident:
-					name = fn.Name
+				for arg := range textIn(x, positions) {
+					add(s, arg)
 				}
-				pos := positions[name]
-				for i, arg := range x.Args {
-					if slices.Contains(pos.at, i) || pos.rest > 0 && i >= pos.rest {
-						add(s, arg)
-					}
+				// The control files' errors answer an agent, not a reader.
+				if isError(x) && !strings.HasPrefix(filepath.Base(path), "control") {
+					add(s, x.Args[0])
 				}
 			case *ast.CompositeLit:
+				// The system's file dialogs show the name of each filter.
+				if list, ok := x.Type.(*ast.ArrayType); ok {
+					if of, ok := list.Elt.(*ast.SelectorExpr); ok && of.Sel.Name == "FileFilter" {
+						ast.Inspect(x, func(n ast.Node) bool {
+							if kv, ok := n.(*ast.KeyValueExpr); ok {
+								if key, ok := kv.Key.(*ast.Ident); ok && key.Name == "Name" {
+									add(s, kv.Value)
+								}
+							}
+							return true
+						})
+					}
+				}
 				if id, ok := x.Type.(*ast.Ident); ok && id.Name == "notice" {
 					for _, e := range x.Elts {
 						kv, ok := e.(*ast.KeyValueExpr)
@@ -353,7 +499,7 @@ func screenStrings(t *testing.T, path string, positions map[string]textArgs) []s
 				if len(x.Lhs) == len(x.Rhs) {
 					for i, l := range x.Lhs {
 						if sel, ok := l.(*ast.SelectorExpr); ok {
-							global.fieldVals[sel.Sel.Name] = append(global.fieldVals[sel.Sel.Name], c.values(x.Rhs[i])...)
+							global.fieldVals[sel.Sel.Name] = append(global.fieldVals[sel.Sel.Name], c.lines(x.Rhs[i])...)
 						}
 					}
 				}
@@ -423,7 +569,20 @@ func (s *scope) bind(node ast.Node) {
 			}
 			for i, l := range x.Lhs {
 				if id, ok := l.(*ast.Ident); ok {
-					s.vars[id.Name] = append(slices.Clip(s.vars[id.Name]), s.values(x.Rhs[i])...)
+					of := s.values
+					if _, call := x.Rhs[i].(*ast.CallExpr); call {
+						of = s.lines // Lines appended to a list.
+					}
+					s.vars[id.Name] = append(slices.Clip(s.vars[id.Name]), of(x.Rhs[i])...)
+				}
+			}
+		case *ast.RangeStmt:
+			// The variable of a loop over a list written in place, or a field's.
+			value, named := x.Value.(*ast.Ident)
+			switch x.X.(type) {
+			case *ast.CompositeLit, *ast.SelectorExpr:
+				if named {
+					s.vars[value.Name] = append(slices.Clip(s.vars[value.Name]), s.lines(x.X)...)
 				}
 			}
 		case *ast.ValueSpec:
@@ -437,8 +596,35 @@ func (s *scope) bind(node ast.Node) {
 	})
 }
 
+// all are the strings any of the expressions may hold.
+func (s *scope) all(list []ast.Expr) []string {
+	var all []string
+	for _, e := range list {
+		all = append(all, s.values(e)...)
+	}
+	return all
+}
+
+// lines are the strings of a list that is shown line by line: one written in
+// place, or appended to. values leaves lists out, since most are the options of
+// a select, whose names TestOptionLabels covers.
+func (s *scope) lines(e ast.Expr) []string {
+	switch x := e.(type) {
+	case *ast.CompositeLit:
+		if _, ok := x.Type.(*ast.ArrayType); ok {
+			return s.all(x.Elts)
+		}
+	case *ast.CallExpr:
+		if fn, ok := x.Fun.(*ast.Ident); ok && fn.Name == "append" {
+			return append(s.lines(x.Args[0]), s.all(x.Args[1:])...)
+		}
+	}
+	return s.values(e)
+}
+
 // values are the strings an expression may hold: a literal, a concatenation
-// of them, a variable bound to them, or a call of a function that returns them.
+// of them, a variable bound to them, a map of them looked up in place, or a
+// call of a function that returns them.
 func (s *scope) values(e ast.Expr) []string {
 	switch x := e.(type) {
 	case *ast.BasicLit:
@@ -457,11 +643,27 @@ func (s *scope) values(e ast.Expr) []string {
 		return s.vars[x.Name]
 	case *ast.SelectorExpr:
 		return s.fieldVals[x.Sel.Name]
+	case *ast.IndexExpr:
+		var all []string
+		if table, ok := x.X.(*ast.CompositeLit); ok {
+			for _, e := range table.Elts {
+				if kv, ok := e.(*ast.KeyValueExpr); ok {
+					all = append(all, s.values(kv.Value)...)
+				}
+			}
+		}
+		return all
 	case *ast.CallExpr:
 		switch fn := x.Fun.(type) {
 		case *ast.Ident:
 			return s.funcs[fn.Name]
 		case *ast.SelectorExpr:
+			if id, ok := fn.X.(*ast.Ident); ok && id.Name == "cmp" && fn.Sel.Name == "Or" {
+				return s.all(x.Args)
+			}
+			if id, ok := fn.X.(*ast.Ident); ok && id.Name == "strings" && fn.Sel.Name == "Join" {
+				return s.lines(x.Args[0])
+			}
 			// fmt.Sprintf and fmt.Errorf show their format, and a method
 			// returns the strings of its return statements.
 			if id, ok := fn.X.(*ast.Ident); ok && id.Name == "fmt" && (fn.Sel.Name == "Sprintf" || fn.Sel.Name == "Errorf") && len(x.Args) > 0 {

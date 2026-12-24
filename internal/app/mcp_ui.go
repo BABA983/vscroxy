@@ -326,7 +326,7 @@ func (a *app) mcpConnectionEditor(t *ui.Theme, d *requestDocument, u *mcpDocumen
 		d.mcpConfig.ProtocolVersion = value
 		changed()
 	})
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceXS))).Disabled(observeField(&d.composeWaiting).Get).Children(func() {
+	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Disabled(observeField(&d.composeWaiting).Get).Children(func() {
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
 			uikit.Select(transport, []string{request.MCPTransportStreamableHTTP, request.MCPTransportSSE, request.MCPTransportStdio}).
 				Label(locales.McpTransport()).Style(style.Width(190))
@@ -767,7 +767,7 @@ func (a *app) mcpResult(t *ui.Theme, u *mcpDocument, s mcpSnapshot) {
 			uikit.Meta(derive(func() string { return u.session.snapshot().progress }).Get).Style(style.Padding(0, t.Space(uikit.SpaceL)), style.SingleLine(true))
 		})
 		ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			uikit.Body(result.Kind+" · "+cmp.Or(result.Title, "result")).Style(style.Grow(1), style.SingleLine(true))
+			uikit.Body(result.Kind+" · "+cmp.Or(result.Title, locales.McpUntitledResult())).Style(style.Grow(1), style.SingleLine(true))
 			if result.IsError {
 				uikit.ErrorText("isError")
 			} else {
@@ -1004,14 +1004,14 @@ func (a *app) mcpSessionPane(t *ui.Theme, u *mcpDocument, s mcpSnapshot) {
 					uikit.Meta(locales.McpCommandSummary(info.Command, info.ArgsCount, info.EnvCount)).Style(style.MaxLines(2))
 				}
 				var settings []string
-				settings = append(settings, "timeout "+cmp.Or(info.Timeout, "none"))
+				settings = append(settings, locales.McpServerTimeout(cmp.Or(info.Timeout, locales.NoneLower())))
 				if info.Insecure {
-					settings = append(settings, "certificate verification off")
+					settings = append(settings, locales.McpServerInsecure())
 				} else {
-					settings = append(settings, "certificates verified")
+					settings = append(settings, locales.McpServerVerified())
 				}
 				if info.Proxied {
-					settings = append(settings, "through capture proxy")
+					settings = append(settings, locales.McpServerProxied())
 				}
 				uikit.Meta(strings.Join(settings, " · ")).Style(style.MaxLines(2))
 				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"net/url"
 	"strings"
@@ -29,7 +30,7 @@ func (a *app) exportReproBundle(item *savedSession) {
 	go guarded(func() {
 		path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
 			Title: locales.ExportReproBundle(), DefaultPath: brand.Name + "-repro.json",
-			Filters: []mygo.FileFilter{{Name: "Repro bundle", Extensions: []string{"json"}}},
+			Filters: []mygo.FileFilter{{Name: locales.FileReproBundle(), Extensions: []string{"json"}}},
 		})
 		if err != nil {
 			a.fail(locales.ExportReproBundle(), err)
@@ -78,7 +79,7 @@ func buildReproBundle(file sessionFile) ([]byte, error) {
 		})
 	}
 	if len(requests) == 0 {
-		return nil, fmt.Errorf("this session has no HTTP(S) flows")
+		return nil, errors.New(locales.ProblemSessionNoHTTP())
 	}
 	collection, _, err := postman.WriteCollection(collectionName, requests, nil)
 	if err != nil {

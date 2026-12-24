@@ -4,13 +4,13 @@ import (
 	"bytes"
 	"encoding/json/v2"
 	"errors"
-	"fmt"
 	"net/url"
 	"slices"
 	"strings"
 	"uuid"
 
 	"github.com/baba983/vscroxy/internal/request"
+	"github.com/baba983/vscroxy/locales"
 )
 
 type responseRefPlan struct {
@@ -39,26 +39,26 @@ func responseRefPointer(path []string) string {
 func (a *app) planResponseRefs(w *tokenLinkPreview, index int) (*responseRefPlan, error) {
 	if w == nil || w.busy || len(w.refAnalysis.Suggestions) == 0 ||
 		index < 0 || index >= len(w.refAnalysis.Suggestions) || len(w.flows) == 0 {
-		return nil, errors.New("choose a completed response reference analysis")
+		return nil, errors.New(locales.ProblemRefAnalysis())
 	}
 	if a.requestsProblem != "" || a.envsProblem != "" || a.library.root == "" || a.envsPath == "" || a.activeEnv == "" {
-		return nil, errors.New("repair collection and environment storage first")
+		return nil, errors.New(locales.ProblemRefStorage())
 	}
 	if s := a.collectionRecording; s != nil && (s.Active || s.Busy) {
-		return nil, errors.New("stop collection recording before applying response references")
+		return nil, errors.New(locales.ProblemRefRecording())
 	}
 	env := slices.IndexFunc(a.envs, func(e environment) bool { return e.Name == a.activeEnv })
 	if env < 0 {
-		return nil, errors.New("select an existing environment")
+		return nil, errors.New(locales.ProblemRefEnvironment())
 	}
 	suggestion := w.refAnalysis.Suggestions[index]
 	source := slices.IndexFunc(w.flows, func(f flow) bool { return f.id == suggestion.Source })
 	if source < 0 {
-		return nil, errors.New("capture evidence is unavailable; analyze again")
+		return nil, errors.New(locales.ProblemEvidenceGone())
 	}
 	sourceMatches := a.matchingRequestsWithVars(w.flows[source], a.envs[env].values())
 	if len(sourceMatches) != 1 || sourceMatches[0].ID == "" {
-		return nil, errors.New("the response source must match exactly one saved request")
+		return nil, errors.New(locales.ProblemRefSource())
 	}
 	src := sourceMatches[0]
 	expression := responseRefExpression(src.Name, suggestion.Path)
@@ -72,18 +72,18 @@ func (a *app) planResponseRefs(w *tokenLinkPreview, index int) (*responseRefPlan
 	for _, consumer := range suggestion.Consumers {
 		at := slices.IndexFunc(w.flows, func(f flow) bool { return f.id == consumer.Flow })
 		if at < 0 {
-			return nil, errors.New("capture evidence is unavailable; analyze again")
+			return nil, errors.New(locales.ProblemEvidenceGone())
 		}
 		matches := a.matchingRequestsWithVars(w.flows[at], a.envs[env].values())
 		if len(matches) != 1 || matches[0].ID == "" {
-			return nil, errors.New("each reused value must match exactly one saved request")
+			return nil, errors.New(locales.ProblemRefConsumer())
 		}
 		r := matches[0]
 		if r.ID == src.ID {
-			return nil, errors.New("the source and consumer must be different requests")
+			return nil, errors.New(locales.ProblemRefSame())
 		}
 		if responseRefCollectionRoot(r.Collection) != responseRefCollectionRoot(src.Collection) {
-			return nil, errors.New("a response reference only reaches requests in the same collection")
+			return nil, errors.New(locales.ProblemRefCollection())
 		}
 		current, ok := p.after[r.ID]
 		if !ok {
@@ -100,7 +100,7 @@ func (a *app) planResponseRefs(w *tokenLinkPreview, index int) (*responseRefPlan
 		}
 	}
 	if len(p.Consumers) == 0 {
-		return nil, errors.New("no saved consumer to update")
+		return nil, errors.New(locales.ProblemRefNoConsumer())
 	}
 	if err := a.checkResponseRefPlan(p); err != nil {
 		return nil, err
@@ -124,7 +124,7 @@ func replaceResponseRefInRequest(r savedRequest, at responseRefConsumer, token, 
 		return linkBearerRequest(r, vars, token, expression)
 	case "Header":
 		if r.Auth.Type != "" && r.Auth.Type != "None" {
-			return r, errors.New("a response reference cannot overwrite inherited or generated auth")
+			return r, errors.New(locales.ProblemRefAuth())
 		}
 		var changed bool
 		lines := strings.Split(r.Headers, "\n")
@@ -134,7 +134,7 @@ func replaceResponseRefInRequest(r savedRequest, at responseRefConsumer, token, 
 				continue
 			}
 			if strings.Count(request.ExpandVars(value, vars), token) != 1 {
-				return r, errors.New("the saved header no longer matches the captured evidence")
+				return r, errors.New(locales.ProblemRefHeader())
 			}
 			lines[i] = key + ":" + strings.Replace(value, token, expression, 1)
 			changed = true
@@ -146,70 +146,70 @@ func replaceResponseRefInRequest(r savedRequest, at responseRefConsumer, token, 
 				continue
 			}
 			if strings.Count(request.ExpandVars(r.HeaderList[i].Value, vars), token) != 1 {
-				return r, errors.New("the saved header no longer matches the captured evidence")
+				return r, errors.New(locales.ProblemRefHeader())
 			}
 			r.HeaderList[i].Value = strings.Replace(r.HeaderList[i].Value, token, expression, 1)
 			changed = true
 			break
 		}
 		if !changed {
-			return r, errors.New("the saved header no longer matches the captured evidence")
+			return r, errors.New(locales.ProblemRefHeader())
 		}
 		r.Headers = strings.Join(lines, "\n")
 		return r, nil
 	case "Query":
 		u, err := url.Parse(request.ExpandVars(r.URL, vars))
 		if err != nil || !slices.Contains(u.Query()[at.Name], token) {
-			return r, errors.New("the saved query parameter no longer matches the captured evidence")
+			return r, errors.New(locales.ProblemRefQuery())
 		}
 		if strings.Count(r.URL, token) != 1 {
-			return r, errors.New("the query value comes from a variable; make it explicit before applying")
+			return r, errors.New(locales.ProblemRefQueryVariable())
 		}
 		r.URL = strings.Replace(r.URL, token, expression, 1)
 		return r, nil
 	case "Body":
 		if strings.Count(request.ExpandVars(r.Body, vars), token) != 1 || strings.Count(r.Body, token) != 1 {
-			return r, errors.New("the saved body no longer matches the captured evidence; make the value explicit first")
+			return r, errors.New(locales.ProblemRefBody())
 		}
 		r.Body = strings.Replace(r.Body, token, expression, 1)
 		return r, nil
 	}
-	return r, fmt.Errorf("unsupported response reference location %q", at.Field)
+	return r, errors.New(locales.ProblemRefLocation(at.Field))
 }
 
 func (a *app) checkResponseRefPlan(p *responseRefPlan) error {
 	if a.envsProblem != "" || a.requestsProblem != "" || a.quitting() {
-		return errors.New("storage or application is unavailable")
+		return errors.New(locales.ProblemStorageUnavailable())
 	}
 	if s := a.collectionRecording; s != nil && (s.Active || s.Busy) {
-		return errors.New("stop collection recording before applying response references")
+		return errors.New(locales.ProblemRefRecording())
 	}
 	for _, d := range a.documents {
 		if _, affected := p.before[d.assetID]; affected && (d.dirty() || d.composeWaiting) {
-			return errors.New("save or close affected request drafts and wait for sends to finish")
+			return errors.New(locales.ProblemDraftsOpen())
 		}
 	}
 	for id, before := range p.before {
 		at := slices.IndexFunc(a.requests, func(r savedRequest) bool { return r.ID == id })
 		if at < 0 {
-			return errors.New("a target request was removed; prepare the proposal again")
+			return errors.New(locales.ProblemTargetRemoved())
 		}
 		if !bytes.Equal(mustJSON(a.requests[at]), before) {
-			return errors.New("a target request changed; prepare the proposal again")
+			return errors.New(locales.ProblemTargetChanged())
 		}
 	}
 	folders, _ := json.Marshal(a.folders, json.Deterministic(true))
 	globals, _ := json.Marshal(a.globals, json.Deterministic(true))
 	if !bytes.Equal(folders, p.folders) || !bytes.Equal(globals, p.globals) {
-		return errors.New("collection settings changed; prepare the proposal again")
+		return errors.New(locales.ProblemCollectionChanged())
 	}
 	at := slices.IndexFunc(a.envs, func(e environment) bool { return e.Name == p.environmentName })
 	if at < 0 {
-		return errors.New("the environment was removed; prepare the proposal again")
+		return errors.New(locales.ProblemRefEnvironmentRemoved())
 	}
 	environment, _ := json.Marshal(a.envs[at], json.Deterministic(true))
 	if !bytes.Equal(environment, p.environment) {
-		return errors.New("the environment changed; prepare the proposal again")
+		return errors.New(locales.ProblemRefEnvironmentChanged())
 	}
 	return nil
 }
@@ -225,7 +225,7 @@ func (a *app) applyResponseRefs(p *responseRefPlan) error {
 		}
 	}
 	if err := a.persistRequests(list); err != nil {
-		return errors.New("collection save failed; some files may be saved, so reload collections before trying again")
+		return errors.New(locales.ProblemRefSaveFailed())
 	}
 	a.refreshDocuments()
 	return nil

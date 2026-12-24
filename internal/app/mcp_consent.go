@@ -74,7 +74,7 @@ func loadMCPConsents(path string) (map[string]mcpConsentApproval, error) {
 	}
 	var file mcpConsentFile
 	if err := json.Unmarshal(data, &file); err != nil || file.Format != mcpConsentFormat || file.Version != mcpConsentVersion {
-		return map[string]mcpConsentApproval{}, fmt.Errorf("invalid MCP consent file")
+		return map[string]mcpConsentApproval{}, errors.New(locales.ProblemMCPConsent())
 	}
 	out := make(map[string]mcpConsentApproval, len(file.Approvals))
 	for key, approval := range file.Approvals {
@@ -356,7 +356,7 @@ func (a *app) mcpConsentModal(t *ui.Theme) {
 			}
 			slices.Sort(names)
 			if len(names) == 0 {
-				names = []string{"(none)"}
+				names = []string{locales.McpNoVariables()}
 			}
 			uikit.DataBody(strings.Join(names, ", ")).Selectable()
 			ui.Spacer().Style(style.Height(t.Space(uikit.SpaceM)))

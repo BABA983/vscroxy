@@ -106,7 +106,7 @@ func reportPerformance(t *ui.Theme, items []runner.Attempt) {
 		uikit.EmptyState(locales.NoResultsYet(), locales.ReportSampleHint(), nil)
 		return
 	}
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).ScrollbarStyle(uikit.OverlayScrollbar(t)).Children(func() {
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 		reportStats(t,
 			reportStat{locales.ReportSamples(), strconv.Itoa(len(all.samples)), ""},
 			reportStat{"P50", reportTime(all.percentile(50)), ""},

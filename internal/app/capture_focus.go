@@ -205,7 +205,7 @@ func (a *app) focusBar(t *ui.Theme, group *captureView) {
 				}
 				return labels
 			})
-			ui.ScrollView().Style(style.Direction(style.Horizontal), style.Overflow(style.ScrollX), style.Grow(1), style.MinWidth(0), style.Height(style.Fill), style.Align(style.Center)).Children(func() {
+			ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.Direction(style.Horizontal), style.Overflow(style.ScrollX), style.Grow(1), style.MinWidth(0), style.Height(style.Fill), style.Align(style.Center)).Children(func() {
 				ui.Breadcrumbs(labels, func(i int) { a.groupAction(group, func() { a.trimFocus(i) })() }).Label(locales.CaptureFocus()).Style(style.NoShrink(true))
 				end := ui.Box().Style(style.Width(uikit.HairlineWidth), style.Height(uikit.HairlineWidth))
 				ui.Watch(func() int { return len(labels()) }, func(_, _ int) { end.ScrollIntoView(ui.ScrollIntoViewOptions{NearestContainer: true}) })

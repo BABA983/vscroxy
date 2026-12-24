@@ -67,7 +67,8 @@ const switchOff = 0.2
 // readable edge under its knob.
 func Switch(on *ui.Signal[bool]) ui.Element {
 	c := ui.Current()
-	sw := ui.SwitchBase(on).Style(style.Width(SettingsControlHeight), style.Height(switchHeight), style.Radius(switchHeight/2))
+	sw := ui.SwitchBase(on).FocusRing(false).Style(style.Width(SettingsControlHeight), style.Height(switchHeight), style.Radius(switchHeight/2))
+	focused := paintBool(sw, sw.FocusVisible)
 	pos, rtl := float32(0), false
 	ui.Watch(on.Get, func(v, _ bool) {
 		pos = 0
@@ -100,6 +101,17 @@ func Switch(on *ui.Signal[bool]) ui.Element {
 		}
 		knob := ui.Rect{X: r.X + in + at*(r.W-r.H), Y: r.Y + in, W: d, H: d}
 		painter.Fill(knob, knobOff.Mix(knobOn, pos), d/2)
+		// Off, the track is faint and Ring reads on its edge. On, the track
+		// is ink: the ring moves one point in and takes the color that reads
+		// on it, as a filled button's does.
+		if focused() {
+			at, c := float32(0), p.Ring
+			if on.Peek() {
+				at, c = HairlineWidth, p.PrimaryForeground
+			}
+			ring := ui.Rect{X: r.X + at, Y: r.Y + at, W: r.W - 2*at, H: r.H - 2*at}
+			painter.Border(ring, c, HairlineWidth, ring.H/2)
+		}
 	})
 	return sw
 }

@@ -57,7 +57,10 @@ export primary-pressed = frame : primary {
 
 export primary-focus = frame : primary {
   left: 300px,
-  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  border: [
+    {color: Colors.colors.primary-foreground, width: 2px},
+    {color: Colors.colors.primary, width: Sizes.strokes.hairline}
+  ]
 }
 
 // MyGo halves the face and the label apart, so the label shows through twice.
@@ -110,7 +113,10 @@ export destructive-pressed = frame : destructive {
 export destructive-focus = frame : destructive {
   top: 48px,
   left: 300px,
-  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  border: [
+    {color: Colors.colors.primary-foreground, width: 2px},
+    {color: Colors.colors.danger, width: Sizes.strokes.hairline}
+  ]
 }
 
 export destructive-disabled = frame : destructive {
@@ -165,10 +171,7 @@ export secondary-pressed = frame : secondary {
 export secondary-focus = frame : secondary {
   top: 96px,
   left: 240px,
-  border: [
-    {color: Colors.colors.border, width: Sizes.strokes.hairline},
-    {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
-  ]
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }
 
 export secondary-disabled = frame : secondary {
@@ -206,10 +209,7 @@ export compact-pressed = frame : compact {
 export compact-focus = frame : compact {
   top: 144px,
   left: 240px,
-  border: [
-    {color: Colors.colors.border, width: Sizes.strokes.hairline},
-    {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
-  ]
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }
 
 export compact-disabled = frame : compact {
@@ -274,7 +274,7 @@ export link-pressed = frame : link {
 export link-focus = frame : link {
   top: 192px,
   left: 240px,
-  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }
 
 export link-disabled = frame : link {

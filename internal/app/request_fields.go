@@ -799,7 +799,7 @@ func cellBorder(t *ui.Theme, cell, field ui.Element, masked, revealed bool) {
 	}
 	// A border on the cell, not a stroke over it: the cell's own box is the
 	// grid's line, row actions included. It follows the focus inside it.
-	cell.Style(style.FocusWithin(style.BorderWidth(uikit.HairlineWidth), style.BorderColor(style.Palette.Accent)))
+	cell.Style(style.FocusWithin(style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Ring)))
 	if masked {
 		field.Style(style.TextColor(style.Palette.TextMuted))
 	}
@@ -1261,7 +1261,7 @@ func (a *app) resolvedAuthType(auth request.Auth, collection string) string {
 // inherits from its collection or folder read-only.
 func (a *app) authEditor(d *requestDocument, t *ui.Theme) {
 	kind := d.bindAuthType()
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 		columns := func() ui.Element {
 			if a.editorPaneWidthAt(a.editorReqPane, draftPercent) < 460 {
 				return ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceL)))
@@ -1346,9 +1346,9 @@ func (a *app) authFields(auth *request.Auth, types []string, collection string, 
 // authFieldRows draws the fields the chosen type uses, inside a Form so their
 // labels line up with the control beside them.
 func (a *app) authFieldRows(auth *request.Auth, collection string, asapExpiryText *string, focus ...func(string) *ui.Element) {
-	bind := func(element ui.Element, label string) ui.Element {
+	bind := func(element ui.Element, key string) ui.Element {
 		if len(focus) > 0 && focus[0] != nil {
-			if el := focus[0]("auth-" + label); el != nil {
+			if el := focus[0]("auth-" + key); el != nil {
 				element.Ref(el)
 			}
 		}
@@ -1358,19 +1358,19 @@ func (a *app) authFieldRows(auth *request.Auth, collection string, asapExpiryTex
 	if d := a.requestDocument; d != nil && auth == &d.auth {
 		document = d
 	}
-	textField := func(value *string, placeholder, label string, mask bool) ui.Element {
+	// The Field around each control names it, so key is only its identity.
+	textField := func(value *string, placeholder, key string, mask bool) ui.Element {
 		sig := inputText(value)
 		in := uikit.InputControl(sig).Placeholder(placeholder).Password(mask)
-		el := in.Label(label)
 		// Hawk's User controls the shape of its form, not just the draft.
 		owner := document
 		if value == &auth.Hawk.User {
 			owner = nil
 		}
-		a.attachVariables(in, sig, "auth-"+label, value, collection, mask, nil, nil, owner)
-		return bind(uikit.FieldFace(el), label).Style(style.Width(style.Fill))
+		a.attachVariables(in, sig, "auth-"+key, value, collection, mask, nil, nil, owner)
+		return bind(uikit.FieldFace(in.Element), key).Style(style.Width(style.Fill))
 	}
-	textArea := func(value *string, placeholder, label string, mask bool) ui.Element {
+	textArea := func(value *string, placeholder, key string, mask bool) ui.Element {
 		sig := observeField(value)
 		ui.Watch(sig.Get, func(next, _ string) {
 			if next != *value {
@@ -1378,21 +1378,21 @@ func (a *app) authFieldRows(auth *request.Auth, collection string, asapExpiryTex
 				currentUpdates().publishChange(document)
 			}
 		})
-		in := uikit.TextArea(sig, label).Placeholder(placeholder)
+		in := uikit.TextArea(sig, "").Placeholder(placeholder)
 		a.attachVariablesArea(in, value, sig, collection, mask)
-		return bind(in.Element, label).Style(style.Width(style.Fill))
+		return bind(in.Element, key).Style(style.Width(style.Fill))
 	}
-	input := func(value *string, placeholder, label string) ui.Element {
-		return textField(value, placeholder, label, false)
+	input := func(value *string, placeholder, key string) ui.Element {
+		return textField(value, placeholder, key, false)
 	}
-	area := func(value *string, placeholder, label string) ui.Element {
-		return textArea(value, placeholder, label, false)
+	area := func(value *string, placeholder, key string) ui.Element {
+		return textArea(value, placeholder, key, false)
 	}
-	password := func(value *string, placeholder, label string) ui.Element {
-		return textField(value, placeholder, label, true)
+	password := func(value *string, placeholder, key string) ui.Element {
+		return textField(value, placeholder, key, true)
 	}
-	sensitiveArea := func(value *string, placeholder, label string) ui.Element {
-		return textArea(value, placeholder, label, true)
+	sensitiveArea := func(value *string, placeholder, key string) ui.Element {
+		return textArea(value, placeholder, key, true)
 	}
 	// The fields a type uses depend on the type and, in a few, on what was
 	// chosen inside them; each such change makes the form anew. The text in
@@ -1445,7 +1445,7 @@ func (a *app) authFieldRows(auth *request.Auth, collection string, asapExpiryTex
 				})
 				if strings.HasPrefix(o.SignatureMethod, "RSA-") {
 					ui.Field(locales.PrivateKey(), func() {
-						sensitiveArea(&o.PrivateKey, "-----BEGIN PRIVATE KEY----- … or {{vault:oauth1_key}}", "Private key").Style(style.Height(72), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
+						sensitiveArea(&o.PrivateKey, locales.PrivateKeyExample("{{vault:oauth1_key}}"), "Private key").Style(style.Height(72), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
 					})
 				}
 				ui.Field(locales.AddAuthorizationTo(), func() {
@@ -1500,7 +1500,7 @@ func (a *app) authFieldRows(auth *request.Auth, collection string, asapExpiryTex
 					input(&aws.Region, "us-east-1", "Region").Style(style.Width(260))
 				})
 				ui.Field(locales.Service(), func() {
-					input(&aws.Service, "e.g. execute-api or s3", "Service").Style(style.Width(260))
+					input(&aws.Service, locales.AwsServiceExample(), "Service").Style(style.Width(260))
 				})
 				ui.Field(locales.SessionToken(), func() {
 					password(&aws.SessionToken, locales.Optional(), "Session token")
@@ -1521,7 +1521,7 @@ func (a *app) authFieldRows(auth *request.Auth, collection string, asapExpiryTex
 					ui.Field("", func() { uikit.Checkbox(bindField(&jwt.SecretBase64), locales.SecretIsBase64()) })
 				} else {
 					ui.Field(locales.PrivateKey(), func() {
-						sensitiveArea(&jwt.PrivateKey, "-----BEGIN PRIVATE KEY----- … or {{vault:jwt_key}}", "Private key").Style(style.Height(72), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
+						sensitiveArea(&jwt.PrivateKey, locales.PrivateKeyExample("{{vault:jwt_key}}"), "Private key").Style(style.Height(72), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
 					})
 				}
 				ui.Field(locales.Payload(), func() {
@@ -1589,7 +1589,7 @@ func (a *app) authFieldRows(auth *request.Auth, collection string, asapExpiryTex
 				ui.Field(locales.Audience(), func() { input(&s.Audience, "", "Audience") })
 				ui.Field(locales.KeyId(), func() { input(&s.KeyID, "", "Key ID") })
 				ui.Field(locales.PrivateKey(), func() {
-					sensitiveArea(&s.PrivateKey, "-----BEGIN PRIVATE KEY----- … or {{vault:asap_key}}", "Private key").Style(style.Height(72), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
+					sensitiveArea(&s.PrivateKey, locales.PrivateKeyExample("{{vault:asap_key}}"), "Private key").Style(style.Height(72), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
 				})
 				ui.Field(locales.Subject(), func() {
 					input(&s.Subject, locales.OptionalDefaultsToTheIssuer(), "Subject")
@@ -1777,7 +1777,7 @@ func (a *app) requestBodyEditorBody(d *requestDocument, t *ui.Theme) {
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
 			a.placeholderInput("body-file", &d.bodyFile, locales.LocalPathOrUploadPath(), locales.BinaryBodyFile(), d.composeCollection, true).
 				Style(style.Grow(1), style.MinWidth(uikit.WidthNarrow))
-			uikit.SecondaryButton(locales.ChooseFile()).Label(locales.ChooseBinaryBodyFile()).OnClick(act(func() {
+			uikit.IconButton(locales.ChooseBinaryBodyFile(), locales.ChooseBinaryBodyFile(), lucide.FolderOpen()).OnClick(act(func() {
 				if a.win == nil {
 					return
 				}
@@ -1853,7 +1853,7 @@ func (a *app) webSocketMessagesEditor(d *requestDocument, t *ui.Theme) {
 		// A message row holds the fields the reader types in; only adding or
 		// removing one makes the list anew.
 		ui.DynamicOn(observeValue(func() int { return len(d.wsMessages) }).Get, func(int) {
-			ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				for i := range d.wsMessages {
 					message := &d.wsMessages[i]
 					row := ui.Row().Key(i).Style(style.Align(style.Start), style.Gap(t.Space(uikit.SpaceM)))
@@ -2281,7 +2281,7 @@ func requestCodeEditor(state *editor.State, focus ...*ui.Element) ui.Element {
 	// The editor sits on the panel itself: an input is a well or a field on
 	// chrome, and this is neither, so it draws no box of its own.
 	return ui.Box().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-		view := editor.View(state).Style(style.Grow(1), style.Width(style.Fill), style.Height(style.Fill)).FocusRing(true)
+		view := uikit.CodeView(state).Style(style.Grow(1), style.Width(style.Fill), style.Height(style.Fill))
 		if len(focus) > 0 && focus[0] != nil {
 			view.Ref(focus[0])
 		}

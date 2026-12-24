@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"encoding/json/v2"
 	"errors"
-	"fmt"
 	"io/fs"
 	"net/http"
 	"net/http/cookiejar"
@@ -1041,7 +1040,7 @@ func (a *app) cookiesModal(t *ui.Theme) {
 						})
 					})
 				}, func() {
-					ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+					uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 						for _, group := range groups {
 							ui.Column().Key("cookie-domain:"+group.domain).Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Radius(uikit.RadiusCard), style.Background(uikit.P.Window), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Border)).Children(func() {
 								uikit.TextActionRow(uikit.SpaceM, func() ui.Element {
@@ -1169,7 +1168,7 @@ func (a *app) cookieEditForm(t *ui.Theme) {
 func (a *app) saveFlowCookies(f flow) {
 	u, err := url.Parse(f.url)
 	if err != nil || u.Hostname() == "" {
-		a.fail(locales.Cookies2(), fmt.Errorf("the captured exchange has no absolute URL"))
+		a.fail(locales.Cookies2(), errors.New(locales.ProblemNoAbsoluteURL()))
 		return
 	}
 	var cookies []*http.Cookie

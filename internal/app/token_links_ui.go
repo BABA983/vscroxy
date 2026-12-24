@@ -166,7 +166,7 @@ func (a *app) tokenLinksModal(t *ui.Theme) {
 				uikit.DialogTitle(locales.TokenLinks())
 				uikit.Hint(locales.TokenLinksSelected(len(w.flows)))
 				uikit.Hint(locales.EvidenceNotProofOfAuthentication())
-				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+				uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 					ui.DynamicOn(derive(w.stage).Get, func(stage tokenLinkStage) {
 						switch stage {
 						case tokenLinksBusy:

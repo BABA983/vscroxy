@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -23,7 +24,7 @@ const maxURLImport = 32 << 20
 func (a *app) urlImportPanel(t *ui.Theme, d *importDrafts, preview *ui.Signal[*importPlan]) {
 	problem, busy := ui.NewSignal(""), ui.NewSignal(false)
 	load := a.previewLoader(locales.Url(), busy, problem, preview, nil)
-	ui.ScrollView().Style(s.MinHeight(0), s.Grow(1), s.Gap(t.Space(uikit.SpaceXL)), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+	uikit.PaneScroll().Style(s.MinHeight(0), s.Grow(1), s.Gap(t.Space(uikit.SpaceXL))).Children(func() {
 		uikit.Hint(locales.ImportUrlHint())
 		uikit.FormRow(locales.Url(), "", problem.Get, func() {
 			uikit.Input(d.url).Placeholder("https://example.com/collection.json").Disabled(busy.Get).OnChange(func() { problem.Set("") }).
@@ -65,7 +66,7 @@ func downloadImportURLContext(ctx context.Context, client *http.Client, raw stri
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return nil, "", fmt.Errorf("the server answered %s", resp.Status)
+		return nil, "", errors.New(locales.ProblemServerAnswered(resp.Status))
 	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxURLImport+1))
 	if err != nil {

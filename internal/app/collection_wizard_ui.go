@@ -84,7 +84,7 @@ func (a *app) collectionWizardModal(t *ui.Theme) {
 				// A step's editor is made as the step changes; its fields
 				// are the draft's, so typing in one never remakes it.
 				ui.DynamicOn(observeField(&w.step).Get, func(step int) {
-					ui.ScrollView().Key("settings-"+strconv.Itoa(step)).Style(s.Basis(0), s.Grow(1), s.MinWidth(0), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
+					uikit.PaneScroll().Key("settings-"+strconv.Itoa(step)).Style(s.Basis(0), s.Grow(1), s.MinWidth(0), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
 						switch step {
 						case 0:
 							a.collectionScopeEditor(t)
@@ -169,7 +169,7 @@ func (a *app) collectionWizardPreview(t *ui.Theme, step int) {
 		}
 		if step == 0 {
 			uikit.DialogTitle(locales.HostsInScope())
-			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				for _, h := range w.hosts {
 					uikit.Mono(h.origin).Style(s.SingleLine(true))
 				}
@@ -186,7 +186,7 @@ func (a *app) collectionWizardPreview(t *ui.Theme, step int) {
 			uikit.DialogTitle(g.method+" "+g.template).Style(s.Font(uikit.FontMono), s.SingleLine(true))
 			uikit.Meta(locales.OriginCapturedRequests(g.origin, len(g.flows))).Style(s.SingleLine(true))
 			if step == 4 {
-				ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 					for _, i := range g.flows {
 						f := w.flows[i]
 						ui.Row().Key(i).Style(s.Gap(t.Space(uikit.SpaceM)), s.Height(uikit.HeightControl)).Children(func() {
@@ -215,7 +215,7 @@ func (a *app) collectionWizardPreview(t *ui.Theme, step int) {
 			for _, credential := range w.credentials {
 				preview = strings.ReplaceAll(preview, credential.value, "••••")
 			}
-			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
+			uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
 				uikit.Mono(preview + "\n\n" + r.Body).Selectable()
 				if body, notice := f.bodyPreview(true); body != "" {
 					ui.Divider()
@@ -489,7 +489,7 @@ func (a *app) collectionWizardTree(t *ui.Theme) {
 				folders = append(folders, g.folder)
 			}
 		}
-		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 			for _, name := range folders {
 				heading := ui.Row().Key("folder-"+name).Style(s.Gap(t.Space(uikit.SpaceM)), s.Height(uikit.HeightControl), s.Align(s.Center))
 				hover := ui.NewSignal(false)

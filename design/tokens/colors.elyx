@@ -64,7 +64,7 @@ export colors = tokens {
   switch-off: opacity(muted-foreground, 20%),
   scroll-thumb: opacity(muted-foreground, 40%),
   scroll-thumb-hover: opacity(muted-foreground, 70.1961%),
-  scroll-thumb-active: opacity(foreground, 40%),
+  scroll-thumb-active: opacity(foreground, 60%),
   danger-hover: rgb(64.3137%, 23.5294%, 21.1765%),
   danger-pressed: rgb(57.6471%, 21.1765%, 19.2157%),
   switch-knob-on: primary-foreground,

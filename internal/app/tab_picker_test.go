@@ -86,7 +86,7 @@ func TestTabPickerHighlightsOnlyTheKeyboardSelection(t *testing.T) {
 	if !tt.HasText("Close tab: Tab 28") {
 		t.Fatalf("hovering does not show the row's close button: %v", tt.Texts())
 	}
-	// The overlay bar takes a 12-point track, 4 points in from the list's
+	// The small bar takes an 8-point track, 4 points in from the list's
 	// edge, and the close button gives it that room.
 	var list ui.Rect
 	for _, info := range tt.AccessAll() {
@@ -98,7 +98,7 @@ func TestTabPickerHighlightsOnlyTheKeyboardSelection(t *testing.T) {
 	if !ok {
 		t.Fatalf("the hovered row's close button is not drawn: %v", tt.Texts())
 	}
-	if right := close.Bounds.X + close.Bounds.W; right > list.X+list.W-16 {
+	if right := close.Bounds.X + close.Bounds.W; right > list.X+list.W-12 {
 		t.Fatalf("the close button ends at %.1f, under the scroll bar of a list ending at %.1f", right, list.X+list.W)
 	}
 }

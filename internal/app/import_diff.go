@@ -128,7 +128,7 @@ func containsValues[T comparable](saved, incoming map[string]T) bool {
 func (d importDiff) view(t *ui.Theme) {
 	uikit.BodyStrong(locales.AddedUpdatedUnchanged(len(d.added), len(d.updated), len(d.same)))
 	uikit.Hint(locales.TransferDiffHint())
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
 		group := func(label string, ink style.Color, names []string) {
 			for _, name := range names {
 				ui.Row().Style(style.Height(uikit.HeightRow), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {

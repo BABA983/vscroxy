@@ -122,7 +122,7 @@ func (a *app) requestPreview(t *ui.Theme, d *requestDocument) {
 		live, retained := a.previewWire(d)
 		return link{live, retained}
 	})
-	ui.ScrollView().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		ui.Dynamic(func() {
 			rows := variables()
 			send.Get()

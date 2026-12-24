@@ -379,7 +379,7 @@ export cell-placeholder = frame : cell {
 export cell-focus = frame : cell {
   left: 656px,
   top: 200px,
-  border: {color: Colors.colors.primary, width: Sizes.strokes.hairline}
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }
 
 // A secret at rest.

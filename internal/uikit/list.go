@@ -10,8 +10,8 @@ import (
 // the faintest, a choice whose list lacks the focus is next and the choice
 // itself is strongest, so the pointer never reads as a second selection.
 // Buttons and menu items take the palette's MutedHover (7%) instead, and
-// everything pressed takes MutedPressed (11%). Keyboard focus is the theme's
-// 1-point Ring, or InnerRing in a row that fills its list.
+// everything pressed takes MutedPressed (11%). Keyboard focus is one point of
+// Ring inside the control's own box; InnerRing says why.
 // Green stays for status; the primary button and the focus ring are their
 // own marks.
 //

@@ -15,6 +15,7 @@ import (
 	"github.com/baba983/vscroxy/internal/hosts"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/store"
+	"github.com/baba983/vscroxy/locales"
 )
 
 // undoState is the state an undo element restores. Each snapshot keeps the
@@ -368,7 +369,7 @@ func dedupUndoResources(in []undoResource) []undoResource {
 // deleted. The service checks every file in a group before undoing any of it.
 func undoFileError(path string, err error) error {
 	if err == nil {
-		err = errors.New("missing on disk")
+		err = errors.New(locales.ProblemMissingOnDisk())
 	}
 	return fmt.Errorf("%w: %s: %v", store.ErrChanged, path, err)
 }

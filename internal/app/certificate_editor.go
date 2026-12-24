@@ -105,24 +105,24 @@ func (e *certificateEditor) build(a *app) (certs.Settings, map[string]string, er
 	secrets := map[string]string{}
 	for i, row := range e.rows {
 		if err := certs.ValidateHost(row.Host); err != nil {
-			return settings, nil, fmt.Errorf("client certificate %d: %w", i+1, err)
+			return settings, nil, fmt.Errorf("%s: %w", locales.ProblemClientCert(i+1), err)
 		}
 		host := certs.NormalizeHost(row.Host)
 		format := certs.ResolveFormat(row.Format, row.KeyFile)
 		certFile := strings.TrimSpace(row.CertFile)
 		if certFile == "" {
-			return settings, nil, fmt.Errorf("client certificate for %s: choose a certificate file", host)
+			return settings, nil, errors.New(locales.ProblemClientCertFile(host))
 		}
 		keyFile := strings.TrimSpace(row.KeyFile)
 		switch format {
 		case certs.FormatPEM:
 			if keyFile == "" {
-				return settings, nil, fmt.Errorf("client certificate for %s: choose a key file", host)
+				return settings, nil, errors.New(locales.ProblemClientCertKey(host))
 			}
 		case certs.FormatPKCS12:
 			keyFile = ""
 		default:
-			return settings, nil, fmt.Errorf("client certificate for %s: choose PEM or PKCS#12", host)
+			return settings, nil, errors.New(locales.ProblemClientCertFormat(host))
 		}
 		id := strings.TrimSpace(row.ID)
 		if id == "" {
@@ -143,24 +143,24 @@ func (e *certificateEditor) build(a *app) (certs.Settings, map[string]string, er
 	}
 	for i, row := range e.serverRows {
 		if err := certs.ValidateHost(row.Host); err != nil {
-			return settings, nil, fmt.Errorf("server certificate %d: %w", i+1, err)
+			return settings, nil, fmt.Errorf("%s: %w", locales.ProblemServerCert(i+1), err)
 		}
 		host := certs.NormalizeHost(row.Host)
 		format := certs.ResolveFormat(row.Format, row.KeyFile)
 		certFile := strings.TrimSpace(row.CertFile)
 		if certFile == "" {
-			return settings, nil, fmt.Errorf("server certificate for %s: choose a certificate file", host)
+			return settings, nil, errors.New(locales.ProblemServerCertFile(host))
 		}
 		keyFile := strings.TrimSpace(row.KeyFile)
 		switch format {
 		case certs.FormatPEM:
 			if keyFile == "" {
-				return settings, nil, fmt.Errorf("server certificate for %s: choose a key file", host)
+				return settings, nil, errors.New(locales.ProblemServerCertKey(host))
 			}
 		case certs.FormatPKCS12:
 			keyFile = ""
 		default:
-			return settings, nil, fmt.Errorf("server certificate for %s: choose PEM or PKCS#12", host)
+			return settings, nil, errors.New(locales.ProblemServerCertFormat(host))
 		}
 		id := strings.TrimSpace(row.ID)
 		if id == "" {
@@ -190,26 +190,26 @@ func (e *certificateEditor) build(a *app) (certs.Settings, map[string]string, er
 	case e.signingCert != "" || e.signingKey != "":
 		certFile, keyFile := strings.TrimSpace(e.signingCert), strings.TrimSpace(e.signingKey)
 		if certFile == "" || keyFile == "" {
-			return settings, nil, errors.New("signing CA: choose both the certificate and the private key")
+			return settings, nil, errors.New(locales.ProblemSigningCAPair())
 		}
 		certPEM, err := readPEMFile(certFile)
 		if err != nil {
-			return settings, nil, fmt.Errorf("signing CA: %w", err)
+			return settings, nil, fmt.Errorf("%s: %w", locales.ProblemSigningCA(), err)
 		}
 		keyPEM, err := readPEMFile(keyFile)
 		if err != nil {
-			return settings, nil, fmt.Errorf("signing CA: %w", err)
+			return settings, nil, fmt.Errorf("%s: %w", locales.ProblemSigningCA(), err)
 		}
 		if err := capture.ValidateSigningCA(certPEM, keyPEM); err != nil {
-			return settings, nil, fmt.Errorf("signing CA: %w", err)
+			return settings, nil, fmt.Errorf("%s: %w", locales.ProblemSigningCA(), err)
 		}
 		dir := a.caDirectory()
 		if dir == "" {
-			return settings, nil, errors.New("signing CA: the CA directory is unavailable")
+			return settings, nil, errors.New(locales.ProblemSigningCADir())
 		}
 		customPath := filepath.Join(dir, certs.CustomCACertFile)
 		if err := store.WriteFile(customPath, certPEM); err != nil {
-			return settings, nil, fmt.Errorf("signing CA: %w", err)
+			return settings, nil, fmt.Errorf("%s: %w", locales.ProblemSigningCA(), err)
 		}
 		settings.SigningCA = &certs.SigningCA{CertFile: customPath}
 		secrets[certs.SigningKeySecret] = string(keyPEM)
@@ -277,7 +277,7 @@ func readPEMFile(path string) ([]byte, error) {
 		return nil, err
 	}
 	if len(data) > 8<<20 {
-		return nil, fmt.Errorf("%s is larger than 8 MiB", path)
+		return nil, errors.New(locales.ProblemFileOver8(path))
 	}
 	return data, nil
 }
@@ -313,7 +313,7 @@ func (a *app) applySigningCA() error {
 	}
 	keyPEM := a.certificates.Secrets[certs.SigningKeySecret]
 	if keyPEM == "" {
-		return errors.New("signing CA: the sealed private key is missing; import the certificate and key again")
+		return errors.New(locales.ProblemSigningCAKeyMissing())
 	}
 	if err := capture.ValidateSigningCA(certPEM, []byte(keyPEM)); err != nil {
 		return err

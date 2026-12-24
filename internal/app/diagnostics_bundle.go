@@ -232,7 +232,7 @@ func (a *app) chooseDiagnosticsExport(t *ui.Theme, target *url.URL) {
 		path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
 			Title:       locales.ExportDiagnostics(),
 			DefaultPath: brand.Name + "-diagnostics-" + time.Now().Format("20060102-150405") + ".zip",
-			Filters:     []mygo.FileFilter{{Name: "Zip archive", Extensions: []string{"zip"}}},
+			Filters:     []mygo.FileFilter{{Name: locales.FileZip(), Extensions: []string{"zip"}}},
 		})
 		win.Update(func() {
 			if err != nil {

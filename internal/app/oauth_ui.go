@@ -40,15 +40,15 @@ func (a *app) oauthFields(auth *request.Auth, collection string) {
 	if o.Grant == "" {
 		o.Grant = request.Grants[0]
 	}
-	input := func(value *string, placeholder, label string) ui.Element {
-		return a.placeholderInput("oauth-"+label, value, placeholder, label, collection, false)
+	// The Field around each input names it, so key is only its identity.
+	input := func(value *string, placeholder, key string) ui.Element {
+		return a.placeholderInput("oauth-"+key, value, placeholder, "", collection, false)
 	}
-	password := func(value *string, placeholder, label string) ui.Element {
+	password := func(value *string, placeholder, key string) ui.Element {
 		sig := observeField(value)
 		in := uikit.InputControl(sig).Placeholder(placeholder).Password(true)
-		el := in.Label(label)
-		a.attachVariables(in, sig, "oauth-"+label, value, collection, true, nil, nil)
-		return uikit.FieldFace(el)
+		a.attachVariables(in, sig, "oauth-"+key, value, collection, true, nil, nil)
+		return uikit.FieldFace(in.Element)
 	}
 	grant := bindField(&o.Grant)
 	interactive := derive(func() bool {
@@ -71,7 +71,7 @@ func (a *app) oauthFields(auth *request.Auth, collection string) {
 	})
 	ui.Field(locales.ClientId(), func() { input(&o.ClientID, "", "Client ID") })
 	ui.Field(locales.ClientSecret(), func() {
-		password(&o.ClientSecret, "{{vault:client_secret}}, empty for a public client", "Client secret")
+		password(&o.ClientSecret, locales.ClientSecretExample(), "Client secret")
 	})
 	ui.Field(locales.Scope(), func() { input(&o.Scope, locales.SpaceSeparatedOptional(), "Scope") })
 	ui.Show(observeValue(func() bool { return o.Grant == request.GrantPassword }), func() {
@@ -80,7 +80,7 @@ func (a *app) oauthFields(auth *request.Auth, collection string) {
 	})
 	ui.Show(interactive, func() {
 		ui.Field(locales.CallbackUrl(), func() {
-			input(&o.RedirectURL, "http://127.0.0.1 on any free port", "Callback URL")
+			input(&o.RedirectURL, locales.CallbackUrlExample(), "Callback URL")
 		}).Description(locales.RegisterItWithTheProvider())
 	})
 	ui.Field(locales.ClientAuthentication(), func() {

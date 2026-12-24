@@ -88,6 +88,10 @@ func TestThemesKeepTextReadable(t *testing.T) {
 			check("field focus edge on a chrome field", p.Ring, p.Background, 3)
 			check("field focus edge beside the canvas", p.Ring, p.Background, 3)
 			check("field focus edge beside chrome", p.Ring, p.Window, 3)
+			// On a face filled with ink the focus takes the label's color.
+			for _, fill := range []mygostyle.Color{p.Primary, p.PrimaryHover, p.Danger, p.SwitchOn} {
+				check("focus on a filled face", p.PrimaryForeground, fill, 3)
+			}
 			// An unchecked box or radio draws Ring as its edge on each surface;
 			// its face is a 7% tint, too faint to be the only sign of a box.
 			check("checkbox edge on canvas", p.Ring, p.Background, 3)
@@ -164,28 +168,44 @@ func TestFloatingScaleTokens(t *testing.T) {
 	}
 }
 
-// Scroll bars match VS Code's editor in both themes: a 14-point square thumb
-// flush with its track, no shorter than 20 points, and the palette's inks.
-func TestScrollbarsFollowVSCode(t *testing.T) {
+// Scroll bars come in three sizes with one set of inks: the theme's thin bar,
+// the square block of code and the small one of menus, whose thumb is capped.
+// Each ink stands out more than the last: at rest, under the pointer, dragged.
+func TestScrollbarSizes(t *testing.T) {
 	for _, dark := range []bool{false, true} {
 		theme := Theme(dark)
-		style := theme.ScrollbarStyle.Resolve(theme)
-		if style.TrackWidth != 14 || style.ThumbWidth != 14 || style.Radius != 0 || !style.Square || !style.Flush || style.MinLength != 20 {
-			t.Errorf("dark=%t: scroll bar = %+v, want a square 14-point thumb flush with a 14-point track and 20 minimum", dark, style)
-		}
-		p := Colors(theme)
-		if style.Thumb != p.MutedForeground.Alpha(0.4) || style.Hover != p.MutedForeground.Alpha(0.7) || style.Active != p.Foreground.Alpha(0.4) {
-			t.Errorf("dark=%t: scroll bar inks = %v/%v/%v, want the palette's 0.4/0.7/0.4 levels", dark, style.Thumb, style.Hover, style.Active)
+		for _, bar := range []struct {
+			name                          string
+			style                         ui.ScrollbarStyle
+			track, thumb, radius, longest float32
+		}{
+			{"standard", ui.ScrollbarStyle{}, 12, 6, 3, 0},
+			{"code", CodeScrollbar, 14, 14, 0, 0},
+			{"small", SmallScrollbar, 8, 4, 2, 0.5},
+		} {
+			got := bar.style.Resolve(theme)
+			if got.TrackWidth != bar.track || got.ThumbWidth != bar.thumb || got.Radius != bar.radius || got.MaxLengthRatio != bar.longest || got.MinLength < 20 {
+				t.Errorf("dark=%t: the %s bar = %+v, want a %v-point thumb in %v, corners %v, at most %v of the track", dark, bar.name, got, bar.thumb, bar.track, bar.radius, bar.longest)
+			}
+			paper := Colors(theme).Background
+			standsOut := func(ink mygostyle.Color) float64 {
+				return math.Abs(float64(ink.G)-float64(paper.G)) * float64(ink.A) / 255
+			}
+			rest, hover, active := standsOut(got.Thumb), standsOut(got.Hover), standsOut(got.Active)
+			if !(rest < hover && hover < active) {
+				t.Errorf("dark=%t: the %s bar's inks stand out by %.2f, %.2f, %.2f, want each more than the last", dark, bar.name, rest, hover, active)
+			}
 		}
 	}
 }
 
-// The keyboard ring is one point wide, on the element's edge.
+// The keyboard ring is one point wide and wholly inside the element's box, so
+// nothing that clips the element can cut it.
 func TestFocusRingOnePoint(t *testing.T) {
 	for _, dark := range []bool{false, true} {
 		theme := Theme(dark)
-		if theme.FocusRingWidth != 1 || theme.FocusRingOffset != 0 {
-			t.Errorf("dark=%t: focus ring = %v wide, %v out, want 1/0", dark, theme.FocusRingWidth, theme.FocusRingOffset)
+		if theme.FocusRingWidth != 1 || theme.FocusRingOffset+theme.FocusRingWidth > 0 {
+			t.Errorf("dark=%t: focus ring = %v wide, %v out, want 1 and no part outside", dark, theme.FocusRingWidth, theme.FocusRingOffset)
 		}
 	}
 }

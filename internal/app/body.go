@@ -1192,7 +1192,7 @@ func (a *app) prettyBody(crumbs *jsonBreadcrumbs, key, body string, side int, js
 	}
 	a.outlineEditor(view, outlineTarget{key: key, kind: outlineJSON,
 		crumbs: crumbs, crumb: provided, focus: func() { a.bodyReader[side].Focus() }}, func() {
-		editor.View(view).Ref(&a.bodyReader[side]).Style(s.Width(s.Fill), s.Height(s.Fill), s.Grow(1))
+		uikit.CodeView(view).Ref(&a.bodyReader[side]).Style(s.Width(s.Fill), s.Height(s.Fill), s.Grow(1))
 	})
 }
 
@@ -1254,7 +1254,7 @@ func (a *app) codeBody(f flow, body string, side int, kind string) {
 	}
 	a.formattedCode[side].Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 	a.formattedCode[side].Theme = uikit.EditorThemeFor(ui.Untrack(c.Theme), a.formattedCode[side].Focused())
-	editor.View(a.formattedCode[side]).Style(s.Grow(1))
+	uikit.CodeView(a.formattedCode[side]).Style(s.Grow(1))
 }
 
 // markdownBody renders a Markdown body as rich text.
@@ -1291,7 +1291,7 @@ func (a *app) mergedBody(f flow, body string, side int) {
 	}
 	a.mergedText[side].Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 	a.mergedText[side].Theme = uikit.EditorThemeFor(ui.Untrack(c.Theme), a.mergedText[side].Focused())
-	editor.View(a.mergedText[side]).Style(s.Grow(1))
+	uikit.CodeView(a.mergedText[side]).Style(s.Grow(1))
 }
 
 func (a *app) jsonTreeToolbar(t *ui.Theme, side int) {

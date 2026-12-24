@@ -18,6 +18,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/google/uuid"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 type mqttTopicRow struct {
@@ -325,7 +326,7 @@ func (a *app) mqttEditor(t *ui.Theme, d *requestDocument) {
 
 func (a *app) mqttConnectionTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
 	c1 := &d.mqttConfig
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
 		ui.Form(func() {
 			uikit.FormGroup(locales.Broker(), func() {
 				uikit.FormRow(locales.Protocol(), "", "", func() {
@@ -348,7 +349,7 @@ func (a *app) mqttConnectionTab(t *ui.Theme, d *requestDocument, u *mqttDocument
 						in := a.placeholderInput("mqtt-client-id", &c1.ClientID, locales.BrokerAssignsOne(), locales.MqttClientId(), d.composeCollection, false).
 							Style(style.Grow(1), style.MinWidth(0))
 						uikit.Tip(in, locales.Mqtt50MayLeave())
-						uikit.SecondaryButton(locales.Generate()).OnClick(act(func() {
+						uikit.IconButton(locales.GenerateClientId(), locales.GenerateClientId(), lucide.Dices()).OnClick(act(func() {
 							c1.ClientID = newMQTTClientID()
 						}))
 					})
@@ -464,7 +465,7 @@ func (a *app) mqttSubscriptionsTab(t *ui.Theme, d *requestDocument, u *mqttDocum
 			return locales.ActiveSubscriptions(len(u.session.snapshot().subscriptions))
 		}).Get).Style(style.SingleLine(true), style.NoShrink(true))
 	})
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		if len(c1.Topics) == 0 {
 			uikit.Meta(locales.NoTopicFiltersYet())
 		}
@@ -578,7 +579,7 @@ func (a *app) mqttPublishTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
 			ui.Spacer()
 			a.primaryActionButton("request.mqtt-publish", locales.Publish())
 		})
-		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+		uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
 			ui.Form(func() {
 				uikit.FormGroup(locales.Message(), func() {
 					uikit.FormRow(locales.Name(), "", "", func() {
@@ -589,7 +590,7 @@ func (a *app) mqttPublishTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
 					})
 					uikit.FormRow(locales.Payload(), locales.N1MibMaximum(), "", func() {
 						ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-							ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+							ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
 								payloadType := bindField(&u.publish.message.Type)
 								uikit.SelectLabels(payloadType, []string{"text", "json", "hex", "base64"}, optionLabel).Label(locales.PayloadEncoding()).Style(style.Width(uikit.WidthNarrow))
 								uikit.SelectLabels(bindField(&u.publish.qos), []string{"0", "1", "2"}, mqttQoSLabel).Label(locales.PublishQos()).Style(style.Width(90))
@@ -641,7 +642,7 @@ func (a *app) mqttPublishPropertiesEditor(t *ui.Theme, u *mqttDocument, collecti
 
 func (a *app) mqttWillTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
 	c1 := &d.mqttConfig
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
 		uikit.Checkbox(bindField(&c1.Will.Enabled), locales.PublishLastWill())
 		ui.Form(func() {
 			uikit.FormGroup(locales.LastWill(), func() {

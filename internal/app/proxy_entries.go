@@ -6,6 +6,7 @@ package app
 // next launch like the HTTP port; reverse proxies apply as they are edited.
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"net/url"
@@ -69,20 +70,20 @@ func (a *app) socksConfig() (capture.SOCKSConfig, error) {
 	addr := "127.0.0.1:0"
 	if a.socksPort != 0 {
 		if a.socksPort < 1024 || a.socksPort > 65535 {
-			return capture.SOCKSConfig{}, fmt.Errorf("SOCKS5 port must be between 1024 and 65535, or empty for automatic selection")
+			return capture.SOCKSConfig{}, errors.New(locales.ProblemSOCKSPort())
 		}
 		addr = "127.0.0.1:" + strconv.Itoa(a.socksPort)
 	}
 	user, pass := "", ""
 	if a.socksAuth {
 		if a.socksUsername == "" {
-			return capture.SOCKSConfig{}, fmt.Errorf("SOCKS5 authentication needs a username")
+			return capture.SOCKSConfig{}, errors.New(locales.ProblemSOCKSUsername())
 		}
 		if a.socksPassword == "" {
-			return capture.SOCKSConfig{}, fmt.Errorf("SOCKS5 authentication needs a password")
+			return capture.SOCKSConfig{}, errors.New(locales.ProblemSOCKSPassword())
 		}
 		if len(a.socksUsername) > 255 || len(a.socksPassword) > 255 {
-			return capture.SOCKSConfig{}, fmt.Errorf("SOCKS5 username and password must each be at most 255 bytes")
+			return capture.SOCKSConfig{}, errors.New(locales.ProblemSOCKSLength())
 		}
 		user, pass = a.socksUsername, a.socksPassword
 	}
@@ -394,7 +395,7 @@ func (a *app) reverseProxySettings(t *ui.Theme) {
 				if r.Insecure {
 					tlsMode = locales.SelfSignedAllowed()
 				}
-				state := "Off"
+				state := locales.Off()
 				if r.Enabled {
 					switch {
 					case st.Error != "":
@@ -404,7 +405,7 @@ func (a *app) reverseProxySettings(t *ui.Theme) {
 					case a.srv == nil || !a.srv.Running():
 						state = locales.CaptureIsNotRunning()
 					default:
-						state = "Starting…"
+						state = locales.ReverseProxyStarting()
 					}
 				}
 				settingsCardBlock(locales.PortNumber(r.Port), func() ui.Element {
@@ -498,7 +499,7 @@ func (a *app) reverseProxyModal(t *ui.Theme) {
 	uikit.Modal(open, title, func() {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			ui.DynamicOn(title, func(name string) { uikit.DialogTitle(name) })
-			ui.ScrollView().Style(s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
+			uikit.PaneScroll().Style(s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
 				uikit.FormRow(locales.LocalPort(), locales.TheLoopbackPortClientsConnect(), observeField(&d.problem).Get, func() {
 					uikit.InputState(bindField(&d.port), observeValue(func() bool { return d.problem != "" }).Get).Placeholder("9000").
 						Label(locales.LocalPort()).Style(s.Width(uikit.WidthNarrow))

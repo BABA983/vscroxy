@@ -783,7 +783,7 @@ func (a *app) runnerModal(t *ui.Theme) {
 						})
 					})
 					uikit.PaneSearchField(search, locales.RunnerSearchSteps(), locales.RunnerSearchSteps()).Style(style.Margin(t.Space(uikit.SpaceM)))
-					ui.ScrollView().ScrollbarStyle(uikit.OverlayScrollbar(t)).Style(style.Grow(1), style.MinHeight(0)).Children(func() {
+					ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
 						visible := collectionValues(func() []int {
 							var steps []int
 							for i, step := range r.steps {
@@ -948,7 +948,7 @@ func (a *app) runnerModal(t *ui.Theme) {
 							detail += " · " + row.failure.label()
 						}
 						uikit.Meta(detail).Style(style.TextColor(color), style.Padding(0, t.Space(uikit.SpaceM)), style.SingleLine(true))
-						ui.ScrollView().ScrollbarStyle(uikit.OverlayScrollbar(t)).Style(style.MaxHeight(3*uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+						ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.MaxHeight(3*uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 							for _, test := range row.tests {
 								testResultRow(test, a.openTestDiff)
 							}

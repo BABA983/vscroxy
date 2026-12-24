@@ -223,18 +223,18 @@ func (a *app) fetchGraphQLSchema(d *requestDocument) {
 		got := r.Execute(ctx, srv, in, vars, jar)
 		switch {
 		case got.Err != nil:
-			result.err = fmt.Errorf("schema request failed in %s: %w", cmp.Or(got.Stage, "send"), got.Err)
+			result.err = fmt.Errorf("%s: %w", locales.ProblemSchemaStage(cmp.Or(got.Stage, "send")), got.Err)
 		case got.Response == nil:
-			result.err = errors.New("schema request returned no response")
+			result.err = errors.New(locales.ProblemSchemaNoResponse())
 		case got.Response.Status < 200 || got.Response.Status >= 300:
 			status := fmt.Sprintf("HTTP %d %s", got.Response.Status, http.StatusText(got.Response.Status))
 			if problem := graphql.IntrospectionProblem([]byte(got.Response.ResponseBody)); problem != "" {
 				if strings.Contains(strings.ToLower(problem), "introspection") {
-					problem = "introspection is disabled: " + problem
+					problem = locales.ProblemIntrospection(problem)
 				}
-				result.err = fmt.Errorf("schema request failed with %s: %s", status, problem)
+				result.err = errors.New(locales.ProblemSchemaStatusReason(status, problem))
 			} else {
-				result.err = fmt.Errorf("schema request failed with %s", status)
+				result.err = errors.New(locales.ProblemSchemaStatus(status))
 			}
 		default:
 			schema, err := graphql.ParseIntrospection([]byte(got.Response.ResponseBody))
@@ -286,10 +286,10 @@ func loadGraphQLSchemaFile(path string) (*graphql.Schema, error) {
 		return nil, err
 	}
 	if !info.Mode().IsRegular() {
-		return nil, errors.New("the schema must be a regular file")
+		return nil, errors.New(locales.ProblemSchemaFile())
 	}
 	if info.Size() > graphql.MaxIntrospectionBytes {
-		return nil, fmt.Errorf("schema file exceeds %d KiB", graphql.MaxIntrospectionBytes>>10)
+		return nil, errors.New(locales.ProblemSchemaSize(graphql.MaxIntrospectionBytes >> 10))
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {

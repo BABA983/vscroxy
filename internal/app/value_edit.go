@@ -991,9 +991,9 @@ func (a *app) jsonEditModal(t *ui.Theme) {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(title)
 			uikit.Meta(e.source.method+" "+e.source.host+e.source.path).Style(style.SingleLine(true), style.Font(uikit.FontMono))
-			ui.Box().Style(style.Height(uikit.HeightRow*15), style.MinHeight(0), style.Shrink(1), style.Width(style.Fill), style.BorderWidth(1), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusControl), style.Overflow(style.Clip)).Children(func() {
-				editor.View(view).Style(style.Grow(1), style.Width(style.Fill)).FocusRing(true).Focus()
-			})
+			uikit.CodeFrame(func() {
+				editor.View(view).Style(style.Grow(1), style.Width(style.Fill)).Focus()
+			}).Style(style.Height(uikit.HeightRow*15), style.MinHeight(0), style.Shrink(1))
 			uikit.Meta(hint)
 			ui.Show(func() bool { return problem.Get() != "" }, func() { uikit.ErrorText(problem.Get) })
 			uikit.DialogFooter().Children(func() {

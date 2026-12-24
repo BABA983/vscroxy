@@ -174,7 +174,7 @@ func (a *app) clientBundlePath() string {
 // system roots the terminal falls back to NODE_EXTRA_CA_CERTS only.
 func (a *app) ensureClientBundle(p *clientsetup.Proxy) error {
 	if p.BundlePath == "" {
-		return errors.New("no app settings directory for the CA bundle")
+		return errors.New(locales.ProblemCABundleDir())
 	}
 	if err := clientsetup.EnsureTrustBundle(p.CAPath, p.BundlePath); err != nil {
 		p.BundlePath = ""
@@ -186,16 +186,16 @@ func (a *app) ensureClientBundle(p *clientsetup.Proxy) error {
 func (a *app) clientProxyReady() (clientsetup.Proxy, error) {
 	p := a.clientProxy()
 	if a.srv == nil || !a.srv.Running() {
-		return p, errors.New("start capture first")
+		return p, errors.New(locales.ProblemStartCapture())
 	}
 	if p.Addr == "" {
-		return p, errors.New("the proxy address is not available")
+		return p, errors.New(locales.ProblemProxyAddress())
 	}
 	if p.CAPath == "" {
-		return p, errors.New("the CA path is not available")
+		return p, errors.New(locales.ProblemCAPath())
 	}
 	if _, err := os.Stat(p.CAPath); err != nil {
-		return p, fmt.Errorf("CA file: %w", err)
+		return p, fmt.Errorf("%s: %w", locales.ProblemCAFile(), err)
 	}
 	return p, nil
 }
@@ -524,7 +524,7 @@ func (a *app) clearAndroidProxy() {
 		port, previous = applied.Port, applied.Previous
 	}
 	if port == 0 {
-		a.fail(locales.UndoAndroidProxy(), errors.New("the proxy port is not available"))
+		a.fail(locales.UndoAndroidProxy(), errors.New(locales.ProblemProxyPort()))
 		return
 	}
 	results := a.clientSetupResults()
@@ -673,7 +673,7 @@ func (a *app) importJavaCA() {
 	}
 	keystore := a.javaTruststorePath()
 	if keystore == "" {
-		a.fail(locales.ImportCaIntoJavaTruststore2(), errors.New("the settings directory is unknown"))
+		a.fail(locales.ImportCaIntoJavaTruststore2(), errors.New(locales.ProblemSettingsDir()))
 		return
 	}
 	results := a.clientSetupResults()
@@ -716,10 +716,10 @@ func (a *app) loadAndroidProxyRecords() {
 		backup := fmt.Sprintf("%s.corrupt-%d", a.androidProxyPath, time.Now().UnixNano())
 		if renameErr := os.Rename(a.androidProxyPath, backup); renameErr != nil {
 			a.androidProxyPath = "" // never overwrite a damaged file behind the user's back
-			a.fail(locales.AndroidProxyRecords(), fmt.Errorf("%w; could not move damaged file: %v", err, renameErr))
+			a.fail(locales.AndroidProxyRecords(), errors.New(locales.ProblemDamagedFileStays(err.Error(), renameErr.Error())))
 			return
 		}
-		a.fail(locales.AndroidProxyRecords(), fmt.Errorf("%w; moved damaged file to %s", err, backup))
+		a.fail(locales.AndroidProxyRecords(), errors.New(locales.ProblemDamagedFileMoved(err.Error(), backup)))
 		return
 	}
 	a.clientUI.androidApplied = doc.Records

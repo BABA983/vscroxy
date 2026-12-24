@@ -77,7 +77,7 @@ func (a *app) referencesModal(t *ui.Theme) {
 				uikit.Hint(locales.VariableImpactHint())
 			}
 			uikit.Caption(locales.ReferenceCount(len(s.matches)))
-			ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+			uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
 				if len(s.matches) == 0 {
 					uikit.Meta(locales.NoVariableUses())
 					return

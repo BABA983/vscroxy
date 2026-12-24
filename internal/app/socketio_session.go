@@ -246,7 +246,7 @@ func (s *socketIOSession) emitAll(messages []request.SocketIOMessageDoc) error {
 	s.mu.Lock()
 	if s.finished || s.conn == nil || s.busy {
 		s.mu.Unlock()
-		return errors.New("connect before emitting")
+		return errors.New(locales.ProblemConnectEmit())
 	}
 	s.busy, s.problem = true, ""
 	conn := s.conn
@@ -259,18 +259,18 @@ func (s *socketIOSession) emitAll(messages []request.SocketIOMessageDoc) error {
 		r.SocketIO.Event, r.SocketIO.Attachments, r.SocketIO.WantACK = doc.Event, doc.Attachments, doc.WantACK
 		prepared, cfg, err := r.PrepareSocketIO(s.scope, s.vars)
 		if err != nil {
-			failure = fmt.Errorf("message %d: %w", i+1, err)
+			failure = fmt.Errorf("%s: %w", locales.ProblemMessage(i+1), err)
 			break
 		}
 		attachments, err := request.SocketIOAttachments(cfg.Attachments)
 		if err != nil {
-			failure = fmt.Errorf("message %d: %w", i+1, err)
+			failure = fmt.Errorf("%s: %w", locales.ProblemMessage(i+1), err)
 			break
 		}
 		message := request.SocketIOMessage{Event: cfg.Event, Args: jsontext.Value(prepared.Body), Attachments: attachments}
 		ack, err := conn.Emit(cfg.Event, message.Args, attachments, cfg.WantACK)
 		if err != nil {
-			failure = fmt.Errorf("message %d: %w", i+1, err)
+			failure = fmt.Errorf("%s: %w", locales.ProblemMessage(i+1), err)
 			break
 		}
 		message.ACKID = ack

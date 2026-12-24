@@ -37,12 +37,12 @@ type openapiSync struct {
 func (a *app) planOpenAPISync(d *apiDocument, direction string) (openapiSync, error) {
 	plan := openapiSync{Direction: direction}
 	if d.spec.Collection == "" {
-		return plan, errors.New("this spec has no source collection")
+		return plan, errors.New(locales.ProblemOpenAPINoSource())
 	}
 	switch direction {
 	case "to-collection":
 		if d.parsed == nil || d.checked != d.code.Buffer.String() {
-			return plan, errors.New("validate the current source first")
+			return plan, errors.New(locales.ProblemOpenAPIValidate())
 		}
 		current := slices.Clone(a.requests)
 		next := slices.Clone(current)

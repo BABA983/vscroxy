@@ -11,6 +11,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/google/uuid"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 // chooseCertificateFile fills target from a file picker.
@@ -106,7 +107,7 @@ func (a *app) certificateSettings(t *ui.Theme) {
 					cert := bindField(&e.signingCert)
 					dirtyString(cert)
 					uikit.Input(cert).Placeholder(locales.PemRootCertificate()).Style(s.Grow(1)).Label(locales.CertificateFile())
-					uikit.SecondaryButton(locales.Choose()).OnClick(act(func() {
+					uikit.IconButton(locales.ChooseFile(), locales.ChooseFile(), lucide.FolderOpen()).OnClick(act(func() {
 						a.chooseCertificateFile(&e.signingCert, locales.SigningCaCertificateFile(), []string{"pem", "crt", "cer"})
 					}))
 				})
@@ -116,7 +117,7 @@ func (a *app) certificateSettings(t *ui.Theme) {
 					key := bindField(&e.signingKey)
 					dirtyString(key)
 					uikit.Input(key).Placeholder(locales.PemPrivateKey()).Style(s.Grow(1)).Label(locales.SigningCaPrivateKey())
-					uikit.SecondaryButton(locales.Choose()).OnClick(act(func() {
+					uikit.IconButton(locales.ChooseFile(), locales.ChooseFile(), lucide.FolderOpen()).OnClick(act(func() {
 						a.chooseCertificateFile(&e.signingKey, locales.SigningCaPrivateKeyFile(), []string{"pem", "key"})
 					}))
 				})
@@ -178,7 +179,7 @@ func (a *app) certificateSettings(t *ui.Theme) {
 						ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 							host := bindField(&row.Host)
 							dirtyString(host)
-							uikit.Input(host).Placeholder("api.example.com or *.example.com:8443").
+							uikit.Input(host).Placeholder(locales.CertificateHostExample()).
 								Style(s.Grow(1), s.MinWidth(0)).Label(locales.Host())
 							if row.CertFile != "" {
 								uikit.Tip(uikit.Meta(certificateRowSummary(*row)).Style(s.SingleLine(true)), row.CertFile)
@@ -232,7 +233,7 @@ func (a *app) certificateSettings(t *ui.Theme) {
 						ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 							host := bindField(&row.Host)
 							dirtyString(host)
-							uikit.Input(host).Placeholder("api.example.com or *.example.com:8443").
+							uikit.Input(host).Placeholder(locales.CertificateHostExample()).
 								Style(s.Grow(1), s.MinWidth(0)).Label(locales.Host())
 							if row.CertFile != "" {
 								uikit.Tip(uikit.Meta(serverCertificateRowSummary(*row)).Style(s.SingleLine(true)), row.CertFile)
@@ -280,7 +281,7 @@ func (a *app) certificateSettings(t *ui.Theme) {
 							value := bindField(&root.Path)
 							dirtyString(value)
 							uikit.Input(value).Placeholder(locales.PemRootCertificate()).Style(s.Grow(1)).Label(locales.CustomCaFile())
-							uikit.SecondaryButton(locales.Choose()).OnClick(act(func() {
+							uikit.IconButton(locales.ChooseFile(), locales.ChooseFile(), lucide.FolderOpen()).OnClick(act(func() {
 								a.chooseCertificateFile(&root.Path, locales.CustomCaFile(), []string{"pem", "crt", "cer"})
 							}))
 							uikit.SecondaryButton(locales.Remove()).OnClick(act(func() { e.removeRoot(i) }))
@@ -330,7 +331,7 @@ func (a *app) certificateRowFields(t *ui.Theme, row *certificateRow) {
 		cert := bindField(&row.CertFile)
 		dirtyStringSignal(e, cert)
 		uikit.Input(cert).Placeholder(locales.PemChainOrP12Pfx()).Style(s.Grow(1)).Label(locales.CertificateFile())
-		uikit.SecondaryButton(locales.Choose()).OnClick(act(func() {
+		uikit.IconButton(locales.ChooseFile(), locales.ChooseFile(), lucide.FolderOpen()).OnClick(act(func() {
 			a.chooseCertificateFile(&row.CertFile, locales.CertificateFile(), []string{"pem", "crt", "cer", "p12", "pfx"})
 		}))
 	})
@@ -339,7 +340,7 @@ func (a *app) certificateRowFields(t *ui.Theme, row *certificateRow) {
 			key := bindField(&row.KeyFile)
 			dirtyStringSignal(e, key)
 			uikit.Input(key).Placeholder(locales.PemPrivateKey()).Style(s.Grow(1)).Label(locales.KeyFile())
-			uikit.SecondaryButton(locales.Choose()).OnClick(act(func() {
+			uikit.IconButton(locales.ChooseFile(), locales.ChooseFile(), lucide.FolderOpen()).OnClick(act(func() {
 				a.chooseCertificateFile(&row.KeyFile, locales.PrivateKeyFile(), []string{"key", "pem"})
 			}))
 		})
@@ -404,7 +405,7 @@ func (a *app) serverCertificateRowFields(t *ui.Theme, row *serverCertificateRow)
 		cert := bindField(&row.CertFile)
 		dirtyStringSignal(e, cert)
 		uikit.Input(cert).Placeholder(locales.PemChainOrP12Pfx()).Style(s.Grow(1)).Label(locales.CertificateFile())
-		uikit.SecondaryButton(locales.Choose()).OnClick(act(func() {
+		uikit.IconButton(locales.ChooseFile(), locales.ChooseFile(), lucide.FolderOpen()).OnClick(act(func() {
 			a.chooseCertificateFile(&row.CertFile, locales.CertificateFile(), []string{"pem", "crt", "cer", "p12", "pfx"})
 		}))
 	})
@@ -413,7 +414,7 @@ func (a *app) serverCertificateRowFields(t *ui.Theme, row *serverCertificateRow)
 			key := bindField(&row.KeyFile)
 			dirtyStringSignal(e, key)
 			uikit.Input(key).Placeholder(locales.PemPrivateKey()).Style(s.Grow(1)).Label(locales.KeyFile())
-			uikit.SecondaryButton(locales.Choose()).OnClick(act(func() {
+			uikit.IconButton(locales.ChooseFile(), locales.ChooseFile(), lucide.FolderOpen()).OnClick(act(func() {
 				a.chooseCertificateFile(&row.KeyFile, locales.PrivateKeyFile(), []string{"key", "pem"})
 			}))
 		})

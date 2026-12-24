@@ -207,7 +207,7 @@ func (a *app) prepareLastSessionRestore() {
 	r := &lastSessionRestore{state: state, done: make(chan struct{})}
 	a.lastSessionRestore = r
 	if state.Capture != lastSessionFile {
-		r.err = fmt.Errorf("unknown last session file %q", state.Capture)
+		r.err = errors.New(locales.ProblemLastSessionFile(state.Capture))
 		close(r.done)
 		return
 	}

@@ -16,7 +16,7 @@ func (a *app) checksEditor(d *requestDocument, t *ui.Theme) {
 	row := func(title, description string, width float32, control func()) {
 		uikit.PropertyRow(uikit.PropertyRowOptions{Title: title, Description: description, ControlWidth: width, Control: control})
 	}
-	ui.ScrollView().ScrollbarStyle(uikit.OverlayScrollbar(t)).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceL)), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+	uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
 			row(locales.ExpectedStatus(), locales.EmptyNoStatusAssertion(), 90, func() {
 				field := uikit.Input(bindField(&d.checks.Status)).Placeholder("200").Ref(&d.checksStatus).Label(locales.ExpectedStatus()).Style(s.Width(s.Fill))

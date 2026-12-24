@@ -327,10 +327,10 @@ func folderVariablesOf(rows []variableRow) ([]request.Variable, map[string]strin
 			continue
 		}
 		if name == "" || strings.ContainsAny(name, "{}") {
-			return nil, nil, nil, errors.New("variable names must be nonempty and contain no braces")
+			return nil, nil, nil, errors.New(locales.ProblemVariableName())
 		}
 		if seen[name] {
-			return nil, nil, nil, errors.New("variable names must be unique")
+			return nil, nil, nil, errors.New(locales.ProblemVariableDuplicate())
 		}
 		seen[name] = true
 		if r.HasInitial || !r.HasCurrent || r.Initial != "" || r.Disabled {
@@ -409,7 +409,7 @@ func (a *app) folderModal(t *ui.Theme) {
 				ui.DynamicOn(derive(key).Get, func(key [2]int) {
 					switch key[0] {
 					case 0:
-						ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+						uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 							a.authFields(&f.draft.Auth, a.folderAuthTypes(f.draft.Path), f.draft.Path, &f.asapExpiryText)
 						})
 						uikit.Meta(locales.RequestsWhoseAuthIsInherit())

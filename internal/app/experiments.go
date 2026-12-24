@@ -3,8 +3,8 @@ package app
 import (
 	"cmp"
 	"encoding/json/v2"
+	"errors"
 	"fmt"
-	"github.com/baba983/vscroxy/locales"
 	"io"
 	"os"
 	"path/filepath"
@@ -15,6 +15,7 @@ import (
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/store"
+	"github.com/baba983/vscroxy/locales"
 )
 
 const (
@@ -321,7 +322,7 @@ func loadExperiments(path string, limits experimentLimits) (experimentLog, error
 		return empty, nil
 	}
 	if info, err := os.Stat(path); err == nil && info.Size() > limits.Bytes {
-		return empty, fmt.Errorf("experiment log exceeds %d bytes", limits.Bytes)
+		return empty, errors.New(locales.ProblemExperimentSize(int(limits.Bytes)))
 	}
 	f := &store.File{Path: path, Format: store.Experiments, BackupDir: store.BackupDirFor(path)}
 	data, err := f.Read()
@@ -332,7 +333,7 @@ func loadExperiments(path string, limits experimentLimits) (experimentLog, error
 		return empty, nil
 	}
 	if int64(len(data)) > limits.Bytes {
-		return empty, fmt.Errorf("experiment log exceeds %d bytes", limits.Bytes)
+		return empty, errors.New(locales.ProblemExperimentSize(int(limits.Bytes)))
 	}
 	var log experimentLog
 	if err := json.Unmarshal(data, &log); err != nil {
@@ -359,17 +360,17 @@ func saveExperiments(path string, log experimentLog, limits experimentLimits) er
 func encodeExperiments(log experimentLog, limits experimentLimits) ([]byte, error) {
 	limits = limits.normalized()
 	if log.Version != experimentVersion {
-		return nil, fmt.Errorf("unsupported experiment version %d", log.Version)
+		return nil, errors.New(locales.ProblemExperimentVersion(log.Version))
 	}
 	if len(log.Records) > limits.Records {
-		return nil, fmt.Errorf("experiment log exceeds %d records", limits.Records)
+		return nil, errors.New(locales.ProblemExperimentCount(limits.Records))
 	}
 	data, err := json.Marshal(log, json.FormatNilSliceAsNull(true), json.FormatNilMapAsNull(true))
 	if err != nil {
 		return nil, err
 	}
 	if int64(len(data)) > limits.Bytes {
-		return nil, fmt.Errorf("experiment log exceeds %d bytes", limits.Bytes)
+		return nil, errors.New(locales.ProblemExperimentSize(int(limits.Bytes)))
 	}
 	return data, nil
 }
@@ -383,7 +384,7 @@ func (log *experimentLog) retain(record experimentRecord, limits experimentLimit
 		candidate.Version = experimentVersion
 	}
 	if candidate.Version != experimentVersion {
-		return fmt.Errorf("unsupported experiment version %d", candidate.Version)
+		return errors.New(locales.ProblemExperimentVersion(candidate.Version))
 	}
 	candidate.NextID = max(0, candidate.NextID)
 	for _, old := range log.Records {
@@ -393,7 +394,7 @@ func (log *experimentLog) retain(record experimentRecord, limits experimentLimit
 		record.ID = candidate.NextID + 1
 	}
 	if slices.ContainsFunc(log.Records, func(old experimentRecord) bool { return old.ID == record.ID }) {
-		return fmt.Errorf("experiment ID %d already exists", record.ID)
+		return errors.New(locales.ProblemExperimentExists(record.ID))
 	}
 	candidate.NextID = max(candidate.NextID, record.ID)
 	candidate.Records = append([]experimentRecord{record}, log.Records...)
@@ -428,7 +429,7 @@ func (log *experimentLog) retain(record experimentRecord, limits experimentLimit
 			}
 		}
 		if oldest == 0 {
-			return fmt.Errorf("new experiment, baseline and drafts exceed experiment log limits")
+			return errors.New(locales.ProblemExperimentFull())
 		}
 		candidate.Records[oldest].dropSpill()
 		candidate.Records = slices.Delete(candidate.Records, oldest, oldest+1)

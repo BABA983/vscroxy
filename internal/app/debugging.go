@@ -299,9 +299,7 @@ func (a *app) replayModal(t *ui.Theme) {
 	uikit.Modal(open, derive(func() string { return locales.ReplayRequests(len(r.flows)) }).Get, func() {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(locales.ReplayRequests(len(r.flows)))
-			// Leave room for the input's focus ring: a scroll clips what
-			// reaches past its content edge.
-			ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+			uikit.PaneScroll().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
 				uikit.Hint(locales.SendsInCaptureOrderThrough())
 				uikit.FormRow(locales.TimeoutPerRequestSeconds0(), "", timeoutProblem, func() {
 					uikit.InputState(bindField(&r.timeout), derive(func() bool { return timeoutProblem() != "" }).Get).

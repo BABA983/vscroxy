@@ -224,7 +224,7 @@ func (a *app) capturedRequestLink(t *ui.Theme, f flow, d *requestDocument) bool 
 						s.Gap(t.Space(uikit.SpaceM)),
 					)
 					uikit.Meta(locales.MatchesMethodFullPathSegments())
-					ui.ScrollView().Style(s.MaxHeight(func() float32 { return min(280, size.Get().Height-120) }), s.MinHeight(0)).Children(func() {
+					ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(s.MaxHeight(func() float32 { return min(280, size.Get().Height-120) }), s.MinHeight(0)).Children(func() {
 						ui.Column().Style(s.Gap(t.Space(uikit.SpaceL))).Children(func() {
 							ui.For(matches, func(r savedRequest) string { return r.key() }, func(r savedRequest) {
 								ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS))).Children(func() {

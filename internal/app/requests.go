@@ -877,7 +877,7 @@ func (a *app) commitRequestRename() {
 func (a *app) requestTitle(t *ui.Theme, d *requestDocument) {
 	ui.Show(observeValue(func() bool { return a.titleEdit.id == d.id }).Get, func() {
 		name := bindField(&a.titleEdit.name)
-		// Bare: the inline rename is the breadcrumb itself, at row height and with the accent edge, not the kit's field face.
+		// Bare: the inline rename is the breadcrumb itself, at row height and with a focused field's edge, not the kit's field face.
 		input := ui.TextInput(name)
 		input.Label(locales.RenameRequest())
 		input.AutoFocus()
@@ -898,7 +898,7 @@ func (a *app) requestTitle(t *ui.Theme, d *requestDocument) {
 				a.commitRequestRename()
 			}
 		}))
-		input.Style(style.Height(uikit.HeightControl), style.Grow(1), style.MinWidth(0), style.FontSize(uikit.Scaled(uikit.TextBody)), style.Padding(0, t.Space(uikit.SpaceS)), style.Radius(uikit.RadiusControl), style.Background(uikit.P.Background), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(style.Palette.Accent)).FocusRing(false)
+		input.Style(style.Height(uikit.HeightControl), style.Grow(1), style.MinWidth(0), style.FontSize(uikit.Scaled(uikit.TextBody)), style.Padding(0, t.Space(uikit.SpaceS)), style.Radius(uikit.RadiusControl), style.Background(uikit.P.Background), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Ring), style.Focused(style.BorderColor(uikit.P.Ring)))
 	}, func() {
 		button := uikit.ToolbarButton(locales.RenameRequest(), locales.RenameRequest(), false).
 			Style(style.Height(uikit.HeightControl), style.Padding(0, t.Space(uikit.SpaceXS)), style.Grow(1), style.MinWidth(0), style.Justify(style.Start))
@@ -2205,7 +2205,7 @@ func (a *app) methodPopup(t *ui.Theme, d *requestDocument, cb *ui.ComboboxParts,
 		// The remembered methods can run to dozens: bound the panel and
 		// scroll inside it, as the quick pick bounds its list, instead
 		// of an ever-taller list under the field.
-		ui.ScrollView().Style(style.Width(style.Fill), style.MaxHeight(methodPopupMaxHeight)).ScrollbarStyle(uikit.OverlayScrollbar(t)).Children(func() {
+		ui.ScrollView().Style(style.Width(style.Fill), style.MaxHeight(methodPopupMaxHeight)).ScrollbarStyle(uikit.SmallScrollbar).Children(func() {
 			ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceXS), 0)).Children(func() {
 				ui.For(collectionValues(func() []methodChoice { return methodChoices(cb.Filter(), a.customMethods) }),
 					func(choice methodChoice) string { return choice.name },
@@ -3352,7 +3352,7 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument, width float32) {
 			})
 			if index < 0 {
 				uikit.Meta(locales.ThisSendSWireCapture())
-				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+				uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 					serverTiming(t, d.response.ResponseHeader, d.response.ResponseTrailer)
 				})
 			} else {

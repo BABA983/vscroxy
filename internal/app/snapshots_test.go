@@ -1104,7 +1104,7 @@ func snapshotStates(t *testing.T) []snapshot {
 		{name: "requests-binary-empty", setup: func(a *app) {
 			draft(a)
 			a.composeTab, a.requestDocument.bodyMode = composeTabBody, "Binary"
-		}, want: "Choose file…"},
+		}, want: "Choose binary body file"},
 		{name: "requests-binary-file", setup: func(a *app) {
 			draft(a)
 			a.composeTab, a.requestDocument.bodyMode, a.bodyFile = composeTabBody, "Binary", "/Users/demo/Uploads/firmware release 2.bin"

@@ -190,7 +190,7 @@ func (s settings) proxyAddr() (string, error) {
 		return "", nil
 	}
 	if s.ProxyPort < 1024 || s.ProxyPort > 65535 {
-		return "", errors.New("Proxy port must be between 1024 and 65535, or empty for automatic selection")
+		return "", errors.New(locales.ProblemProxyPortRange())
 	}
 	return fmt.Sprintf("127.0.0.1:%d", s.ProxyPort), nil
 }

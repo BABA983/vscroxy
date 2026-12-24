@@ -2,12 +2,13 @@ package app
 
 import (
 	"encoding/json/v2"
-	"fmt"
+	"errors"
 	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/baba983/vscroxy/internal/store"
+	"github.com/baba983/vscroxy/locales"
 )
 
 // maxProtoTypeRules bounds the saved message-type rules.
@@ -29,14 +30,14 @@ var protoTypeName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.]*$`)
 
 func validateProtoTypeRules(rules []protoTypeRule) error {
 	if len(rules) > maxProtoTypeRules {
-		return fmt.Errorf("keep at most %d protobuf message rules", maxProtoTypeRules)
+		return errors.New(locales.ProblemProtoRuleCount(maxProtoTypeRules))
 	}
 	for i, r := range rules {
 		if r.Match == "" || r.Match != strings.TrimSpace(r.Match) || len(r.Match) > 2048 {
-			return fmt.Errorf("rule %d: match must be trimmed text of 1–2048 bytes", i+1)
+			return errors.New(locales.ProblemProtoRuleMatch(i + 1))
 		}
 		if !protoTypeName.MatchString(r.Type) {
-			return fmt.Errorf("rule %d: %q is not a protobuf message type name", i+1, r.Type)
+			return errors.New(locales.ProblemProtoRuleType(i+1, r.Type))
 		}
 	}
 	return nil
@@ -59,11 +60,11 @@ func (a *app) loadProtoTypeRules() {
 	}
 	var file protoTypeFile
 	if err := json.Unmarshal(data, &file, json.RejectUnknownMembers(true)); err != nil {
-		a.protoTypesProblem = "Saved protobuf message rules: " + err.Error()
+		a.protoTypesProblem = locales.ProblemProtoRulesSaved(err.Error())
 		return
 	}
 	if err := validateProtoTypeRules(file.Rules); err != nil {
-		a.protoTypesProblem = "Saved protobuf message rules: " + err.Error()
+		a.protoTypesProblem = locales.ProblemProtoRulesSaved(err.Error())
 		return
 	}
 	a.protoTypes, a.protoTypesProblem = file.Rules, ""
@@ -76,7 +77,7 @@ func (a *app) saveProtoTypeRules(rules []protoTypeRule) bool {
 		return false
 	}
 	if a.protoTypesPath == "" {
-		a.protoTypesProblem = "Protobuf message rules location is unavailable"
+		a.protoTypesProblem = locales.ProblemProtoRulesLocation()
 		return false
 	}
 	data, err := json.Marshal(protoTypeFile{Version: store.Version, Rules: rules})

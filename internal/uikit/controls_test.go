@@ -462,8 +462,7 @@ func checkTextStopsAtRightInset(t *testing.T, img image.Image, width int) {
 	}
 }
 
-// The field keeps its 15% ink edge at rest and adds one Ring point while
-// focused. The switch draws a 20% muted-text track and muted knob when off,
+// The field's edge is 15% ink at rest and Ring while focused. The switch draws a 20% muted-text track and muted knob when off,
 // and an ink track with a pale knob when on; Dark keeps a lighter on track so
 // the knob stays visible.
 func TestFieldsAndSwitchesStates(t *testing.T) {
@@ -509,7 +508,7 @@ func TestFieldsAndSwitchesStates(t *testing.T) {
 			}
 			fy := field.Bounds.Y + field.Bounds.H/2
 			check("field rest edge", rest, field.Bounds.X, fy, p.Foreground.Alpha(0.15).Over(p.Background))
-			check("field focus ring", focused, field.Bounds.X-1, fy, p.Ring)
+			check("field focus ring", focused, field.Bounds.X, fy, p.Ring)
 			for _, sw := range []struct {
 				name string
 				on   bool

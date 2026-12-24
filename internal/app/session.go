@@ -245,7 +245,7 @@ func readHAR(path string) ([]flow, error) {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	if len(doc.Log.Entries) == 0 {
-		return nil, fmt.Errorf("%s: no entries", path)
+		return nil, errors.New(locales.ProblemSessionEmpty(path))
 	}
 	flows := make([]flow, 0, len(doc.Log.Entries))
 	for _, entry := range doc.Log.Entries {
@@ -254,7 +254,7 @@ func readHAR(path string) ([]flow, error) {
 		}
 	}
 	if len(flows) == 0 {
-		return nil, fmt.Errorf("%s: no request with a URL", path)
+		return nil, errors.New(locales.ProblemSessionNoURL(path))
 	}
 	return flows, nil
 }
@@ -488,7 +488,7 @@ func sessionFromContext(ctx context.Context, flows []flow, frames map[int][]fram
 			}
 			data, err := os.ReadFile(side.file)
 			if err != nil {
-				*side.problem = "read spilled body: " + err.Error()
+				*side.problem = locales.ProblemReadSpilledBody(err.Error())
 				continue
 			}
 			if err := ctx.Err(); err != nil {
@@ -583,7 +583,7 @@ func readSessionFile(path string) (sessionFile, error) {
 		return s, err
 	}
 	if !info.Mode().IsRegular() || info.Size() > 48<<20 {
-		return s, errors.New("choose a regular session file no larger than 48 MiB")
+		return s, errors.New(locales.ProblemSessionFile())
 	}
 	data, err := store.ReadFile(path, store.Session)
 	if err != nil {
@@ -595,13 +595,13 @@ func readSessionFile(path string) (sessionFile, error) {
 	ids := map[int]bool{}
 	for _, f := range s.Flows {
 		if ids[f.ID] {
-			return s, errors.New("session has duplicate exchange IDs")
+			return s, errors.New(locales.ProblemSessionDuplicate())
 		}
 		ids[f.ID] = true
 	}
 	for id := range s.Frames {
 		if !ids[id] {
-			return s, errors.New("session has messages without an exchange")
+			return s, errors.New(locales.ProblemSessionOrphan())
 		}
 	}
 	return s, nil
@@ -830,7 +830,7 @@ func (a *app) openSession() {
 	go guarded(func() {
 		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
 			Title: locales.OpenSession2(), Multiple: true,
-			Filters: []mygo.FileFilter{{Name: "Session", Extensions: []string{"json"}}},
+			Filters: []mygo.FileFilter{{Name: locales.FileSession(), Extensions: []string{"json"}}},
 		})
 		if err != nil || len(paths) == 0 {
 			return

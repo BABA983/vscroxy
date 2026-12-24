@@ -2232,7 +2232,7 @@ export tokens = frame {
   state-scroll-thumb-active-use = text : Text.meta {
     left: 796px,
     top: 832px,
-    contents: "滚动条拖动 40%",
+    contents: "滚动条拖动 60%",
     line-height: 0,
     height: 16px
   }

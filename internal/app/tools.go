@@ -382,9 +382,9 @@ func (a *app) profileEditor(t *ui.Theme, i int) {
 	// empty box, and a long one still scrolls inside the cap.
 	lines := max(1, st.Buffer.LineCount())
 	height := min(float32(lines)*uikit.Scaled(uikit.TextBody)*1.5+16, 320)
-	ui.Box().Style(style.Height(height), style.Width(style.Fill), style.BorderWidth(1), style.BorderColor(t.Border), style.Radius(uikit.RadiusControl), style.Overflow(style.Clip)).Children(func() {
-		editor.View(st).Style(style.Grow(1), style.Width(style.Fill)).FocusRing(true)
-	})
+	uikit.CodeFrame(func() {
+		editor.View(st).Style(style.Grow(1), style.Width(style.Fill))
+	}).Style(style.Height(height))
 	ui.Show(observeValue(func() bool { return len(h.diag) > 0 }).Get, func() {
 		ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 			ui.For(collectionValues(func() []editor.Diagnostic { return h.diag }), func(d editor.Diagnostic) string {

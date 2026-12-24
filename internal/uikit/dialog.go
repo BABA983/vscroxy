@@ -18,6 +18,15 @@ func DialogColumn(width float32) ui.Element {
 		s.MinHeight(0), s.Gap(DialogGap))
 }
 
+// PaneScroll is the scroll area of a pane or dialog that pads its sides by
+// SpaceL or more. Its content keeps the pane's full width and the bar runs in
+// that padding, so a bar that always shows never covers a field's end. Leave
+// the width to it: a Width would hold it to the content's edge.
+func PaneScroll() ui.Element {
+	gutter := ui.Untrack(ui.Current().Theme).ScrollbarStyle.TrackWidth
+	return ui.ScrollView().Style(s.MarginEnd(-gutter), s.PaddingEnd(gutter))
+}
+
 // DialogFooter holds a dialog's actions at its end. It has no rule above it:
 // the dialog's own gap and the actions' inset carry the separation, as they do
 // between every other pair of groups on the surface.

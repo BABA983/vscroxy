@@ -17,7 +17,6 @@ import (
 	"context"
 	"encoding/json/v2"
 	"errors"
-	"fmt"
 	"io"
 	"net"
 	"os"
@@ -209,7 +208,7 @@ func loadCaptureFilters(file *store.File) ([]savedCaptureFilter, error) {
 // writeCaptureFilters writes the filters sorted by name.
 func writeCaptureFilters(file *store.File, list []savedCaptureFilter) error {
 	if file.Path == "" {
-		return errors.New("no file to save the filters to")
+		return errors.New(locales.ProblemFiltersNoFile())
 	}
 	slices.SortFunc(list, func(x, y savedCaptureFilter) int { return cmp.Compare(x.Name, y.Name) })
 	data, err := json.Marshal(struct {
@@ -1161,11 +1160,11 @@ func bodySideContains(ctx context.Context, head, file string, size int, needle s
 			return false, err
 		}
 		if info.Size() < int64(size) {
-			return false, fmt.Errorf("the body file is incomplete: %d of %d bytes", info.Size(), size)
+			return false, errors.New(locales.ProblemBodyFilePartial(int(info.Size()), size))
 		}
 		return fileContains(ctx, file, needle, chunk)
 	case size > len(head):
-		return false, fmt.Errorf("the body is incomplete: %d of %d bytes", len(head), size)
+		return false, errors.New(locales.ProblemBodyPartial(len(head), size))
 	}
 	return bytes.Contains(fold(nil, []byte(head)), fold(nil, []byte(needle))), nil
 }
@@ -1628,7 +1627,7 @@ func (v *captureViews) filterModal(t *ui.Theme, a *app) {
 			issue := derive(problem)
 			hint := uikit.Meta(func() string { return cmp.Or(issue.Get(), locales.SearchSidebarProtocolAndTime()) })
 			uikit.Tip(hint, locales.HostAndAppMatchExactly()).Style(style.When(func() bool { return issue.Get() != "" }, style.TextColor(t.Danger)))
-			ui.ScrollView().Style(style.Shrink(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			uikit.PaneScroll().Style(style.Shrink(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 				q := &v.editTriage
 				for _, field := range []struct {
 					name, label, op, example string

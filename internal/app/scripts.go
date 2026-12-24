@@ -274,7 +274,7 @@ func (a *app) writeScript(s *scriptStore, name, text string) error {
 		return err
 	}
 	if s.problem != nil {
-		return fmt.Errorf("scripts are read-only until their folder reads: %w", s.problem)
+		return fmt.Errorf("%s: %w", locales.ProblemScriptsReadOnly(), s.problem)
 	}
 	if err := a.file(filepath.Join(s.dir, scriptFile(name))).Write([]byte(text)); err != nil {
 		return err
@@ -421,13 +421,16 @@ func (a *app) renameScript(s *scriptStore, old, name string) {
 		s.name = old
 		return
 	}
-	check, what := capture.CheckScriptName, "script"
+	check, what := capture.CheckScriptName, locales.ScriptNoun()
 	if s.addon {
-		check, what = request.CheckAddonName, "addon"
+		check, what = request.CheckAddonName, locales.AddonNoun()
 	}
 	err := check(name)
 	if err == nil && slices.ContainsFunc(s.names, func(n string) bool { return strings.EqualFold(n, name) && !strings.EqualFold(n, old) }) {
-		err = fmt.Errorf("a %s named %q exists", what, name)
+		err = errors.New(locales.ProblemScriptExists(name))
+		if s.addon {
+			err = errors.New(locales.ProblemAddonExists(name))
+		}
 	}
 	if err != nil {
 		a.fail(locales.RenameThing(what), err)
@@ -471,10 +474,18 @@ func (a *app) renameScript(s *scriptStore, old, name string) {
 		a.dropScript(s, old)
 	}
 	if st != nil {
-		st.Label = "Script " + name
+		st.Label = scriptEditorLabel(s.addon, name)
 		s.editors[name] = st
 	}
 	s.choice, s.nameFor = name, ""
+}
+
+// scriptEditorLabel names the editor of a script or an addon.
+func scriptEditorLabel(addon bool, name string) string {
+	if addon {
+		return locales.AddonEditor(name)
+	}
+	return locales.ScriptEditor(name)
 }
 
 // dropScript removes a script's or addon's file; Script rules skip a missing
@@ -794,7 +805,7 @@ func (a *app) scriptEditor(t *ui.Theme, s *scriptStore, name string) {
 	if st == nil {
 		buf := editor.NewBuffer(s.texts[name])
 		buf.SetLanguage(editor.LanguageNamed("JavaScript"))
-		st = &editor.State{Buffer: buf, NoScrollPastEnd: true, SoftWrap: true, Label: map[bool]string{false: "Script ", true: "Addon "}[s.addon] + name}
+		st = &editor.State{Buffer: buf, NoScrollPastEnd: true, SoftWrap: true, Label: scriptEditorLabel(s.addon, name)}
 		if s.editors == nil {
 			s.editors = map[string]*editor.State{}
 		}
@@ -838,13 +849,13 @@ func (a *app) scriptEditor(t *ui.Theme, s *scriptStore, name string) {
 	}
 	st.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 	st.Theme = uikit.EditorThemeFor(t, st.Focused())
-	ui.Box().Style(style.Grow(1), style.MinHeight(120), style.Width(style.Fill), style.BorderWidth(1), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusControl), style.Overflow(style.Clip)).Children(func() {
-		view := editor.View(st).Style(style.Grow(1), style.Width(style.Fill)).FocusRing(true)
+	uikit.CodeFrame(func() {
+		view := editor.View(st).Style(style.Grow(1), style.Width(style.Fill))
 		view.OnFocus(func(on bool) {
 			st.Theme = uikit.EditorThemeFor(t, on)
 			st.Refresh()
 		})
-	})
+	}).Style(style.Grow(1), style.MinHeight(120))
 	if !s.addon {
 		a.scriptConsole(t, name)
 	}

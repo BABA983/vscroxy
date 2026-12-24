@@ -1,7 +1,7 @@
 package app
 
 import (
-	"fmt"
+	"errors"
 	"maps"
 	"slices"
 	"strings"
@@ -151,10 +151,8 @@ func (a *app) variableTable(rows *[]variableRow, opts variableTableOptions) bool
 			})
 			ui.Box().Style(s.Width(uikit.HeightRow*4 + t.Space(uikit.SpaceXS)))
 		})
-		// The app's thin overlay bar: MyGo's default track is a square block
-		// that covered the row actions at the table's end.
-		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).ScrollbarStyle(uikit.OverlayScrollbar(t)).
-			ScrollbarInsets(s.Pad(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceXS), 0)).Children(func() {
+		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).ScrollbarStyle(uikit.SmallScrollbar).
+			ScrollbarInsets(s.Pad(t.Space(uikit.SpaceXS), 0)).Children(func() {
 			items := collectionValues(func() []variableRowItem {
 				out := make([]variableRowItem, len(*rows))
 				for i := range *rows {
@@ -166,10 +164,7 @@ func (a *app) variableTable(rows *[]variableRow, opts variableTableOptions) bool
 				a.variableTableRow(rows, item, opts, t)
 			})
 			ui.Row().Disabled(a.envsProblem != "").Children(func() {
-				// The add row sits on the scroll's bottom edge; keep the
-				// focus ring inside it instead of clipping it against the
-				// table border.
-				uikit.ToolbarButton(locales.AddVariable(), locales.AddVariable(), false).FocusRingOffset(-2).Children(func() {
+				uikit.ToolbarButton(locales.AddVariable(), locales.AddVariable(), false).Children(func() {
 					ui.Icon(plusIcon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline))
 					uikit.Body(locales.AddVariable())
 				}).OnClick(act(func() { *rows = append(*rows, variableRow{}) }))
@@ -288,10 +283,7 @@ func (a *app) variableTableRow(rows *[]variableRow, item variableRowItem, opts v
 			})
 			reset.Style(s.Opacity(0), s.GroupHover(s.Opacity(1)), s.GroupFocusWithin(s.Opacity(1)),
 				s.When(derive(showReset).Get, s.Opacity(1)))
-			// The action column ends at the table's edge, so keep its focus
-			// ring inside the button instead of clipping it against the
-			// table border.
-			removeButton := uikit.RowIconButton(locales.RemoveVariableIndex(i+1), locales.RemoveVariable(), closeIcon).FocusRingOffset(-2)
+			removeButton := uikit.RowIconButton(locales.RemoveVariableIndex(i+1), locales.RemoveVariable(), closeIcon)
 			removeButton.Style(s.Opacity(0), s.GroupHover(s.Opacity(1)), s.GroupFocusWithin(s.Opacity(1)))
 			removeButton.OnClick(act(func() { variableTableDrop(rows, r) }))
 		})
@@ -356,10 +348,10 @@ func variablesOf(rows []variableRow) (initial, current map[string]string, creden
 			continue
 		}
 		if name == "" || strings.ContainsAny(name, "{}") {
-			return nil, nil, nil, fmt.Errorf("variable names must be nonempty and contain no braces")
+			return nil, nil, nil, errors.New(locales.ProblemVariableName())
 		}
 		if seen[name] {
-			return nil, nil, nil, fmt.Errorf("variable names must be unique")
+			return nil, nil, nil, errors.New(locales.ProblemVariableDuplicate())
 		}
 		seen[name] = true
 		if r.HasInitial || !r.HasCurrent || r.Initial != "" {

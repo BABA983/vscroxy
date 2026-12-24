@@ -98,35 +98,35 @@ func (a *app) controlCollectionRecording(command control.Command) (any, error) {
 
 func (a *app) startCollectionRecording(config collectionRecordingConfig) error {
 	if s := a.collectionRecording; s != nil && (s.Active || s.Busy) {
-		return errors.New("collection recording is already active or stopping")
+		return errors.New(locales.ProblemRecordingActive())
 	}
 	if a.quitting() || a.srv == nil || !a.srv.Running() || a.recordingPaused {
-		return errors.New("resume live capture before recording a collection")
+		return errors.New(locales.ProblemRecordingPaused())
 	}
 	if config.Collection == "" || config.Collection != cleanPath(config.Collection) || len(config.Collection) > 256 {
-		return errors.New("a nonempty normalized collection name is required")
+		return errors.New(locales.ProblemRecordingName())
 	}
 	if a.library.root == "" || a.envsPath == "" || a.requestsProblem != "" || a.envsProblem != "" {
-		return errors.New("repair collection and environment storage before recording")
+		return errors.New(locales.ProblemRecordingStorage())
 	}
 	if config.Environment == "" || !slices.ContainsFunc(a.envs, func(e environment) bool { return e.Name == config.Environment }) {
-		return errors.New("select an existing environment for recording variables")
+		return errors.New(locales.ProblemRecordingEnvironment())
 	}
 	if a.varsOpen && !a.varsGlobals && (a.varsChoice == config.Environment || a.varsName == config.Environment) {
-		return errors.New("close the selected environment's variable editor before recording")
+		return errors.New(locales.ProblemRecordingEditor())
 	}
 	if len(config.Hosts) > 32 || len(config.Apps) > 32 {
-		return errors.New("at most 32 host and App filters are supported")
+		return errors.New(locales.ProblemRecordingFilters())
 	}
 	for _, host := range config.Hosts {
 		u, err := url.Parse("http://" + host)
 		if err != nil || len(host) > 256 || u.Hostname() == "" || u.Host != host || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || strings.ContainsAny(host, "*{} \t\r\n") {
-			return errors.New("host filters must be exact hostnames or host:port values, without schemes or wildcards")
+			return errors.New(locales.ProblemRecordingHost())
 		}
 	}
 	for _, app := range config.Apps {
 		if strings.TrimSpace(app) != app || app == "" || len(app) > 256 || strings.ContainsAny(app, "\r\n") {
-			return errors.New("App filters must be nonempty process names")
+			return errors.New(locales.ProblemRecordingApp())
 		}
 	}
 	config.Hosts, config.Apps = slices.Clone(config.Hosts), slices.Clone(config.Apps)
@@ -357,7 +357,7 @@ func prepareRecordedCapture(f flow, config collectionRecordingConfig, before env
 	w := collectionWizard{flows: []flow{f}, destination: config.Collection, grouping: 1}
 	w.regroup()
 	if len(w.groups) != 1 {
-		return recordedCapture{}, errors.New("not a finite HTTP exchange")
+		return recordedCapture{}, errors.New(locales.ProblemNotFinite())
 	}
 	g := w.groups[0]
 	shared, current := map[string]string{}, map[string]string{}
@@ -488,13 +488,13 @@ func (a *app) keepRecordedCapture(f flow, result recordedCapture) error {
 		}
 		if match {
 			if index >= 0 {
-				return errors.New("Multiple saved requests match an endpoint; narrow the destination collection")
+				return errors.New(locales.ProblemRecordingAmbiguous())
 			}
 			index = i
 		}
 	}
 	if s.endpoints[key] != "" && index < 0 {
-		return errors.New("A recorded request was moved or deleted; choose a destination and start again")
+		return errors.New(locales.ProblemRecordingMoved())
 	}
 	r := result.request
 	if index >= 0 {
@@ -528,18 +528,18 @@ func (a *app) keepRecordedCapture(f flow, result recordedCapture) error {
 				old, had := layer.before[name]
 				now, has := layer.now[name]
 				if had != has || old != now {
-					return errors.New("Recording variables changed while preparing a capture; restart to preserve your edits")
+					return errors.New(locales.ProblemRecordingVariablesChanged())
 				}
 			}
 			// A new folder/global override introduced while converting must not
 			// redirect a recorded URL or expose a different credential.
 			if old, ok := a.globals[name]; ok && old != value {
-				return errors.New("Recording variable conflicts with a global value; restart recording")
+				return errors.New(locales.ProblemRecordingGlobalConflict())
 			}
 			for _, folder := range a.folders {
 				for _, v := range folder.Variables {
 					if v.Name == name && v.Value() != value {
-						return errors.New("Recording variable conflicts with a folder value; restart recording")
+						return errors.New(locales.ProblemRecordingFolderConflict())
 					}
 				}
 			}
@@ -557,12 +557,12 @@ func (a *app) keepRecordedCapture(f flow, result recordedCapture) error {
 		f.Envs = envs
 		return a.saveEnvFile(f)
 	}(); err != nil {
-		return errors.New("Could not save recording variables; resolve the environment file conflict and restart")
+		return errors.New(locales.ProblemRecordingVariablesSave())
 	}
 	a.envs = envs
 	list := upsertRequest(slices.Clone(a.requests), r)
 	if err := a.persistRequests(list); err != nil {
-		return errors.New("Could not save recorded request; resolve the collection file conflict and restart")
+		return errors.New(locales.ProblemRecordingRequestSave())
 	}
 	s.retainEvidence(result.evidence)
 	s.endpoints[key] = r.ID

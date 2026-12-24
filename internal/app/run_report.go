@@ -143,7 +143,7 @@ func (a *app) manageReports(t *ui.Theme, tab *ui.Signal[int]) {
 		uikit.EmptyState(locales.NoResultsYet(), locales.RunTheSelectedRequestsTo(), nil)
 		return
 	}
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).ScrollbarStyle(uikit.OverlayScrollbar(t)).Children(func() {
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
 		for i, run := range slices.Backward(r.history) {
 			ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceL)), style.Padding(t.Space(uikit.SpaceM)), style.BorderColor(uikit.P.Border), style.BorderWidth(0, 0, uikit.HairlineWidth, 0)).Children(func() {
 				ui.Show(derive(func() bool { return r.viewKey == strconv.Itoa(i) }).Get, func() { uikit.Badge(locales.Current(), uikit.P.Primary) })
@@ -342,7 +342,7 @@ func (a *app) reportResults(t *ui.Theme, report runner.Report, rows []runnerRow)
 				}
 				i := key - 1
 				item := results[i]
-				ui.ScrollView().ScrollbarStyle(uikit.OverlayScrollbar(t)).Style(style.Grow(1), style.Padding(t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				ui.ScrollView().Style(style.Grow(1), style.Padding(t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 					uikit.Meta(item.Collection)
 					uikit.Heading(locales.IterationName(item.Iteration, item.Name))
 					status, ink := reportOutcome(item)

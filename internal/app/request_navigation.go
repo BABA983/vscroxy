@@ -181,7 +181,7 @@ func (a *app) commitFolderRename(path string) {
 func (a *app) folderName(path, name string, matches []fuzzy.Match) {
 	t := ui.Untrack(ui.Current().Theme)
 	if a.folderRename.path == path {
-		// Bare: the inline rename is the tree row itself, at row height and with the accent edge, not the kit's field face.
+		// Bare: the inline rename is the tree row itself, at row height and with a focused field's edge, not the kit's field face.
 		input := ui.TextInput(bindField(&a.folderRename.name)).
 			OnSubmit(act(func() { a.commitFolderRename(path) })).
 			OnKey(func(ev ui.KeyEvent) bool {
@@ -195,9 +195,8 @@ func (a *app) folderName(path, name string, matches []fuzzy.Match) {
 			// focus had gone.
 			OnFocusLeave(func() { a.commitFolderRename(path) }).
 			Label(locales.RenameNamed(name)).
-			Style(s.Height(uikit.HeightRow), s.Grow(1), s.MinWidth(0), s.FontSize(uikit.Scaled(uikit.TextBody)), s.Padding(0, t.Space(uikit.SpaceS)), s.Radius(uikit.RadiusInner), s.Background(s.Palette.
-				Background), s.BorderWidth(uikit.HairlineWidth), s.BorderColor(s.Palette.
-				Accent))
+			Style(s.Height(uikit.HeightRow), s.Grow(1), s.MinWidth(0), s.FontSize(uikit.Scaled(uikit.TextBody)), s.Padding(0, t.Space(uikit.SpaceS)), s.Radius(uikit.RadiusInner), s.Background(s.Palette.Background),
+				s.BorderWidth(uikit.HairlineWidth), s.BorderColor(uikit.P.Ring), s.Focused(s.BorderColor(uikit.P.Ring)))
 
 		if a.folderRename.focus {
 			input.AutoFocus()

@@ -184,7 +184,7 @@ func (a *app) exportDiff(left, right flow, part, oldText, newText string) {
 	path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
 		Title:       locales.ExportUnifiedDiff(),
 		DefaultPath: fmt.Sprintf("capture-%d-%d.diff", left.id, right.id),
-		Filters:     []mygo.FileFilter{{Name: "Unified diff", Extensions: []string{"diff"}}},
+		Filters:     []mygo.FileFilter{{Name: locales.FileUnifiedDiff(), Extensions: []string{"diff"}}},
 	})
 	if err != nil || path == "" {
 		return

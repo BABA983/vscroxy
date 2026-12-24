@@ -76,7 +76,7 @@ func (a *app) sslRulesDialog(t *ui.Theme, draft *capture.SSLConfig) {
 		// a fixed height left an empty band above the footer.
 		uikit.DialogColumn(uikit.SettingsWidth).Children(func() {
 			uikit.DialogTitle(locales.HttpsDecryption())
-			ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+			uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 				uikit.SettingsCard("", func() {
 					uikit.SettingsCardRow(locales.DecryptEveryDomain(), locales.DecryptEveryNewHttpsConnection(), func() {
 						uikit.Switch(bindField(&draft.All))
@@ -253,7 +253,6 @@ func (s *sslRulesEditor) sslRuleList(t *ui.Theme) {
 		list.Select(choice)
 		list.OnShortcut(0, ui.KeyDelete, act(func() { s.removeSelected() }))
 		list.OnShortcut(0, ui.KeyBackspace, act(func() { s.removeSelected() }))
-		list.KeepScrollbars(true)
 	})
 }
 

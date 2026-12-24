@@ -72,10 +72,9 @@ func popoverFace(panel ui.Element) {
 // shadow-popover's three layers. MyGo builds the items; this is the face
 // they sit on. The 1-point ring is part of the shadow, not a Border token.
 // The panel itself is the scroll container, so a menu long enough to run
-// past the window takes the kit's thin overlay thumb rather than the
-// editor's square 14-point bar.
+// past the window takes SmallScrollbar.
 func MenuPanel(panel ui.Element) ui.Element {
-	return panel.ScrollbarStyle(OverlayScrollbar(ui.Untrack(ui.Current().Theme))).Style(menuPanelStyle())
+	return panel.ScrollbarStyle(SmallScrollbar).Style(menuPanelStyle())
 }
 
 // menuPanelStyle is MenuPanel's chrome as a style, for the panels MyGo draws

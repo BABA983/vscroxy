@@ -93,7 +93,7 @@ export row-chosen-dim = frame : row {
   }
 }
 
-// The one ring drawn inside its control: the row is flush in its list.
+// The row shows its list's focus: the list itself draws none.
 export row-focus = frame : row {
   left: 928px,
   top: 0px,
@@ -150,7 +150,7 @@ export action-pressed = frame : action {
 export action-focus = frame : action {
   left: 696px,
   top: 48px,
-  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }
 
 // SidebarHeading: its arrow shows under the pointer or while folded.

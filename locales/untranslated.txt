@@ -24,16 +24,13 @@ key
 memo://welcome
 /path/to/mcp-server
 /path/to/service.proto
-/path/to/service.proto or descriptors.pb
 resource
 structuredContent
 template
 value
 ws://127.0.0.1:8080/socket
 /api
-api.example.com or *.example.com:8443
 /api/v1/
-/Applications/Slack.app or /usr/bin/app
 http://127.0.0.1:8080
 http://proxy.example:8080
 https://api.example.com/
@@ -47,18 +44,12 @@ localhost, *.internal.test, 10.0.0.0/8
 {"ok": true}
 {"query":"query Search { items { id } }"}
 /v1/
-e.g. Unreliable mobile
 Content-Type: application/json
 *.internal.test socks5://127.0.0.1:1080\napi.example.com:443 direct
-192.168.1.42\nOne IP or CIDR per line
 localhost\n*.internal.test\n10.0.0.0/8
 api_token
------BEGIN PRIVATE KEY----- … or {{vault:oauth1_key}}
------BEGIN PRIVATE KEY----- … or {{vault:jwt_key}}
 curl 'https://api.example.com/projects'
 /data/id = 42\n/items/0/name = "example"\n/ok = true
-e.g. execute-api or s3
-http://127.0.0.1 on any free port
 https://login.example.com/authorize
 https://login.example.com/token
 {"sub": "{{user_id}}"}
@@ -66,13 +57,11 @@ token
 undefined
 us-east-1
 {{vault:aws_secret}}
-{{vault:client_secret}}, empty for a public client
 {{vault:edgegrid_secret}}
 {{vault:hawk_key}}
 {{vault:jwt_secret}}
 {{vault:ntlm_password}}
 {{vault:oauth1_secret}}
------BEGIN PRIVATE KEY----- … or {{vault:asap_key}}
 {"custom": "{{value}}"}
 https://example.com/collection.json
 /var/run/app.sock
@@ -182,3 +171,70 @@ grpc-status
 # The name a network rule keeps in rules.json, and a table's element key.
 Rule
 cookies
+GPL-3.0
+OpenAPI
+HAR
+Markdown
+Protobuf
+# JSON Schema's own words.
+items
+additionalProperties
+# The values of a cookie's SameSite, as the protocol writes them.
+Lax
+Strict
+None
+Default
+# What the automation API answers, which an agent reads.
+collection and confirm:true are required
+rateLimit must be 0–100000, errorRate 0–1, and errorStatus 400–599 or 0
+running collection and confirm:true are required
+unknown mock action
+recording configuration and confirm:true are required
+confirm:true is required
+direction must be to-collection or to-spec
+OpenAPI document not found
+validate the document first
+confirm:true is required to write a sync
+flowId and confirm:true are required
+live flow not found
+only HTTP(S) captures with a URL can be saved as requests
+collection not found; list collections again
+# Errors only the code tells apart, or only the log or a proxied client gets.
+git is not installed
+not a Git repository
+git add
+git commit
+backup password required
+not a protobuf message
+mygo KeepAwake
+Code Mock script is missing or does not parse
+read embedded font %s: %w
+# Percentiles.
+P50
+P95
+P99
+# Conditions a rewrite rule is written in.
+request.header.
+request.json.
+request.query.
+response.header.
+response.json.
+response.status
+# Protocol fields and frames an insight quotes.
+errors
+errors[
+path
+data
+WWW-Authenticate
+Proxy-Authenticate
+HttpOnly
+Partitioned
+SameSite=
+Secure
+event
+retry
+Ping %d · Pong %d
+↑ Close %d
+↓ Close %d
+<CA>
+id:

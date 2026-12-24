@@ -302,7 +302,7 @@ func cookieTree(t *ui.Theme, c *http.Cookie, u *url.URL) {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(gap)).Children(func() {
 			ui.Icon(lucide.CornerDownRight()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(t.TextMuted))
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Background(t.Background), s.Padding(gap), s.Radius(uikit.RadiusControl)).Children(func() {
-				branch(lucide.Folder(), "Path", path)
+				branch(lucide.Folder(), locales.Path(), path)
 			})
 		})
 	})

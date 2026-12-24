@@ -156,36 +156,45 @@ export details = frame {
     l-s2,
     s1086-section,
     s1086-note,
-    f-pri-label,
-    f-pri-about,
-    f-pri,
-    f-sec-label,
-    f-sec-about,
-    f-sec,
     f-field-label,
     f-field-about,
     f-field,
+    f-bad-label,
+    f-bad-about,
+    f-bad,
     f-area-label,
     f-area-about,
     f-area,
+    f-sec-label,
+    f-sec-about,
+    f-sec,
     f-tab-label,
     f-tab-about,
     f-tab,
     f-menu-label,
     f-menu-about,
     f-menu,
-    f-check-label,
-    f-check-about,
-    f-check,
-    f-switch-label,
-    f-switch-about,
-    f-switch,
-    f-side-label,
-    f-side-about,
-    f-side,
     f-step-label,
     f-step-about,
     f-step,
+    f-side-label,
+    f-side-about,
+    f-side,
+    f-pri-label,
+    f-pri-about,
+    f-pri,
+    f-del-label,
+    f-del-about,
+    f-del,
+    f-check-label,
+    f-check-about,
+    f-check,
+    f-radio-label,
+    f-radio-about,
+    f-radio,
+    f-switch-label,
+    f-switch-about,
+    f-switch,
     split-section,
     split-note,
     d-rest-label,
@@ -1239,54 +1248,12 @@ export details = frame {
   s1086-note = text : Text.small {
     left: 40px,
     top: 1114px,
-    contents: "控件外面 1 宽的 ring，圆角跟控件走。侧栏行贴着边，画在里面。",
+    contents: "只画在控件自己的范围里，所以外面的滚动区和裁切都切不到它。有边线的，边线变成焦点色；没有边线的，在最外 1 宽画一圈；填满墨色的，往里 1，用文字的颜色。",
     fill: Colors.colors.muted-foreground
   }
 
-  f-pri-label = text : Text.meta {
-    left: 40px,
-    top: 1146px,
-    contents: "主按钮",
-    line-height: 0,
-    height: 16px
-  }
-
-  f-pri-about = text : Text.meta {
-    left: 40px,
-    top: 1162px,
-    contents: "外 1",
-    line-height: 0,
-    height: 16px
-  }
-
-  f-pri = frame : Button.primary-focus {
-    left: 40px,
-    top: 1184px
-  }
-
-  f-sec-label = text : Text.meta {
-    left: 140px,
-    top: 1146px,
-    contents: "次按钮",
-    line-height: 0,
-    height: 16px
-  }
-
-  f-sec-about = text : Text.meta {
-    left: 140px,
-    top: 1162px,
-    contents: "外 1",
-    line-height: 0,
-    height: 16px
-  }
-
-  f-sec = frame : Button.secondary-focus {
-    left: 140px,
-    top: 1184px
-  }
-
   f-field-label = text : Text.meta {
-    left: 250px,
+    left: 40px,
     top: 1146px,
     contents: "输入框",
     line-height: 0,
@@ -1294,21 +1261,43 @@ export details = frame {
   }
 
   f-field-about = text : Text.meta {
-    left: 250px,
+    left: 40px,
     top: 1162px,
-    contents: "边线外再 1",
+    contents: "边线变色",
     line-height: 0,
     height: 16px
   }
 
   f-field = frame : Field.field-focus {
-    left: 250px,
+    left: 40px,
+    top: 1184px,
+    width: 200px
+  }
+
+  f-bad-label = text : Text.meta {
+    left: 260px,
+    top: 1146px,
+    contents: "输入框，出错",
+    line-height: 0,
+    height: 16px
+  }
+
+  f-bad-about = text : Text.meta {
+    left: 260px,
+    top: 1162px,
+    contents: "红色边线加到 2 宽",
+    line-height: 0,
+    height: 16px
+  }
+
+  f-bad = frame : Field.field-invalid-focus {
+    left: 260px,
     top: 1184px,
     width: 200px
   }
 
   f-area-label = text : Text.meta {
-    left: 470px,
+    left: 480px,
     top: 1146px,
     contents: "多行输入",
     line-height: 0,
@@ -1316,22 +1305,43 @@ export details = frame {
   }
 
   f-area-about = text : Text.meta {
-    left: 470px,
+    left: 480px,
     top: 1162px,
-    contents: "边线外再 1",
+    contents: "边线变色",
     line-height: 0,
     height: 16px
   }
 
   f-area = frame : Field.area-focus {
-    left: 470px,
+    left: 480px,
     top: 1184px,
     width: 200px,
     height: 60px
   }
 
+  f-sec-label = text : Text.meta {
+    left: 700px,
+    top: 1146px,
+    contents: "次按钮",
+    line-height: 0,
+    height: 16px
+  }
+
+  f-sec-about = text : Text.meta {
+    left: 700px,
+    top: 1162px,
+    contents: "边线变色",
+    line-height: 0,
+    height: 16px
+  }
+
+  f-sec = frame : Button.secondary-focus {
+    left: 700px,
+    top: 1184px
+  }
+
   f-tab-label = text : Text.meta {
-    left: 690px,
+    left: 810px,
     top: 1146px,
     contents: "窗格标签",
     line-height: 0,
@@ -1339,20 +1349,20 @@ export details = frame {
   }
 
   f-tab-about = text : Text.meta {
-    left: 690px,
+    left: 810px,
     top: 1162px,
-    contents: "外 1",
+    contents: "最外 1",
     line-height: 0,
     height: 16px
   }
 
   f-tab = frame : Tab.tab-focus {
-    left: 690px,
+    left: 810px,
     top: 1184px
   }
 
   f-menu-label = text : Text.meta {
-    left: 780px,
+    left: 900px,
     top: 1146px,
     contents: "窗格更多",
     line-height: 0,
@@ -1360,62 +1370,41 @@ export details = frame {
   }
 
   f-menu-about = text : Text.meta {
-    left: 780px,
+    left: 900px,
     top: 1162px,
-    contents: "外 1，圈 22 高的底",
+    contents: "最外 1，圈 22 高的底",
     line-height: 0,
     height: 16px
   }
 
   f-menu = frame : PaneHeader.tab-menu-focus {
-    left: 780px,
+    left: 900px,
     top: 1184px
   }
 
-  f-check-label = text : Text.meta {
-    left: 908.24px,
+  f-step-label = text : Text.meta {
+    left: 1037.26px,
     top: 1146px,
-    contents: "勾选框",
+    contents: "下一步",
     line-height: 0,
     height: 16px
   }
 
-  f-check-about = text : Text.meta {
-    left: 908.24px,
+  f-step-about = text : Text.meta {
+    left: 1037.26px,
     top: 1162px,
-    contents: "外 1，只圈方块",
+    contents: "最外 1",
     line-height: 0,
     height: 16px
   }
 
-  f-check = frame : Toggle.check-focus {
-    left: 908.24px,
-    top: 1184px
-  }
-
-  f-switch-label = text : Text.meta {
-    left: 1028.24px,
-    top: 1146px,
-    contents: "开关",
-    line-height: 0,
-    height: 16px
-  }
-
-  f-switch-about = text : Text.meta {
-    left: 1028.24px,
-    top: 1162px,
-    contents: "外 1",
-    line-height: 0,
-    height: 16px
-  }
-
-  f-switch = frame : Toggle.switch-focus {
-    left: 1028.24px,
+  f-step = frame : EmptyState.next-step-focus {
+    left: 1037.26px,
     top: 1184px
   }
 
   f-side-label = text : Text.meta {
-    left: 1108.24px,
+    left: 1297.26px,
     top: 1146px,
     contents: "侧栏行",
     line-height: 0,
@@ -1423,36 +1412,120 @@ export details = frame {
   }
 
   f-side-about = text : Text.meta {
-    left: 1108.24px,
+    left: 1297.26px,
     top: 1162px,
-    contents: "里 1",
+    contents: "最外 1",
     line-height: 0,
     height: 16px
   }
 
   f-side = frame : Sidebar.row-focus {
-    left: 1108.24px,
+    left: 1297.26px,
     top: 1184px
   }
 
-  f-step-label = text : Text.meta {
+  f-pri-label = text : Text.meta {
     left: 40px,
     top: 1262px,
-    contents: "下一步",
+    contents: "主按钮",
     line-height: 0,
     height: 16px
   }
 
-  f-step-about = text : Text.meta {
+  f-pri-about = text : Text.meta {
     left: 40px,
     top: 1278px,
-    contents: "外 1",
+    contents: "往里 1，文字色",
     line-height: 0,
     height: 16px
   }
 
-  f-step = frame : EmptyState.next-step-focus {
+  f-pri = frame : Button.primary-focus {
     left: 40px,
+    top: 1300px
+  }
+
+  f-del-label = text : Text.meta {
+    left: 150px,
+    top: 1262px,
+    contents: "删除按钮",
+    line-height: 0,
+    height: 16px
+  }
+
+  f-del-about = text : Text.meta {
+    left: 150px,
+    top: 1278px,
+    contents: "往里 1，文字色",
+    line-height: 0,
+    height: 16px
+  }
+
+  f-del = frame : Button.destructive-focus {
+    left: 150px,
+    top: 1300px
+  }
+
+  f-check-label = text : Text.meta {
+    left: 260px,
+    top: 1262px,
+    contents: "勾选框，未选",
+    line-height: 0,
+    height: 16px
+  }
+
+  f-check-about = text : Text.meta {
+    left: 260px,
+    top: 1278px,
+    contents: "边线里 1",
+    line-height: 0,
+    height: 16px
+  }
+
+  f-check = frame : Toggle.check-focus {
+    left: 260px,
+    top: 1300px
+  }
+
+  f-radio-label = text : Text.meta {
+    left: 380px,
+    top: 1262px,
+    contents: "单选，已选",
+    line-height: 0,
+    height: 16px
+  }
+
+  f-radio-about = text : Text.meta {
+    left: 380px,
+    top: 1278px,
+    contents: "往里 1，文字色",
+    line-height: 0,
+    height: 16px
+  }
+
+  f-radio = frame : Toggle.radio-row-focus {
+    left: 380px,
+    top: 1300px
+  }
+
+  f-switch-label = text : Text.meta {
+    left: 490px,
+    top: 1262px,
+    contents: "开关，打开",
+    line-height: 0,
+    height: 16px
+  }
+
+  f-switch-about = text : Text.meta {
+    left: 490px,
+    top: 1278px,
+    contents: "往里 1，文字色",
+    line-height: 0,
+    height: 16px
+  }
+
+  f-switch = frame : Toggle.switch-focus {
+    left: 490px,
     top: 1300px
   }
 

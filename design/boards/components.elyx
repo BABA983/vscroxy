@@ -2933,7 +2933,7 @@ export marks = frame {
   left: 0px,
   top: 4121.0px,
   width: 1600px,
-  height: 2104px,
+  height: 2230px,
   fill: Colors.colors.background,
   overflow: .clip,
   children: [
@@ -3057,8 +3057,12 @@ export marks = frame {
     scrollbar-thumb,
     scrollbar-thumb-hover-state,
     scrollbar-thumb-hover,
-    scrollbar-thumb-active-state,
-    scrollbar-thumb-active,
+    scrollbar-thumb-dragged-state,
+    scrollbar-thumb-dragged,
+    scrollbar-small-state,
+    scrollbar-small,
+    scrollbar-code-state,
+    scrollbar-code,
     emptyState-section,
     emptyState-next-step-name,
     emptyState-next-step-state,
@@ -3872,28 +3876,54 @@ export marks = frame {
     top: 1559.75px
   }
 
-  scrollbar-thumb-active-state = text : Text.meta {
+  scrollbar-thumb-dragged-state = text : Text.meta {
     left: 290px,
     top: 1537.75px,
-    contents: "当前",
+    contents: "拖动",
     line-height: 0,
     height: 16px
   }
 
-  scrollbar-thumb-active = frame : Scrollbar.thumb-active {
+  scrollbar-thumb-dragged = frame : Scrollbar.thumb-dragged {
     left: 290px,
     top: 1559.75px
   }
 
+  scrollbar-small-state = text : Text.meta {
+    left: 40px,
+    top: 1663.75px,
+    contents: "small",
+    line-height: 0,
+    height: 16px
+  }
+
+  scrollbar-small = frame : Scrollbar.small {
+    left: 40px,
+    top: 1685.75px
+  }
+
+  scrollbar-code-state = text : Text.meta {
+    left: 103.0px,
+    top: 1663.75px,
+    contents: "code",
+    line-height: 0,
+    height: 16px
+  }
+
+  scrollbar-code = frame : Scrollbar.code {
+    left: 103px,
+    top: 1685.75px
+  }
+
   emptyState-section = text : Text.heading {
     left: 40px,
-    top: 1683.75px,
+    top: 1809.75px,
     contents: "空状态 EmptyState · NextStepRow"
   }
 
   emptyState-next-step-name = text : Text.meta {
     left: 40px,
-    top: 1723.75px,
+    top: 1849.75px,
     contents: "next-step",
     line-height: 0,
     height: 16px,
@@ -3902,7 +3932,7 @@ export marks = frame {
 
   emptyState-next-step-state = text : Text.meta {
     left: 160px,
-    top: 1723.75px,
+    top: 1849.75px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -3910,12 +3940,12 @@ export marks = frame {
 
   emptyState-next-step = frame : EmptyState.next-step {
     left: 160px,
-    top: 1745.75px
+    top: 1871.75px
   }
 
   emptyState-next-step-hover-state = text : Text.meta {
     left: 432.0px,
-    top: 1723.75px,
+    top: 1849.75px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -3923,12 +3953,12 @@ export marks = frame {
 
   emptyState-next-step-hover = frame : EmptyState.next-step-hover {
     left: 432px,
-    top: 1745.75px
+    top: 1871.75px
   }
 
   emptyState-next-step-pressed-state = text : Text.meta {
     left: 704.0px,
-    top: 1723.75px,
+    top: 1849.75px,
     contents: "按下",
     line-height: 0,
     height: 16px
@@ -3936,12 +3966,12 @@ export marks = frame {
 
   emptyState-next-step-pressed = frame : EmptyState.next-step-pressed {
     left: 704px,
-    top: 1745.75px
+    top: 1871.75px
   }
 
   emptyState-next-step-focus-state = text : Text.meta {
     left: 976.0px,
-    top: 1723.75px,
+    top: 1849.75px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
@@ -3949,12 +3979,12 @@ export marks = frame {
 
   emptyState-next-step-focus = frame : EmptyState.next-step-focus {
     left: 976px,
-    top: 1745.75px
+    top: 1871.75px
   }
 
   emptyState-empty-state = text : Text.meta {
     left: 40px,
-    top: 1797.75px,
+    top: 1923.75px,
     contents: "empty",
     line-height: 0,
     height: 16px
@@ -3962,13 +3992,13 @@ export marks = frame {
 
   emptyState-empty = frame : EmptyState.empty {
     left: 40px,
-    top: 1819.75px
+    top: 1945.75px
   }
 }
 
 export overlays = frame {
   left: 0px,
-  top: 6304.75px,
+  top: 6430.75px,
   width: 1600px,
   height: 3374px,
   fill: Colors.colors.background,
@@ -4869,7 +4899,7 @@ export overlays = frame {
 
 export navigation = frame {
   left: 0px,
-  top: 9758.75px,
+  top: 9884.75px,
   width: 1600px,
   height: 2706px,
   fill: Colors.colors.window,
@@ -5807,7 +5837,7 @@ export navigation = frame {
 
 export rows = frame {
   left: 0px,
-  top: 12544.75px,
+  top: 12670.75px,
   width: 1600px,
   height: 3800px,
   fill: Colors.colors.background,

@@ -251,13 +251,13 @@ func cloneRuleList(list []capture.Rule) []capture.Rule {
 func parseConfig(data []byte) (configBundle, error) {
 	var b configBundle
 	if err := json.Unmarshal(data, &b); err != nil {
-		return b, fmt.Errorf("not a "+brand.DisplayName+" configuration: %w", err)
+		return b, fmt.Errorf("%s: %w", locales.ProblemNotConfig(brand.DisplayName), err)
 	}
 	if b.Format != configFormat {
-		return b, errors.New("not a " + brand.DisplayName + " configuration")
+		return b, errors.New(locales.ProblemNotConfig(brand.DisplayName))
 	}
 	if b.Version != 1 {
-		return b, fmt.Errorf("configuration version %d is not supported; update %s", b.Version, brand.DisplayName)
+		return b, errors.New(locales.ProblemConfigVersion(b.Version, brand.DisplayName))
 	}
 	if err := capture.ValidateRules(b.Rules); err != nil {
 		return b, err
@@ -265,29 +265,29 @@ func parseConfig(data []byte) (configBundle, error) {
 	for _, r := range b.Rules {
 		if name, ok := strings.CutPrefix(r.Target, "mocks/"); ok && r.Type == capture.RuleMapLocal {
 			if _, ok := b.Mocks[name]; !ok {
-				return b, fmt.Errorf("rule %q answers from %s, which the file does not include", r.Name, name)
+				return b, errors.New(locales.ProblemConfigMockMissing(r.Name, name))
 			}
 		}
 	}
 	for name := range b.Mocks {
 		if name != filepath.Base(name) || strings.HasPrefix(name, ".") {
-			return b, fmt.Errorf("mock file name %q is not a plain name", name)
+			return b, errors.New(locales.ProblemConfigMockName(name))
 		}
 	}
 	for name := range b.Scripts {
 		if err := capture.CheckScriptName(name); err != nil {
-			return b, fmt.Errorf("script %q: %w", name, err)
+			return b, fmt.Errorf("%s: %w", locales.ProblemConfigScript(name), err)
 		}
 	}
 	for name := range b.Addons {
 		if err := request.CheckAddonName(name); err != nil {
-			return b, fmt.Errorf("addon %q: %w", name, err)
+			return b, fmt.Errorf("%s: %w", locales.ProblemConfigAddon(name), err)
 		}
 	}
 	if b.Hosts != nil {
 		for i, p := range b.Hosts.Profiles {
 			if err := b.Hosts.CheckName(p.Name, i); err != nil {
-				return b, fmt.Errorf("Host profile %d: %w", i+1, err)
+				return b, fmt.Errorf("%s: %w", locales.ProblemConfigHost(i+1), err)
 			}
 		}
 	}
@@ -346,7 +346,7 @@ func (a *app) prepareImportedUpstream(b configBundle, parts [3]bool, secrets map
 	imported := b.Settings.Upstream.Normalize()
 	cfg, err := upstream.New(imported, secrets)
 	if err != nil {
-		return nil, imported, fmt.Errorf("upstream: %w", err)
+		return nil, imported, fmt.Errorf("%s: %w", locales.ProblemUpstream(), err)
 	}
 	return cfg, imported, nil
 }
@@ -402,7 +402,7 @@ func (a *app) startConfigImport(b configBundle, parts [3]bool, label string) {
 func (a *app) importConfigPrepared(b configBundle, parts [3]bool, prepared *upstream.Config) error {
 	if parts[partRules] {
 		if a.rulesPath == "" {
-			return errors.New("rules storage is unavailable")
+			return errors.New(locales.ProblemRulesStorage())
 		}
 		rules := cloneRuleList(b.Rules)
 		written := map[string]string{}
@@ -470,7 +470,7 @@ func (a *app) importConfigPrepared(b configBundle, parts [3]bool, prepared *upst
 	}
 	if parts[partSettings] {
 		if b.SSL != nil && a.sslPath != "" && !a.saveSSL(*b.SSL) {
-			return errors.New("HTTPS settings were not saved")
+			return errors.New(locales.ProblemHTTPSNotSaved())
 		}
 		for path := range a.configLists() {
 			if lines, ok := b.Lists[filepath.Base(path)]; ok && path != "" {
@@ -497,7 +497,7 @@ func (a *app) applySettings(s settings) error {
 		imported := s.Upstream.Normalize()
 		cfg, err := upstream.New(imported, a.upstreamSecrets)
 		if err != nil {
-			return fmt.Errorf("upstream: %w", err)
+			return fmt.Errorf("%s: %w", locales.ProblemUpstream(), err)
 		}
 		prepared = cfg
 	}
@@ -515,7 +515,7 @@ func (a *app) applySettingsPrepared(s settings, prepared *upstream.Config) error
 		a.stopUpstreamRetry()
 		a.upstreamLoading = false
 		if !a.srv.SetUpstreamPreparedAt(epoch, importedUpstream, prepared) {
-			return errors.New("upstream changed while the import was loading")
+			return errors.New(locales.ProblemUpstreamChanged())
 		}
 	}
 	a.appearance = s.Appearance
@@ -613,7 +613,7 @@ func (a *app) chooseConfigExport() {
 	win := a.win
 	go guarded(func() {
 		path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{Title: locales.ExportConfiguration(), DefaultPath: brand.Name + "-config.json",
-			Filters: []mygo.FileFilter{{Name: brand.DisplayName + " configuration", Extensions: []string{"json"}}}})
+			Filters: []mygo.FileFilter{{Name: locales.FileConfiguration(brand.DisplayName), Extensions: []string{"json"}}}})
 		win.Update(func() {
 			if err != nil {
 				a.fail(locales.ExportConfiguration(), err)
@@ -629,7 +629,7 @@ func (a *app) chooseConfigImport() {
 	win := a.win
 	go guarded(func() {
 		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Title: locales.ImportConfiguration(),
-			Filters: []mygo.FileFilter{{Name: brand.DisplayName + " configuration", Extensions: []string{"json"}}}})
+			Filters: []mygo.FileFilter{{Name: locales.FileConfiguration(brand.DisplayName), Extensions: []string{"json"}}}})
 		var data []byte
 		if err == nil && len(paths) > 0 {
 			data, err = os.ReadFile(paths[0])
@@ -682,16 +682,14 @@ func (a *app) configImportDialog(t *ui.Theme) {
 						uikit.Meta(detail).Style(style.Padding(0, 0, 0, t.Space(uikit.Space2XL)))
 					})
 				}
-				part(partRules, len(b.Rules)+len(b.Scripts)+len(b.Addons)+len(b.Templates) > 0, "Rules, mocks and scripts",
-					fmt.Sprintf("%d %s, %d mock %s, %d %s, %d %s, %d breakpoint %s. Scripts and addons with the same name are replaced.",
-						len(b.Rules), plural(len(b.Rules), "rule", "rules"), len(b.Mocks), plural(len(b.Mocks), "file", "files"),
-						len(b.Scripts), plural(len(b.Scripts), "script", "scripts"), len(b.Addons), plural(len(b.Addons), "addon", "addons"), len(b.Templates), plural(len(b.Templates), "template", "templates")))
+				part(partRules, len(b.Rules)+len(b.Scripts)+len(b.Addons)+len(b.Templates) > 0, locales.ImportRules(),
+					locales.ImportRulesDetail(len(b.Rules), len(b.Mocks), len(b.Scripts), len(b.Addons), len(b.Templates)))
 				profiles := 0
 				if b.Hosts != nil {
 					profiles = len(b.Hosts.Profiles)
 				}
-				part(partHosts, b.Hosts != nil, "Host profiles", fmt.Sprintf("%d %s, with their switches and order.", profiles, plural(profiles, "profile", "profiles")))
-				part(partSettings, b.Settings != nil, "Settings and lists", "Appearance, layout, proxy port, upstream proxy and system proxy bypass, HTTPS decryption, certificates, and the ignore and allow lists.")
+				part(partHosts, b.Hosts != nil, locales.HostProfiles(), locales.ImportHostsDetail(profiles))
+				part(partSettings, b.Settings != nil, locales.ImportSettings(), locales.ImportSettingsDetail())
 			})
 			uikit.DialogFooter().Children(func() {
 				cancel := uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { in.open = false }))

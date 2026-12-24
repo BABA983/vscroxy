@@ -138,7 +138,7 @@ export tab-dirty = frame : tab {
 export tab-focus = frame : tab {
   left: 700px,
   top: 0px,
-  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside},
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus},
 
   end {
 

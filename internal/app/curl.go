@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"encoding/base64"
 	"errors"
-	"fmt"
 	"io"
 	"maps"
 	"net/http"
@@ -65,11 +64,11 @@ func curlCommandWith(f flow, settings *request.Settings, cmd bool) (string, erro
 	headers := http.Header{}
 	for key, values := range f.reqHeader {
 		if !httpguts.ValidHeaderFieldName(key) {
-			return "", fmt.Errorf("invalid request header name %q", key)
+			return "", errors.New(locales.ProblemCurlHeaderName(key))
 		}
 		for _, value := range values {
 			if !httpguts.ValidHeaderFieldValue(value) {
-				return "", fmt.Errorf("invalid value for request header %s", key)
+				return "", errors.New(locales.ProblemCurlHeaderValue(key))
 			}
 			headers.Add(key, value)
 		}
@@ -95,7 +94,7 @@ func curlCommandWith(f flow, settings *request.Settings, cmd bool) (string, erro
 	quote := shellQuote
 	if cmd {
 		if stdinBody {
-			return "", errors.New("CMD cannot preserve this binary, control-byte or large body; copy as cURL (Bash) instead")
+			return "", errors.New(locales.ProblemCurlCMDBody())
 		}
 		quote = cmdQuote
 	}
@@ -132,11 +131,11 @@ func curlCommandWith(f flow, settings *request.Settings, cmd bool) (string, erro
 	method := cmp.Or(strings.TrimSpace(f.method), "GET")
 	hasBody := body != "" || f.bodyFile != "" || len(f.form) > 0 || method != "HEAD" && headers.Get("Content-Length") != ""
 	if !httpguts.ValidHeaderFieldName(method) {
-		return "", errors.New("invalid HTTP method")
+		return "", errors.New(locales.ProblemCurlMethod())
 	}
 	if method == "HEAD" {
 		if body != "" {
-			return "", errors.New("cURL HEAD export with a body is not supported")
+			return "", errors.New(locales.ProblemCurlHead())
 		}
 		b.WriteString(" --head")
 	} else if method != "GET" || hasBody {
@@ -152,7 +151,7 @@ func curlCommandWith(f flow, settings *request.Settings, cmd bool) (string, erro
 				line = key + ";"
 			}
 			if len(line) > 32<<10 {
-				return "", errors.New("request header exceeds the portable cURL argument limit (32 KiB)")
+				return "", errors.New(locales.ProblemCurlHeaderSize())
 			}
 			b.WriteString(" -H " + quote(line))
 		}
@@ -181,7 +180,7 @@ func curlCommandWith(f flow, settings *request.Settings, cmd bool) (string, erro
 		b.WriteString(" --data-raw " + quote(body))
 	}
 	if len(f.url) > 32<<10 || b.Len() > 128<<10 {
-		return "", errors.New("request URL or headers exceed the portable cURL argument limit")
+		return "", errors.New(locales.ProblemCurlArguments())
 	}
 	b.WriteString(" --url " + quote(f.url))
 	if stdinBody {
@@ -194,16 +193,16 @@ func curlCommandWith(f flow, settings *request.Settings, cmd bool) (string, erro
 		b.WriteString("\n" + heredoc + "\n")
 	}
 	if b.Len() > 16<<20 {
-		return "", errors.New("cURL clipboard export is limited to 16 MiB")
+		return "", errors.New(locales.ProblemCurlSize())
 	}
 	if !utf8.ValidString(b.String()) || strings.ContainsRune(b.String(), 0) {
-		return "", errors.New("cURL arguments must be UTF-8 text without NUL bytes")
+		return "", errors.New(locales.ProblemCurlText())
 	}
 	if cmd {
 		// ! is expanded even inside quotes with delayed expansion enabled;
 		// non-ASCII command text depends on the console's active code page.
 		if len(b.String()) > 8000 || strings.ContainsFunc(b.String(), func(r rune) bool { return r > 126 || r == '!' || r < 32 && r != '\n' }) {
-			return "", errors.New("CMD export requires ASCII without delayed-expansion markers and at most 8000 characters; use Bash or PowerShell instead")
+			return "", errors.New(locales.ProblemCurlCMDText())
 		}
 	}
 	return b.String(), nil
@@ -212,32 +211,32 @@ func curlCommandWith(f flow, settings *request.Settings, cmd bool) (string, erro
 // All request-copy formats use retained full bodies, never display previews.
 func copyRequestBody(f flow) (string, error) {
 	if f.kind == "connect" || f.kind == "ws" || len(f.reqTrailer) > 0 {
-		return "", errors.New("request export requires HTTP without request trailers; tunnels and WebSocket exchanges are not replayable this way")
+		return "", errors.New(locales.ProblemCurlKind())
 	}
 	if f.reqError != "" {
-		return "", errors.New("request body is incomplete")
+		return "", errors.New(locales.ProblemRequestBodyIncomplete())
 	}
 	if f.reqSize > 16<<20 {
-		return "", errors.New("request clipboard export is limited to 16 MiB")
+		return "", errors.New(locales.ProblemRequestCopySize())
 	}
 	body := f.reqBody
 	if f.reqFile != "" {
 		file, err := os.Open(f.reqFile)
 		if err != nil {
-			return "", errors.New("request body is unavailable")
+			return "", errors.New(locales.ProblemRequestBodyMissing())
 		}
 		defer file.Close()
 		data, err := io.ReadAll(io.LimitReader(file, 16<<20+1))
 		if err != nil {
-			return "", errors.New("request body could not be read")
+			return "", errors.New(locales.ProblemRequestBodyRead())
 		}
 		body = string(data)
 	}
 	if len(body) > 16<<20 {
-		return "", errors.New("request clipboard export is limited to 16 MiB")
+		return "", errors.New(locales.ProblemRequestCopySize())
 	}
 	if f.reqSize > len(body) {
-		return "", errors.New("request body is incomplete; refusing to copy a truncated request")
+		return "", errors.New(locales.ProblemRequestBodyTruncated())
 	}
 	return body, nil
 }
@@ -289,7 +288,7 @@ func (a *app) openCurlImport() {
 
 func (a *app) curlImportPanel(t *ui.Theme, d *importDrafts) {
 	problem := ui.NewSignal("")
-	ui.ScrollView().Style(style.MinHeight(0), style.Grow(1), style.Shrink(1), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+	uikit.PaneScroll().Style(style.MinHeight(0), style.Grow(1), style.Shrink(1), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		uikit.Hint(locales.PasteOneCurlCommandBash())
 		uikit.FormRow(locales.CurlCommand(), "", problem.Get, func() {
 			uikit.TextArea(d.curl, locales.CurlCommand()).Placeholder("curl 'https://api.example.com/projects'").
@@ -331,7 +330,7 @@ func (a *app) curlImportPanel(t *ui.Theme, d *importDrafts) {
 					}
 				}
 			})
-			ui.ScrollView().Style(style.MaxHeight(5*uikit.HeightRow), style.Shrink(1)).Children(func() {
+			ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.MaxHeight(5*uikit.HeightRow), style.Shrink(1)).Children(func() {
 				for _, w := range warnings {
 					uikit.Small(w).Style(style.TextColor(style.Palette.Warning))
 				}

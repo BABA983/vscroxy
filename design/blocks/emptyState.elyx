@@ -121,5 +121,5 @@ export next-step-pressed = frame : next-step {
 export next-step-focus = frame : next-step {
   left: 792px,
   top: 264px,
-  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }

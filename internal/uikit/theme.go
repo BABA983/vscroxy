@@ -148,23 +148,27 @@ func Theme(dark bool) *ui.Theme {
 	// Selection is the low-alpha wash for rows; Accent stays the ink that
 	// fills the primary button. Writing the wash into Accent here would make
 	// a resting primary button faint while its hover and press were solid.
-	// The keyboard ring is one point with no offset; MyGo defaults to two
-	// points one point out.
+	// The keyboard ring is the outermost point of the control's own box, not
+	// a line around it: MyGo draws rings outside, where the first scroll or
+	// clip that has no spare room cuts them. See InnerRing.
 	t.Selection, t.Focus = p.Accent, p.Ring
 	// MyGo repaints the selection in its own gray, at the wash's strength,
 	// while another window has the keyboard. The accent here is ink, not a
 	// color that needs to fade, so a window looks the same behind another.
 	t.InactiveAccent = s.Color{}
-	t.FocusRingWidth, t.FocusRingOffset = 1, 0
-	// Scroll bars follow VS Code's editor: a square 14-point thumb flush with
-	// its track's ends, and a thumb that darkens or lightens from the
-	// palette's secondary ink to the primary ink while dragged. Every scroll
-	// container takes this from the theme, and so does the code editor.
+	t.FocusRingWidth, t.FocusRingOffset = HairlineWidth, -HairlineWidth
+	// The bar of every scroll container that asks for nothing else: a thin,
+	// rounded thumb over the content's edge. Code and small boxes change its
+	// size and keep its inks, see CodeScrollbar and SmallScrollbar. When it
+	// shows is the desktop's choice (Preferences.AlwaysShowScrollbars), so no
+	// screen keeps or hides its own.
+	// A text area draws its own, in Theme.Scrollbar.
+	t.Scrollbar = p.MutedForeground.Alpha(0.4)
 	t.ScrollbarStyle = ui.ScrollbarStyle{
-		TrackWidth: 14, ThumbWidth: 14, Square: true, Flush: true, MinLength: 20,
-		Thumb:  p.MutedForeground.Alpha(0.4),
+		TrackWidth: 12, ThumbWidth: 6, Radius: 3, MinLength: 24,
+		Thumb:  t.Scrollbar,
 		Hover:  p.MutedForeground.Alpha(0.7),
-		Active: p.Foreground.Alpha(0.4),
+		Active: p.Foreground.Alpha(0.6),
 	}
 	return t
 }
@@ -178,29 +182,17 @@ func Colors(t *ui.Theme) *Palette {
 	return &Light
 }
 
-// ScrollbarInset is the room an overlay scroll bar takes at the end of a
-// scrolling pane: the width of its track and hit area, as the theme resolves
-// it. A form pane pads its end by this so a control or footnote at the row's
-// end never sits under the bar.
-func ScrollbarInset(t *ui.Theme) float32 {
-	return ui.ScrollbarStyle{}.Resolve(t).TrackWidth
-}
+// CodeScrollbar is the bar of code that fills a pane, as VS Code's editor has
+// it: a square 14-point thumb flush with its track's ends, wide enough for the
+// marks of changes, matches and problems drawn on it. CodeView and DiffView
+// set it; an editor framed in a form keeps the theme's thin bar.
+var CodeScrollbar = ui.ScrollbarStyle{TrackWidth: 14, ThumbWidth: 14, Square: true, Flush: true, MinLength: 20}
 
-// OverlayScrollbar is the thin, rounded bar of a table that scrolls under the
-// pointer's eye: a six-point thumb with three points of air, its track as wide
-// as the thumb's hit area, and no square block at the pane's edge. It keeps
-// the palette's ink and appears while the pointer is over the rows or they
-// move, as MyGo's scroll containers do by default. A scrolling table uses it
-// instead of the editor's square 14-point bar.
-func OverlayScrollbar(t *ui.Theme) ui.ScrollbarStyle {
-	p := Colors(t)
-	return ui.ScrollbarStyle{
-		TrackWidth: 12, ThumbWidth: 6, Radius: 3,
-		Thumb:  p.MutedForeground.Alpha(0.4),
-		Hover:  p.MutedForeground.Alpha(0.7),
-		Active: p.Foreground.Alpha(0.4),
-	}
-}
+// SmallScrollbar is the bar of a small box: a menu, a popup, a list bounded to
+// a few rows, a strip that scrolls sideways. Its thumb takes at most half of
+// the track, so a box a row or two too short does not show a bar as long as
+// itself.
+var SmallScrollbar = ui.ScrollbarStyle{TrackWidth: 8, ThumbWidth: 4, Radius: 2, MinLength: 24, MaxLengthRatio: 0.5}
 
 // MethodColor is the ink an HTTP method is printed in.
 func MethodColor(method string, t *ui.Theme) s.Color {

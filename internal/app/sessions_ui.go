@@ -18,6 +18,9 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 )
 
+// sessionColors are the marks an exchange of a session can have.
+var sessionColors = []string{"No color", "Red", "Orange", "Yellow", "Green", "Blue", "Purple"}
+
 // sessionSaveAction saves the live capture as a session. It stays available
 // wherever a session is offered, not only while the capture page is in front,
 // and says why it is unavailable when there is nothing captured.
@@ -368,9 +371,9 @@ func (a *app) sessionDetail(t *ui.Theme, item *savedSession) {
 			note.Placeholder(locales.AddANote()).Label(locales.SessionExchangeNote()).OnChange(func() { item.persist(a.invalidate) })
 		})
 		ui.Column().Style(style.NoShrink(true), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-			uikit.MenuSelect(cmp.Or(f.Color, "No color"), func(m *ui.Menu) {
-				for _, color := range []string{"No color", "Red", "Orange", "Yellow", "Green", "Blue", "Purple"} {
-					m.Item(color).OnClick(act(func() {
+			uikit.MenuSelect(optionLabel(cmp.Or(f.Color, "No color")), func(m *ui.Menu) {
+				for _, color := range sessionColors {
+					m.Item(optionLabel(color)).OnClick(act(func() {
 						f.Color = color
 						if color == "No color" {
 							f.Color = ""

@@ -363,7 +363,7 @@ func (a *app) diffWorkspace(t *ui.Theme, left, right flow) {
 		})
 		syncWorkspaceDiff(a, t, left, right)
 		ui.Column().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
-			editor.DiffView(s.diffText).Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill))
+			uikit.DiffView(s.diffText).Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill))
 		})
 	})
 }

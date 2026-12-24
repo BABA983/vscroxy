@@ -117,7 +117,7 @@ func (a *app) localImportPanel(t *ui.Theme, d *importDrafts, preview *ui.Signal[
 			})
 		})
 	}
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
+	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
 		uikit.Hint(locales.ImportLocalHint())
 		row(false, lucide.FileUp(), locales.ImportFileTitle(), locales.ImportFileDetail(), locales.ChooseFile())
 		ui.Show(needsPassword, func() {

@@ -253,7 +253,7 @@ func (a *app) loadRunnerModal(t *ui.Theme) {
 			s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 			uikit.DialogTitle(locales.CollectionLoadTest())
 			uikit.Meta(locales.FixedConcurrentUsersClosedModel())
-			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL)), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+			uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
 				ui.Row().Style(s.Gap(t.Space(uikit.SpaceL))).Children(func() {
 					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 						uikit.Label(locales.SavedCollection())

@@ -89,7 +89,7 @@ func PrimaryButton(label string) ui.Element {
 // constructor still owns the geometry and label; only the theme's accent
 // colors change, so a plate shows exactly what the pointer would.
 func PrimaryButtonState(label string, state ButtonState) ui.Element {
-	b := ui.PrimaryButton(label).Style(s.Height(HeightControl), s.Padding(0, Scaled(ControlPaddingX)),
+	b := filledRing(ui.PrimaryButton(label)).Style(s.Height(HeightControl), s.Padding(0, Scaled(ControlPaddingX)),
 		s.FontSize(Scaled(TextBody)), s.FontWeight(s.Weight(WeightMedium)), s.Radius(RadiusControl))
 	switch state {
 	case ButtonHover:
@@ -222,7 +222,7 @@ func Kbd(key string) ui.Element {
 // dialog's footer, not in a row or a menu. A destructive action outside a
 // dialog asks first, or is a menu item.
 func DestructiveButton(label string) ui.Element {
-	return ui.PrimaryButton(label).Style(s.Height(HeightControl), s.Padding(0, Scaled(ControlPaddingX)),
+	return filledRing(ui.PrimaryButton(label)).Style(s.Height(HeightControl), s.Padding(0, Scaled(ControlPaddingX)),
 		s.FontSize(Scaled(TextBody)), s.FontWeight(s.Weight(WeightMedium)), s.Radius(RadiusControl),
 		s.Background(P.Danger), s.TextColor(P.PrimaryForeground),
 		s.Hover(s.Background(destructiveHover)), s.Pressed(s.Background(destructivePressed)))

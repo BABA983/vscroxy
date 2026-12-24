@@ -1261,7 +1261,7 @@ func newApp() *app {
 			// it loads, and the result reaches the UI through the next change.
 			a.upstreamProblem = locales.UpstreamConfigurationIsLoading()
 			a.upstreamLoading = true
-			placeholder := srv.SetUpstreamUnavailable(a.upstreamCfg, errors.New("upstream configuration is loading"))
+			placeholder := srv.SetUpstreamUnavailable(a.upstreamCfg, errors.New(locales.UpstreamConfigurationIsLoading()))
 			cfg, secrets := a.upstreamCfg.Clone(), maps.Clone(a.upstreamSecrets)
 			epoch := a.upstreamEpoch.Load()
 			go guarded(func() {
@@ -1545,7 +1545,7 @@ func (a *app) revealCA() {
 // summary instead of a toast per send.
 func (a *app) replayFlow(ctx context.Context, f flow, record bool) (capture.Flow, error) {
 	if a.srv == nil || !a.srv.Running() || f.url == "" {
-		return capture.Flow{}, fmt.Errorf("capture proxy is not available")
+		return capture.Flow{}, errors.New(locales.ProblemProxyUnavailable())
 	}
 	reply, err := a.srv.Replay(ctx, capture.Flow{
 		ID:              f.id,
@@ -3244,7 +3244,7 @@ func (a *app) breakpointBody(t *ui.Theme, c *ui.Context) {
 		ui.Show(observeValue(func() bool { return a.bpNote != "" }), func() {
 			uikit.Hint(observeField(&a.bpNote).Get)
 		})
-		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+		uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 			if message {
 				direction := locales.ServerToClient()
 				if a.bp.Direction == "out" {
@@ -3657,8 +3657,7 @@ func (a *app) sourcesPane(t *ui.Theme) {
 		}
 	})
 	uikit.SidebarList("sources-region", locales.Sources(), bindField(&a.sidebarChoice), act1(a.goTo), func() {
-		bar := uikit.OverlayScrollbar(t)
-		list := ui.ScrollView().ScrollbarStyle(bar).Style(style.Grow(1), style.MinHeight(0), style.PaddingStart(t.Space(uikit.SpaceM)), style.PaddingEnd(bar.TrackWidth)).Children(func() { a.sourcesRows(t, query) })
+		list := ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.PaddingStart(t.Space(uikit.SpaceM)), style.PaddingEnd(t.ScrollbarStyle.TrackWidth)).Children(func() { a.sourcesRows(t, query) })
 		ui.Watch(query.Get, func(string, string) { list.ScrollTo(0, 0) })
 		ui.Watch(observeField(&a.sourcesApps).Get, func(bool, bool) { list.ScrollTo(0, 0) })
 	}).Style(style.Grow(1), style.MinHeight(0))
@@ -5308,7 +5307,7 @@ func (a *app) markModal(t *ui.Theme) {
 	uikit.Modal(open, locales.AddNote(), func() {
 		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
 			uikit.DialogTitle(locales.AddNote())
-			ui.ScrollView().Style(style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+			uikit.PaneScroll().Style(style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 				uikit.Meta(locales.NoteHint())
 				uikit.TextArea(bindField(&a.markNote), locales.Note()).Style(style.Height(90), style.Radius(uikit.RadiusControl))
 			})
@@ -5406,8 +5405,8 @@ func (a *app) connPanel(t *ui.Theme, f flow) {
 		uikit.BodyStrong(locales.Connection()).Style(style.TextColor(style.Palette.Text), style.Padding(0, 0, t.Space(uikit.SpaceM), 0))
 		field(t, locales.HttpVersion(), cn.proto)
 		field(t, locales.Client(), cn.client)
-		field(t, "Proxy", cn.proxy)
-		field(t, "Upstream", cn.server)
+		field(t, locales.Proxy(), cn.proxy)
+		field(t, locales.Upstream2(), cn.server)
 		field(t, locales.RemoteIp(), cn.remote)
 		if f.dns != "" {
 			field(t, locales.HostProfile(), mappedBy(f))
@@ -5422,7 +5421,7 @@ func (a *app) connPanel(t *ui.Theme, f flow) {
 		if resolved != "" {
 			resolved = locales.ResolvedInMs(resolved, cn.lookupMs)
 		}
-		field(t, "Resolved", resolved)
+		field(t, locales.PreviewResolved(), resolved)
 		tls := cn.tls
 		if cn.cipher != "" {
 			if tls != "" {
@@ -5430,7 +5429,7 @@ func (a *app) connPanel(t *ui.Theme, f flow) {
 			}
 			tls += cn.cipher
 		}
-		field(t, "TLS", tls)
+		field(t, locales.Tls(), tls)
 		cert := cn.certCN
 		if cn.issuer != "" {
 			cert = locales.IssuedBy(cert, cn.issuer)
@@ -6509,7 +6508,7 @@ func (a *app) keyLogModal(t *ui.Theme) {
 	uikit.Modal(open, locales.TlsKeyLog(), func() {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(locales.TlsKeyLog())
-			ui.ScrollView().Style(style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+			uikit.PaneScroll().Style(style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 				uikit.Meta(locales.TheSecretsGoToA())
 				placeholder := brand.KeyLogPath
 				if a.dataDir != "" {
@@ -6743,7 +6742,7 @@ func (a *app) hostListModal(t *ui.Theme, open *ui.Signal[bool], title, hint, pat
 	uikit.Modal(open, title, func() {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(title)
-			ui.ScrollView().Style(style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+			uikit.PaneScroll().Style(style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 				uikit.Meta(hint)
 				uikit.TextArea(text, title).Style(style.Height(140), style.Radius(uikit.RadiusControl))
 			})
@@ -7384,12 +7383,17 @@ func (a *app) dnsRuleModal(t *ui.Theme) {
 	uikit.Modal(open, locales.MapAHost(), func() {
 		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
 			uikit.DialogTitle(locales.MapAHost())
-			ui.ScrollView().Style(style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+			uikit.PaneScroll().Style(style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 				uikit.Meta(locales.TheRequestKeepsItsName())
 				uikit.Input(bindField(&a.dnsRuleHost)).Label(locales.Host())
 				uikit.Input(bindField(&a.dnsRuleAddr)).Label(locales.Address())
 				uikit.Meta(locales.AppliesTo())
-				uikit.Select(bindField(&a.dnsRuleScope), a.dnsRuleApps)
+				uikit.SelectLabels(bindField(&a.dnsRuleScope), a.dnsRuleApps, func(app string) string {
+					if app == anyApp {
+						return locales.AnyApp()
+					}
+					return app
+				})
 				uikit.Meta(locales.HostProfile())
 				uikit.Select(bindField(&a.dnsRuleProfile), a.mappableProfiles())
 			})
@@ -7401,13 +7405,16 @@ func (a *app) dnsRuleModal(t *ui.Theme) {
 	})
 }
 
+// anyApp is the scope of a mapping that is not limited to one app.
+const anyApp = "Any app"
+
 // openDNSRule fills the dialog from a flow's host and app, or from an app in
 // the sidebar that has no host yet, so the app is picked rather than spelled.
 func (a *app) openDNSRule(host, app string) {
 	a.dnsRuleHost = host
 	a.dnsRuleAddr = ""
-	a.dnsRuleScope = "Any app"
-	a.dnsRuleApps = []string{"Any app"}
+	a.dnsRuleScope = anyApp
+	a.dnsRuleApps = []string{anyApp}
 	for _, d := range a.clients {
 		if d.name != "" && !slices.Contains(a.dnsRuleApps, d.name) {
 			a.dnsRuleApps = append(a.dnsRuleApps, d.name)
@@ -7453,7 +7460,7 @@ func (a *app) saveDNSRule() {
 		return
 	}
 	line := addr + " " + host
-	if a.dnsRuleScope != "" && a.dnsRuleScope != "Any app" {
+	if a.dnsRuleScope != "" && a.dnsRuleScope != anyApp {
 		line += " @ " + a.dnsRuleScope
 	}
 	if !a.mapHostLine(a.dnsRuleProfile, line) {

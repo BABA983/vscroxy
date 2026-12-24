@@ -58,7 +58,7 @@ func (a *app) aboutModal(t *ui.Theme) {
 		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
 			uikit.DialogTitle(locales.AboutVscroxy())
 			uikit.Tabs(tab, "About "+brand.DisplayName, locales.License(), locales.ThirdPartyNotices())
-			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
+			uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
 				// The two pages differ in what they show, so the chosen one
 				// is made as the tab changes, not on every tick.
 				ui.Show(func() bool { return tab.Get() == 1 }, func() {

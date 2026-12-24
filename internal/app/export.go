@@ -132,7 +132,7 @@ func (a *app) exportModal(t *ui.Theme) {
 		}
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(s.title)
-			ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.PaneScroll().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				if s.har != nil {
 					s.harPicker(t)
 				} else {
@@ -296,7 +296,7 @@ func (a *app) exportCSVFlows(flows []flow, file string) {
 		return
 	}
 	if len(flows) > csvExportRowLimit {
-		a.fail(locales.ExportCsv2(), fmt.Errorf("CSV export is limited to %d requests; narrow the view or choose fewer", csvExportRowLimit))
+		a.fail(locales.ExportCsv2(), errors.New(locales.ProblemCSVCount(csvExportRowLimit)))
 		return
 	}
 	table, warnings := a.snapshotCaptureTable(flows)
@@ -345,7 +345,7 @@ func (a *app) writeReviewedExport(job exportReview) {
 func (a *app) saveTransfer(title, file string, data []byte) {
 	ext := strings.TrimPrefix(filepath.Ext(file), ".")
 	path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{Title: title, DefaultPath: file,
-		Filters: []mygo.FileFilter{{Name: "Export", Extensions: []string{ext}}}})
+		Filters: []mygo.FileFilter{{Name: locales.Export(), Extensions: []string{ext}}}})
 	if err != nil {
 		a.fail(title, err)
 		return
@@ -519,20 +519,20 @@ func withDownloadExt(name, contentType string) string {
 // preview or warning text. An incomplete source cannot replace an old file.
 func writeResponseBody(path string, r capture.Flow) error {
 	if r.Status == 0 {
-		return errors.New("no response was received")
+		return errors.New(locales.ProblemNoResponse())
 	}
 	if r.ResponseBodyError != "" {
-		return fmt.Errorf("the response body is incomplete: %s", r.ResponseBodyError)
+		return errors.New(locales.ProblemResponseBodyReason(r.ResponseBodyError))
 	}
 	if r.ResponseBodyFile == "" {
 		if r.ResponseBodySize > 0 && r.ResponseBodySize != len(r.ResponseBody) {
-			return fmt.Errorf("incomplete response body: retained %d of %d bytes", len(r.ResponseBody), r.ResponseBodySize)
+			return errors.New(locales.ProblemResponseBodyRetained(len(r.ResponseBody), r.ResponseBodySize))
 		}
 		return store.WriteFile(path, []byte(r.ResponseBody))
 	}
 	file, err := os.Open(r.ResponseBodyFile)
 	if err != nil {
-		return fmt.Errorf("response body unavailable: %w", err)
+		return fmt.Errorf("%s: %w", locales.ProblemResponseBodyUnavailable(), err)
 	}
 	defer file.Close()
 	info, err := file.Stat()
@@ -540,7 +540,7 @@ func writeResponseBody(path string, r capture.Flow) error {
 		return err
 	}
 	if !info.Mode().IsRegular() || r.ResponseBodySize > 0 && info.Size() != int64(r.ResponseBodySize) {
-		return errors.New("the retained response body file is incomplete or invalid")
+		return errors.New(locales.ProblemResponseBodyFile())
 	}
 	return store.Write(path, func(w io.Writer) error {
 		n, err := io.Copy(w, io.LimitReader(file, info.Size()+1))
@@ -548,7 +548,7 @@ func writeResponseBody(path string, r capture.Flow) error {
 			return err
 		}
 		if n != info.Size() {
-			return errors.New("the response body file changed while saving")
+			return errors.New(locales.ProblemResponseBodyChanged())
 		}
 		return nil
 	})
@@ -597,7 +597,7 @@ func redactExport(data []byte, options exportOptions) ([]byte, error) {
 			redactSession(&doc, options)
 			value = doc
 		default:
-			return nil, errors.New("unsupported export format; no file was written")
+			return nil, errors.New(locales.ProblemExportFormat())
 		}
 	}
 	out, err := json.Marshal(value, jsontext.WithIndent("  "))

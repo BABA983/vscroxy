@@ -31,10 +31,7 @@ export field = frame {
 export field-focus = frame : field {
   left: 264px,
   top: 0px,
-  border: [
-    {color: Colors.colors.edge-field, width: Sizes.strokes.hairline},
-    {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
-  ]
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }
 
 export field-invalid = frame : field {
@@ -46,10 +43,7 @@ export field-invalid = frame : field {
 export field-invalid-focus = frame : field {
   left: 792px,
   top: 0px,
-  border: [
-    {color: Colors.colors.danger, width: Sizes.strokes.hairline},
-    {color: Colors.colors.danger, width: Sizes.strokes.focus, position: .outside}
-  ]
+  border: {color: Colors.colors.danger, width: 2px}
 }
 
 export field-disabled = frame : field {
@@ -89,10 +83,7 @@ export select = frame {
 export select-focus = frame : select {
   left: 164px,
   top: 48px,
-  border: [
-    {color: Colors.colors.edge-field, width: Sizes.strokes.hairline},
-    {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
-  ]
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }
 
 export select-disabled = frame : select {
@@ -132,10 +123,7 @@ export search = frame {
 export search-focus = frame : search {
   left: 264px,
   top: 96px,
-  border: [
-    {color: Colors.colors.edge-field, width: Sizes.strokes.hairline},
-    {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
-  ]
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }
 
 // PaneSearchField on chrome: 28 high.
@@ -169,10 +157,7 @@ export pane-search = frame {
 export pane-search-focus = frame : pane-search {
   left: 224px,
   top: 144px,
-  border: [
-    {color: Colors.colors.edge-field, width: Sizes.strokes.hairline},
-    {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
-  ]
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }
 
 // NumberField: monospace, with its unit inside the same face.
@@ -207,10 +192,7 @@ export number = frame {
 export number-focus = frame : number {
   left: 136px,
   top: 192px,
-  border: [
-    {color: Colors.colors.edge-field, width: Sizes.strokes.hairline},
-    {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
-  ]
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }
 
 export number-invalid = frame : number {
@@ -222,10 +204,7 @@ export number-invalid = frame : number {
 export number-invalid-focus = frame : number {
   left: 408px,
   top: 192px,
-  border: [
-    {color: Colors.colors.danger, width: Sizes.strokes.hairline},
-    {color: Colors.colors.danger, width: Sizes.strokes.focus, position: .outside}
-  ]
+  border: {color: Colors.colors.danger, width: 2px}
 }
 
 export number-disabled = frame : number {
@@ -234,7 +213,7 @@ export number-disabled = frame : number {
   opacity: 0.5
 }
 
-// TextArea keeps MyGo's own Border edge, with the fields' ring outside it.
+// TextArea keeps MyGo's own Border edge, which turns Ring as a field's does.
 @variants(area-focus, area-disabled)
 export area = frame {
   top: 240px,
@@ -259,10 +238,7 @@ export area = frame {
 export area-focus = frame : area {
   left: 264px,
   top: 240px,
-  border: [
-    {color: Colors.colors.border, width: Sizes.strokes.hairline},
-    {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
-  ]
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }
 
 export area-disabled = frame : area {

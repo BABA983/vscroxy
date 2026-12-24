@@ -45,7 +45,7 @@ export cancel-pressed = frame : cancel {
 export cancel-focus = frame : cancel {
   left: 240px,
   top: 0px,
-  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }
 
 // ConfirmDialog, a choice that needs care. Its focus starts on the primary.

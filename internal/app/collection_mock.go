@@ -81,7 +81,7 @@ func (a *app) startCollectionMockWithOptions(path string, opts mockserver.Option
 	examples := a.collectionExamples(path)
 	grpcExamples := a.collectionGRPCExamples(path)
 	if len(examples) == 0 && len(grpcExamples) == 0 {
-		return nil, errors.New("no saved examples under this collection")
+		return nil, errors.New(locales.ProblemNoExamples())
 	}
 	m := &collectionMock{options: opts, httpDone: make(chan struct{}), grpcDone: make(chan struct{})}
 	vars := a.inheritance(path).Values(a.activeVars())

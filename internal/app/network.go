@@ -60,19 +60,19 @@ func (d networkDraft) value() (capture.Throttle, error) {
 		max         int
 		value       *int
 	}{
-		{"Download", d.down, 1 << 30, &t.DownPerSec},
-		{"Upload", d.up, 1 << 30, &t.UpPerSec},
-		{"Failure", d.failure, 100, &t.FailurePercent},
+		{locales.NetworkDownNoun(), d.down, 1 << 30, &t.DownPerSec},
+		{locales.NetworkUpNoun(), d.up, 1 << 30, &t.UpPerSec},
+		{locales.NetworkFailureNoun(), d.failure, 100, &t.FailurePercent},
 	} {
 		n, err := strconv.Atoi(strings.TrimSpace(field.text))
 		if err != nil || n < 0 || n > field.max {
-			return t, fmt.Errorf("%s must be a whole number from 0 to %d", field.label, field.max)
+			return t, errors.New(locales.ProblemNetworkNumber(field.label, field.max))
 		}
 		*field.value = n
 	}
 	ms, err := strconv.ParseInt(strings.TrimSpace(d.latency), 10, 64)
 	if err != nil || ms < 0 || ms > 60_000 {
-		return t, errors.New("Latency must be a whole number from 0 to 60000 ms")
+		return t, errors.New(locales.ProblemNetworkLatency())
 	}
 	t.Latency = time.Duration(ms) * time.Millisecond
 	return t, t.Validate()
@@ -117,28 +117,28 @@ type networkPresetRecord struct {
 
 func validateNetworkPresets(presets []capture.Throttle) error {
 	if len(presets) > maxNetworkPresets {
-		return fmt.Errorf("Keep at most %d custom network presets", maxNetworkPresets)
+		return errors.New(locales.ProblemNetworkCount(maxNetworkPresets))
 	}
 	for i, p := range presets {
 		if !utf8.ValidString(p.Name) || len(p.Name) == 0 || len(p.Name) > 64 ||
 			p.Name != strings.TrimSpace(p.Name) || strings.ContainsFunc(p.Name, unicode.IsControl) {
-			return errors.New("Preset names must be trimmed, valid UTF-8, control-free and 1–64 bytes long")
+			return errors.New(locales.ProblemNetworkName())
 		}
 		for _, builtin := range capture.Presets {
 			if strings.EqualFold(p.Name, builtin.Name) {
-				return fmt.Errorf("%q is a built-in preset name", p.Name)
+				return errors.New(locales.ProblemNetworkBuiltIn(p.Name))
 			}
 		}
 		for _, other := range presets[:i] {
 			if strings.EqualFold(p.Name, other.Name) {
-				return fmt.Errorf("A network preset named %q already exists", p.Name)
+				return errors.New(locales.ProblemNetworkExists(p.Name))
 			}
 		}
 		if err := p.Validate(); err != nil {
-			return fmt.Errorf("Preset %q: %w", p.Name, err)
+			return fmt.Errorf("%s: %w", locales.ProblemNetworkPreset(p.Name), err)
 		}
 		if p.Latency%time.Millisecond != 0 {
-			return errors.New("Preset latency must be a whole number of milliseconds")
+			return errors.New(locales.ProblemNetworkPresetLatency())
 		}
 	}
 	return nil
@@ -165,7 +165,7 @@ func (a *app) loadNetworkPresets() {
 func (a *app) readNetworkPresets() ([]capture.Throttle, error) {
 	n := &a.network
 	if n.path == "" {
-		return nil, errors.New("Network presets location is unavailable")
+		return nil, errors.New(locales.ProblemNetworkLocation())
 	}
 	f := a.file(n.path)
 	data, err := f.Read()
@@ -177,13 +177,13 @@ func (a *app) readNetworkPresets() ([]capture.Throttle, error) {
 		var file networkPresetFile
 		err = json.Unmarshal(data, &file, json.RejectUnknownMembers(true))
 		if err == nil && file.Presets == nil {
-			err = errors.New("Expected a network presets file with a presets array")
+			err = errors.New(locales.ProblemNetworkFile())
 		}
 		if err == nil {
 			for _, p := range file.Presets {
 				// Bound milliseconds before converting to Duration to avoid overflow.
 				if p.LatencyMS < 0 || p.LatencyMS > 60_000 {
-					err = errors.New("Preset latency must be from 0 to 60000 ms")
+					err = errors.New(locales.ProblemNetworkPresetRange())
 					break
 				}
 				presets = append(presets, capture.Throttle{
@@ -220,7 +220,7 @@ func (a *app) writeNetworkPresets(presets []capture.Throttle) bool {
 	}
 	n := &a.network
 	if n.path == "" {
-		return a.networkProblem(locales.CouldNotSaveNetworkPresets(), errors.New("Network presets location is unavailable"))
+		return a.networkProblem(locales.CouldNotSaveNetworkPresets(), errors.New(locales.ProblemNetworkLocation()))
 	}
 	f := a.file(n.path)
 	if err := f.Problem(); err != nil {
@@ -318,7 +318,7 @@ func (a *app) networkOff() {
 func (a *app) saveNetworkPreset(original string, p capture.Throttle) bool {
 	// Reject controls before trimming so newlines cannot silently become names.
 	if !utf8.ValidString(p.Name) || strings.ContainsFunc(p.Name, unicode.IsControl) {
-		return a.networkProblem(locales.CouldNotSaveNetworkPreset(), errors.New("Preset names must be valid UTF-8 and control-free"))
+		return a.networkProblem(locales.CouldNotSaveNetworkPreset(), errors.New(locales.ProblemNetworkNameText()))
 	}
 	p.Name = strings.TrimSpace(p.Name)
 	list, err := a.networkPresetBaseline()
@@ -330,7 +330,7 @@ func (a *app) saveNetworkPreset(original string, p capture.Throttle) bool {
 	} else {
 		index := slices.IndexFunc(list, func(t capture.Throttle) bool { return t.Name == original })
 		if index < 0 {
-			return a.networkProblem(locales.CouldNotSaveNetworkPreset(), errors.New("The preset no longer exists; select it again"))
+			return a.networkProblem(locales.CouldNotSaveNetworkPreset(), errors.New(locales.ProblemNetworkGone()))
 		}
 		list[index] = p
 	}
@@ -349,7 +349,7 @@ func (a *app) deleteNetworkPreset(name string) bool {
 	}
 	index := slices.IndexFunc(list, func(t capture.Throttle) bool { return t.Name == name })
 	if index < 0 {
-		return a.networkProblem(locales.CouldNotDeleteNetworkPreset(), errors.New("The preset no longer exists; select it again"))
+		return a.networkProblem(locales.CouldNotDeleteNetworkPreset(), errors.New(locales.ProblemNetworkGone()))
 	}
 	list = slices.Delete(list, index, index+1)
 	if !a.writeNetworkPresets(list) {
@@ -435,7 +435,7 @@ func (a *app) networkModal(t *ui.Theme) {
 					})
 				})
 			uikit.FormRow(locales.PresetName(), "", observeField(&n.problem).Get, func() {
-				uikit.InputState(bindField(&n.name), observeValue(func() bool { return n.problem != "" }).Get).Placeholder("e.g. Unreliable mobile").Label(locales.PresetName())
+				uikit.InputState(bindField(&n.name), observeValue(func() bool { return n.problem != "" }).Get).Placeholder(locales.NetworkPresetExample()).Label(locales.PresetName())
 			})
 			n.draft.fields()
 			uikit.Meta(locales.WholeNumbersRates01073741824())

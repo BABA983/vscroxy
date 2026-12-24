@@ -89,7 +89,7 @@ func (a *app) loadRunReports(path string) {
 		if err == nil && (doc.Limit < 0 || doc.Limit > 50 || doc.Runs == nil || slices.ContainsFunc(doc.Runs, func(run savedRunReport) bool {
 			return run.Report.Version != 1 || run.Report.StartedAt.IsZero()
 		})) {
-			err = errors.New("invalid run report history")
+			err = errors.New(locales.ProblemRunHistory())
 		}
 	}
 	if err != nil {

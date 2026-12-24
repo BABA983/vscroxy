@@ -67,7 +67,7 @@ export tab-menu-focus = frame : tab-menu {
   top: 0px,
 
   face {
-    border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+    border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
   }
 }
 

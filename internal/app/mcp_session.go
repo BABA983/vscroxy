@@ -415,7 +415,7 @@ func (s *mcpSession) refreshCatalog() bool {
 			before := s.rpcCount()
 			err := op()
 			if err == nil && s.rpcCount() == before {
-				s.append("Cache", label, "Served from the client's TTL cache; no JSON-RPC request was sent.")
+				s.append("Cache", label, locales.McpServedFromCache())
 			}
 			if err != nil {
 				problems = append(problems, label+": "+err.Error())
@@ -543,7 +543,7 @@ func (s *mcpSession) callTool(cfg request.MCPConfig) (string, error) {
 		return "", err
 	}
 	if plan.Tool == "" {
-		return "", fmt.Errorf("choose a tool first")
+		return "", errors.New(locales.ProblemMCPTool())
 	}
 	label := "tools/call " + plan.Tool
 	if s.start(label, func(ctx context.Context, client *request.MCPClient) (string, *request.MCPResult, error) {
@@ -564,7 +564,7 @@ func (s *mcpSession) readResource(cfg request.MCPConfig) (string, error) {
 		return "", err
 	}
 	if plan.ResourceURI == "" {
-		return "", fmt.Errorf("enter a resource URI first")
+		return "", errors.New(locales.ProblemMCPResource())
 	}
 	label := "resources/read " + plan.ResourceURI
 	if s.start(label, func(ctx context.Context, client *request.MCPClient) (string, *request.MCPResult, error) {
@@ -574,7 +574,7 @@ func (s *mcpSession) readResource(cfg request.MCPConfig) (string, error) {
 			return "", nil, err
 		}
 		if s.rpcCount() == before {
-			s.append("Cache", label, "Served from the client's TTL cache; no JSON-RPC request was sent.")
+			s.append("Cache", label, locales.McpServedFromCache())
 		}
 		return result.Text, &result, nil
 	}) {
@@ -589,7 +589,7 @@ func (s *mcpSession) getPrompt(cfg request.MCPConfig) (string, error) {
 		return "", err
 	}
 	if plan.Prompt == "" {
-		return "", fmt.Errorf("choose a prompt first")
+		return "", errors.New(locales.ProblemMCPPrompt())
 	}
 	label := "prompts/get " + plan.Prompt
 	if s.start(label, func(ctx context.Context, client *request.MCPClient) (string, *request.MCPResult, error) {

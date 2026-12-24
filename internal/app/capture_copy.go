@@ -509,15 +509,15 @@ func formattedRawHeaders(formatted string) []rawHeader {
 
 func rawHTTP(flows []flow) (string, error) {
 	if len(flows) == 0 {
-		return "", errors.New("select at least one HTTP request")
+		return "", errors.New(locales.ProblemSelectHTTP())
 	}
 	if len(flows) > rawCopyFlowLimit {
-		return "", fmt.Errorf("raw HTTP copy is limited to %d requests", rawCopyFlowLimit)
+		return "", errors.New(locales.ProblemRawCopyCount(rawCopyFlowLimit))
 	}
 	var b strings.Builder
 	for i, f := range flows {
 		if f.kind != "" {
-			return "", errors.New("raw HTTP copy requires HTTP requests without streams or tunnels")
+			return "", errors.New(locales.ProblemRawCopyKind())
 		}
 		if i > 0 {
 			b.WriteString("\r\n\r\n")
@@ -530,7 +530,7 @@ func rawHTTP(flows []flow) (string, error) {
 		b.WriteString("\r\n\r\n")
 		b.WriteString(response)
 		if b.Len() > rawCopyTotalLimit {
-			return "", fmt.Errorf("raw HTTP copy exceeds %d MiB; select fewer requests", rawCopyTotalLimit>>20)
+			return "", errors.New(locales.ProblemRawCopySize(rawCopyTotalLimit >> 20))
 		}
 	}
 	return b.String(), nil

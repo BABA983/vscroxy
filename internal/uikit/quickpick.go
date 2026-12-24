@@ -128,7 +128,7 @@ func QuickPick(anchor ui.Element, o QuickPickOptions) {
 			// thumb. The bar keeps its track 4 points in from the list's
 			// edges, with the same air at its top and bottom.
 			ui.ScrollView().Style(style.MaxHeight(quickPickMaxHeight), style.Grow(1)).
-				ScrollbarStyle(OverlayScrollbar(t)).
+				ScrollbarStyle(SmallScrollbar).
 				ScrollbarInsets(style.Pad(t.Space(SpaceXS), t.Space(SpaceXS), t.Space(SpaceXS), 0)).Children(func() {
 				// The rows are made anew as the matches change; the field
 				// is outside them, so typing keeps its focus.
@@ -238,7 +238,7 @@ func quickPickRow(item QuickPickItem, selected func() bool, overflow bool) ui.El
 	t := ui.Current().Theme()
 	pad := t.Space(SpaceS)
 	if overflow {
-		pad += ScrollbarInset(t)
+		pad += SmallScrollbar.TrackWidth
 	}
 	row := ui.Row().Style(style.Height(HeightRow), style.Padding(0, pad, 0, t.Space(SpaceS)), style.Gap(t.Space(SpaceS)), style.Radius(RadiusControl), style.Align(style.Center),
 		style.When(selected, style.Background(WashChosen)))

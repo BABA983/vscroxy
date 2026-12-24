@@ -3,8 +3,8 @@ package app
 import (
 	"cmp"
 	"encoding/base64"
+	"errors"
 	"fmt"
-	"github.com/baba983/vscroxy/locales"
 	"io"
 	"net/http"
 	"os"
@@ -16,6 +16,7 @@ import (
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/inspect"
 	"github.com/baba983/vscroxy/internal/request"
+	"github.com/baba983/vscroxy/locales"
 )
 
 // flow is one captured request/response pair, the unit the table shows and the
@@ -128,52 +129,52 @@ func (cn conn) explanation() connectionExplanation {
 	switch cn.errorStage {
 	case "DNS":
 		return connectionExplanation{
-			"DNS lookup failed",
-			"The proxy could not resolve a name needed for this connection.",
-			"The hostname may be incorrect, the DNS resolver unavailable, or a VPN or DNS mapping may affect resolution.",
-			"Check the hostname and DNS mappings. Compare name resolution with and without the VPN, and check whether an upstream proxy resolves the target itself.",
+			locales.ConnDnsTitle(),
+			locales.ConnDnsSummary(),
+			locales.ConnDnsCauses(),
+			locales.ConnDnsSteps(),
 		}
 	case "TCP":
 		return connectionExplanation{
-			"Could not establish a connection",
-			"The TCP connection failed. The endpoint may be the target server or a configured upstream proxy; check the connection log.",
-			"The endpoint may be unavailable, its port closed, or a firewall, VPN or upstream proxy may block the connection.",
-			"Verify the host and port, then compare access directly and through the proxy. Check VPN, firewall and upstream proxy settings before changing TLS trust.",
+			locales.ConnTcpTitle(),
+			locales.ConnTcpSummary(),
+			locales.ConnTcpCauses(),
+			locales.ConnTcpSteps(),
 		}
 	case "TLS client":
 		return connectionExplanation{
-			"Client TLS handshake failed",
-			"TLS negotiation between the client and " + brand.DisplayName + " failed. This does not prove a certificate-trust or pinning problem.",
-			"The client may not trust this proxy's CA, may use certificate pinning, or may have incompatible TLS settings. A disconnected client can also interrupt negotiation.",
-			"Check this specific client's CA trust and TLS settings. System trust alone does not cover every app. If the app pins certificates, leave it as an encrypted tunnel or use an authorized debug build; do not disable TLS verification globally.",
+			locales.ConnClientTlsTitle(),
+			locales.ConnClientTlsSummary(brand.DisplayName),
+			locales.ConnClientTlsCauses(),
+			locales.ConnClientTlsSteps(),
 		}
 	case "TLS upstream":
 		return connectionExplanation{
-			"Upstream TLS handshake failed",
-			"TLS negotiation from " + brand.DisplayName + " toward the target or upstream proxy failed, not the client's TLS connection to " + brand.DisplayName + ".",
-			"Server TLS settings, mutual TLS requirements, an upstream proxy or a network interruption may be involved.",
-			"Check the target hostname, SNI, server TLS configuration and any client-certificate requirement. Compare a direct connection with the upstream-proxy path; installing " + brand.DisplayName + "'s CA on the client does not repair this leg.",
+			locales.ConnServerTlsTitle(),
+			locales.ConnServerTlsSummary(brand.DisplayName),
+			locales.ConnServerTlsCauses(),
+			locales.ConnServerTlsSteps(brand.DisplayName),
 		}
 	case "CONNECT":
 		return connectionExplanation{
-			"Tunnel setup failed",
-			"The proxy could not complete CONNECT tunnel setup. This is not a normal, successfully forwarded encrypted tunnel.",
-			"An upstream proxy may reject the tunnel, or the client or remote endpoint may disconnect during setup.",
-			"Inspect the raw error and connection log, verify the destination host and port, and check upstream proxy authentication and tunnel permissions.",
+			locales.ConnTunnelTitle(),
+			locales.ConnTunnelSummary(),
+			locales.ConnTunnelCauses(),
+			locales.ConnTunnelSteps(),
 		}
 	case "HTTP":
 		return connectionExplanation{
-			"HTTP exchange failed",
-			"A transport error interrupted the HTTP exchange. A transport failure is separate from an HTTP error response returned by the target.",
-			"The connection may have closed or timed out, or the peer may have sent an invalid HTTP response.",
-			"Inspect the raw error and the last connection events. Compare direct and proxied access, and check server logs and upstream proxy settings. Retry only when it is safe to repeat this request.",
+			locales.ConnHttpTitle(),
+			locales.ConnHttpSummary(),
+			locales.ConnHttpCauses(),
+			locales.ConnHttpSteps(),
 		}
 	default:
 		return connectionExplanation{
-			"Connection failed",
-			"An error was recorded, but its failure stage is unavailable or unrecognized. The raw error and connection log are the evidence.",
-			"The recorded information does not establish a specific cause.",
-			"Inspect the raw error and available log. Capture a new connection to collect more evidence, and compare direct and proxied access. Do not assume this is a certificate problem.",
+			locales.ConnOtherTitle(),
+			locales.ConnOtherSummary(),
+			locales.ConnOtherCauses(),
+			locales.ConnOtherSteps(),
 		}
 	}
 }
@@ -183,12 +184,12 @@ func (cn conn) explanation() connectionExplanation {
 func (f flow) connectionDiagnostics() string {
 	e := f.conn.explanation()
 	var out strings.Builder
-	fmt.Fprintf(&out, "%s connection diagnostics\nRequest: %s %s\nClient app: %s\nRecorded status: %d\nFailed stage: %s\nRaw error: %s\n\n%s\n%s\n", brand.DisplayName,
-		f.method, cmp.Or(f.url, f.scheme+"://"+f.host+f.path), cmp.Or(f.process, "unknown"), f.status, cmp.Or(f.conn.errorStage, "unknown"), f.conn.error, e.title, e.summary)
+	fmt.Fprintf(&out, "%s\n\n%s\n%s\n", locales.ConnReportHead(brand.DisplayName, f.method+" "+cmp.Or(f.url, f.scheme+"://"+f.host+f.path),
+		cmp.Or(f.process, locales.UnknownLower()), fmt.Sprint(f.status), cmp.Or(f.conn.errorStage, locales.UnknownLower()), f.conn.error), e.title, e.summary)
 	if f.kind == "connect" && f.status == 200 {
-		fmt.Fprintln(&out, "CONNECT 200 acknowledges tunnel setup; it does not mean the later TLS handshake or target HTTP request succeeded.")
+		fmt.Fprintln(&out, locales.ConnReportConnect())
 	}
-	fmt.Fprintf(&out, "\nPossible causes (not confirmed)\n%s\n\nWhat to try\n%s\n\nConnection log\n%s\n", e.causes, e.steps, cmp.Or(f.conn.log, "No connection history was recorded."))
+	fmt.Fprintf(&out, "\n%s\n", locales.ConnReportAdvice(e.causes, e.steps, cmp.Or(f.conn.log, locales.ConnReportNoLog())))
 	return out.String()
 }
 
@@ -200,24 +201,24 @@ const maxBodyView = 8 << 20
 // request trailers; refuse those rather than silently changing the request.
 func (f flow) requestDraft() (savedRequest, error) {
 	if f.kind == "connect" || f.method == "CONNECT" {
-		return savedRequest{}, fmt.Errorf("an encrypted tunnel has no captured HTTP request")
+		return savedRequest{}, errors.New(locales.ProblemTunnelNoRequest())
 	}
 	if f.reqError != "" {
-		return savedRequest{}, fmt.Errorf("incomplete request body: %s", f.reqError)
+		return savedRequest{}, errors.New(locales.ProblemRequestBodyReason(f.reqError))
 	}
 	body := f.reqBody
 	if f.reqFile != "" {
 		data, err := os.ReadFile(f.reqFile)
 		if err != nil {
-			return savedRequest{}, fmt.Errorf("request body unavailable: %w", err)
+			return savedRequest{}, fmt.Errorf("%s: %w", locales.ProblemRequestBodyUnavailable(), err)
 		}
 		body = string(data)
 	}
 	if f.reqSize > 0 && len(body) != f.reqSize {
-		return savedRequest{}, fmt.Errorf("incomplete request body: retained %d of %d bytes", len(body), f.reqSize)
+		return savedRequest{}, errors.New(locales.ProblemRequestBodyRetained(len(body), f.reqSize))
 	}
 	if !utf8.ValidString(body) {
-		return savedRequest{}, fmt.Errorf("non-UTF-8 request bodies cannot be opened in the text request editor")
+		return savedRequest{}, errors.New(locales.ProblemRequestBodyEncoding())
 	}
 	h := f.reqHeader.Clone()
 	if h == nil {
@@ -227,7 +228,7 @@ func (f flow) requestDraft() (savedRequest, error) {
 		}
 	}
 	if len(f.reqTrailer) != 0 || h.Get("Trailer") != "" {
-		return savedRequest{}, fmt.Errorf("request trailers cannot be represented by the request editor")
+		return savedRequest{}, errors.New(locales.ProblemRequestTrailers())
 	}
 	// Capture stores decoded payloads but keeps original wire headers, and a
 	// draft is a new request on its own connection.

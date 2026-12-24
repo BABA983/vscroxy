@@ -6,6 +6,7 @@ import (
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
 )
 
 // numberInvalid reports text that is not a number in range, so the field
@@ -136,14 +137,13 @@ func Reverted[V ui.StringValue](in ui.Element, name *ui.Signal[string], saved V)
 }
 
 // Input is a single-line text field at control height: a near-white
-// Background face with a 15% ink edge at rest and one Ring point outside it
-// while focused.
+// Background face whose 15% ink edge turns Ring while focused.
 func Input(value *ui.Signal[string]) *ui.TextInputElement {
 	return InputState(value, false)
 }
 
 // InputState is Input with an invalid face while invalid holds: a Danger
-// edge, and one Danger point outside it while focused. FormRow sets the
+// edge, twice as wide while focused. FormRow sets the
 // accessible error; this is the visual half, so a caller passes err != ""
 // here, as a bool or a function of the state.
 func InputState[B ui.BoolValue](value *ui.Signal[string], invalid B) *ui.TextInputElement {
@@ -203,10 +203,9 @@ func coverBand(p *ui.Painter, r ui.Rect, band float32) {
 }
 
 // Combobox is MyGo's text field with a suggestion popup, in the select face:
-// the panel color in a 6-point field, with the same 15% ink edge and
-// one Ring point on focus, and the select's chevron at its end. Its focus
-// edge is Ring, and the one edge it draws is the face's, so callers add no
-// face of their own. options is a slice, or a function, signal or memo of
+// the panel color in a 6-point field, with the same edge at rest and
+// on focus, and the select's chevron at its end. The one edge it draws is the
+// face's, so callers add no face of their own. options is a slice, or a function, signal or memo of
 // one.
 func Combobox[V ui.ListValue[string]](value *ui.Signal[string], options V) *ui.TextInputElement {
 	c := ui.Current()
@@ -218,35 +217,29 @@ func Combobox[V ui.ListValue[string]](value *ui.Signal[string], options V) *ui.T
 	pad, arrow := Scaled(ControlPaddingX), t.Space(SpaceCompact)
 	e.Style(style.Height(HeightControl), style.FontSize(Scaled(TextBody)),
 		style.Padding(0, 0, 0, pad), style.BorderWidth(0, pad+arrow+pad, 0, 0), quietBorder)
-	fieldFace(e.Element, false)
-	// The face's edge and the arrow share the one DrawOver slot.
-	e.DrawOver(func(p *ui.Painter, r ui.Rect) {
+	fieldFace(e.Element, false, func(p *ui.Painter, r ui.Rect) {
 		coverBand(p, r, pad+arrow+pad)
-		p.Border(r, EdgeField, HairlineWidth, RadiusControl)
 		drawChevron(p, ui.Rect{X: r.X + r.W - pad - arrow, Y: r.Y + (r.H-arrow)/2, W: arrow, H: arrow})
 	})
 	return e
 }
 
-// TextArea is MyGo's multiline text field with the kit's focus edge: one
-// Ring point outside its border while it has the focus, as every field has,
-// not the ink accent a primary action uses. The rest of its face stays MyGo's.
+// TextArea is MyGo's multiline text field with the kit's focus edge: its
+// border turns Ring while it has the focus, as every field's does, not the ink
+// accent a primary action uses. The rest of its face stays MyGo's.
 func TextArea(value *ui.Signal[string], label string) *ui.TextAreaElement {
 	e := ui.TextArea(value)
 	e.Label(label)
-	e.Style(style.Padding(Scaled(ControlPaddingXSmall), Scaled(ControlPaddingX)), style.Focused(style.BorderColor(P.Border), style.Shadow(style.BoxShadow{Spread: HairlineWidth, Color: P.Ring})))
+	e.Style(style.Padding(Scaled(ControlPaddingXSmall), Scaled(ControlPaddingX)), style.Focused(style.BorderColor(P.Ring)))
 	return e
 }
 
 // FieldFace gives a text field, or a row holding one with its own controls
 // (a search box, the URL bar), the face a field has on the canvas: a well,
-// a 15% ink edge at rest and one Ring point outside it while the focus is in
-// it. Hover leaves the face alone. The focus edge is a neutral rather than
+// a 15% ink edge at rest that turns Ring while the focus is in it. Hover leaves the face alone. The focus edge is a neutral rather than
 // the ink accent: a field's focus is a place in a form, not the screen's one
 // primary action, so it reads quieter than the button beside it while
-// staying above 3:1 against both the field and the surface around it. A
-// scroll container around a field leaves Space(1) at each side for that
-// point.
+// staying above 3:1 against both the field and the surface around it.
 func FieldFace(field ui.Element) ui.Element {
 	return fieldFace(field, false)
 }
@@ -298,43 +291,74 @@ func searchField(value *ui.Signal[string], label, placeholder string, height flo
 }
 
 // fieldFace draws a field's face inside its own edges, so its box stays the
-// control height whether or not it has the focus. invalid
-// turns the edge and the focus point Danger while it
-// holds. A faced field's DrawOver belongs to the kit: MyGo's DrawOver is a
+// control height whether or not it has the focus, and nothing
+// around it can cut the edge. invalid turns the edge Danger while it holds.
+// over, when given, paints what the field shows above its text, under the
+// edge. A faced field's DrawOver belongs to the kit: MyGo's DrawOver is a
 // single slot, and a text input paints its text with Draw, so the edge goes
 // over it; it replaces any DrawOver a caller set, and one set after it would
 // drop the edge.
-func fieldFace[B ui.BoolValue](field ui.Element, invalid B) ui.Element {
+func fieldFace[B ui.BoolValue](field ui.Element, invalid B, over ...func(*ui.Painter, ui.Rect)) ui.Element {
 	// The face's radius also clips what sits inside it: a method control's
 	// hover or a chip's fill follows the field's corners instead of squaring
-	// them off. A 15% ink edge stays at rest; hover does not change it. The
-	// focus adds one ring point outside that edge, without a halo.
-	ring := func(c style.Color) style.Attr {
-		return style.FocusWithin(style.Shadow(style.BoxShadow{Spread: HairlineWidth, Color: c}))
-	}
-	field.Style(style.Radius(RadiusControl), style.Background(P.Background), style.Overflow(style.Clip), ring(P.Ring))
-	field.Style(style.When(Bool(invalid), ring(P.Danger)))
-	bad := paintBool(field, invalid)
-	fieldEdge(field, func() style.Color {
-		if bad() {
-			return P.Danger
+	// them off.
+	field.Style(style.Radius(RadiusControl), style.Background(P.Background), style.Overflow(style.Clip))
+	bad, focused := paintBool(field, invalid), paintBool(field, field.FocusWithin)
+	band := textBands[field.ID()]
+	// The edge is a stroke on the whole box, not an inset shadow: a shadow
+	// stops inside the border, so a field whose text room is a transparent
+	// right border (TextInset) would leave that border's side bare.
+	field.DrawOver(func(p *ui.Painter, r ui.Rect) {
+		coverBand(p, r, band)
+		for _, paint := range over {
+			paint(p, r)
 		}
-		return EdgeField
-	}, RadiusControl)
+		color, width := EdgeField, float32(HairlineWidth)
+		switch {
+		case bad() && focused():
+			// Danger already colors the edge at rest, so the focus widens it.
+			color, width = P.Danger, 2*HairlineWidth
+		case bad():
+			color = P.Danger
+		case focused():
+			color = P.Ring
+		}
+		p.Border(r, color, width, RadiusControl)
+	})
 	return field
 }
 
-// fieldEdge draws a field's edge round its whole box, over what it holds,
-// and covers a TextInset band of it first. An inset shadow stops inside the
-// border, so a field whose text room is a transparent right border
-// (TextInset) would leave that border's side bare; a stroke on the box does
-// not.
-func fieldEdge(field ui.Element, color func() style.Color, radius float32) {
-	band := textBands[field.ID()]
-	field.DrawOver(func(p *ui.Painter, r ui.Rect) {
-		coverBand(p, r, band)
-		p.Border(r, color(), HairlineWidth, radius)
+// CodeFrame is the bordered box a code editor sits in on a form. The editor is
+// a field like any other, so the frame's edge turns Ring while the focus is in
+// it; an editor draws no focus of its own.
+func CodeFrame(fn func()) ui.Element {
+	return ui.Box().Style(style.Width(style.Fill), style.BorderWidth(HairlineWidth), style.BorderColor(P.Border), style.Radius(RadiusControl), style.Overflow(style.Clip),
+		style.FocusWithin(style.BorderColor(P.Ring))).Children(fn)
+}
+
+// CodeView is a code editor that fills a pane, with CodeScrollbar. An editor
+// framed in a form (CodeFrame) is an editor.View, with the theme's thin bar.
+func CodeView(st *editor.State) ui.Element {
+	st.Scrollbar = editor.ScrollbarStyle(CodeScrollbar)
+	return editor.View(st)
+}
+
+// DiffView is a comparison that fills a pane, with CodeScrollbar. MyGo's diff
+// takes its bar from the theme alone, so it sits in a theme that names the
+// wide one; what it returns is the diff itself.
+func DiffView(st *editor.DiffState) ui.Element {
+	c := ui.Current()
+	var view ui.Element
+	ui.Themed(func() *ui.Theme {
+		code := *c.Theme()
+		code.ScrollbarStyle.TrackWidth, code.ScrollbarStyle.ThumbWidth = CodeScrollbar.TrackWidth, CodeScrollbar.ThumbWidth
+		code.ScrollbarStyle.Radius, code.ScrollbarStyle.Square, code.ScrollbarStyle.Flush = 0, true, true
+		code.ScrollbarStyle.MinLength = CodeScrollbar.MinLength
+		return &code
+	}).Style(style.Background(style.Transparent), style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
+		view = editor.DiffView(st)
 	})
+	return view
 }
 
 // Select picks one of a few options at control height, with a button's face.
@@ -435,7 +459,7 @@ func SelectTyped[V ui.ListValue[string]](selected *ui.Signal[string], options V,
 
 // selectTrigger gives a select's trigger the select face: the panel
 // color in a 6-point field, with a 15% ink edge that does not react to the
-// pointer and one Ring point outside it while focused. A select's trigger is
+// pointer and turns Ring while focused. A select's trigger is
 // a button with no look of its own, so the face is painted here.
 func selectTrigger(b ui.Element, _ bool) ui.Element {
 	fieldFace(b, false)

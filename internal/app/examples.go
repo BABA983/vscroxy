@@ -3,8 +3,8 @@ package app
 import (
 	"cmp"
 	"encoding/json/jsontext"
+	"errors"
 	"fmt"
-	"github.com/baba983/vscroxy/internal/uikit"
 	"net/http"
 	"os"
 	"slices"
@@ -14,6 +14,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/request"
+	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -24,24 +25,24 @@ import (
 // authored: the draft that was sent, not its expanded values.
 func newExample(sent savedRequest, res *capture.Flow, names []request.Example) (request.Example, error) {
 	if res.ResponseBodyError != "" {
-		return request.Example{}, fmt.Errorf("the response body is incomplete: %s", res.ResponseBodyError)
+		return request.Example{}, errors.New(locales.ProblemResponseBodyReason(res.ResponseBodyError))
 	}
 	body := res.ResponseBody
 	if res.ResponseBodySize > len(body) {
 		if res.ResponseBodySize > request.MaxExampleBody || res.ResponseBodyFile == "" {
-			return request.Example{}, fmt.Errorf("examples keep bodies up to %s", humanBytes(request.MaxExampleBody))
+			return request.Example{}, errors.New(locales.ProblemExampleSize(humanBytes(request.MaxExampleBody)))
 		}
 		data, err := os.ReadFile(res.ResponseBodyFile)
 		if err != nil {
-			return request.Example{}, fmt.Errorf("the response body is unavailable: %w", err)
+			return request.Example{}, fmt.Errorf("%s: %w", locales.ProblemExampleBodyUnavailable(), err)
 		}
 		body = string(data)
 	}
 	if len(body) > request.MaxExampleBody {
-		return request.Example{}, fmt.Errorf("examples keep bodies up to %s", humanBytes(request.MaxExampleBody))
+		return request.Example{}, errors.New(locales.ProblemExampleSize(humanBytes(request.MaxExampleBody)))
 	}
 	if !utf8.ValidString(body) || res.ResponseBodyBinary {
-		return request.Example{}, fmt.Errorf("examples keep text bodies; this one is binary")
+		return request.Example{}, errors.New(locales.ProblemExampleBinary())
 	}
 	// Capture keeps the decoded body under the wire headers.
 	header := res.ResponseHeader.Clone()

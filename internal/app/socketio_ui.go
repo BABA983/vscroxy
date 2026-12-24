@@ -190,7 +190,7 @@ func (a *app) socketIOEditor(t *ui.Theme, d *requestDocument) {
 					uikit.Tip(uikit.Meta(locales.AttachmentsHelp()), locales.BinaryAttachmentsJsonArrayOf())
 					jsonPayload(&d.socketIOConfig.Attachments, &u.attachmentEditor, &u.attachmentsFor, locales.SocketIoAttachmentsJson())
 				case 2:
-					ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).
+					uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL))).
 						Disabled(observeField(&d.composeWaiting).Get).Children(func() {
 						ui.Form(func() {
 							uikit.FormGroup(locales.Handshake(), func() {
@@ -390,7 +390,7 @@ func (a *app) socketIOSavedEditor(t *ui.Theme, d *requestDocument) {
 		}))
 		uikit.Meta(derive(func() string { return locales.SavedMessagesCount(len(d.socketIOConfig.Messages)) }).Get)
 	})
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		ui.DynamicOn(observeValue(func() int { return len(d.socketIOConfig.Messages) }).Get, func(n int) {
 			for i := range n {
 				message := &d.socketIOConfig.Messages[i]

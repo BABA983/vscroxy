@@ -99,7 +99,7 @@ func bundledCLIPath() (string, error) {
 			return candidate, nil
 		}
 	}
-	return "", errors.New("the app package does not include " + brand.CLIName)
+	return "", errors.New(locales.ProblemCLIMissing(brand.CLIName))
 }
 
 // install links the tool in the system folder. A link that already points at
@@ -120,22 +120,22 @@ func (i *cliInstaller) installUser() (path string, onPath bool, err error) {
 
 func (i *cliInstaller) link(dir string) error {
 	if i.target == "" {
-		return errors.New("the app package does not include " + brand.CLIName)
+		return errors.New(locales.ProblemCLIMissing(brand.CLIName))
 	}
 	path := filepath.Join(dir, cliToolName)
 	if i.packageOwned(path) {
-		return fmt.Errorf("%s is owned by the package", path)
+		return errors.New(locales.ProblemPackageOwned(path))
 	}
 	if info, err := i.fs.Lstat(path); err == nil {
 		if info.Mode()&os.ModeSymlink == 0 {
-			return fmt.Errorf("%s exists and is not a symbolic link", path)
+			return errors.New(locales.ProblemNotSymlink(path))
 		}
 		target, err := i.fs.Readlink(path)
 		if err != nil {
 			return err
 		}
 		if target != i.target {
-			return fmt.Errorf("%s points at %s, not this app's %s", path, target, brand.CLIName)
+			return errors.New(locales.ProblemWrongLink(path, target, brand.CLIName))
 		}
 		return nil
 	} else if !errors.Is(err, fs.ErrNotExist) {
@@ -180,12 +180,12 @@ func (i *cliInstaller) packageOwned(path string) bool {
 // installPrivileged makes the system link through an administrator prompt.
 func (i *cliInstaller) installPrivileged() error {
 	if i.privileges == nil {
-		return errors.New("this platform has no administrator prompt")
+		return errors.New(locales.ProblemNoAdminPrompt())
 	}
 	path := filepath.Join(i.systemDir, cliToolName)
 	if ours, err := i.ourLink(path); err == nil {
 		if !ours {
-			return fmt.Errorf("%s exists and is not this app's %s", path, brand.CLIName)
+			return errors.New(locales.ProblemNotOurs(path, brand.CLIName))
 		}
 		return nil
 	} else if !errors.Is(err, fs.ErrNotExist) {
@@ -214,7 +214,7 @@ func (i *cliInstaller) uninstall(path string) error {
 		return nil
 	}
 	if i.packageOwned(path) {
-		return fmt.Errorf("%s is owned by the package", path)
+		return errors.New(locales.ProblemPackageOwned(path))
 	}
 	ours, err := i.ourLink(path)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -224,7 +224,7 @@ func (i *cliInstaller) uninstall(path string) error {
 		return err
 	}
 	if !ours {
-		return fmt.Errorf("%s is not this app's %s; leaving it alone", path, brand.CLIName)
+		return errors.New(locales.ProblemNotOursKept(path, brand.CLIName))
 	}
 	return i.fs.Remove(path)
 }
@@ -232,10 +232,10 @@ func (i *cliInstaller) uninstall(path string) error {
 // uninstallPrivileged removes the system link through an administrator prompt.
 func (i *cliInstaller) uninstallPrivileged(path string) error {
 	if i.privileges == nil {
-		return errors.New("this platform has no administrator prompt")
+		return errors.New(locales.ProblemNoAdminPrompt())
 	}
 	if i.packageOwned(path) {
-		return fmt.Errorf("%s is owned by the package", path)
+		return errors.New(locales.ProblemPackageOwned(path))
 	}
 	ours, err := i.ourLink(path)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -245,7 +245,7 @@ func (i *cliInstaller) uninstallPrivileged(path string) error {
 		return err
 	}
 	if !ours {
-		return fmt.Errorf("%s is not this app's %s; leaving it alone", path, brand.CLIName)
+		return errors.New(locales.ProblemNotOursKept(path, brand.CLIName))
 	}
 	return i.privileges("rm -f " + shellQuote(path))
 }

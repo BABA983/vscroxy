@@ -11,6 +11,7 @@ import (
 	"uuid"
 
 	"github.com/baba983/vscroxy/internal/request"
+	"github.com/baba983/vscroxy/locales"
 )
 
 type tokenLinkConfig struct {
@@ -77,17 +78,17 @@ func (a *app) tokenVariableAvailable(name string) bool {
 
 func (a *app) planTokenLink(w *tokenLinkPreview, index int, config tokenLinkConfig) (*tokenLinkPlan, error) {
 	if w == nil || w.busy || w.problem != "" || index < 0 || index >= len(w.analysis.Links) {
-		return nil, errors.New("choose a completed token-link analysis")
+		return nil, errors.New(locales.ProblemTokenAnalysis())
 	}
 	if !a.tokenVariableAvailable(config.Variable) {
-		return nil, errors.New("choose a new variable name (letters, digits and underscores; at most 64 characters)")
+		return nil, errors.New(locales.ProblemTokenVariable())
 	}
 	env := slices.IndexFunc(a.envs, func(e environment) bool { return e.Name == config.Environment })
 	if env < 0 || config.Environment == "" || a.envsPath == "" || a.library.root == "" || a.envsProblem != "" || a.requestsProblem != "" {
-		return nil, errors.New("select an existing environment and repair collection/environment storage first")
+		return nil, errors.New(locales.ProblemTokenEnvironment())
 	}
 	if s := a.collectionRecording; s != nil && (s.Active || s.Busy) {
-		return nil, errors.New("stop collection recording and wait for pending work before preparing token links")
+		return nil, errors.New(locales.ProblemTokenRecordingPrepare())
 	}
 	link := w.analysis.Links[index]
 	p := &tokenLinkPlan{ID: uuid.New().String(), Environment: config.Environment, Variable: config.Variable, before: map[string][]byte{}, after: map[string]savedRequest{}}
@@ -99,18 +100,18 @@ func (a *app) planTokenLink(w *tokenLinkPreview, index int, config tokenLinkConf
 	for _, id := range append([]int{link.Source}, link.Consumers...) {
 		at := slices.IndexFunc(w.flows, func(f flow) bool { return f.id == id })
 		if at < 0 {
-			return nil, errors.New("capture evidence is unavailable; analyze again")
+			return nil, errors.New(locales.ProblemEvidenceGone())
 		}
 		matches := a.matchingRequestsWithVars(w.flows[at], a.envs[env].values())
 		matches = slices.DeleteFunc(matches, func(r savedRequest) bool {
 			return r.Collection != config.Collection && (config.Collection == "" || !strings.HasPrefix(r.Collection, config.Collection+"/"))
 		})
 		if len(matches) != 1 || matches[0].ID == "" {
-			return nil, errors.New("each capture must match exactly one saved request in the selected collection; save or disambiguate requests first")
+			return nil, errors.New(locales.ProblemTokenMatch())
 		}
 		r := matches[0]
 		if id != link.Source && r.ID == p.Source {
-			return nil, errors.New("source and consumer must be different saved requests")
+			return nil, errors.New(locales.ProblemTokenSame())
 		}
 		if _, ok := p.after[r.ID]; ok {
 			continue
@@ -118,7 +119,7 @@ func (a *app) planTokenLink(w *tokenLinkPreview, index int, config tokenLinkConf
 		p.before[r.ID], _ = json.Marshal(r, json.Deterministic(true))
 		if id == link.Source {
 			if slices.ContainsFunc(r.TokenSources, func(s request.TokenSource) bool { return s.Environment != config.Environment }) {
-				return nil, errors.New("source is already linked to another environment")
+				return nil, errors.New(locales.ProblemTokenLinked())
 			}
 			p.Source = r.ID
 			r.TokenSources = append(slices.Clone(r.TokenSources), p.ResetBeforeSetup)
@@ -144,44 +145,44 @@ func (a *app) planTokenLink(w *tokenLinkPreview, index int, config tokenLinkConf
 
 func (a *app) checkTokenLinkPlan(p *tokenLinkPlan) error {
 	if a.envsProblem != "" || a.requestsProblem != "" || a.quitting() {
-		return errors.New("storage or application is unavailable")
+		return errors.New(locales.ProblemStorageUnavailable())
 	}
 	if s := a.collectionRecording; s != nil && (s.Active || s.Busy) {
-		return errors.New("stop collection recording and wait for pending work first")
+		return errors.New(locales.ProblemTokenRecording())
 	}
 	if a.varsOpen && !a.varsGlobals && (a.varsChoice == p.Environment || a.varsName == p.Environment) {
-		return errors.New("close the target environment's variable editor first")
+		return errors.New(locales.ProblemTokenEditor())
 	}
 	for _, d := range a.documents {
 		if _, affected := p.before[d.assetID]; affected && (d.dirty() || d.composeWaiting) {
-			return errors.New("save or close affected request drafts and wait for sends to finish")
+			return errors.New(locales.ProblemDraftsOpen())
 		}
 	}
 	for id, before := range p.before {
 		at := slices.IndexFunc(a.requests, func(r savedRequest) bool { return r.ID == id })
 		if at < 0 {
-			return errors.New("a target request was removed; prepare the proposal again")
+			return errors.New(locales.ProblemTargetRemoved())
 		}
 		now, _ := json.Marshal(a.requests[at], json.Deterministic(true))
 		if !bytes.Equal(now, before) {
-			return errors.New("a target request changed; prepare the proposal again")
+			return errors.New(locales.ProblemTargetChanged())
 		}
 	}
 	folders, _ := json.Marshal(a.folders, json.Deterministic(true))
 	if !bytes.Equal(folders, p.folders) {
-		return errors.New("collection settings changed; prepare the proposal again")
+		return errors.New(locales.ProblemCollectionChanged())
 	}
 	globals, _ := json.Marshal(a.globals, json.Deterministic(true))
 	if !bytes.Equal(globals, p.globals) {
-		return errors.New("global variables changed; prepare the proposal again")
+		return errors.New(locales.ProblemTokenGlobals())
 	}
 	at := slices.IndexFunc(a.envs, func(e environment) bool { return e.Name == p.Environment })
 	if at < 0 {
-		return errors.New("environment was removed; prepare the proposal again")
+		return errors.New(locales.ProblemTokenEnvironmentRemoved())
 	}
 	env, _ := json.Marshal(a.envs[at], json.Deterministic(true))
 	if !bytes.Equal(env, p.environment) {
-		return errors.New("environment changed; prepare the proposal again")
+		return errors.New(locales.ProblemTokenEnvironmentChanged())
 	}
 	return nil
 }
@@ -192,7 +193,7 @@ func (a *app) applyTokenLink(p *tokenLinkPlan) error {
 	}
 	if !p.reserved {
 		if !a.tokenVariableAvailable(p.Variable) {
-			return errors.New("variable name is now in use; prepare the proposal again")
+			return errors.New(locales.ProblemTokenVariableUsed())
 		}
 		// Dependencies first: an interrupted multi-file library save must not
 		// leave executable references without their private Current slot.
@@ -213,7 +214,7 @@ func (a *app) applyTokenLink(p *tokenLinkPlan) error {
 			f.Envs = envs
 			return a.saveEnvFile(f)
 		}(); err != nil {
-			return errors.New("could not reserve private Current value; reload environments before retrying")
+			return errors.New(locales.ProblemTokenReserve())
 		}
 		a.envs = envs
 		p.reserved = true
@@ -226,7 +227,7 @@ func (a *app) applyTokenLink(p *tokenLinkPlan) error {
 		}
 	}
 	if err := a.persistRequests(list); err != nil {
-		return errors.New("collection save failed; private empty Current value was kept. Some files may be saved; reload collections before preparing again")
+		return errors.New(locales.ProblemTokenSaveFailed())
 	}
 	a.refreshDocuments()
 	return nil
@@ -238,18 +239,18 @@ func linkBearerRequest(r savedRequest, vars map[string]string, captured, ref str
 	switch r.Auth.Type {
 	case "Bearer":
 		if request.ExpandVars(r.Auth.Token, vars) != captured {
-			return r, errors.New("saved Bearer value no longer matches the captured evidence")
+			return r, errors.New(locales.ProblemTokenBearer())
 		}
 		r.Auth.Token = ref
 	case "", "None":
 		h := request.ParseHeaderBlock(r.Headers)
 		values := h.Values("Authorization")
 		if len(values) != 1 {
-			return r, errors.New("consumer must have one explicit Authorization header")
+			return r, errors.New(locales.ProblemTokenHeader())
 		}
 		scheme, value, _ := strings.Cut(request.ExpandVars(values[0], vars), " ")
 		if !strings.EqualFold(scheme, "Bearer") || strings.TrimLeft(value, " ") != captured {
-			return r, errors.New("consumer must have one matching explicit Bearer header or Bearer Auth; inherited/other Auth is not overwritten")
+			return r, errors.New(locales.ProblemTokenAuth())
 		}
 		lines := strings.Split(r.Headers, "\n")
 		for i, line := range lines {
@@ -266,7 +267,7 @@ func linkBearerRequest(r savedRequest, vars map[string]string, captured, ref str
 			}
 		}
 	default:
-		return r, errors.New("consumer uses inherited or non-Bearer Auth; make its Bearer Auth explicit before applying")
+		return r, errors.New(locales.ProblemTokenInherited())
 	}
 	return r, nil
 }

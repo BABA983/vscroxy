@@ -226,7 +226,7 @@ func libraryFiles(requests []savedRequest, folders []request.Folder, folderOrder
 		for _, p := range pathPrefixes(collection) {
 			key := strings.ToLower(dirOf(p))
 			if other, ok := dirs[key]; ok && other != p {
-				return fmt.Errorf("“%s” and “%s” differ only in letter case; rename one of them", other, p)
+				return errors.New(locales.ProblemLibraryCase(other, p))
 			}
 			dirs[key] = p
 		}
@@ -328,7 +328,7 @@ func loadLibrary(root string) (requests []savedRequest, folders []request.Folder
 // touched, when someone else changed that file since this app last read it.
 func (a *app) writeLibrary(requests []savedRequest, folders []request.Folder) error {
 	if a.requestsProblem != "" {
-		return fmt.Errorf("%s; files left untouched; repair or move them aside and reload local assets", a.requestsProblem)
+		return errors.New(locales.ProblemLibraryUntouched(a.requestsProblem))
 	}
 	requests, folders = slices.Clone(requests), slices.Clone(folders)
 	requests = keepReferenceNames(a.requests, requests)
@@ -460,7 +460,7 @@ func (a *app) setProjectDir(dir string) {
 	}
 	if dir != "" {
 		if info, err := os.Stat(dir); err != nil || !info.IsDir() {
-			a.fail(locales.ProjectFolder(), fmt.Errorf("%s is not a folder", dir))
+			a.fail(locales.ProjectFolder(), errors.New(locales.ProblemNotFolder(dir)))
 			return
 		}
 	}
@@ -560,7 +560,7 @@ func (a *app) refreshDocuments() {
 func (a *app) renameFolder(from, name string) error {
 	name = strings.TrimSpace(name)
 	if name == "" || strings.Contains(name, "/") {
-		return errors.New("the name must be nonempty and contain no “/”")
+		return errors.New(locales.ProblemLibraryName())
 	}
 	to := name
 	if at := strings.LastIndex(from, "/"); at >= 0 {

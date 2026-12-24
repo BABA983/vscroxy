@@ -224,7 +224,7 @@ func (a *app) detailBody(t *ui.Theme) {
 			a.inspectorPaneBar(t, locales.Connection(), locales.RecordedConnectionEvidenceAtCapture())
 			a.connectionView(f)
 		case inspectorMessages:
-			a.inspectorPaneBar(t, "Messages", locales.WebsocketMessagesOrSseEvents())
+			a.inspectorPaneBar(t, locales.MessagesTab(), locales.WebsocketMessagesOrSseEvents())
 			a.messages(f)
 		default:
 			if d != nil {
@@ -312,7 +312,7 @@ func (a *app) exchangeResult(t *ui.Theme, f flow, compact bool) {
 	}
 	chip := uikit.StatusPill(status, color).Style(s.NoShrink(true))
 	if f.conn.error != "" {
-		uikit.Tip(chip, cmp.Or(f.conn.errorStage, "Connection")+": "+f.conn.error)
+		uikit.Tip(chip, cmp.Or(f.conn.errorStage, locales.ConnectionLabel())+": "+f.conn.error)
 	} else if doc := statusDoc(f.status); doc != "" {
 		uikit.Tip(chip, doc)
 	}
@@ -2501,7 +2501,7 @@ func (a *app) rawSide(f flow, side int) {
 	})
 	a.rawEditor[side].Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 	a.rawEditor[side].Theme = uikit.EditorThemeFor(t, a.rawEditor[side].Focused())
-	editor.View(a.rawEditor[side]).Style(s.Grow(1))
+	uikit.CodeView(a.rawEditor[side]).Style(s.Grow(1))
 }
 
 // diffPane compares the previous response for the same method and URL with
@@ -2520,7 +2520,7 @@ func (a *app) diffPane(f flow) {
 	if a.diff != nil {
 		// The reader's divider position is kept for the next comparison.
 		a.diff.OnView = func() { a.diffSplit = a.diff.SplitPercent }
-		editor.DiffView(a.diff).Style(s.Grow(1), s.Width(s.Fill))
+		uikit.DiffView(a.diff).Style(s.Grow(1), s.Width(s.Fill))
 	}
 }
 
@@ -2573,12 +2573,12 @@ func (a *app) inspectorActions(f flow) []action {
 		return do(id, label, func() { a.inspect.pane = p }).checked(checkbox(a.inspect.pane == p))
 	}
 	actions := []action{
-		pane("inspector.split", "Request & response", inspectorSplit),
-		pane("inspector.diff", "Diff responses", inspectorDiff).when(a.diffBaseline, locales.ChooseABaselineResponseFirst()),
+		pane("inspector.split", locales.ShowRequestAndResponse(), inspectorSplit),
+		pane("inspector.diff", locales.ShowResponseDiff(), inspectorDiff).when(a.diffBaseline, locales.ChooseABaselineResponseFirst()),
 		pane("inspector.connection", locales.Connection(), inspectorConnection),
 	}
 	if f.kind == "ws" || f.kind == "sse" {
-		actions = append(actions, pane("inspector.messages", "Messages", inspectorMessages))
+		actions = append(actions, pane("inspector.messages", locales.MessagesTab(), inspectorMessages))
 	}
 	for _, x := range a.pickActions("view.focus-inspector", "view.layout-right", "view.layout-bottom") {
 		actions = append(actions, x.in("view"))

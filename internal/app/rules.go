@@ -1198,8 +1198,7 @@ func (a *app) ruleDetail(t *ui.Theme) {
 		})
 		uikit.RowIconButton(locales.Close(), locales.Close(), closeIcon).OnClick(act(a.closeRule))
 	})
-	// The padding keeps the fields' focus ring inside the scrolled area.
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceHair)), style.Gap(t.Space(uikit.SpaceXXL))).Children(func() {
+	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXXL))).Children(func() {
 		if e.draft.Type == capture.RuleRewrite {
 			a.rewriteForm(t)
 		} else {
@@ -1394,13 +1393,13 @@ func (a *app) ruleFileFields(t *ui.Theme, mono style.Attr) {
 			}
 			e.body.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 			e.body.Theme = uikit.EditorThemeFor(t, e.body.Focused())
-			ui.Box().Style(style.Height(180), style.Width(style.Fill), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusControl), style.Overflow(style.Clip)).Children(func() {
-				view := editor.View(e.body).Style(style.Grow(1), style.Width(style.Fill)).FocusRing(true)
+			uikit.CodeFrame(func() {
+				view := editor.View(e.body).Style(style.Grow(1), style.Width(style.Fill))
 				view.OnFocus(func(on bool) {
 					e.body.Theme = uikit.EditorThemeFor(t, on)
 					e.body.Refresh()
 				})
-			})
+			}).Style(style.Height(180))
 			uikit.Meta(derive(func() string { return cmp.Or(e.bodyNote, locales.SaveRuleWritesItTo()) }).Get)
 		})
 	})

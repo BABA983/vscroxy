@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/baba983/vscroxy/locales"
 )
 
 // These are suggestions only. Nothing here writes a request, a variable, a
@@ -43,7 +45,7 @@ func recognizeResponseRefs(ctx context.Context, flows []flow) (responseRefAnalys
 		return responseRefAnalysis{}, err
 	}
 	if len(flows) == 0 || len(flows) > tokenSelectionLimit {
-		return responseRefAnalysis{}, errors.New("select 1–200 unique positive HTTP flow IDs")
+		return responseRefAnalysis{}, errors.New(locales.ProblemSelectFlows())
 	}
 	ordered := slices.Clone(flows)
 	slices.SortFunc(ordered, func(a, b flow) int { return a.id - b.id })

@@ -123,18 +123,18 @@ func (a *app) diagnosticChecks(t *ui.Theme, target *url.URL) []diagnosticCheck {
 	}
 	checks := make([]diagnosticCheck, 0, 5)
 
-	listener := diagnosticCheck{title: locales.DiagListener(), fix: "Proxy settings…", run: func() { a.openSettings(1) }}
+	listener := diagnosticCheck{title: locales.DiagListener(), fix: locales.DiagFixProxySettings(), run: func() { a.openSettings(1) }}
 	switch {
 	case running:
 		listener.state, listener.result, listener.fix = checkPass, locales.ListeningAddr(cmp.Or(addr, locales.ThisApp())), ""
 	case a.errText != "":
 		listener.state, listener.result = checkFail, a.errText
-		listener.detail = []string{"A fixed port that another program holds keeps capture stopped; choose another port or clear it."}
+		listener.detail = []string{locales.DiagPortHeld()}
 	default:
 		listener.state, listener.result = checkFail, locales.CaptureIsStopped()
-		listener.fix = "Start capture"
+		listener.fix = locales.StartCapture()
 		listener.run = func() { go a.startCapture() }
-		listener.detail = []string{"Start capture to listen again, or open Proxy settings to change the port."}
+		listener.detail = []string{locales.DiagStartToListen()}
 	}
 	checks = append(checks, listener)
 
@@ -144,7 +144,7 @@ func (a *app) diagnosticChecks(t *ui.Theme, target *url.URL) []diagnosticCheck {
 		proxy.title = locales.DiagSystemProxy()
 		status, _ := a.systemProxyStatus(t)
 		line, _ := a.systemProxyDetail(a.systemProxyTarget())
-		proxy.result, proxy.detail = status, []string{line, "Apps may ignore the system proxy or use their own; a matching OS setting does not prove their traffic reaches this app."}
+		proxy.result, proxy.detail = status, []string{line, locales.DiagAppsMayBypass()}
 		switch s := &a.systemProxy; {
 		case s.checking || s.applying || !s.checked:
 			proxy.state = checkWait
@@ -154,42 +154,42 @@ func (a *app) diagnosticChecks(t *ui.Theme, target *url.URL) []diagnosticCheck {
 			if s.check.Status == system.ProxyMatches {
 				proxy.state = checkWarn
 				proxy.result = locales.PointsAtThisAppBut()
-				proxy.detail = append([]string{"Traffic is sent to a closed port until capture starts or the system proxy is turned off."}, proxy.detail...)
-				proxy.fix = "Turn off system proxy"
+				proxy.detail = append([]string{locales.DiagClosedPort()}, proxy.detail...)
+				proxy.fix = locales.DiagFixStopSystemProxy()
 				proxy.run = func() { a.setSystemProxy(false) }
 			} else {
 				proxy.state = checkWait
-				proxy.detail = append(proxy.detail, "The system proxy is not changed while capture is stopped.")
+				proxy.detail = append(proxy.detail, locales.DiagProxyUnchanged())
 			}
 		case s.check.Status == system.ProxyMatches:
 			proxy.state = checkPass
 		default:
-			proxy.state, proxy.fix = checkFail, "Turn on system proxy"
+			proxy.state, proxy.fix = checkFail, locales.TurnOnSystemProxy()
 			proxy.run = func() { a.setSystemProxy(true) }
 		}
 	case diagnoseDevice:
-		proxy.title, proxy.fix, proxy.run = locales.DiagDeviceAccess(), "Device setup…", func() { a.openDevices() }
+		proxy.title, proxy.fix, proxy.run = locales.DiagDeviceAccess(), locales.DiagFixDeviceSetup(), func() { a.openDevices() }
 		if !running {
 			proxy.state = checkWait
 			proxy.result = locales.WaitingForCaptureToStart()
-			proxy.detail = []string{"Device access is checked while capture is running."}
+			proxy.detail = []string{locales.DiagDeviceNeedsCapture()}
 		} else if g := a.deviceUI.gateway; g == nil {
 			proxy.state, proxy.result = checkFail, locales.DeviceAccessIsOff()
 		} else {
 			status := g.Status()
 			proxy.result = locales.DevicesConnectTo(g.Addr())
-			proxy.detail = []string{"Last proxy client: " + cmp.Or(status.LastProxyClient, "not seen yet"),
-				"Last certificate download: " + cmp.Or(status.LastCertificateClient, "not seen yet")}
+			proxy.detail = []string{locales.DiagLastProxyClient(cmp.Or(status.LastProxyClient, locales.DiagNotSeenYet())),
+				locales.DiagLastCertDownload(cmp.Or(status.LastCertificateClient, locales.DiagNotSeenYet()))}
 			if status.LastProxyClient != "" {
 				proxy.state, proxy.fix = checkPass, ""
 			} else {
-				proxy.detail = append(proxy.detail, "No device seen? Check the device's IP in the allow list, VPNs, the firewall and Wi-Fi client isolation.")
+				proxy.detail = append(proxy.detail, locales.DiagNoDeviceSeen())
 			}
 		}
 	default:
-		proxy.title, proxy.fix, proxy.run = locales.DiagProcessProxy(), "Client setup…", func() { a.openClientSetup() }
+		proxy.title, proxy.fix, proxy.run = locales.DiagProcessProxy(), locales.DiagFixClientSetup(), func() { a.openClientSetup() }
 		proxy.result = locales.SetByTheProcessItself()
-		proxy.detail = []string{"Client setup has an example for cURL, Node.js, Python and Go that sets the proxy and CA for one process only."}
+		proxy.detail = []string{locales.DiagClientSetupHint()}
 	}
 	checks = append(checks, proxy)
 
@@ -210,16 +210,16 @@ func (a *app) diagnosticChecks(t *ui.Theme, target *url.URL) []diagnosticCheck {
 		case s.cert != nil && s.err == nil:
 			cert.state = checkPass
 		default:
-			cert.state, cert.fix = checkFail, "Install and trust CA…"
+			cert.state, cert.fix = checkFail, locales.DiagFixInstallCa()
 			cert.run = func() { a.checkCertificate(true) }
-			cert.detail = []string{"Clients with their own trust store (Firefox, Java, Node.js, Python) need the CA added separately."}
+			cert.detail = []string{locales.DiagOwnTrustStores()}
 		}
 	default:
 		cert.result = locales.TrustOnTheClientCan()
 		if a.srv != nil {
 			fingerprint := fmt.Sprintf("%X", sha256.Sum256(a.srv.CACertificate()))
-			cert.detail = []string{"CA SHA-256 " + fingerprint}
-			cert.fix = "Copy CA fingerprint"
+			cert.detail = []string{locales.DiagCaFingerprint(fingerprint)}
+			cert.fix = locales.DiagFixCopyFingerprint()
 			cert.run = func() {
 				ui.Current().Clipboard().SetText(fingerprint)
 				a.done(locales.CopiedCaFingerprint())
@@ -236,7 +236,7 @@ func (a *app) diagnosticChecks(t *ui.Theme, target *url.URL) []diagnosticCheck {
 		decrypt.state, decrypt.result = checkPass, locales.IsDecryptedOnNewConnections(target.Hostname())
 	default:
 		decrypt.state, decrypt.result = checkFail, locales.IsNotInDecryptionList(target.Hostname())
-		decrypt.fix = "Decrypt this host"
+		decrypt.fix = locales.DiagFixDecryptHost()
 		host := target.Hostname()
 		decrypt.run = func() { a.decryptHost(host) }
 	}
@@ -280,14 +280,14 @@ func (a *app) trafficCheck(target *url.URL, https bool) diagnosticCheck {
 	}
 	inspect := func(f *flow) {
 		id := f.id
-		check.fix, check.run = fmt.Sprintf("Inspect #%d", id), func() { a.inspectCapture(id) }
+		check.fix, check.run = locales.InspectNumbered(id), func() { a.inspectCapture(id) }
 	}
 	if !running {
 		// The count belongs to this run, but a failure that Explain was
 		// opened from is still the recorded evidence for the target.
 		check.state = checkWait
 		check.result = locales.WaitingForCaptureToStart()
-		check.detail = []string{"Actual traffic is counted only while capture is running in this session; imported and cleared records do not count."}
+		check.detail = []string{locales.DiagTrafficScope()}
 		if latest != nil && latest.conn.error != "" {
 			check.failure = latest
 			inspect(latest)
@@ -297,9 +297,9 @@ func (a *app) trafficCheck(target *url.URL, https bool) diagnosticCheck {
 	switch {
 	case latest == nil:
 		check.result = locales.WaitingForRequestTo(target.Host)
-		check.detail = []string{"Nothing recorded does not prove a failure: the client may not have sent a request, bypassed the proxy, or matched an ignored host or app."}
+		check.detail = []string{locales.DiagNothingRecorded()}
 		if a.srv != nil {
-			check.detail = append(check.detail, fmt.Sprintf("Ignored hosts: %d · ignored apps: %d", len(a.srv.Ignore()), len(a.srv.IgnoreApps())))
+			check.detail = append(check.detail, locales.DiagIgnoredCounts(len(a.srv.Ignore()), len(a.srv.IgnoreApps())))
 		}
 	case latest.conn.error != "":
 		check.state, check.failure = checkFail, latest
@@ -308,7 +308,7 @@ func (a *app) trafficCheck(target *url.URL, https bool) diagnosticCheck {
 	case https && latest.kind == "connect" && decrypted == nil:
 		check.state = checkFail
 		check.result = locales.EncryptedTunnelOnly(latest.id)
-		check.detail = []string{"Reconnect the client after enabling decryption; open connections keep their old policy."}
+		check.detail = []string{locales.DiagReconnect()}
 		inspect(latest)
 	default:
 		f := latest
@@ -321,7 +321,7 @@ func (a *app) trafficCheck(target *url.URL, https bool) diagnosticCheck {
 		inspect(f)
 	}
 	if matched > 1 {
-		check.detail = append(check.detail, fmt.Sprintf("%d live records for this origin, from any client.", matched))
+		check.detail = append(check.detail, locales.DiagLiveRecords(matched))
 	}
 	return check
 }
@@ -459,7 +459,7 @@ func (a *app) diagnosticRow(t *ui.Theme, i int, check diagnosticCheck, primary, 
 	}
 	if f := check.failure; f != nil {
 		e := f.conn.explanation()
-		tipParts = append(tipParts, e.title, e.summary, "Possible causes: "+e.causes, "What to try: "+e.steps, f.conn.error)
+		tipParts = append(tipParts, e.title, e.summary, locales.DiagCauses(e.causes), locales.DiagSteps(e.steps), f.conn.error)
 	}
 	tip := strings.Join(tipParts, "\n\n")
 	expandable := check.failure != nil || len(check.detail) > 0

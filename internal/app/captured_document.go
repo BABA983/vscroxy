@@ -501,7 +501,7 @@ func (a *app) capturedHeaderSearch(t *ui.Theme, f flow, open *ui.Signal[bool]) {
 				{locales.ResponseHeaders(), f.respHeader},
 				{locales.ResponseHeaders() + " · " + locales.Trailers(), f.resTrailer},
 			}
-			ui.ScrollView().Style(s.MaxHeight(13*uikit.HeightGridRow), s.Width(s.Fill), s.Padding(0, 0, t.Space(uikit.SpaceM), 0)).Children(func() {
+			ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(s.MaxHeight(13*uikit.HeightGridRow), s.Width(s.Fill), s.Padding(0, 0, t.Space(uikit.SpaceM), 0)).Children(func() {
 				found := false
 				for i, group := range groups {
 					rows := matchingHeaders(group.rows, q, false)

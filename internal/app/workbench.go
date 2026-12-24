@@ -606,7 +606,7 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 					// The strip takes the room its chips need, down to what the
 					// input leaves it; its thumb sits on the field's edge, under
 					// the chips' text rather than over their buttons.
-					ui.ScrollView().Style(style.Direction(style.Horizontal), style.Overflow(style.ScrollX), style.Shrink(1), style.MinWidth(0), style.Height(style.Fill)).ScrollbarInsets(style.Edges{Top: 0, Right: 0, Bottom: -4, Left: 0}).Children(func() {
+					ui.ScrollView().Style(style.Direction(style.Horizontal), style.Overflow(style.ScrollX), style.Shrink(1), style.MinWidth(0), style.Height(style.Fill)).ScrollbarStyle(uikit.SmallScrollbar).ScrollbarInsets(style.Edges{Top: 0, Right: 0, Bottom: -4, Left: 0}).Children(func() {
 						a.captureConditions(view, func() float32 {
 							room := boxSize.Get().Width - modeSize.Get().Width - uikit.HeightControl*4
 							if boxSize.Get().Width >= uikit.WidthWide && len(a.flows) > 0 {
@@ -1289,7 +1289,6 @@ func (a *app) commandPalette() {
 					rows[i] = paletteRow{index: i, entry: entry}
 				}
 				var list *ui.ListElement[paletteRow, int]
-				bar := uikit.OverlayScrollbar(t)
 				buildRow := func(row paletteRow, r ui.ListRow) {
 					item := row.entry
 					if item.header {
@@ -1300,7 +1299,7 @@ func (a *app) commandPalette() {
 						return
 					}
 					b := uikit.RowButton(item.label).Style(style.Height(row.height()), style.Padding(0, t.Space(uikit.SpaceM)),
-						style.PaddingEnd(bar.TrackWidth+t.Space(uikit.SpaceXS)),
+						style.PaddingEnd(uikit.SmallScrollbar.TrackWidth+t.Space(uikit.SpaceXS)),
 						style.Radius(uikit.RadiusPanel), style.Hover(style.Background(uikit.WashHover)),
 						style.When(r.Selected, style.Background(uikit.WashChosen)))
 					b.Disabled(!item.enabled)
@@ -1351,7 +1350,7 @@ func (a *app) commandPalette() {
 						// The command button owns the rounded highlight, not the full list row.
 						list = ui.List(rows, func(row paletteRow) int { return row.index }, buildRow)
 						list.SelectionColor(style.Transparent)
-						list.ScrollbarStyle(bar)
+						list.ScrollbarStyle(uikit.SmallScrollbar)
 						list.Style(style.Height(listHeight), style.Width(style.Fill))
 						list.Header(func(row paletteRow) bool { return row.entry.header }).KeepFocus().Select(sel)
 						list.RowLabel(func(row paletteRow) string { return row.entry.label })

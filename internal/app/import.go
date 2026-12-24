@@ -211,7 +211,7 @@ func harCollection(data []byte, name string) (imports.Collection, error) {
 	}
 	warnings = append(skips.lines("entry", "entries"), warnings...)
 	if len(all) == 0 {
-		return imports.Collection{}, fmt.Errorf("%s", locales.ImportHarNothing(cmp.Or(strings.Join(warnings, "; "), "the file has no entries")))
+		return imports.Collection{}, fmt.Errorf("%s", locales.ImportHarNothing(cmp.Or(strings.Join(warnings, "; "), locales.ProblemNoEntries())))
 	}
 	return documentCollection(name, all, warnings), nil
 }
@@ -357,7 +357,7 @@ func (a *app) collectionSaveModal(t *ui.Theme) {
 				return locales.CreatesNewCollection()
 			}).Get
 
-			ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+			uikit.PaneScroll().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
 				uikit.Hint(locales.SavedInCaptureOrderNot())
 				ui.Form(func() {
 					ui.Field(locales.Collection(), func() {

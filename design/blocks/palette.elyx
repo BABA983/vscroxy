@@ -320,7 +320,7 @@ export quick-pick = frame {
   query = frame : Field.pane-search {
     width: 100%,
     padding: [0px, Sizes.space.xs],
-    border: [{color: Colors.colors.edge-field, width: Sizes.strokes.hairline}, {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}],
+    border: {color: Colors.colors.ring, width: Sizes.strokes.focus},
 
     value {
       contents: "搜索标签"

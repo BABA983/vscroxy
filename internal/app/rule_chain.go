@@ -51,7 +51,7 @@ func (a *app) ruleChain(t *ui.Theme, f flow) {
 		uikit.DialogColumn(2 * uikit.WidthWide).Children(func() {
 			uikit.DialogTitle(locales.RuleChain() + " · #" + strconv.Itoa(f.id))
 			uikit.Meta(locales.ChainHint())
-			ui.ScrollView().Style(style.Shrink(1), style.MinHeight(0), style.MaxHeight(uikit.HeightRow*12)).Children(func() {
+			ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.Shrink(1), style.MinHeight(0), style.MaxHeight(uikit.HeightRow*12)).Children(func() {
 				for i, text := range f.actions {
 					if i > 0 {
 						ui.Divider()

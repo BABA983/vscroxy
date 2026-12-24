@@ -73,7 +73,7 @@ export query-focus = frame : query {
   top: 0px,
 
   term {
-    border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+    border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
   }
 }
 
@@ -129,5 +129,5 @@ export filter-on = frame : filter {
 export filter-focus = frame : filter {
   left: 256px,
   top: 40px,
-  border: [{color: Colors.colors.border, width: Sizes.strokes.hairline}, {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}]
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }

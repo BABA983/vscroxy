@@ -366,7 +366,7 @@ func (k *components) inputPlate() {
 			uikit.SearchField(k.searchChrome, "Search collections", "Search…")
 		})
 	})
-	caption("A field is a near-white Background face on both canvas and chrome: the same 6-point corners for text, selects and search. Every field has a 15% ink edge; focus adds one Ring point outside it, and an invalid field uses Danger. FormRow binds its description and error to the control. A field has no hover face.")
+	caption("A field is a near-white Background face on both canvas and chrome: the same 6-point corners for text, selects and search. Every field has a 15% ink edge that turns Ring with the focus and Danger while invalid. FormRow binds its description and error to the control. A field has no hover face.")
 }
 
 func (k *components) tabPlate() {
@@ -453,15 +453,15 @@ func (k *components) menuPlate() {
 }
 
 // longMenuPlate opens a menu taller than its plate. MyGo draws the panel and
-// the kit holds only its style, so the bar is the theme's square 14-point one
-// and not the overlay thumb MenuPanel gives a menu the kit draws.
+// the kit holds only its style, so the bar is the theme's and not the small,
+// capped one MenuPanel gives a menu the kit draws.
 func (k *components) longMenuPlate() {
 	uikit.MoreMenu("Long menu", func(m *ui.Menu) {
 		for i := 1; i <= 40; i++ {
 			m.Item(fmt.Sprintf("Command %d", i)).ID(fmt.Sprintf("command-%d", i))
 		}
 	})
-	caption("A menu that outgrows the window scrolls its items under the theme's 14-point scroll bar, and the panel's corners stay round.")
+	caption("A menu that outgrows the window scrolls its items under the theme's 6-point scroll bar, and the panel's corners stay round.")
 }
 
 // menuRow is a drawn menu's row in the gallery: the real menus are MyGo's,
@@ -617,7 +617,7 @@ func (k *components) openMenuSelectPlate() {
 		}).Style(style.Width(uikit.WidthPicker)).Label("Environment")
 	})
 	ui.Box().Style(style.Height(uikit.WidthField), style.NoShrink(true))
-	caption("A menu select uses the same field face as Select: a 15% ink edge that does not change under the pointer, with a Ring point on keyboard focus.")
+	caption("A menu select uses the same field face as Select: a 15% ink edge that does not change under the pointer, and turns Ring with the focus.")
 }
 
 func (k *components) panePlate() {

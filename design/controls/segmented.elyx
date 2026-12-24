@@ -49,10 +49,7 @@ export segment-on-focus = frame : segment {
   top: 160px,
   left: 180px,
   fill: Colors.colors.background,
-  border: [
-    {color: Colors.colors.border, width: Sizes.strokes.hairline},
-    {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
-  ],
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus},
 
   label {
     contents: "应用",

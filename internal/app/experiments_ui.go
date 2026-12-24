@@ -665,7 +665,7 @@ func (a *app) experimentRunDetail(t *ui.Theme, r *experimentRecord) {
 		if len(r.Tests) > 0 {
 			// The checks read as the runner's rows: a mark and the
 			// assertion, with a failure's reason beneath it.
-			ui.ScrollView().Style(style.NoShrink(true), style.MaxHeight(160), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+			ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.NoShrink(true), style.MaxHeight(160), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
 				for _, result := range r.Tests {
 					testResultRow(result, a.openTestDiff)
 				}

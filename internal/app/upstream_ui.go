@@ -135,10 +135,10 @@ func (u *upstreamEditor) settings(a *app) (upstream.Settings, map[string]string,
 		PAC:     strings.TrimSpace(u.pac),
 	}
 	if strings.EqualFold(out.Default, "direct") {
-		return out, nil, fmt.Errorf("default: leave the address empty to connect directly")
+		return out, nil, errors.New(locales.ProblemUpstreamDirect())
 	}
 	if err := upstream.ValidateAddress(out.Default); err != nil {
-		return out, nil, fmt.Errorf("default: %w", err)
+		return out, nil, fmt.Errorf("%s: %w", locales.ProblemUpstreamDefault(), err)
 	}
 	rules, err := parseUpstreamRules(u.rules)
 	if err != nil {
@@ -159,7 +159,7 @@ func (u *upstreamEditor) settings(a *app) (upstream.Settings, map[string]string,
 		}
 		key, err := upstream.CanonicalAddress(proxy)
 		if err != nil {
-			return out, nil, fmt.Errorf("credential %d: %w", i+1, err)
+			return out, nil, fmt.Errorf("%s: %w", locales.ProblemUpstreamCredential(i+1), err)
 		}
 		switch {
 		case row.Clear:
@@ -202,13 +202,13 @@ func parseUpstreamRules(text string) ([]upstream.Rule, error) {
 		}
 		fields := strings.Fields(line)
 		if len(fields) != 2 {
-			return nil, fmt.Errorf("rule %d: write a host pattern and an upstream, such as *.example.com socks5://127.0.0.1:1080", i+1)
+			return nil, errors.New(locales.ProblemUpstreamRuleExample(i + 1))
 		}
 		if err := upstream.ValidateHostPattern(fields[0]); err != nil {
-			return nil, fmt.Errorf("rule %d: %w", i+1, err)
+			return nil, fmt.Errorf("%s: %w", locales.ProblemUpstreamRule(i+1), err)
 		}
 		if err := upstream.ValidateAddress(fields[1]); err != nil {
-			return nil, fmt.Errorf("rule %d: %w", i+1, err)
+			return nil, fmt.Errorf("%s: %w", locales.ProblemUpstreamRule(i+1), err)
 		}
 		rules = append(rules, upstream.Rule{Host: fields[0], Proxy: fields[1]})
 	}
@@ -224,7 +224,7 @@ func parseUpstreamBypass(text string) ([]string, error) {
 				continue
 			}
 			if err := upstream.ValidateBypass(part); err != nil {
-				return nil, fmt.Errorf("bypass %q: %w", part, err)
+				return nil, fmt.Errorf("%s: %w", locales.ProblemUpstreamBypass(part), err)
 			}
 			out = append(out, part)
 		}

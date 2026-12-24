@@ -159,7 +159,7 @@ func (a *app) shortcutsModal(t *ui.Theme) {
 		uikit.DialogColumn(uikit.DialogLarge).Children(func() {
 			uikit.DialogTitle(locales.KeyboardShortcuts())
 			uikit.Hint(locales.KeyboardShortcutsHint())
-			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
+			uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
 				// The registry is read as the dialog opens; it does not
 				// change while the reference shows.
 				for i, section := range shortcutSections(a.actions()) {

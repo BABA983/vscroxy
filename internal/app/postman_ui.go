@@ -2,8 +2,8 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"github.com/baba983/vscroxy/internal/uikit"
 	"maps"
 	"slices"
 	"strings"
@@ -11,6 +11,7 @@ import (
 	"github.com/baba983/vscroxy/internal/imports"
 	"github.com/baba983/vscroxy/internal/postman"
 	"github.com/baba983/vscroxy/internal/request"
+	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
@@ -37,7 +38,7 @@ func (a *app) chooseImport(folder bool, picked func(localImport)) {
 	if !folder {
 		opts.Multiple = true
 		opts.Title = locales.ImportText2()
-		opts.Filters = []mygo.FileFilter{{Name: "API exports", Extensions: []string{"json", "backup", "zip", "har", "yaml", "yml", "xml", "jmx", "http", "rest"}}}
+		opts.Filters = []mygo.FileFilter{{Name: locales.FileAPIExports(), Extensions: []string{"json", "backup", "zip", "har", "yaml", "yml", "xml", "jmx", "http", "rest"}}}
 	}
 	go guarded(func() {
 		paths, err := mygo.Dialog.Open(opts)
@@ -60,7 +61,7 @@ func readCollectionDir(ctx context.Context, path string) (plan *importPlan, err 
 		if r := recover(); r != nil {
 			// Do not put the panic value in the error: it is not request data
 			// we want to record, and the type identifies the bug.
-			plan, err = nil, fmt.Errorf("import stopped unexpectedly (%T)", r)
+			plan, err = nil, errors.New(locales.ProblemImportStopped(fmt.Sprintf("%T", r)))
 		}
 	}()
 	if err := ctx.Err(); err != nil {
@@ -80,7 +81,7 @@ func readCollectionDir(ctx context.Context, path string) (plan *importPlan, err 
 		}
 		return &importPlan{format: "Bruno", title: locales.ImportBrunoCollection(), Result: result}, nil
 	default:
-		return nil, fmt.Errorf("not a Postman v3 collection or a Bruno collection")
+		return nil, errors.New(locales.ProblemNotPostmanOrBruno())
 	}
 }
 
@@ -153,7 +154,7 @@ func (a *app) importPostmanCollection(col postman.Collection) {
 		})
 		if err := a.writeFolders(append(saved, folders...)); err != nil {
 			settingsSaved = false
-			col.Warnings = append(col.Warnings, "Collection and folder settings not saved: "+err.Error())
+			col.Warnings = append(col.Warnings, locales.ProblemFolderSettings(err.Error()))
 		}
 	}
 	if settingsSaved {
@@ -194,7 +195,7 @@ func (a *app) importReportModal(t *ui.Theme) {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(locales.ImportReview())
 			uikit.Hint(r.title)
-			ui.ScrollView().Style(s.MinHeight(0), s.Shrink(1), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.PaneScroll().Style(s.MinHeight(0), s.Shrink(1), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				uikit.Hint(r.intro)
 				for _, line := range r.lines {
 					// The bullet hangs: a wrapped line starts under the text, not the dot.

@@ -178,7 +178,7 @@ func (a *app) variableTipBody(tip ui.Element, marks []variableMark, mask bool, s
 	t := ui.Untrack(ui.Current().Theme)
 	uikit.TipSurface(tip)
 	tip.Style(s.Width(360)).Children(func() {
-		ui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(400), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(s.Width(s.Fill), s.MaxHeight(400), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 			seen := map[string]bool{}
 			for i, mark := range marks {
 				if seen[mark.Ref.Name] {
@@ -434,7 +434,7 @@ func (a *app) variablePopover(anchor *ui.TextInputElement, key string, value *st
 			// press is on the field's own completion row.
 			surface.KeepFocus()
 		}
-		ui.ScrollView().Style(s.Height(s.Fill)).Children(func() {
+		ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(s.Height(s.Fill)).Children(func() {
 			ui.For(collectionValues(func() []completionItem {
 				a.completionState.Get()
 				items, _ := a.completionItems(value, set, header)

@@ -8,7 +8,6 @@ package app
 
 import (
 	"errors"
-	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -132,7 +131,7 @@ func (a *app) startPlayground(path string) error {
 	a.applyWrites(writes)
 	for _, w := range writes {
 		if a.folderCurrent[path][w.Name] != w.Value {
-			return fmt.Errorf("could not save %s in the collection's Current values", w.Name)
+			return errors.New(locales.ProblemPlaygroundSave(w.Name))
 		}
 	}
 	return nil
@@ -170,12 +169,12 @@ func (a *app) openPlayground() {
 		requests = a.playgroundRequests()
 	}
 	if len(requests) == 0 {
-		a.fail(locales.PlaygroundName(), errors.New("the Playground collection has no requests"))
+		a.fail(locales.PlaygroundName(), errors.New(locales.ProblemPlaygroundEmpty()))
 		return
 	}
 	path := collectionRoot(requests[0].Collection)
 	if path == "" {
-		a.fail(locales.PlaygroundName(), errors.New("the Playground collection has no collection path"))
+		a.fail(locales.PlaygroundName(), errors.New(locales.ProblemPlaygroundPath()))
 		return
 	}
 	if err := a.startPlayground(path); err != nil {

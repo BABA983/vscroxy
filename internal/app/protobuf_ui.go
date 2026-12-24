@@ -378,13 +378,13 @@ func (p *protoInspector) modal(a *app) {
 	uikit.Modal(open, locales.ProtobufSchema2(), func() {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(locales.ProtobufSchema2())
-			ui.ScrollView().Style(s.MinHeight(0), s.Shrink(1), s.Gap(t.Space(uikit.SpaceXL)), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+			uikit.PaneScroll().Style(s.MinHeight(0), s.Shrink(1), s.Gap(t.Space(uikit.SpaceXL))).Children(func() {
 				uikit.Hint(locales.ImportAProtoSourceOr())
 				ui.Show(observeValue(func() bool { return p.schema != nil }), func() {
 					uikit.Meta(derive(func() string { return locales.ProtobufLoaded(len(p.schema.names)) }).Get)
 				})
 				ui.Row().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
-					uikit.Input(bindField(&p.source)).Placeholder("/path/to/service.proto or descriptors.pb").
+					uikit.Input(bindField(&p.source)).Placeholder(locales.ProtoFileExample()).
 						Label(locales.SchemaFile()).Style(s.Grow(1), s.MinWidth(0))
 					uikit.SecondaryButton(locales.Browse()).Disabled(observeField(&p.loading).Get).OnClick(act(func() {
 						if a.win == nil {

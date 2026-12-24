@@ -324,7 +324,7 @@ func (a *app) cookieView(headers http.Header, response bool, reveal *bool, save 
 		}
 		// The table scrolls under the pane's thin bar, which takes its own
 		// gutter; a column fits only inside what is left.
-		width = max(0, width-2*t.Space(uikit.SpaceL)-uikit.ScrollbarInset(t))
+		width = max(0, width-2*t.Space(uikit.SpaceL)-t.ScrollbarStyle.TrackWidth)
 		// Name and Value always fit. Postman's other columns join them as
 		// the pane has room, ending with SameSite: a narrow split pane is
 		// still readable rather than a row cut off at the edge.

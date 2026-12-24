@@ -2166,7 +2166,7 @@ func TestRequestBodyEditorKeepsTheDraftInSync(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Type("{{upload_path}}")
-	if d.value().BodyFile != "{{upload_path}}" || d.value().BodyMode != "Binary" || !tt.HasText("Choose file…") {
+	if d.value().BodyFile != "{{upload_path}}" || d.value().BodyMode != "Binary" || !tt.HasText("Choose binary body file") {
 		t.Fatal("the binary file editor did not update the draft")
 	}
 	for _, mode := range []string{"Raw", "Binary"} {

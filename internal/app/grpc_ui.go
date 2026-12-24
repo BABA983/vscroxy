@@ -361,7 +361,7 @@ func (a *app) grpcEditor(t *ui.Theme, d *requestDocument) {
 				case 2:
 					ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(waiting).Children(func() { a.authEditor(d, t) })
 				case 3:
-					ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceXS))).Disabled(waiting).Children(func() {
+					uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Disabled(waiting).Children(func() {
 						uikit.Meta(locales.ImportProtoDescriptorSetOr())
 						ui.Form(func() {
 							uikit.FormGroup(locales.Schema2(), func() {
@@ -670,7 +670,7 @@ func grpcSessionFromExecution(got request.Execution) *grpcSession {
 			}
 			fmt.Fprintf(&checks, "%s %s\n", status, test.Name)
 		}
-		sections = append(sections, "Checks\n"+strings.TrimSpace(checks.String()))
+		sections = append(sections, locales.Checks()+"\n"+strings.TrimSpace(checks.String()))
 	}
 	s.details = strings.Join(sections, "\n\n")
 	return s
@@ -697,7 +697,7 @@ func (a *app) grpcSavedMessages(t *ui.Theme, d *requestDocument, g *grpcDocument
 		uikit.Meta(derive(func() string { return locales.SavedMessagesCount(len(d.grpcConfig.Messages)) }).Get)
 	})
 	_ = sent
-	ui.ScrollView().Style(style.MinHeight(0), style.MaxHeight(140), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+	ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.MinHeight(0), style.MaxHeight(140), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 		messages := collectionValues(func() []int {
 			indices := make([]int, len(d.grpcConfig.Messages))
 			for i := range indices {

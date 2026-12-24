@@ -147,13 +147,13 @@ func (s *wsSession) finish(err error) {
 
 func (s *wsSession) send(kind int, data []byte) error {
 	if kind != websocket.TextMessage && kind != websocket.BinaryMessage {
-		return fmt.Errorf("send a text or binary data message")
+		return errors.New(locales.ProblemSocketKind())
 	}
 	if kind == websocket.TextMessage && !utf8.Valid(data) {
-		return fmt.Errorf("text messages must be valid UTF-8; use binary for arbitrary bytes")
+		return errors.New(locales.ProblemSocketText())
 	}
 	if len(data) > 1<<20 {
-		return fmt.Errorf("messages are limited to 1 MiB")
+		return errors.New(locales.ProblemSocketSize())
 	}
 	s.write.Lock()
 	defer s.write.Unlock()
@@ -161,7 +161,7 @@ func (s *wsSession) send(kind int, data []byte) error {
 	c, ready := s.conn, s.state == "Connected"
 	s.mu.Unlock()
 	if c == nil || !ready {
-		return fmt.Errorf("connect before sending")
+		return errors.New(locales.ProblemSocketConnect())
 	}
 	_ = c.SetWriteDeadline(time.Now().Add(5 * time.Second))
 	if err := c.WriteMessage(kind, data); err != nil {
@@ -180,10 +180,10 @@ func (s *wsSession) sendAll(messages []request.WebSocketMessage, wait time.Durat
 	for i, message := range messages {
 		kind, data, err := message.Decode()
 		if err != nil {
-			return fmt.Errorf("message %d: %w", i+1, err)
+			return fmt.Errorf("%s: %w", locales.ProblemMessage(i+1), err)
 		}
 		if err := s.send(kind, data); err != nil {
-			return fmt.Errorf("message %d: %w", i+1, err)
+			return fmt.Errorf("%s: %w", locales.ProblemMessage(i+1), err)
 		}
 		if i < len(messages)-1 {
 			time.Sleep(wait)

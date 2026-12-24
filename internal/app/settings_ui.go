@@ -431,12 +431,12 @@ func (a *app) captureSettings(t *ui.Theme) {
 					}, "")
 				}
 			})
-			list(locales.AllowedHosts(), func() string { return a.allowText }, locales.HostsCount, "Each host with its subdomains.", &a.allowOpen)
-			list(locales.AllowedApps(), func() string { return a.allowAppsText }, locales.AppsCount, "As the sidebar's Apps names them.", &a.allowAppsOpen)
+			list(locales.AllowedHosts(), func() string { return a.allowText }, locales.HostsCount, locales.AllowedHostsHint(), &a.allowOpen)
+			list(locales.AllowedApps(), func() string { return a.allowAppsText }, locales.AppsCount, locales.AllowedAppsHint(), &a.allowAppsOpen)
 		})
 		uikit.SettingsCard(locales.Ignored(), func() {
-			list(locales.IgnoredHosts2(), func() string { return a.ignoreText }, locales.HostsCount, "Still proxied, but not shown in the table, even when allowed.", &a.ignoreOpen)
-			list(locales.IgnoredApps2(), func() string { return a.ignoreAppsText }, locales.AppsCount, "The same by app.", &a.ignoreAppsOpen)
+			list(locales.IgnoredHosts2(), func() string { return a.ignoreText }, locales.HostsCount, locales.IgnoredHostsHint(), &a.ignoreOpen)
+			list(locales.IgnoredApps2(), func() string { return a.ignoreAppsText }, locales.AppsCount, locales.IgnoredAppsHint(), &a.ignoreAppsOpen)
 		})
 		uikit.SettingsCard(locales.Memory(), func() {
 			// limit is a field choosing one of options, labelled by label.

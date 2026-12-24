@@ -14,6 +14,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/baba983/vscroxy/internal/system"
+	"github.com/baba983/vscroxy/locales"
 )
 
 // The project folder is where collections live for Git collaboration. This
@@ -231,10 +232,10 @@ func gitNewFile(root, path string) (string, bool, error) {
 func gitCommit(root string, files []gitFile, message string) error {
 	message = strings.TrimSpace(message)
 	if message == "" {
-		return errors.New("enter a commit message")
+		return errors.New(locales.ProblemGitMessage())
 	}
 	if len(files) == 0 {
-		return errors.New("select at least one file")
+		return errors.New(locales.ProblemGitFile())
 	}
 	var add, commit []string
 	for _, file := range files {

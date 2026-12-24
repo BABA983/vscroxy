@@ -6,8 +6,9 @@ use "resources/fonts/GeistMono-Bold.ttf"
 
 import "tokens/colors.elyx" as Colors
 
-// OverlayScrollbar: the 6-point thumb of menus and tables.
-@variants(thumb-hover, thumb-active)
+// The theme's bar, of every page, list and table: a 6-point thumb in a
+// 12-point track.
+@variants(thumb-hover, thumb-dragged)
 export thumb = frame {
   left: 0px,
   top: 0px,
@@ -23,8 +24,28 @@ export thumb-hover = frame : thumb {
   fill: Colors.colors.scroll-thumb-hover
 }
 
-export thumb-active = frame : thumb {
+export thumb-dragged = frame : thumb {
   left: 48px,
   top: 0px,
   fill: Colors.colors.scroll-thumb-active
+}
+
+// SmallScrollbar, of menus, popups and short boxes: a 4-point thumb in an
+// 8-point track, at most half of it long.
+export small = frame {
+  left: 0px,
+  top: 104px,
+  width: 4px,
+  height: 40px,
+  corner-radius: 2px,
+  fill: Colors.colors.scroll-thumb
+}
+
+// CodeScrollbar, of code that fills a pane: a square 14-point thumb.
+export code = frame {
+  left: 24px,
+  top: 104px,
+  width: 14px,
+  height: 80px,
+  fill: Colors.colors.scroll-thumb
 }

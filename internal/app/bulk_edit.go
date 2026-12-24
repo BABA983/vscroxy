@@ -377,7 +377,7 @@ func (a *app) bulkPreviewDialog(t *ui.Theme, s *bulkPreviewState, title, subtitl
 			extra()
 		}
 		uikit.Caption(derive(func() string { return locales.RenameChangeCount(s.checkedCount(), len(s.changes)) }).Get)
-		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+		uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
 			a.bulkChangeList(t, s.changes)
 		})
 		if footer != nil {

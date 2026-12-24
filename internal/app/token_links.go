@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/baba983/vscroxy/locales"
 )
 
 const (
@@ -48,16 +50,16 @@ func recognizeTokenLinks(ctx context.Context, flows []flow) (tokenAnalysis, erro
 		return tokenAnalysis{}, err
 	}
 	if len(flows) == 0 || len(flows) > tokenSelectionLimit {
-		return tokenAnalysis{}, errors.New("select 1–200 unique positive HTTP flow IDs")
+		return tokenAnalysis{}, errors.New(locales.ProblemSelectFlows())
 	}
 	seen := make(map[int]bool, len(flows))
 	for _, f := range flows {
 		if f.id <= 0 || seen[f.id] || f.kind != "" || strings.EqualFold(f.method, "CONNECT") {
-			return tokenAnalysis{}, errors.New("select 1–200 unique positive HTTP flow IDs")
+			return tokenAnalysis{}, errors.New(locales.ProblemSelectFlows())
 		}
 		seen[f.id] = true
 		if !tokenMetadataOK(f) {
-			return tokenAnalysis{}, errors.New("selected flow metadata exceeds 64 KiB")
+			return tokenAnalysis{}, errors.New(locales.ProblemTokenMetadata())
 		}
 	}
 	// Sorting a private slice also makes the read budget independent of UI order.

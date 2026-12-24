@@ -30046,18 +30046,6 @@ func (msgs Messages) General() string {
 	return Catalog.Format(msgs.locale, "general", nil)
 }
 
-// Generate says "Generate"
-// in the language the app shows.
-func Generate() string {
-	return Catalog.Say("generate", nil)
-}
-
-// Generate says "Generate"
-// in the language of msgs.
-func (msgs Messages) Generate() string {
-	return Catalog.Format(msgs.locale, "generate", nil)
-}
-
 // GenerateApi says "Generate API"
 // in the language the app shows.
 func GenerateApi() string {
@@ -63264,4 +63252,4768 @@ func UpdateRestarting() string {
 // in the language of msgs.
 func (msgs Messages) UpdateRestarting() string {
 	return Catalog.Format(msgs.locale, "updateRestarting", nil)
+}
+
+// AllowedDevicesExample says "192.168.1.42\nOne IP or CIDR per line"
+// in the language the app shows.
+func AllowedDevicesExample() string {
+	return Catalog.Say("allowedDevicesExample", nil)
+}
+
+// AllowedDevicesExample says "192.168.1.42\nOne IP or CIDR per line"
+// in the language of msgs.
+func (msgs Messages) AllowedDevicesExample() string {
+	return Catalog.Format(msgs.locale, "allowedDevicesExample", nil)
+}
+
+// AwsServiceExample says "e.g. execute-api or s3"
+// in the language the app shows.
+func AwsServiceExample() string {
+	return Catalog.Say("awsServiceExample", nil)
+}
+
+// AwsServiceExample says "e.g. execute-api or s3"
+// in the language of msgs.
+func (msgs Messages) AwsServiceExample() string {
+	return Catalog.Format(msgs.locale, "awsServiceExample", nil)
+}
+
+// CallbackUrlExample says "http://127.0.0.1 on any free port"
+// in the language the app shows.
+func CallbackUrlExample() string {
+	return Catalog.Say("callbackUrlExample", nil)
+}
+
+// CallbackUrlExample says "http://127.0.0.1 on any free port"
+// in the language of msgs.
+func (msgs Messages) CallbackUrlExample() string {
+	return Catalog.Format(msgs.locale, "callbackUrlExample", nil)
+}
+
+// CertificateHostExample says "api.example.com or *.example.com:8443"
+// in the language the app shows.
+func CertificateHostExample() string {
+	return Catalog.Say("certificateHostExample", nil)
+}
+
+// CertificateHostExample says "api.example.com or *.example.com:8443"
+// in the language of msgs.
+func (msgs Messages) CertificateHostExample() string {
+	return Catalog.Format(msgs.locale, "certificateHostExample", nil)
+}
+
+// ClientSecretExample says "'{{'vault:client_secret'}}', empty for a public client"
+// in the language the app shows.
+func ClientSecretExample() string {
+	return Catalog.Say("clientSecretExample", nil)
+}
+
+// ClientSecretExample says "'{{'vault:client_secret'}}', empty for a public client"
+// in the language of msgs.
+func (msgs Messages) ClientSecretExample() string {
+	return Catalog.Format(msgs.locale, "clientSecretExample", nil)
+}
+
+// ElectronAppExample says "/Applications/Slack.app or /usr/bin/app"
+// in the language the app shows.
+func ElectronAppExample() string {
+	return Catalog.Say("electronAppExample", nil)
+}
+
+// ElectronAppExample says "/Applications/Slack.app or /usr/bin/app"
+// in the language of msgs.
+func (msgs Messages) ElectronAppExample() string {
+	return Catalog.Format(msgs.locale, "electronAppExample", nil)
+}
+
+// GenerateClientId says "Generate a client ID"
+// in the language the app shows.
+func GenerateClientId() string {
+	return Catalog.Say("generateClientId", nil)
+}
+
+// GenerateClientId says "Generate a client ID"
+// in the language of msgs.
+func (msgs Messages) GenerateClientId() string {
+	return Catalog.Format(msgs.locale, "generateClientId", nil)
+}
+
+// NetworkPresetExample says "e.g. Unreliable mobile"
+// in the language the app shows.
+func NetworkPresetExample() string {
+	return Catalog.Say("networkPresetExample", nil)
+}
+
+// NetworkPresetExample says "e.g. Unreliable mobile"
+// in the language of msgs.
+func (msgs Messages) NetworkPresetExample() string {
+	return Catalog.Format(msgs.locale, "networkPresetExample", nil)
+}
+
+// PrivateKeyExample says "-----BEGIN PRIVATE KEY----- … or {reference}"
+// in the language the app shows.
+func PrivateKeyExample(reference string) string {
+	return Catalog.Say("privateKeyExample", map[string]any{"reference": reference})
+}
+
+// PrivateKeyExample says "-----BEGIN PRIVATE KEY----- … or {reference}"
+// in the language of msgs.
+func (msgs Messages) PrivateKeyExample(reference string) string {
+	return Catalog.Format(msgs.locale, "privateKeyExample", map[string]any{"reference": reference})
+}
+
+// ProtoFileExample says "/path/to/service.proto or descriptors.pb"
+// in the language the app shows.
+func ProtoFileExample() string {
+	return Catalog.Say("protoFileExample", nil)
+}
+
+// ProtoFileExample says "/path/to/service.proto or descriptors.pb"
+// in the language of msgs.
+func (msgs Messages) ProtoFileExample() string {
+	return Catalog.Format(msgs.locale, "protoFileExample", nil)
+}
+
+// AllowedAppsHint says "As the sidebar's Apps names them."
+// in the language the app shows.
+func AllowedAppsHint() string {
+	return Catalog.Say("allowedAppsHint", nil)
+}
+
+// AllowedAppsHint says "As the sidebar's Apps names them."
+// in the language of msgs.
+func (msgs Messages) AllowedAppsHint() string {
+	return Catalog.Format(msgs.locale, "allowedAppsHint", nil)
+}
+
+// AllowedHostsHint says "Each host with its subdomains."
+// in the language the app shows.
+func AllowedHostsHint() string {
+	return Catalog.Say("allowedHostsHint", nil)
+}
+
+// AllowedHostsHint says "Each host with its subdomains."
+// in the language of msgs.
+func (msgs Messages) AllowedHostsHint() string {
+	return Catalog.Format(msgs.locale, "allowedHostsHint", nil)
+}
+
+// ColumnFromGraphQL says "Selected operations from GET parameters or complete POST bodies. Names are case-sensitive; batches keep request order."
+// in the language the app shows.
+func ColumnFromGraphQL() string {
+	return Catalog.Say("columnFromGraphQL", nil)
+}
+
+// ColumnFromGraphQL says "Selected operations from GET parameters or complete POST bodies. Names are case-sensitive; batches keep request order."
+// in the language of msgs.
+func (msgs Messages) ColumnFromGraphQL() string {
+	return Catalog.Format(msgs.locale, "columnFromGraphQL", nil)
+}
+
+// ColumnFromHeader says "The response's header, or the request's when the response has none."
+// in the language the app shows.
+func ColumnFromHeader() string {
+	return Catalog.Say("columnFromHeader", nil)
+}
+
+// ColumnFromHeader says "The response's header, or the request's when the response has none."
+// in the language of msgs.
+func (msgs Messages) ColumnFromHeader() string {
+	return Catalog.Format(msgs.locale, "columnFromHeader", nil)
+}
+
+// ColumnFromQuery says "A parameter of the URL's query."
+// in the language the app shows.
+func ColumnFromQuery() string {
+	return Catalog.Say("columnFromQuery", nil)
+}
+
+// ColumnFromQuery says "A parameter of the URL's query."
+// in the language of msgs.
+func (msgs Messages) ColumnFromQuery() string {
+	return Catalog.Format(msgs.locale, "columnFromQuery", nil)
+}
+
+// ColumnFromRequest says "What the client sent."
+// in the language the app shows.
+func ColumnFromRequest() string {
+	return Catalog.Say("columnFromRequest", nil)
+}
+
+// ColumnFromRequest says "What the client sent."
+// in the language of msgs.
+func (msgs Messages) ColumnFromRequest() string {
+	return Catalog.Format(msgs.locale, "columnFromRequest", nil)
+}
+
+// ColumnFromRequestJSON says "Scalar request field. JSON pointer, case-sensitive; ~1 escapes / and ~0 escapes ~."
+// in the language the app shows.
+func ColumnFromRequestJSON() string {
+	return Catalog.Say("columnFromRequestJSON", nil)
+}
+
+// ColumnFromRequestJSON says "Scalar request field. JSON pointer, case-sensitive; ~1 escapes / and ~0 escapes ~."
+// in the language of msgs.
+func (msgs Messages) ColumnFromRequestJSON() string {
+	return Catalog.Format(msgs.locale, "columnFromRequestJSON", nil)
+}
+
+// ColumnFromResponse says "What the server answered."
+// in the language the app shows.
+func ColumnFromResponse() string {
+	return Catalog.Say("columnFromResponse", nil)
+}
+
+// ColumnFromResponse says "What the server answered."
+// in the language of msgs.
+func (msgs Messages) ColumnFromResponse() string {
+	return Catalog.Format(msgs.locale, "columnFromResponse", nil)
+}
+
+// ColumnFromResponseJSON says "Scalar response field. JSON pointer, case-sensitive; ~1 escapes / and ~0 escapes ~."
+// in the language the app shows.
+func ColumnFromResponseJSON() string {
+	return Catalog.Say("columnFromResponseJSON", nil)
+}
+
+// ColumnFromResponseJSON says "Scalar response field. JSON pointer, case-sensitive; ~1 escapes / and ~0 escapes ~."
+// in the language of msgs.
+func (msgs Messages) ColumnFromResponseJSON() string {
+	return Catalog.Format(msgs.locale, "columnFromResponseJSON", nil)
+}
+
+// FileAPIExports says "API exports"
+// in the language the app shows.
+func FileAPIExports() string {
+	return Catalog.Say("fileAPIExports", nil)
+}
+
+// FileAPIExports says "API exports"
+// in the language of msgs.
+func (msgs Messages) FileAPIExports() string {
+	return Catalog.Format(msgs.locale, "fileAPIExports", nil)
+}
+
+// FileConfiguration says "{app} configuration"
+// in the language the app shows.
+func FileConfiguration(app string) string {
+	return Catalog.Say("fileConfiguration", map[string]any{"app": app})
+}
+
+// FileConfiguration says "{app} configuration"
+// in the language of msgs.
+func (msgs Messages) FileConfiguration(app string) string {
+	return Catalog.Format(msgs.locale, "fileConfiguration", map[string]any{"app": app})
+}
+
+// FileReproBundle says "Repro bundle"
+// in the language the app shows.
+func FileReproBundle() string {
+	return Catalog.Say("fileReproBundle", nil)
+}
+
+// FileReproBundle says "Repro bundle"
+// in the language of msgs.
+func (msgs Messages) FileReproBundle() string {
+	return Catalog.Format(msgs.locale, "fileReproBundle", nil)
+}
+
+// FileSession says "Session"
+// in the language the app shows.
+func FileSession() string {
+	return Catalog.Say("fileSession", nil)
+}
+
+// FileSession says "Session"
+// in the language of msgs.
+func (msgs Messages) FileSession() string {
+	return Catalog.Format(msgs.locale, "fileSession", nil)
+}
+
+// FileUnifiedDiff says "Unified diff"
+// in the language the app shows.
+func FileUnifiedDiff() string {
+	return Catalog.Say("fileUnifiedDiff", nil)
+}
+
+// FileUnifiedDiff says "Unified diff"
+// in the language of msgs.
+func (msgs Messages) FileUnifiedDiff() string {
+	return Catalog.Format(msgs.locale, "fileUnifiedDiff", nil)
+}
+
+// FileZip says "Zip archive"
+// in the language the app shows.
+func FileZip() string {
+	return Catalog.Say("fileZip", nil)
+}
+
+// FileZip says "Zip archive"
+// in the language of msgs.
+func (msgs Messages) FileZip() string {
+	return Catalog.Format(msgs.locale, "fileZip", nil)
+}
+
+// IgnoredAppsHint says "The same by app."
+// in the language the app shows.
+func IgnoredAppsHint() string {
+	return Catalog.Say("ignoredAppsHint", nil)
+}
+
+// IgnoredAppsHint says "The same by app."
+// in the language of msgs.
+func (msgs Messages) IgnoredAppsHint() string {
+	return Catalog.Format(msgs.locale, "ignoredAppsHint", nil)
+}
+
+// IgnoredHostsHint says "Still proxied, but not shown in the table, even when allowed."
+// in the language the app shows.
+func IgnoredHostsHint() string {
+	return Catalog.Say("ignoredHostsHint", nil)
+}
+
+// IgnoredHostsHint says "Still proxied, but not shown in the table, even when allowed."
+// in the language of msgs.
+func (msgs Messages) IgnoredHostsHint() string {
+	return Catalog.Format(msgs.locale, "ignoredHostsHint", nil)
+}
+
+// ImportHostsDetail says "{profiles, plural, one {# profile} other {# profiles}}, with their switches and order."
+// in the language the app shows.
+func ImportHostsDetail(profiles int) string {
+	return Catalog.Say("importHostsDetail", map[string]any{"profiles": profiles})
+}
+
+// ImportHostsDetail says "{profiles, plural, one {# profile} other {# profiles}}, with their switches and order."
+// in the language of msgs.
+func (msgs Messages) ImportHostsDetail(profiles int) string {
+	return Catalog.Format(msgs.locale, "importHostsDetail", map[string]any{"profiles": profiles})
+}
+
+// ImportRules says "Rules, mocks and scripts"
+// in the language the app shows.
+func ImportRules() string {
+	return Catalog.Say("importRules", nil)
+}
+
+// ImportRules says "Rules, mocks and scripts"
+// in the language of msgs.
+func (msgs Messages) ImportRules() string {
+	return Catalog.Format(msgs.locale, "importRules", nil)
+}
+
+// ImportRulesDetail says "{rules, plural, one {# rule} other {# rules}}, {mocks, plural, one {# mock file} other {# mock files}}, {scripts, plu…"
+// in the language the app shows.
+func ImportRulesDetail(rules int, mocks int, scripts int, addons int, templates int) string {
+	return Catalog.Say("importRulesDetail", map[string]any{"rules": rules, "mocks": mocks, "scripts": scripts, "addons": addons, "templates": templates})
+}
+
+// ImportRulesDetail says "{rules, plural, one {# rule} other {# rules}}, {mocks, plural, one {# mock file} other {# mock files}}, {scripts, plu…"
+// in the language of msgs.
+func (msgs Messages) ImportRulesDetail(rules int, mocks int, scripts int, addons int, templates int) string {
+	return Catalog.Format(msgs.locale, "importRulesDetail", map[string]any{"rules": rules, "mocks": mocks, "scripts": scripts, "addons": addons, "templates": templates})
+}
+
+// ImportSettings says "Settings and lists"
+// in the language the app shows.
+func ImportSettings() string {
+	return Catalog.Say("importSettings", nil)
+}
+
+// ImportSettings says "Settings and lists"
+// in the language of msgs.
+func (msgs Messages) ImportSettings() string {
+	return Catalog.Format(msgs.locale, "importSettings", nil)
+}
+
+// ImportSettingsDetail says "Appearance, layout, proxy port, upstream proxy and system proxy bypass, HTTPS decryption, certificates, and the ignor…"
+// in the language the app shows.
+func ImportSettingsDetail() string {
+	return Catalog.Say("importSettingsDetail", nil)
+}
+
+// ImportSettingsDetail says "Appearance, layout, proxy port, upstream proxy and system proxy bypass, HTTPS decryption, certificates, and the ignor…"
+// in the language of msgs.
+func (msgs Messages) ImportSettingsDetail() string {
+	return Catalog.Format(msgs.locale, "importSettingsDetail", nil)
+}
+
+// ReverseProxyStarting says "Starting…"
+// in the language the app shows.
+func ReverseProxyStarting() string {
+	return Catalog.Say("reverseProxyStarting", nil)
+}
+
+// ReverseProxyStarting says "Starting…"
+// in the language of msgs.
+func (msgs Messages) ReverseProxyStarting() string {
+	return Catalog.Format(msgs.locale, "reverseProxyStarting", nil)
+}
+
+// ShowRequestAndResponse says "Request & response"
+// in the language the app shows.
+func ShowRequestAndResponse() string {
+	return Catalog.Say("showRequestAndResponse", nil)
+}
+
+// ShowRequestAndResponse says "Request & response"
+// in the language of msgs.
+func (msgs Messages) ShowRequestAndResponse() string {
+	return Catalog.Format(msgs.locale, "showRequestAndResponse", nil)
+}
+
+// ShowResponseDiff says "Diff responses"
+// in the language the app shows.
+func ShowResponseDiff() string {
+	return Catalog.Say("showResponseDiff", nil)
+}
+
+// ShowResponseDiff says "Diff responses"
+// in the language of msgs.
+func (msgs Messages) ShowResponseDiff() string {
+	return Catalog.Format(msgs.locale, "showResponseDiff", nil)
+}
+
+// AddonEditor says "Addon {name}"
+// in the language the app shows.
+func AddonEditor(name string) string {
+	return Catalog.Say("addonEditor", map[string]any{"name": name})
+}
+
+// AddonEditor says "Addon {name}"
+// in the language of msgs.
+func (msgs Messages) AddonEditor(name string) string {
+	return Catalog.Format(msgs.locale, "addonEditor", map[string]any{"name": name})
+}
+
+// FileCharlesCapture says "Charles or Proxyman capture"
+// in the language the app shows.
+func FileCharlesCapture() string {
+	return Catalog.Say("fileCharlesCapture", nil)
+}
+
+// FileCharlesCapture says "Charles or Proxyman capture"
+// in the language of msgs.
+func (msgs Messages) FileCharlesCapture() string {
+	return Catalog.Format(msgs.locale, "fileCharlesCapture", nil)
+}
+
+// FileCharlesSettings says "Charles settings export"
+// in the language the app shows.
+func FileCharlesSettings() string {
+	return Catalog.Say("fileCharlesSettings", nil)
+}
+
+// FileCharlesSettings says "Charles settings export"
+// in the language of msgs.
+func (msgs Messages) FileCharlesSettings() string {
+	return Catalog.Format(msgs.locale, "fileCharlesSettings", nil)
+}
+
+// ScriptEditor says "Script {name}"
+// in the language the app shows.
+func ScriptEditor(name string) string {
+	return Catalog.Say("scriptEditor", map[string]any{"name": name})
+}
+
+// ScriptEditor says "Script {name}"
+// in the language of msgs.
+func (msgs Messages) ScriptEditor(name string) string {
+	return Catalog.Format(msgs.locale, "scriptEditor", map[string]any{"name": name})
+}
+
+// ProblemBodyFilePartial says "the body file is incomplete: {have, number, ::group-off} of {size, number, ::group-off} bytes"
+// in the language the app shows.
+func ProblemBodyFilePartial(have int, size int) string {
+	return Catalog.Say("problemBodyFilePartial", map[string]any{"have": have, "size": size})
+}
+
+// ProblemBodyFilePartial says "the body file is incomplete: {have, number, ::group-off} of {size, number, ::group-off} bytes"
+// in the language of msgs.
+func (msgs Messages) ProblemBodyFilePartial(have int, size int) string {
+	return Catalog.Format(msgs.locale, "problemBodyFilePartial", map[string]any{"have": have, "size": size})
+}
+
+// ProblemBodyIncomplete says "incomplete body"
+// in the language the app shows.
+func ProblemBodyIncomplete() string {
+	return Catalog.Say("problemBodyIncomplete", nil)
+}
+
+// ProblemBodyIncomplete says "incomplete body"
+// in the language of msgs.
+func (msgs Messages) ProblemBodyIncomplete() string {
+	return Catalog.Format(msgs.locale, "problemBodyIncomplete", nil)
+}
+
+// ProblemBodyPartial says "the body is incomplete: {have, number, ::group-off} of {size, number, ::group-off} bytes"
+// in the language the app shows.
+func ProblemBodyPartial(have int, size int) string {
+	return Catalog.Say("problemBodyPartial", map[string]any{"have": have, "size": size})
+}
+
+// ProblemBodyPartial says "the body is incomplete: {have, number, ::group-off} of {size, number, ::group-off} bytes"
+// in the language of msgs.
+func (msgs Messages) ProblemBodyPartial(have int, size int) string {
+	return Catalog.Format(msgs.locale, "problemBodyPartial", map[string]any{"have": have, "size": size})
+}
+
+// ProblemBodyTextUnavailable says "body text unavailable"
+// in the language the app shows.
+func ProblemBodyTextUnavailable() string {
+	return Catalog.Say("problemBodyTextUnavailable", nil)
+}
+
+// ProblemBodyTextUnavailable says "body text unavailable"
+// in the language of msgs.
+func (msgs Messages) ProblemBodyTextUnavailable() string {
+	return Catalog.Format(msgs.locale, "problemBodyTextUnavailable", nil)
+}
+
+// ProblemBodyUnavailable says "body unavailable"
+// in the language the app shows.
+func ProblemBodyUnavailable() string {
+	return Catalog.Say("problemBodyUnavailable", nil)
+}
+
+// ProblemBodyUnavailable says "body unavailable"
+// in the language of msgs.
+func (msgs Messages) ProblemBodyUnavailable() string {
+	return Catalog.Format(msgs.locale, "problemBodyUnavailable", nil)
+}
+
+// ProblemCABundleDir says "no app settings directory for the CA bundle"
+// in the language the app shows.
+func ProblemCABundleDir() string {
+	return Catalog.Say("problemCABundleDir", nil)
+}
+
+// ProblemCABundleDir says "no app settings directory for the CA bundle"
+// in the language of msgs.
+func (msgs Messages) ProblemCABundleDir() string {
+	return Catalog.Format(msgs.locale, "problemCABundleDir", nil)
+}
+
+// ProblemCAFile says "CA file"
+// in the language the app shows.
+func ProblemCAFile() string {
+	return Catalog.Say("problemCAFile", nil)
+}
+
+// ProblemCAFile says "CA file"
+// in the language of msgs.
+func (msgs Messages) ProblemCAFile() string {
+	return Catalog.Format(msgs.locale, "problemCAFile", nil)
+}
+
+// ProblemCAPath says "the CA path is not available"
+// in the language the app shows.
+func ProblemCAPath() string {
+	return Catalog.Say("problemCAPath", nil)
+}
+
+// ProblemCAPath says "the CA path is not available"
+// in the language of msgs.
+func (msgs Messages) ProblemCAPath() string {
+	return Catalog.Format(msgs.locale, "problemCAPath", nil)
+}
+
+// ProblemCSVCount says "CSV export is limited to {limit, number, ::group-off} requests; narrow the view or choose fewer"
+// in the language the app shows.
+func ProblemCSVCount(limit int) string {
+	return Catalog.Say("problemCSVCount", map[string]any{"limit": limit})
+}
+
+// ProblemCSVCount says "CSV export is limited to {limit, number, ::group-off} requests; narrow the view or choose fewer"
+// in the language of msgs.
+func (msgs Messages) ProblemCSVCount(limit int) string {
+	return Catalog.Format(msgs.locale, "problemCSVCount", map[string]any{"limit": limit})
+}
+
+// ProblemClientCert says "client certificate {index, number, ::group-off}"
+// in the language the app shows.
+func ProblemClientCert(index int) string {
+	return Catalog.Say("problemClientCert", map[string]any{"index": index})
+}
+
+// ProblemClientCert says "client certificate {index, number, ::group-off}"
+// in the language of msgs.
+func (msgs Messages) ProblemClientCert(index int) string {
+	return Catalog.Format(msgs.locale, "problemClientCert", map[string]any{"index": index})
+}
+
+// ProblemClientCertFile says "client certificate for {host}: choose a certificate file"
+// in the language the app shows.
+func ProblemClientCertFile(host string) string {
+	return Catalog.Say("problemClientCertFile", map[string]any{"host": host})
+}
+
+// ProblemClientCertFile says "client certificate for {host}: choose a certificate file"
+// in the language of msgs.
+func (msgs Messages) ProblemClientCertFile(host string) string {
+	return Catalog.Format(msgs.locale, "problemClientCertFile", map[string]any{"host": host})
+}
+
+// ProblemClientCertFormat says "client certificate for {host}: choose PEM or PKCS#12"
+// in the language the app shows.
+func ProblemClientCertFormat(host string) string {
+	return Catalog.Say("problemClientCertFormat", map[string]any{"host": host})
+}
+
+// ProblemClientCertFormat says "client certificate for {host}: choose PEM or PKCS#12"
+// in the language of msgs.
+func (msgs Messages) ProblemClientCertFormat(host string) string {
+	return Catalog.Format(msgs.locale, "problemClientCertFormat", map[string]any{"host": host})
+}
+
+// ProblemClientCertKey says "client certificate for {host}: choose a key file"
+// in the language the app shows.
+func ProblemClientCertKey(host string) string {
+	return Catalog.Say("problemClientCertKey", map[string]any{"host": host})
+}
+
+// ProblemClientCertKey says "client certificate for {host}: choose a key file"
+// in the language of msgs.
+func (msgs Messages) ProblemClientCertKey(host string) string {
+	return Catalog.Format(msgs.locale, "problemClientCertKey", map[string]any{"host": host})
+}
+
+// ProblemCollectionChanged says "collection settings changed; prepare the proposal again"
+// in the language the app shows.
+func ProblemCollectionChanged() string {
+	return Catalog.Say("problemCollectionChanged", nil)
+}
+
+// ProblemCollectionChanged says "collection settings changed; prepare the proposal again"
+// in the language of msgs.
+func (msgs Messages) ProblemCollectionChanged() string {
+	return Catalog.Format(msgs.locale, "problemCollectionChanged", nil)
+}
+
+// ProblemConfigAddon says "addon \"{name}\""
+// in the language the app shows.
+func ProblemConfigAddon(name string) string {
+	return Catalog.Say("problemConfigAddon", map[string]any{"name": name})
+}
+
+// ProblemConfigAddon says "addon \"{name}\""
+// in the language of msgs.
+func (msgs Messages) ProblemConfigAddon(name string) string {
+	return Catalog.Format(msgs.locale, "problemConfigAddon", map[string]any{"name": name})
+}
+
+// ProblemConfigHost says "Host profile {index, number, ::group-off}"
+// in the language the app shows.
+func ProblemConfigHost(index int) string {
+	return Catalog.Say("problemConfigHost", map[string]any{"index": index})
+}
+
+// ProblemConfigHost says "Host profile {index, number, ::group-off}"
+// in the language of msgs.
+func (msgs Messages) ProblemConfigHost(index int) string {
+	return Catalog.Format(msgs.locale, "problemConfigHost", map[string]any{"index": index})
+}
+
+// ProblemConfigMockMissing says "rule \"{rule}\" answers from {file}, which the file does not include"
+// in the language the app shows.
+func ProblemConfigMockMissing(rule string, file string) string {
+	return Catalog.Say("problemConfigMockMissing", map[string]any{"rule": rule, "file": file})
+}
+
+// ProblemConfigMockMissing says "rule \"{rule}\" answers from {file}, which the file does not include"
+// in the language of msgs.
+func (msgs Messages) ProblemConfigMockMissing(rule string, file string) string {
+	return Catalog.Format(msgs.locale, "problemConfigMockMissing", map[string]any{"rule": rule, "file": file})
+}
+
+// ProblemConfigMockName says "mock file name \"{file}\" is not a plain name"
+// in the language the app shows.
+func ProblemConfigMockName(file string) string {
+	return Catalog.Say("problemConfigMockName", map[string]any{"file": file})
+}
+
+// ProblemConfigMockName says "mock file name \"{file}\" is not a plain name"
+// in the language of msgs.
+func (msgs Messages) ProblemConfigMockName(file string) string {
+	return Catalog.Format(msgs.locale, "problemConfigMockName", map[string]any{"file": file})
+}
+
+// ProblemConfigScript says "script \"{name}\""
+// in the language the app shows.
+func ProblemConfigScript(name string) string {
+	return Catalog.Say("problemConfigScript", map[string]any{"name": name})
+}
+
+// ProblemConfigScript says "script \"{name}\""
+// in the language of msgs.
+func (msgs Messages) ProblemConfigScript(name string) string {
+	return Catalog.Format(msgs.locale, "problemConfigScript", map[string]any{"name": name})
+}
+
+// ProblemConfigVersion says "configuration version {version, number, ::group-off} is not supported; update {app}"
+// in the language the app shows.
+func ProblemConfigVersion(version int, app string) string {
+	return Catalog.Say("problemConfigVersion", map[string]any{"version": version, "app": app})
+}
+
+// ProblemConfigVersion says "configuration version {version, number, ::group-off} is not supported; update {app}"
+// in the language of msgs.
+func (msgs Messages) ProblemConfigVersion(version int, app string) string {
+	return Catalog.Format(msgs.locale, "problemConfigVersion", map[string]any{"version": version, "app": app})
+}
+
+// ProblemConnectEmit says "connect before emitting"
+// in the language the app shows.
+func ProblemConnectEmit() string {
+	return Catalog.Say("problemConnectEmit", nil)
+}
+
+// ProblemConnectEmit says "connect before emitting"
+// in the language of msgs.
+func (msgs Messages) ProblemConnectEmit() string {
+	return Catalog.Format(msgs.locale, "problemConnectEmit", nil)
+}
+
+// ProblemCurlArguments says "request URL or headers exceed the portable cURL argument limit"
+// in the language the app shows.
+func ProblemCurlArguments() string {
+	return Catalog.Say("problemCurlArguments", nil)
+}
+
+// ProblemCurlArguments says "request URL or headers exceed the portable cURL argument limit"
+// in the language of msgs.
+func (msgs Messages) ProblemCurlArguments() string {
+	return Catalog.Format(msgs.locale, "problemCurlArguments", nil)
+}
+
+// ProblemCurlCMDBody says "CMD cannot preserve this binary, control-byte or large body; copy as cURL (Bash) instead"
+// in the language the app shows.
+func ProblemCurlCMDBody() string {
+	return Catalog.Say("problemCurlCMDBody", nil)
+}
+
+// ProblemCurlCMDBody says "CMD cannot preserve this binary, control-byte or large body; copy as cURL (Bash) instead"
+// in the language of msgs.
+func (msgs Messages) ProblemCurlCMDBody() string {
+	return Catalog.Format(msgs.locale, "problemCurlCMDBody", nil)
+}
+
+// ProblemCurlCMDText says "CMD export requires ASCII without delayed-expansion markers and at most 8000 characters; use Bash or PowerShell instead"
+// in the language the app shows.
+func ProblemCurlCMDText() string {
+	return Catalog.Say("problemCurlCMDText", nil)
+}
+
+// ProblemCurlCMDText says "CMD export requires ASCII without delayed-expansion markers and at most 8000 characters; use Bash or PowerShell instead"
+// in the language of msgs.
+func (msgs Messages) ProblemCurlCMDText() string {
+	return Catalog.Format(msgs.locale, "problemCurlCMDText", nil)
+}
+
+// ProblemCurlHead says "cURL HEAD export with a body is not supported"
+// in the language the app shows.
+func ProblemCurlHead() string {
+	return Catalog.Say("problemCurlHead", nil)
+}
+
+// ProblemCurlHead says "cURL HEAD export with a body is not supported"
+// in the language of msgs.
+func (msgs Messages) ProblemCurlHead() string {
+	return Catalog.Format(msgs.locale, "problemCurlHead", nil)
+}
+
+// ProblemCurlHeaderName says "invalid request header name \"{name}\""
+// in the language the app shows.
+func ProblemCurlHeaderName(name string) string {
+	return Catalog.Say("problemCurlHeaderName", map[string]any{"name": name})
+}
+
+// ProblemCurlHeaderName says "invalid request header name \"{name}\""
+// in the language of msgs.
+func (msgs Messages) ProblemCurlHeaderName(name string) string {
+	return Catalog.Format(msgs.locale, "problemCurlHeaderName", map[string]any{"name": name})
+}
+
+// ProblemCurlHeaderSize says "request header exceeds the portable cURL argument limit (32 KiB)"
+// in the language the app shows.
+func ProblemCurlHeaderSize() string {
+	return Catalog.Say("problemCurlHeaderSize", nil)
+}
+
+// ProblemCurlHeaderSize says "request header exceeds the portable cURL argument limit (32 KiB)"
+// in the language of msgs.
+func (msgs Messages) ProblemCurlHeaderSize() string {
+	return Catalog.Format(msgs.locale, "problemCurlHeaderSize", nil)
+}
+
+// ProblemCurlHeaderValue says "invalid value for request header {name}"
+// in the language the app shows.
+func ProblemCurlHeaderValue(name string) string {
+	return Catalog.Say("problemCurlHeaderValue", map[string]any{"name": name})
+}
+
+// ProblemCurlHeaderValue says "invalid value for request header {name}"
+// in the language of msgs.
+func (msgs Messages) ProblemCurlHeaderValue(name string) string {
+	return Catalog.Format(msgs.locale, "problemCurlHeaderValue", map[string]any{"name": name})
+}
+
+// ProblemCurlKind says "request export requires HTTP without request trailers; tunnels and WebSocket exchanges are not replayable this way"
+// in the language the app shows.
+func ProblemCurlKind() string {
+	return Catalog.Say("problemCurlKind", nil)
+}
+
+// ProblemCurlKind says "request export requires HTTP without request trailers; tunnels and WebSocket exchanges are not replayable this way"
+// in the language of msgs.
+func (msgs Messages) ProblemCurlKind() string {
+	return Catalog.Format(msgs.locale, "problemCurlKind", nil)
+}
+
+// ProblemCurlMethod says "invalid HTTP method"
+// in the language the app shows.
+func ProblemCurlMethod() string {
+	return Catalog.Say("problemCurlMethod", nil)
+}
+
+// ProblemCurlMethod says "invalid HTTP method"
+// in the language of msgs.
+func (msgs Messages) ProblemCurlMethod() string {
+	return Catalog.Format(msgs.locale, "problemCurlMethod", nil)
+}
+
+// ProblemCurlSize says "cURL clipboard export is limited to 16 MiB"
+// in the language the app shows.
+func ProblemCurlSize() string {
+	return Catalog.Say("problemCurlSize", nil)
+}
+
+// ProblemCurlSize says "cURL clipboard export is limited to 16 MiB"
+// in the language of msgs.
+func (msgs Messages) ProblemCurlSize() string {
+	return Catalog.Format(msgs.locale, "problemCurlSize", nil)
+}
+
+// ProblemCurlText says "cURL arguments must be UTF-8 text without NUL bytes"
+// in the language the app shows.
+func ProblemCurlText() string {
+	return Catalog.Say("problemCurlText", nil)
+}
+
+// ProblemCurlText says "cURL arguments must be UTF-8 text without NUL bytes"
+// in the language of msgs.
+func (msgs Messages) ProblemCurlText() string {
+	return Catalog.Format(msgs.locale, "problemCurlText", nil)
+}
+
+// ProblemDraftsOpen says "save or close affected request drafts and wait for sends to finish"
+// in the language the app shows.
+func ProblemDraftsOpen() string {
+	return Catalog.Say("problemDraftsOpen", nil)
+}
+
+// ProblemDraftsOpen says "save or close affected request drafts and wait for sends to finish"
+// in the language of msgs.
+func (msgs Messages) ProblemDraftsOpen() string {
+	return Catalog.Format(msgs.locale, "problemDraftsOpen", nil)
+}
+
+// ProblemDuplicateRequest says "duplicate request identity \"{id}\""
+// in the language the app shows.
+func ProblemDuplicateRequest(id string) string {
+	return Catalog.Say("problemDuplicateRequest", map[string]any{"id": id})
+}
+
+// ProblemDuplicateRequest says "duplicate request identity \"{id}\""
+// in the language of msgs.
+func (msgs Messages) ProblemDuplicateRequest(id string) string {
+	return Catalog.Format(msgs.locale, "problemDuplicateRequest", map[string]any{"id": id})
+}
+
+// ProblemEvidenceGone says "capture evidence is unavailable; analyze again"
+// in the language the app shows.
+func ProblemEvidenceGone() string {
+	return Catalog.Say("problemEvidenceGone", nil)
+}
+
+// ProblemEvidenceGone says "capture evidence is unavailable; analyze again"
+// in the language of msgs.
+func (msgs Messages) ProblemEvidenceGone() string {
+	return Catalog.Format(msgs.locale, "problemEvidenceGone", nil)
+}
+
+// ProblemExampleBinary says "examples keep text bodies; this one is binary"
+// in the language the app shows.
+func ProblemExampleBinary() string {
+	return Catalog.Say("problemExampleBinary", nil)
+}
+
+// ProblemExampleBinary says "examples keep text bodies; this one is binary"
+// in the language of msgs.
+func (msgs Messages) ProblemExampleBinary() string {
+	return Catalog.Format(msgs.locale, "problemExampleBinary", nil)
+}
+
+// ProblemExampleBodyUnavailable says "the response body is unavailable"
+// in the language the app shows.
+func ProblemExampleBodyUnavailable() string {
+	return Catalog.Say("problemExampleBodyUnavailable", nil)
+}
+
+// ProblemExampleBodyUnavailable says "the response body is unavailable"
+// in the language of msgs.
+func (msgs Messages) ProblemExampleBodyUnavailable() string {
+	return Catalog.Format(msgs.locale, "problemExampleBodyUnavailable", nil)
+}
+
+// ProblemExampleSize says "examples keep bodies up to {size}"
+// in the language the app shows.
+func ProblemExampleSize(size string) string {
+	return Catalog.Say("problemExampleSize", map[string]any{"size": size})
+}
+
+// ProblemExampleSize says "examples keep bodies up to {size}"
+// in the language of msgs.
+func (msgs Messages) ProblemExampleSize(size string) string {
+	return Catalog.Format(msgs.locale, "problemExampleSize", map[string]any{"size": size})
+}
+
+// ProblemExperimentCount says "experiment log exceeds {limit, number, ::group-off} records"
+// in the language the app shows.
+func ProblemExperimentCount(limit int) string {
+	return Catalog.Say("problemExperimentCount", map[string]any{"limit": limit})
+}
+
+// ProblemExperimentCount says "experiment log exceeds {limit, number, ::group-off} records"
+// in the language of msgs.
+func (msgs Messages) ProblemExperimentCount(limit int) string {
+	return Catalog.Format(msgs.locale, "problemExperimentCount", map[string]any{"limit": limit})
+}
+
+// ProblemExperimentExists says "experiment ID {id, number, ::group-off} already exists"
+// in the language the app shows.
+func ProblemExperimentExists(id int) string {
+	return Catalog.Say("problemExperimentExists", map[string]any{"id": id})
+}
+
+// ProblemExperimentExists says "experiment ID {id, number, ::group-off} already exists"
+// in the language of msgs.
+func (msgs Messages) ProblemExperimentExists(id int) string {
+	return Catalog.Format(msgs.locale, "problemExperimentExists", map[string]any{"id": id})
+}
+
+// ProblemExperimentFull says "new experiment, baseline and drafts exceed experiment log limits"
+// in the language the app shows.
+func ProblemExperimentFull() string {
+	return Catalog.Say("problemExperimentFull", nil)
+}
+
+// ProblemExperimentFull says "new experiment, baseline and drafts exceed experiment log limits"
+// in the language of msgs.
+func (msgs Messages) ProblemExperimentFull() string {
+	return Catalog.Format(msgs.locale, "problemExperimentFull", nil)
+}
+
+// ProblemExperimentSize says "experiment log exceeds {limit, number, ::group-off} bytes"
+// in the language the app shows.
+func ProblemExperimentSize(limit int) string {
+	return Catalog.Say("problemExperimentSize", map[string]any{"limit": limit})
+}
+
+// ProblemExperimentSize says "experiment log exceeds {limit, number, ::group-off} bytes"
+// in the language of msgs.
+func (msgs Messages) ProblemExperimentSize(limit int) string {
+	return Catalog.Format(msgs.locale, "problemExperimentSize", map[string]any{"limit": limit})
+}
+
+// ProblemExperimentVersion says "unsupported experiment version {version, number, ::group-off}"
+// in the language the app shows.
+func ProblemExperimentVersion(version int) string {
+	return Catalog.Say("problemExperimentVersion", map[string]any{"version": version})
+}
+
+// ProblemExperimentVersion says "unsupported experiment version {version, number, ::group-off}"
+// in the language of msgs.
+func (msgs Messages) ProblemExperimentVersion(version int) string {
+	return Catalog.Format(msgs.locale, "problemExperimentVersion", map[string]any{"version": version})
+}
+
+// ProblemExportFormat says "unsupported export format; no file was written"
+// in the language the app shows.
+func ProblemExportFormat() string {
+	return Catalog.Say("problemExportFormat", nil)
+}
+
+// ProblemExportFormat says "unsupported export format; no file was written"
+// in the language of msgs.
+func (msgs Messages) ProblemExportFormat() string {
+	return Catalog.Format(msgs.locale, "problemExportFormat", nil)
+}
+
+// ProblemFileCapture says "{file}: choose a capture file, or a .proxymanlog folder"
+// in the language the app shows.
+func ProblemFileCapture(file string) string {
+	return Catalog.Say("problemFileCapture", map[string]any{"file": file})
+}
+
+// ProblemFileCapture says "{file}: choose a capture file, or a .proxymanlog folder"
+// in the language of msgs.
+func (msgs Messages) ProblemFileCapture(file string) string {
+	return Catalog.Format(msgs.locale, "problemFileCapture", map[string]any{"file": file})
+}
+
+// ProblemFileNotRegular says "{file}: not a regular file"
+// in the language the app shows.
+func ProblemFileNotRegular(file string) string {
+	return Catalog.Say("problemFileNotRegular", map[string]any{"file": file})
+}
+
+// ProblemFileNotRegular says "{file}: not a regular file"
+// in the language of msgs.
+func (msgs Messages) ProblemFileNotRegular(file string) string {
+	return Catalog.Format(msgs.locale, "problemFileNotRegular", map[string]any{"file": file})
+}
+
+// ProblemFileOver8 says "{file} is larger than 8 MiB"
+// in the language the app shows.
+func ProblemFileOver8(file string) string {
+	return Catalog.Say("problemFileOver8", map[string]any{"file": file})
+}
+
+// ProblemFileOver8 says "{file} is larger than 8 MiB"
+// in the language of msgs.
+func (msgs Messages) ProblemFileOver8(file string) string {
+	return Catalog.Format(msgs.locale, "problemFileOver8", map[string]any{"file": file})
+}
+
+// ProblemFileSymlink says "{file}: choose a real file or folder, not a symbolic link"
+// in the language the app shows.
+func ProblemFileSymlink(file string) string {
+	return Catalog.Say("problemFileSymlink", map[string]any{"file": file})
+}
+
+// ProblemFileSymlink says "{file}: choose a real file or folder, not a symbolic link"
+// in the language of msgs.
+func (msgs Messages) ProblemFileSymlink(file string) string {
+	return Catalog.Format(msgs.locale, "problemFileSymlink", map[string]any{"file": file})
+}
+
+// ProblemFileTooLarge says "{file}: the file is larger than {limit, number, ::group-off} MiB"
+// in the language the app shows.
+func ProblemFileTooLarge(file string, limit int) string {
+	return Catalog.Say("problemFileTooLarge", map[string]any{"file": file, "limit": limit})
+}
+
+// ProblemFileTooLarge says "{file}: the file is larger than {limit, number, ::group-off} MiB"
+// in the language of msgs.
+func (msgs Messages) ProblemFileTooLarge(file string, limit int) string {
+	return Catalog.Format(msgs.locale, "problemFileTooLarge", map[string]any{"file": file, "limit": limit})
+}
+
+// ProblemFiltersNoFile says "no file to save the filters to"
+// in the language the app shows.
+func ProblemFiltersNoFile() string {
+	return Catalog.Say("problemFiltersNoFile", nil)
+}
+
+// ProblemFiltersNoFile says "no file to save the filters to"
+// in the language of msgs.
+func (msgs Messages) ProblemFiltersNoFile() string {
+	return Catalog.Format(msgs.locale, "problemFiltersNoFile", nil)
+}
+
+// ProblemGitFile says "select at least one file"
+// in the language the app shows.
+func ProblemGitFile() string {
+	return Catalog.Say("problemGitFile", nil)
+}
+
+// ProblemGitFile says "select at least one file"
+// in the language of msgs.
+func (msgs Messages) ProblemGitFile() string {
+	return Catalog.Format(msgs.locale, "problemGitFile", nil)
+}
+
+// ProblemGitMessage says "enter a commit message"
+// in the language the app shows.
+func ProblemGitMessage() string {
+	return Catalog.Say("problemGitMessage", nil)
+}
+
+// ProblemGitMessage says "enter a commit message"
+// in the language of msgs.
+func (msgs Messages) ProblemGitMessage() string {
+	return Catalog.Format(msgs.locale, "problemGitMessage", nil)
+}
+
+// ProblemHTTPSNotSaved says "HTTPS settings were not saved"
+// in the language the app shows.
+func ProblemHTTPSNotSaved() string {
+	return Catalog.Say("problemHTTPSNotSaved", nil)
+}
+
+// ProblemHTTPSNotSaved says "HTTPS settings were not saved"
+// in the language of msgs.
+func (msgs Messages) ProblemHTTPSNotSaved() string {
+	return Catalog.Format(msgs.locale, "problemHTTPSNotSaved", nil)
+}
+
+// ProblemInvalidJSON says "invalid JSON"
+// in the language the app shows.
+func ProblemInvalidJSON() string {
+	return Catalog.Say("problemInvalidJSON", nil)
+}
+
+// ProblemInvalidJSON says "invalid JSON"
+// in the language of msgs.
+func (msgs Messages) ProblemInvalidJSON() string {
+	return Catalog.Format(msgs.locale, "problemInvalidJSON", nil)
+}
+
+// ProblemLastSessionFile says "unknown last session file \"{file}\""
+// in the language the app shows.
+func ProblemLastSessionFile(file string) string {
+	return Catalog.Say("problemLastSessionFile", map[string]any{"file": file})
+}
+
+// ProblemLastSessionFile says "unknown last session file \"{file}\""
+// in the language of msgs.
+func (msgs Messages) ProblemLastSessionFile(file string) string {
+	return Catalog.Format(msgs.locale, "problemLastSessionFile", map[string]any{"file": file})
+}
+
+// ProblemLibraryCase says "“{first}” and “{second}” differ only in letter case; rename one of them"
+// in the language the app shows.
+func ProblemLibraryCase(first string, second string) string {
+	return Catalog.Say("problemLibraryCase", map[string]any{"first": first, "second": second})
+}
+
+// ProblemLibraryCase says "“{first}” and “{second}” differ only in letter case; rename one of them"
+// in the language of msgs.
+func (msgs Messages) ProblemLibraryCase(first string, second string) string {
+	return Catalog.Format(msgs.locale, "problemLibraryCase", map[string]any{"first": first, "second": second})
+}
+
+// ProblemLibraryExists says "“{name}” already exists"
+// in the language the app shows.
+func ProblemLibraryExists(name string) string {
+	return Catalog.Say("problemLibraryExists", map[string]any{"name": name})
+}
+
+// ProblemLibraryExists says "“{name}” already exists"
+// in the language of msgs.
+func (msgs Messages) ProblemLibraryExists(name string) string {
+	return Catalog.Format(msgs.locale, "problemLibraryExists", map[string]any{"name": name})
+}
+
+// ProblemLibraryExistsIn says "“{name}” already exists in \"{folder}\""
+// in the language the app shows.
+func ProblemLibraryExistsIn(name string, folder string) string {
+	return Catalog.Say("problemLibraryExistsIn", map[string]any{"name": name, "folder": folder})
+}
+
+// ProblemLibraryExistsIn says "“{name}” already exists in \"{folder}\""
+// in the language of msgs.
+func (msgs Messages) ProblemLibraryExistsIn(name string, folder string) string {
+	return Catalog.Format(msgs.locale, "problemLibraryExistsIn", map[string]any{"name": name, "folder": folder})
+}
+
+// ProblemLibraryName says "the name must be nonempty and contain no “/”"
+// in the language the app shows.
+func ProblemLibraryName() string {
+	return Catalog.Say("problemLibraryName", nil)
+}
+
+// ProblemLibraryName says "the name must be nonempty and contain no “/”"
+// in the language of msgs.
+func (msgs Messages) ProblemLibraryName() string {
+	return Catalog.Format(msgs.locale, "problemLibraryName", nil)
+}
+
+// ProblemLibraryRequestGone says "the request is no longer in the library"
+// in the language the app shows.
+func ProblemLibraryRequestGone() string {
+	return Catalog.Say("problemLibraryRequestGone", nil)
+}
+
+// ProblemLibraryRequestGone says "the request is no longer in the library"
+// in the language of msgs.
+func (msgs Messages) ProblemLibraryRequestGone() string {
+	return Catalog.Format(msgs.locale, "problemLibraryRequestGone", nil)
+}
+
+// ProblemLibraryUntouched says "{problem}; files left untouched; repair or move them aside and reload local assets"
+// in the language the app shows.
+func ProblemLibraryUntouched(problem string) string {
+	return Catalog.Say("problemLibraryUntouched", map[string]any{"problem": problem})
+}
+
+// ProblemLibraryUntouched says "{problem}; files left untouched; repair or move them aside and reload local assets"
+// in the language of msgs.
+func (msgs Messages) ProblemLibraryUntouched(problem string) string {
+	return Catalog.Format(msgs.locale, "problemLibraryUntouched", map[string]any{"problem": problem})
+}
+
+// ProblemMCPConsent says "invalid MCP consent file"
+// in the language the app shows.
+func ProblemMCPConsent() string {
+	return Catalog.Say("problemMCPConsent", nil)
+}
+
+// ProblemMCPConsent says "invalid MCP consent file"
+// in the language of msgs.
+func (msgs Messages) ProblemMCPConsent() string {
+	return Catalog.Format(msgs.locale, "problemMCPConsent", nil)
+}
+
+// ProblemMCPPrompt says "choose a prompt first"
+// in the language the app shows.
+func ProblemMCPPrompt() string {
+	return Catalog.Say("problemMCPPrompt", nil)
+}
+
+// ProblemMCPPrompt says "choose a prompt first"
+// in the language of msgs.
+func (msgs Messages) ProblemMCPPrompt() string {
+	return Catalog.Format(msgs.locale, "problemMCPPrompt", nil)
+}
+
+// ProblemMCPResource says "enter a resource URI first"
+// in the language the app shows.
+func ProblemMCPResource() string {
+	return Catalog.Say("problemMCPResource", nil)
+}
+
+// ProblemMCPResource says "enter a resource URI first"
+// in the language of msgs.
+func (msgs Messages) ProblemMCPResource() string {
+	return Catalog.Format(msgs.locale, "problemMCPResource", nil)
+}
+
+// ProblemMCPTool says "choose a tool first"
+// in the language the app shows.
+func ProblemMCPTool() string {
+	return Catalog.Say("problemMCPTool", nil)
+}
+
+// ProblemMCPTool says "choose a tool first"
+// in the language of msgs.
+func (msgs Messages) ProblemMCPTool() string {
+	return Catalog.Format(msgs.locale, "problemMCPTool", nil)
+}
+
+// ProblemMessage says "message {index, number, ::group-off}"
+// in the language the app shows.
+func ProblemMessage(index int) string {
+	return Catalog.Say("problemMessage", map[string]any{"index": index})
+}
+
+// ProblemMessage says "message {index, number, ::group-off}"
+// in the language of msgs.
+func (msgs Messages) ProblemMessage(index int) string {
+	return Catalog.Format(msgs.locale, "problemMessage", map[string]any{"index": index})
+}
+
+// ProblemMissingOnDisk says "missing on disk"
+// in the language the app shows.
+func ProblemMissingOnDisk() string {
+	return Catalog.Say("problemMissingOnDisk", nil)
+}
+
+// ProblemMissingOnDisk says "missing on disk"
+// in the language of msgs.
+func (msgs Messages) ProblemMissingOnDisk() string {
+	return Catalog.Format(msgs.locale, "problemMissingOnDisk", nil)
+}
+
+// ProblemNetworkBuiltIn says "\"{name}\" is a built-in preset name"
+// in the language the app shows.
+func ProblemNetworkBuiltIn(name string) string {
+	return Catalog.Say("problemNetworkBuiltIn", map[string]any{"name": name})
+}
+
+// ProblemNetworkBuiltIn says "\"{name}\" is a built-in preset name"
+// in the language of msgs.
+func (msgs Messages) ProblemNetworkBuiltIn(name string) string {
+	return Catalog.Format(msgs.locale, "problemNetworkBuiltIn", map[string]any{"name": name})
+}
+
+// ProblemNetworkCount says "Keep at most {limit, number, ::group-off} custom network presets"
+// in the language the app shows.
+func ProblemNetworkCount(limit int) string {
+	return Catalog.Say("problemNetworkCount", map[string]any{"limit": limit})
+}
+
+// ProblemNetworkCount says "Keep at most {limit, number, ::group-off} custom network presets"
+// in the language of msgs.
+func (msgs Messages) ProblemNetworkCount(limit int) string {
+	return Catalog.Format(msgs.locale, "problemNetworkCount", map[string]any{"limit": limit})
+}
+
+// ProblemNetworkExists says "A network preset named \"{name}\" already exists"
+// in the language the app shows.
+func ProblemNetworkExists(name string) string {
+	return Catalog.Say("problemNetworkExists", map[string]any{"name": name})
+}
+
+// ProblemNetworkExists says "A network preset named \"{name}\" already exists"
+// in the language of msgs.
+func (msgs Messages) ProblemNetworkExists(name string) string {
+	return Catalog.Format(msgs.locale, "problemNetworkExists", map[string]any{"name": name})
+}
+
+// ProblemNetworkFile says "Expected a network presets file with a presets array"
+// in the language the app shows.
+func ProblemNetworkFile() string {
+	return Catalog.Say("problemNetworkFile", nil)
+}
+
+// ProblemNetworkFile says "Expected a network presets file with a presets array"
+// in the language of msgs.
+func (msgs Messages) ProblemNetworkFile() string {
+	return Catalog.Format(msgs.locale, "problemNetworkFile", nil)
+}
+
+// ProblemNetworkGone says "The preset no longer exists; select it again"
+// in the language the app shows.
+func ProblemNetworkGone() string {
+	return Catalog.Say("problemNetworkGone", nil)
+}
+
+// ProblemNetworkGone says "The preset no longer exists; select it again"
+// in the language of msgs.
+func (msgs Messages) ProblemNetworkGone() string {
+	return Catalog.Format(msgs.locale, "problemNetworkGone", nil)
+}
+
+// ProblemNetworkLatency says "Latency must be a whole number from 0 to 60000 ms"
+// in the language the app shows.
+func ProblemNetworkLatency() string {
+	return Catalog.Say("problemNetworkLatency", nil)
+}
+
+// ProblemNetworkLatency says "Latency must be a whole number from 0 to 60000 ms"
+// in the language of msgs.
+func (msgs Messages) ProblemNetworkLatency() string {
+	return Catalog.Format(msgs.locale, "problemNetworkLatency", nil)
+}
+
+// ProblemNetworkLocation says "Network presets location is unavailable"
+// in the language the app shows.
+func ProblemNetworkLocation() string {
+	return Catalog.Say("problemNetworkLocation", nil)
+}
+
+// ProblemNetworkLocation says "Network presets location is unavailable"
+// in the language of msgs.
+func (msgs Messages) ProblemNetworkLocation() string {
+	return Catalog.Format(msgs.locale, "problemNetworkLocation", nil)
+}
+
+// ProblemNetworkName says "Preset names must be trimmed, valid UTF-8, control-free and 1–64 bytes long"
+// in the language the app shows.
+func ProblemNetworkName() string {
+	return Catalog.Say("problemNetworkName", nil)
+}
+
+// ProblemNetworkName says "Preset names must be trimmed, valid UTF-8, control-free and 1–64 bytes long"
+// in the language of msgs.
+func (msgs Messages) ProblemNetworkName() string {
+	return Catalog.Format(msgs.locale, "problemNetworkName", nil)
+}
+
+// ProblemNetworkNameText says "Preset names must be valid UTF-8 and control-free"
+// in the language the app shows.
+func ProblemNetworkNameText() string {
+	return Catalog.Say("problemNetworkNameText", nil)
+}
+
+// ProblemNetworkNameText says "Preset names must be valid UTF-8 and control-free"
+// in the language of msgs.
+func (msgs Messages) ProblemNetworkNameText() string {
+	return Catalog.Format(msgs.locale, "problemNetworkNameText", nil)
+}
+
+// ProblemNetworkNumber says "{field} must be a whole number from 0 to {limit, number, ::group-off}"
+// in the language the app shows.
+func ProblemNetworkNumber(field string, limit int) string {
+	return Catalog.Say("problemNetworkNumber", map[string]any{"field": field, "limit": limit})
+}
+
+// ProblemNetworkNumber says "{field} must be a whole number from 0 to {limit, number, ::group-off}"
+// in the language of msgs.
+func (msgs Messages) ProblemNetworkNumber(field string, limit int) string {
+	return Catalog.Format(msgs.locale, "problemNetworkNumber", map[string]any{"field": field, "limit": limit})
+}
+
+// ProblemNetworkPreset says "Preset \"{name}\""
+// in the language the app shows.
+func ProblemNetworkPreset(name string) string {
+	return Catalog.Say("problemNetworkPreset", map[string]any{"name": name})
+}
+
+// ProblemNetworkPreset says "Preset \"{name}\""
+// in the language of msgs.
+func (msgs Messages) ProblemNetworkPreset(name string) string {
+	return Catalog.Format(msgs.locale, "problemNetworkPreset", map[string]any{"name": name})
+}
+
+// ProblemNetworkPresetLatency says "Preset latency must be a whole number of milliseconds"
+// in the language the app shows.
+func ProblemNetworkPresetLatency() string {
+	return Catalog.Say("problemNetworkPresetLatency", nil)
+}
+
+// ProblemNetworkPresetLatency says "Preset latency must be a whole number of milliseconds"
+// in the language of msgs.
+func (msgs Messages) ProblemNetworkPresetLatency() string {
+	return Catalog.Format(msgs.locale, "problemNetworkPresetLatency", nil)
+}
+
+// ProblemNetworkPresetRange says "Preset latency must be from 0 to 60000 ms"
+// in the language the app shows.
+func ProblemNetworkPresetRange() string {
+	return Catalog.Say("problemNetworkPresetRange", nil)
+}
+
+// ProblemNetworkPresetRange says "Preset latency must be from 0 to 60000 ms"
+// in the language of msgs.
+func (msgs Messages) ProblemNetworkPresetRange() string {
+	return Catalog.Format(msgs.locale, "problemNetworkPresetRange", nil)
+}
+
+// ProblemNoAbsoluteURL says "the captured exchange has no absolute URL"
+// in the language the app shows.
+func ProblemNoAbsoluteURL() string {
+	return Catalog.Say("problemNoAbsoluteURL", nil)
+}
+
+// ProblemNoAbsoluteURL says "the captured exchange has no absolute URL"
+// in the language of msgs.
+func (msgs Messages) ProblemNoAbsoluteURL() string {
+	return Catalog.Format(msgs.locale, "problemNoAbsoluteURL", nil)
+}
+
+// ProblemNoAdminPrompt says "this platform has no administrator prompt"
+// in the language the app shows.
+func ProblemNoAdminPrompt() string {
+	return Catalog.Say("problemNoAdminPrompt", nil)
+}
+
+// ProblemNoAdminPrompt says "this platform has no administrator prompt"
+// in the language of msgs.
+func (msgs Messages) ProblemNoAdminPrompt() string {
+	return Catalog.Format(msgs.locale, "problemNoAdminPrompt", nil)
+}
+
+// ProblemNoExamples says "no saved examples under this collection"
+// in the language the app shows.
+func ProblemNoExamples() string {
+	return Catalog.Say("problemNoExamples", nil)
+}
+
+// ProblemNoExamples says "no saved examples under this collection"
+// in the language of msgs.
+func (msgs Messages) ProblemNoExamples() string {
+	return Catalog.Format(msgs.locale, "problemNoExamples", nil)
+}
+
+// ProblemNoLibrary says "no library folder is open"
+// in the language the app shows.
+func ProblemNoLibrary() string {
+	return Catalog.Say("problemNoLibrary", nil)
+}
+
+// ProblemNoLibrary says "no library folder is open"
+// in the language of msgs.
+func (msgs Messages) ProblemNoLibrary() string {
+	return Catalog.Format(msgs.locale, "problemNoLibrary", nil)
+}
+
+// ProblemNoResponse says "no response was received"
+// in the language the app shows.
+func ProblemNoResponse() string {
+	return Catalog.Say("problemNoResponse", nil)
+}
+
+// ProblemNoResponse says "no response was received"
+// in the language of msgs.
+func (msgs Messages) ProblemNoResponse() string {
+	return Catalog.Format(msgs.locale, "problemNoResponse", nil)
+}
+
+// ProblemNotFinite says "not a finite HTTP exchange"
+// in the language the app shows.
+func ProblemNotFinite() string {
+	return Catalog.Say("problemNotFinite", nil)
+}
+
+// ProblemNotFinite says "not a finite HTTP exchange"
+// in the language of msgs.
+func (msgs Messages) ProblemNotFinite() string {
+	return Catalog.Format(msgs.locale, "problemNotFinite", nil)
+}
+
+// ProblemNotFolder says "{path} is not a folder"
+// in the language the app shows.
+func ProblemNotFolder(path string) string {
+	return Catalog.Say("problemNotFolder", map[string]any{"path": path})
+}
+
+// ProblemNotFolder says "{path} is not a folder"
+// in the language of msgs.
+func (msgs Messages) ProblemNotFolder(path string) string {
+	return Catalog.Format(msgs.locale, "problemNotFolder", map[string]any{"path": path})
+}
+
+// ProblemNotOurs says "{path} exists and is not this app's {name}"
+// in the language the app shows.
+func ProblemNotOurs(path string, name string) string {
+	return Catalog.Say("problemNotOurs", map[string]any{"path": path, "name": name})
+}
+
+// ProblemNotOurs says "{path} exists and is not this app's {name}"
+// in the language of msgs.
+func (msgs Messages) ProblemNotOurs(path string, name string) string {
+	return Catalog.Format(msgs.locale, "problemNotOurs", map[string]any{"path": path, "name": name})
+}
+
+// ProblemNotOursKept says "{path} is not this app's {name}; leaving it alone"
+// in the language the app shows.
+func ProblemNotOursKept(path string, name string) string {
+	return Catalog.Say("problemNotOursKept", map[string]any{"path": path, "name": name})
+}
+
+// ProblemNotOursKept says "{path} is not this app's {name}; leaving it alone"
+// in the language of msgs.
+func (msgs Messages) ProblemNotOursKept(path string, name string) string {
+	return Catalog.Format(msgs.locale, "problemNotOursKept", map[string]any{"path": path, "name": name})
+}
+
+// ProblemNotPostmanOrBruno says "not a Postman v3 collection or a Bruno collection"
+// in the language the app shows.
+func ProblemNotPostmanOrBruno() string {
+	return Catalog.Say("problemNotPostmanOrBruno", nil)
+}
+
+// ProblemNotPostmanOrBruno says "not a Postman v3 collection or a Bruno collection"
+// in the language of msgs.
+func (msgs Messages) ProblemNotPostmanOrBruno() string {
+	return Catalog.Format(msgs.locale, "problemNotPostmanOrBruno", nil)
+}
+
+// ProblemNotSymlink says "{path} exists and is not a symbolic link"
+// in the language the app shows.
+func ProblemNotSymlink(path string) string {
+	return Catalog.Say("problemNotSymlink", map[string]any{"path": path})
+}
+
+// ProblemNotSymlink says "{path} exists and is not a symbolic link"
+// in the language of msgs.
+func (msgs Messages) ProblemNotSymlink(path string) string {
+	return Catalog.Format(msgs.locale, "problemNotSymlink", map[string]any{"path": path})
+}
+
+// ProblemOpenAPIDraft says "generated draft"
+// in the language the app shows.
+func ProblemOpenAPIDraft() string {
+	return Catalog.Say("problemOpenAPIDraft", nil)
+}
+
+// ProblemOpenAPIDraft says "generated draft"
+// in the language of msgs.
+func (msgs Messages) ProblemOpenAPIDraft() string {
+	return Catalog.Format(msgs.locale, "problemOpenAPIDraft", nil)
+}
+
+// ProblemOpenAPIEmpty says "save at least one request in this collection first"
+// in the language the app shows.
+func ProblemOpenAPIEmpty() string {
+	return Catalog.Say("problemOpenAPIEmpty", nil)
+}
+
+// ProblemOpenAPIEmpty says "save at least one request in this collection first"
+// in the language of msgs.
+func (msgs Messages) ProblemOpenAPIEmpty() string {
+	return Catalog.Format(msgs.locale, "problemOpenAPIEmpty", nil)
+}
+
+// ProblemOpenAPINoEndpoints says "this collection contains no supported HTTP endpoints"
+// in the language the app shows.
+func ProblemOpenAPINoEndpoints() string {
+	return Catalog.Say("problemOpenAPINoEndpoints", nil)
+}
+
+// ProblemOpenAPINoEndpoints says "this collection contains no supported HTTP endpoints"
+// in the language of msgs.
+func (msgs Messages) ProblemOpenAPINoEndpoints() string {
+	return Catalog.Format(msgs.locale, "problemOpenAPINoEndpoints", nil)
+}
+
+// ProblemOpenAPINoSource says "this spec has no source collection"
+// in the language the app shows.
+func ProblemOpenAPINoSource() string {
+	return Catalog.Say("problemOpenAPINoSource", nil)
+}
+
+// ProblemOpenAPINoSource says "this spec has no source collection"
+// in the language of msgs.
+func (msgs Messages) ProblemOpenAPINoSource() string {
+	return Catalog.Format(msgs.locale, "problemOpenAPINoSource", nil)
+}
+
+// ProblemOpenAPISize says "OpenAPI documents are limited to 16 MiB"
+// in the language the app shows.
+func ProblemOpenAPISize() string {
+	return Catalog.Say("problemOpenAPISize", nil)
+}
+
+// ProblemOpenAPISize says "OpenAPI documents are limited to 16 MiB"
+// in the language of msgs.
+func (msgs Messages) ProblemOpenAPISize() string {
+	return Catalog.Format(msgs.locale, "problemOpenAPISize", nil)
+}
+
+// ProblemOpenAPIValidate says "validate the current source first"
+// in the language the app shows.
+func ProblemOpenAPIValidate() string {
+	return Catalog.Say("problemOpenAPIValidate", nil)
+}
+
+// ProblemOpenAPIValidate says "validate the current source first"
+// in the language of msgs.
+func (msgs Messages) ProblemOpenAPIValidate() string {
+	return Catalog.Format(msgs.locale, "problemOpenAPIValidate", nil)
+}
+
+// ProblemOpenAPIVersion says "supported versions are OpenAPI 3.0.x and 3.1.x, not \"{version}\""
+// in the language the app shows.
+func ProblemOpenAPIVersion(version string) string {
+	return Catalog.Say("problemOpenAPIVersion", map[string]any{"version": version})
+}
+
+// ProblemOpenAPIVersion says "supported versions are OpenAPI 3.0.x and 3.1.x, not \"{version}\""
+// in the language of msgs.
+func (msgs Messages) ProblemOpenAPIVersion(version string) string {
+	return Catalog.Format(msgs.locale, "problemOpenAPIVersion", map[string]any{"version": version})
+}
+
+// ProblemPackageOwned says "{path} is owned by the package"
+// in the language the app shows.
+func ProblemPackageOwned(path string) string {
+	return Catalog.Say("problemPackageOwned", map[string]any{"path": path})
+}
+
+// ProblemPackageOwned says "{path} is owned by the package"
+// in the language of msgs.
+func (msgs Messages) ProblemPackageOwned(path string) string {
+	return Catalog.Format(msgs.locale, "problemPackageOwned", map[string]any{"path": path})
+}
+
+// ProblemPlaygroundEmpty says "the Playground collection has no requests"
+// in the language the app shows.
+func ProblemPlaygroundEmpty() string {
+	return Catalog.Say("problemPlaygroundEmpty", nil)
+}
+
+// ProblemPlaygroundEmpty says "the Playground collection has no requests"
+// in the language of msgs.
+func (msgs Messages) ProblemPlaygroundEmpty() string {
+	return Catalog.Format(msgs.locale, "problemPlaygroundEmpty", nil)
+}
+
+// ProblemPlaygroundPath says "the Playground collection has no collection path"
+// in the language the app shows.
+func ProblemPlaygroundPath() string {
+	return Catalog.Say("problemPlaygroundPath", nil)
+}
+
+// ProblemPlaygroundPath says "the Playground collection has no collection path"
+// in the language of msgs.
+func (msgs Messages) ProblemPlaygroundPath() string {
+	return Catalog.Format(msgs.locale, "problemPlaygroundPath", nil)
+}
+
+// ProblemPlaygroundSave says "could not save {name} in the collection's Current values"
+// in the language the app shows.
+func ProblemPlaygroundSave(name string) string {
+	return Catalog.Say("problemPlaygroundSave", map[string]any{"name": name})
+}
+
+// ProblemPlaygroundSave says "could not save {name} in the collection's Current values"
+// in the language of msgs.
+func (msgs Messages) ProblemPlaygroundSave(name string) string {
+	return Catalog.Format(msgs.locale, "problemPlaygroundSave", map[string]any{"name": name})
+}
+
+// ProblemProtoLink says "link descriptors; include all imports"
+// in the language the app shows.
+func ProblemProtoLink() string {
+	return Catalog.Say("problemProtoLink", nil)
+}
+
+// ProblemProtoLink says "link descriptors; include all imports"
+// in the language of msgs.
+func (msgs Messages) ProblemProtoLink() string {
+	return Catalog.Format(msgs.locale, "problemProtoLink", nil)
+}
+
+// ProblemProtoMethod says "select a gRPC service/method"
+// in the language the app shows.
+func ProblemProtoMethod() string {
+	return Catalog.Say("problemProtoMethod", nil)
+}
+
+// ProblemProtoMethod says "select a gRPC service/method"
+// in the language of msgs.
+func (msgs Messages) ProblemProtoMethod() string {
+	return Catalog.Format(msgs.locale, "problemProtoMethod", nil)
+}
+
+// ProblemProtoNotMessage says "{name} is not a message type"
+// in the language the app shows.
+func ProblemProtoNotMessage(name string) string {
+	return Catalog.Say("problemProtoNotMessage", map[string]any{"name": name})
+}
+
+// ProblemProtoNotMessage says "{name} is not a message type"
+// in the language of msgs.
+func (msgs Messages) ProblemProtoNotMessage(name string) string {
+	return Catalog.Format(msgs.locale, "problemProtoNotMessage", map[string]any{"name": name})
+}
+
+// ProblemProtoNotMethod says "{path} is not a gRPC method"
+// in the language the app shows.
+func ProblemProtoNotMethod(path string) string {
+	return Catalog.Say("problemProtoNotMethod", map[string]any{"path": path})
+}
+
+// ProblemProtoNotMethod says "{path} is not a gRPC method"
+// in the language of msgs.
+func (msgs Messages) ProblemProtoNotMethod(path string) string {
+	return Catalog.Format(msgs.locale, "problemProtoNotMethod", map[string]any{"path": path})
+}
+
+// ProblemProtoRuleCount says "keep at most {limit, number, ::group-off} protobuf message rules"
+// in the language the app shows.
+func ProblemProtoRuleCount(limit int) string {
+	return Catalog.Say("problemProtoRuleCount", map[string]any{"limit": limit})
+}
+
+// ProblemProtoRuleCount says "keep at most {limit, number, ::group-off} protobuf message rules"
+// in the language of msgs.
+func (msgs Messages) ProblemProtoRuleCount(limit int) string {
+	return Catalog.Format(msgs.locale, "problemProtoRuleCount", map[string]any{"limit": limit})
+}
+
+// ProblemProtoRuleMatch says "rule {index, number, ::group-off}: match must be trimmed text of 1–2048 bytes"
+// in the language the app shows.
+func ProblemProtoRuleMatch(index int) string {
+	return Catalog.Say("problemProtoRuleMatch", map[string]any{"index": index})
+}
+
+// ProblemProtoRuleMatch says "rule {index, number, ::group-off}: match must be trimmed text of 1–2048 bytes"
+// in the language of msgs.
+func (msgs Messages) ProblemProtoRuleMatch(index int) string {
+	return Catalog.Format(msgs.locale, "problemProtoRuleMatch", map[string]any{"index": index})
+}
+
+// ProblemProtoRuleType says "rule {index, number, ::group-off}: \"{type}\" is not a protobuf message type name"
+// in the language the app shows.
+func ProblemProtoRuleType(index int, type_ string) string {
+	return Catalog.Say("problemProtoRuleType", map[string]any{"index": index, "type": type_})
+}
+
+// ProblemProtoRuleType says "rule {index, number, ::group-off}: \"{type}\" is not a protobuf message type name"
+// in the language of msgs.
+func (msgs Messages) ProblemProtoRuleType(index int, type_ string) string {
+	return Catalog.Format(msgs.locale, "problemProtoRuleType", map[string]any{"index": index, "type": type_})
+}
+
+// ProblemProtoSchema says "import a schema or reflect services first"
+// in the language the app shows.
+func ProblemProtoSchema() string {
+	return Catalog.Say("problemProtoSchema", nil)
+}
+
+// ProblemProtoSchema says "import a schema or reflect services first"
+// in the language of msgs.
+func (msgs Messages) ProblemProtoSchema() string {
+	return Catalog.Format(msgs.locale, "problemProtoSchema", nil)
+}
+
+// ProblemProtoSetEmpty says "descriptor set contains no files (use protoc --include_imports --descriptor_set_out)"
+// in the language the app shows.
+func ProblemProtoSetEmpty() string {
+	return Catalog.Say("problemProtoSetEmpty", nil)
+}
+
+// ProblemProtoSetEmpty says "descriptor set contains no files (use protoc --include_imports --descriptor_set_out)"
+// in the language of msgs.
+func (msgs Messages) ProblemProtoSetEmpty() string {
+	return Catalog.Format(msgs.locale, "problemProtoSetEmpty", nil)
+}
+
+// ProblemProtoSetRead says "read FileDescriptorSet"
+// in the language the app shows.
+func ProblemProtoSetRead() string {
+	return Catalog.Say("problemProtoSetRead", nil)
+}
+
+// ProblemProtoSetRead says "read FileDescriptorSet"
+// in the language of msgs.
+func (msgs Messages) ProblemProtoSetRead() string {
+	return Catalog.Format(msgs.locale, "problemProtoSetRead", nil)
+}
+
+// ProblemProtoSetSize says "descriptor set is larger than {size}"
+// in the language the app shows.
+func ProblemProtoSetSize(size string) string {
+	return Catalog.Say("problemProtoSetSize", map[string]any{"size": size})
+}
+
+// ProblemProtoSetSize says "descriptor set is larger than {size}"
+// in the language of msgs.
+func (msgs Messages) ProblemProtoSetSize(size string) string {
+	return Catalog.Format(msgs.locale, "problemProtoSetSize", map[string]any{"size": size})
+}
+
+// ProblemProtoSize says "protobuf inputs are limited to {size}"
+// in the language the app shows.
+func ProblemProtoSize(size string) string {
+	return Catalog.Say("problemProtoSize", map[string]any{"size": size})
+}
+
+// ProblemProtoSize says "protobuf inputs are limited to {size}"
+// in the language of msgs.
+func (msgs Messages) ProblemProtoSize(size string) string {
+	return Catalog.Format(msgs.locale, "problemProtoSize", map[string]any{"size": size})
+}
+
+// ProblemProxyAddress says "the proxy address is not available"
+// in the language the app shows.
+func ProblemProxyAddress() string {
+	return Catalog.Say("problemProxyAddress", nil)
+}
+
+// ProblemProxyAddress says "the proxy address is not available"
+// in the language of msgs.
+func (msgs Messages) ProblemProxyAddress() string {
+	return Catalog.Format(msgs.locale, "problemProxyAddress", nil)
+}
+
+// ProblemProxyPort says "the proxy port is not available"
+// in the language the app shows.
+func ProblemProxyPort() string {
+	return Catalog.Say("problemProxyPort", nil)
+}
+
+// ProblemProxyPort says "the proxy port is not available"
+// in the language of msgs.
+func (msgs Messages) ProblemProxyPort() string {
+	return Catalog.Format(msgs.locale, "problemProxyPort", nil)
+}
+
+// ProblemProxyPortRange says "Proxy port must be between 1024 and 65535, or empty for automatic selection"
+// in the language the app shows.
+func ProblemProxyPortRange() string {
+	return Catalog.Say("problemProxyPortRange", nil)
+}
+
+// ProblemProxyPortRange says "Proxy port must be between 1024 and 65535, or empty for automatic selection"
+// in the language of msgs.
+func (msgs Messages) ProblemProxyPortRange() string {
+	return Catalog.Format(msgs.locale, "problemProxyPortRange", nil)
+}
+
+// ProblemProxyUnavailable says "capture proxy is not available"
+// in the language the app shows.
+func ProblemProxyUnavailable() string {
+	return Catalog.Say("problemProxyUnavailable", nil)
+}
+
+// ProblemProxyUnavailable says "capture proxy is not available"
+// in the language of msgs.
+func (msgs Messages) ProblemProxyUnavailable() string {
+	return Catalog.Format(msgs.locale, "problemProxyUnavailable", nil)
+}
+
+// ProblemQueryBodyIncomplete says "body is incomplete; inspect Raw for the capture error"
+// in the language the app shows.
+func ProblemQueryBodyIncomplete() string {
+	return Catalog.Say("problemQueryBodyIncomplete", nil)
+}
+
+// ProblemQueryBodyIncomplete says "body is incomplete; inspect Raw for the capture error"
+// in the language of msgs.
+func (msgs Messages) ProblemQueryBodyIncomplete() string {
+	return Catalog.Format(msgs.locale, "problemQueryBodyIncomplete", nil)
+}
+
+// ProblemQueryBodyPreview says "body is incomplete; a preview cannot be queried as a full document"
+// in the language the app shows.
+func ProblemQueryBodyPreview() string {
+	return Catalog.Say("problemQueryBodyPreview", nil)
+}
+
+// ProblemQueryBodyPreview says "body is incomplete; a preview cannot be queried as a full document"
+// in the language of msgs.
+func (msgs Messages) ProblemQueryBodyPreview() string {
+	return Catalog.Format(msgs.locale, "problemQueryBodyPreview", nil)
+}
+
+// ProblemQueryBodyRead says "cannot read retained body"
+// in the language the app shows.
+func ProblemQueryBodyRead() string {
+	return Catalog.Say("problemQueryBodyRead", nil)
+}
+
+// ProblemQueryBodyRead says "cannot read retained body"
+// in the language of msgs.
+func (msgs Messages) ProblemQueryBodyRead() string {
+	return Catalog.Format(msgs.locale, "problemQueryBodyRead", nil)
+}
+
+// ProblemQueryBodySize says "body inspection is limited to 1 MiB"
+// in the language the app shows.
+func ProblemQueryBodySize() string {
+	return Catalog.Say("problemQueryBodySize", nil)
+}
+
+// ProblemQueryBodySize says "body inspection is limited to 1 MiB"
+// in the language of msgs.
+func (msgs Messages) ProblemQueryBodySize() string {
+	return Catalog.Format(msgs.locale, "problemQueryBodySize", nil)
+}
+
+// ProblemQueryBodyUnavailable says "retained body is unavailable"
+// in the language the app shows.
+func ProblemQueryBodyUnavailable() string {
+	return Catalog.Say("problemQueryBodyUnavailable", nil)
+}
+
+// ProblemQueryBodyUnavailable says "retained body is unavailable"
+// in the language of msgs.
+func (msgs Messages) ProblemQueryBodyUnavailable() string {
+	return Catalog.Format(msgs.locale, "problemQueryBodyUnavailable", nil)
+}
+
+// ProblemQueryCount says "keep at most {limit, number, ::group-off} saved queries"
+// in the language the app shows.
+func ProblemQueryCount(limit int) string {
+	return Catalog.Say("problemQueryCount", map[string]any{"limit": limit})
+}
+
+// ProblemQueryCount says "keep at most {limit, number, ::group-off} saved queries"
+// in the language of msgs.
+func (msgs Messages) ProblemQueryCount(limit int) string {
+	return Catalog.Format(msgs.locale, "problemQueryCount", map[string]any{"limit": limit})
+}
+
+// ProblemQueryExists says "a saved query named \"{name}\" already exists"
+// in the language the app shows.
+func ProblemQueryExists(name string) string {
+	return Catalog.Say("problemQueryExists", map[string]any{"name": name})
+}
+
+// ProblemQueryExists says "a saved query named \"{name}\" already exists"
+// in the language of msgs.
+func (msgs Messages) ProblemQueryExists(name string) string {
+	return Catalog.Format(msgs.locale, "problemQueryExists", map[string]any{"name": name})
+}
+
+// ProblemQueryExpression says "query {index, number, ::group-off}: enter an expression of at most 4096 bytes"
+// in the language the app shows.
+func ProblemQueryExpression(index int) string {
+	return Catalog.Say("problemQueryExpression", map[string]any{"index": index})
+}
+
+// ProblemQueryExpression says "query {index, number, ::group-off}: enter an expression of at most 4096 bytes"
+// in the language of msgs.
+func (msgs Messages) ProblemQueryExpression(index int) string {
+	return Catalog.Format(msgs.locale, "problemQueryExpression", map[string]any{"index": index})
+}
+
+// ProblemQueryLanguage says "query {index, number, ::group-off}: choose JSONPath or jq"
+// in the language the app shows.
+func ProblemQueryLanguage(index int) string {
+	return Catalog.Say("problemQueryLanguage", map[string]any{"index": index})
+}
+
+// ProblemQueryLanguage says "query {index, number, ::group-off}: choose JSONPath or jq"
+// in the language of msgs.
+func (msgs Messages) ProblemQueryLanguage(index int) string {
+	return Catalog.Format(msgs.locale, "problemQueryLanguage", map[string]any{"index": index})
+}
+
+// ProblemQueryName says "query {index, number, ::group-off}: names must be trimmed text of 1–64 bytes"
+// in the language the app shows.
+func ProblemQueryName(index int) string {
+	return Catalog.Say("problemQueryName", map[string]any{"index": index})
+}
+
+// ProblemQueryName says "query {index, number, ::group-off}: names must be trimmed text of 1–64 bytes"
+// in the language of msgs.
+func (msgs Messages) ProblemQueryName(index int) string {
+	return Catalog.Format(msgs.locale, "problemQueryName", map[string]any{"index": index})
+}
+
+// ProblemQuitting says "application is quitting"
+// in the language the app shows.
+func ProblemQuitting() string {
+	return Catalog.Say("problemQuitting", nil)
+}
+
+// ProblemQuitting says "application is quitting"
+// in the language of msgs.
+func (msgs Messages) ProblemQuitting() string {
+	return Catalog.Format(msgs.locale, "problemQuitting", nil)
+}
+
+// ProblemRawCopyCount says "raw HTTP copy is limited to {limit, number, ::group-off} requests"
+// in the language the app shows.
+func ProblemRawCopyCount(limit int) string {
+	return Catalog.Say("problemRawCopyCount", map[string]any{"limit": limit})
+}
+
+// ProblemRawCopyCount says "raw HTTP copy is limited to {limit, number, ::group-off} requests"
+// in the language of msgs.
+func (msgs Messages) ProblemRawCopyCount(limit int) string {
+	return Catalog.Format(msgs.locale, "problemRawCopyCount", map[string]any{"limit": limit})
+}
+
+// ProblemRawCopyKind says "raw HTTP copy requires HTTP requests without streams or tunnels"
+// in the language the app shows.
+func ProblemRawCopyKind() string {
+	return Catalog.Say("problemRawCopyKind", nil)
+}
+
+// ProblemRawCopyKind says "raw HTTP copy requires HTTP requests without streams or tunnels"
+// in the language of msgs.
+func (msgs Messages) ProblemRawCopyKind() string {
+	return Catalog.Format(msgs.locale, "problemRawCopyKind", nil)
+}
+
+// ProblemRawCopySize says "raw HTTP copy exceeds {limit, number, ::group-off} MiB; select fewer requests"
+// in the language the app shows.
+func ProblemRawCopySize(limit int) string {
+	return Catalog.Say("problemRawCopySize", map[string]any{"limit": limit})
+}
+
+// ProblemRawCopySize says "raw HTTP copy exceeds {limit, number, ::group-off} MiB; select fewer requests"
+// in the language of msgs.
+func (msgs Messages) ProblemRawCopySize(limit int) string {
+	return Catalog.Format(msgs.locale, "problemRawCopySize", map[string]any{"limit": limit})
+}
+
+// ProblemRecordingActive says "collection recording is already active or stopping"
+// in the language the app shows.
+func ProblemRecordingActive() string {
+	return Catalog.Say("problemRecordingActive", nil)
+}
+
+// ProblemRecordingActive says "collection recording is already active or stopping"
+// in the language of msgs.
+func (msgs Messages) ProblemRecordingActive() string {
+	return Catalog.Format(msgs.locale, "problemRecordingActive", nil)
+}
+
+// ProblemRecordingAmbiguous says "Multiple saved requests match an endpoint; narrow the destination collection"
+// in the language the app shows.
+func ProblemRecordingAmbiguous() string {
+	return Catalog.Say("problemRecordingAmbiguous", nil)
+}
+
+// ProblemRecordingAmbiguous says "Multiple saved requests match an endpoint; narrow the destination collection"
+// in the language of msgs.
+func (msgs Messages) ProblemRecordingAmbiguous() string {
+	return Catalog.Format(msgs.locale, "problemRecordingAmbiguous", nil)
+}
+
+// ProblemRecordingApp says "App filters must be nonempty process names"
+// in the language the app shows.
+func ProblemRecordingApp() string {
+	return Catalog.Say("problemRecordingApp", nil)
+}
+
+// ProblemRecordingApp says "App filters must be nonempty process names"
+// in the language of msgs.
+func (msgs Messages) ProblemRecordingApp() string {
+	return Catalog.Format(msgs.locale, "problemRecordingApp", nil)
+}
+
+// ProblemRecordingEditor says "close the selected environment's variable editor before recording"
+// in the language the app shows.
+func ProblemRecordingEditor() string {
+	return Catalog.Say("problemRecordingEditor", nil)
+}
+
+// ProblemRecordingEditor says "close the selected environment's variable editor before recording"
+// in the language of msgs.
+func (msgs Messages) ProblemRecordingEditor() string {
+	return Catalog.Format(msgs.locale, "problemRecordingEditor", nil)
+}
+
+// ProblemRecordingEnvironment says "select an existing environment for recording variables"
+// in the language the app shows.
+func ProblemRecordingEnvironment() string {
+	return Catalog.Say("problemRecordingEnvironment", nil)
+}
+
+// ProblemRecordingEnvironment says "select an existing environment for recording variables"
+// in the language of msgs.
+func (msgs Messages) ProblemRecordingEnvironment() string {
+	return Catalog.Format(msgs.locale, "problemRecordingEnvironment", nil)
+}
+
+// ProblemRecordingFilters says "at most 32 host and App filters are supported"
+// in the language the app shows.
+func ProblemRecordingFilters() string {
+	return Catalog.Say("problemRecordingFilters", nil)
+}
+
+// ProblemRecordingFilters says "at most 32 host and App filters are supported"
+// in the language of msgs.
+func (msgs Messages) ProblemRecordingFilters() string {
+	return Catalog.Format(msgs.locale, "problemRecordingFilters", nil)
+}
+
+// ProblemRecordingFolderConflict says "Recording variable conflicts with a folder value; restart recording"
+// in the language the app shows.
+func ProblemRecordingFolderConflict() string {
+	return Catalog.Say("problemRecordingFolderConflict", nil)
+}
+
+// ProblemRecordingFolderConflict says "Recording variable conflicts with a folder value; restart recording"
+// in the language of msgs.
+func (msgs Messages) ProblemRecordingFolderConflict() string {
+	return Catalog.Format(msgs.locale, "problemRecordingFolderConflict", nil)
+}
+
+// ProblemRecordingGlobalConflict says "Recording variable conflicts with a global value; restart recording"
+// in the language the app shows.
+func ProblemRecordingGlobalConflict() string {
+	return Catalog.Say("problemRecordingGlobalConflict", nil)
+}
+
+// ProblemRecordingGlobalConflict says "Recording variable conflicts with a global value; restart recording"
+// in the language of msgs.
+func (msgs Messages) ProblemRecordingGlobalConflict() string {
+	return Catalog.Format(msgs.locale, "problemRecordingGlobalConflict", nil)
+}
+
+// ProblemRecordingHost says "host filters must be exact hostnames or host:port values, without schemes or wildcards"
+// in the language the app shows.
+func ProblemRecordingHost() string {
+	return Catalog.Say("problemRecordingHost", nil)
+}
+
+// ProblemRecordingHost says "host filters must be exact hostnames or host:port values, without schemes or wildcards"
+// in the language of msgs.
+func (msgs Messages) ProblemRecordingHost() string {
+	return Catalog.Format(msgs.locale, "problemRecordingHost", nil)
+}
+
+// ProblemRecordingMoved says "A recorded request was moved or deleted; choose a destination and start again"
+// in the language the app shows.
+func ProblemRecordingMoved() string {
+	return Catalog.Say("problemRecordingMoved", nil)
+}
+
+// ProblemRecordingMoved says "A recorded request was moved or deleted; choose a destination and start again"
+// in the language of msgs.
+func (msgs Messages) ProblemRecordingMoved() string {
+	return Catalog.Format(msgs.locale, "problemRecordingMoved", nil)
+}
+
+// ProblemRecordingName says "a nonempty normalized collection name is required"
+// in the language the app shows.
+func ProblemRecordingName() string {
+	return Catalog.Say("problemRecordingName", nil)
+}
+
+// ProblemRecordingName says "a nonempty normalized collection name is required"
+// in the language of msgs.
+func (msgs Messages) ProblemRecordingName() string {
+	return Catalog.Format(msgs.locale, "problemRecordingName", nil)
+}
+
+// ProblemRecordingPaused says "resume live capture before recording a collection"
+// in the language the app shows.
+func ProblemRecordingPaused() string {
+	return Catalog.Say("problemRecordingPaused", nil)
+}
+
+// ProblemRecordingPaused says "resume live capture before recording a collection"
+// in the language of msgs.
+func (msgs Messages) ProblemRecordingPaused() string {
+	return Catalog.Format(msgs.locale, "problemRecordingPaused", nil)
+}
+
+// ProblemRecordingRequestSave says "Could not save recorded request; resolve the collection file conflict and restart"
+// in the language the app shows.
+func ProblemRecordingRequestSave() string {
+	return Catalog.Say("problemRecordingRequestSave", nil)
+}
+
+// ProblemRecordingRequestSave says "Could not save recorded request; resolve the collection file conflict and restart"
+// in the language of msgs.
+func (msgs Messages) ProblemRecordingRequestSave() string {
+	return Catalog.Format(msgs.locale, "problemRecordingRequestSave", nil)
+}
+
+// ProblemRecordingStorage says "repair collection and environment storage before recording"
+// in the language the app shows.
+func ProblemRecordingStorage() string {
+	return Catalog.Say("problemRecordingStorage", nil)
+}
+
+// ProblemRecordingStorage says "repair collection and environment storage before recording"
+// in the language of msgs.
+func (msgs Messages) ProblemRecordingStorage() string {
+	return Catalog.Format(msgs.locale, "problemRecordingStorage", nil)
+}
+
+// ProblemRecordingVariablesChanged says "Recording variables changed while preparing a capture; restart to preserve your edits"
+// in the language the app shows.
+func ProblemRecordingVariablesChanged() string {
+	return Catalog.Say("problemRecordingVariablesChanged", nil)
+}
+
+// ProblemRecordingVariablesChanged says "Recording variables changed while preparing a capture; restart to preserve your edits"
+// in the language of msgs.
+func (msgs Messages) ProblemRecordingVariablesChanged() string {
+	return Catalog.Format(msgs.locale, "problemRecordingVariablesChanged", nil)
+}
+
+// ProblemRecordingVariablesSave says "Could not save recording variables; resolve the environment file conflict and restart"
+// in the language the app shows.
+func ProblemRecordingVariablesSave() string {
+	return Catalog.Say("problemRecordingVariablesSave", nil)
+}
+
+// ProblemRecordingVariablesSave says "Could not save recording variables; resolve the environment file conflict and restart"
+// in the language of msgs.
+func (msgs Messages) ProblemRecordingVariablesSave() string {
+	return Catalog.Format(msgs.locale, "problemRecordingVariablesSave", nil)
+}
+
+// ProblemRefAnalysis says "choose a completed response reference analysis"
+// in the language the app shows.
+func ProblemRefAnalysis() string {
+	return Catalog.Say("problemRefAnalysis", nil)
+}
+
+// ProblemRefAnalysis says "choose a completed response reference analysis"
+// in the language of msgs.
+func (msgs Messages) ProblemRefAnalysis() string {
+	return Catalog.Format(msgs.locale, "problemRefAnalysis", nil)
+}
+
+// ProblemRefAuth says "a response reference cannot overwrite inherited or generated auth"
+// in the language the app shows.
+func ProblemRefAuth() string {
+	return Catalog.Say("problemRefAuth", nil)
+}
+
+// ProblemRefAuth says "a response reference cannot overwrite inherited or generated auth"
+// in the language of msgs.
+func (msgs Messages) ProblemRefAuth() string {
+	return Catalog.Format(msgs.locale, "problemRefAuth", nil)
+}
+
+// ProblemRefBody says "the saved body no longer matches the captured evidence; make the value explicit first"
+// in the language the app shows.
+func ProblemRefBody() string {
+	return Catalog.Say("problemRefBody", nil)
+}
+
+// ProblemRefBody says "the saved body no longer matches the captured evidence; make the value explicit first"
+// in the language of msgs.
+func (msgs Messages) ProblemRefBody() string {
+	return Catalog.Format(msgs.locale, "problemRefBody", nil)
+}
+
+// ProblemRefCollection says "a response reference only reaches requests in the same collection"
+// in the language the app shows.
+func ProblemRefCollection() string {
+	return Catalog.Say("problemRefCollection", nil)
+}
+
+// ProblemRefCollection says "a response reference only reaches requests in the same collection"
+// in the language of msgs.
+func (msgs Messages) ProblemRefCollection() string {
+	return Catalog.Format(msgs.locale, "problemRefCollection", nil)
+}
+
+// ProblemRefConsumer says "each reused value must match exactly one saved request"
+// in the language the app shows.
+func ProblemRefConsumer() string {
+	return Catalog.Say("problemRefConsumer", nil)
+}
+
+// ProblemRefConsumer says "each reused value must match exactly one saved request"
+// in the language of msgs.
+func (msgs Messages) ProblemRefConsumer() string {
+	return Catalog.Format(msgs.locale, "problemRefConsumer", nil)
+}
+
+// ProblemRefEnvironment says "select an existing environment"
+// in the language the app shows.
+func ProblemRefEnvironment() string {
+	return Catalog.Say("problemRefEnvironment", nil)
+}
+
+// ProblemRefEnvironment says "select an existing environment"
+// in the language of msgs.
+func (msgs Messages) ProblemRefEnvironment() string {
+	return Catalog.Format(msgs.locale, "problemRefEnvironment", nil)
+}
+
+// ProblemRefEnvironmentChanged says "the environment changed; prepare the proposal again"
+// in the language the app shows.
+func ProblemRefEnvironmentChanged() string {
+	return Catalog.Say("problemRefEnvironmentChanged", nil)
+}
+
+// ProblemRefEnvironmentChanged says "the environment changed; prepare the proposal again"
+// in the language of msgs.
+func (msgs Messages) ProblemRefEnvironmentChanged() string {
+	return Catalog.Format(msgs.locale, "problemRefEnvironmentChanged", nil)
+}
+
+// ProblemRefEnvironmentRemoved says "the environment was removed; prepare the proposal again"
+// in the language the app shows.
+func ProblemRefEnvironmentRemoved() string {
+	return Catalog.Say("problemRefEnvironmentRemoved", nil)
+}
+
+// ProblemRefEnvironmentRemoved says "the environment was removed; prepare the proposal again"
+// in the language of msgs.
+func (msgs Messages) ProblemRefEnvironmentRemoved() string {
+	return Catalog.Format(msgs.locale, "problemRefEnvironmentRemoved", nil)
+}
+
+// ProblemRefHeader says "the saved header no longer matches the captured evidence"
+// in the language the app shows.
+func ProblemRefHeader() string {
+	return Catalog.Say("problemRefHeader", nil)
+}
+
+// ProblemRefHeader says "the saved header no longer matches the captured evidence"
+// in the language of msgs.
+func (msgs Messages) ProblemRefHeader() string {
+	return Catalog.Format(msgs.locale, "problemRefHeader", nil)
+}
+
+// ProblemRefLocation says "unsupported response reference location \"{location}\""
+// in the language the app shows.
+func ProblemRefLocation(location string) string {
+	return Catalog.Say("problemRefLocation", map[string]any{"location": location})
+}
+
+// ProblemRefLocation says "unsupported response reference location \"{location}\""
+// in the language of msgs.
+func (msgs Messages) ProblemRefLocation(location string) string {
+	return Catalog.Format(msgs.locale, "problemRefLocation", map[string]any{"location": location})
+}
+
+// ProblemRefNoConsumer says "no saved consumer to update"
+// in the language the app shows.
+func ProblemRefNoConsumer() string {
+	return Catalog.Say("problemRefNoConsumer", nil)
+}
+
+// ProblemRefNoConsumer says "no saved consumer to update"
+// in the language of msgs.
+func (msgs Messages) ProblemRefNoConsumer() string {
+	return Catalog.Format(msgs.locale, "problemRefNoConsumer", nil)
+}
+
+// ProblemRefQuery says "the saved query parameter no longer matches the captured evidence"
+// in the language the app shows.
+func ProblemRefQuery() string {
+	return Catalog.Say("problemRefQuery", nil)
+}
+
+// ProblemRefQuery says "the saved query parameter no longer matches the captured evidence"
+// in the language of msgs.
+func (msgs Messages) ProblemRefQuery() string {
+	return Catalog.Format(msgs.locale, "problemRefQuery", nil)
+}
+
+// ProblemRefQueryVariable says "the query value comes from a variable; make it explicit before applying"
+// in the language the app shows.
+func ProblemRefQueryVariable() string {
+	return Catalog.Say("problemRefQueryVariable", nil)
+}
+
+// ProblemRefQueryVariable says "the query value comes from a variable; make it explicit before applying"
+// in the language of msgs.
+func (msgs Messages) ProblemRefQueryVariable() string {
+	return Catalog.Format(msgs.locale, "problemRefQueryVariable", nil)
+}
+
+// ProblemRefRecording says "stop collection recording before applying response references"
+// in the language the app shows.
+func ProblemRefRecording() string {
+	return Catalog.Say("problemRefRecording", nil)
+}
+
+// ProblemRefRecording says "stop collection recording before applying response references"
+// in the language of msgs.
+func (msgs Messages) ProblemRefRecording() string {
+	return Catalog.Format(msgs.locale, "problemRefRecording", nil)
+}
+
+// ProblemRefSame says "the source and consumer must be different requests"
+// in the language the app shows.
+func ProblemRefSame() string {
+	return Catalog.Say("problemRefSame", nil)
+}
+
+// ProblemRefSame says "the source and consumer must be different requests"
+// in the language of msgs.
+func (msgs Messages) ProblemRefSame() string {
+	return Catalog.Format(msgs.locale, "problemRefSame", nil)
+}
+
+// ProblemRefSaveFailed says "collection save failed; some files may be saved, so reload collections before trying again"
+// in the language the app shows.
+func ProblemRefSaveFailed() string {
+	return Catalog.Say("problemRefSaveFailed", nil)
+}
+
+// ProblemRefSaveFailed says "collection save failed; some files may be saved, so reload collections before trying again"
+// in the language of msgs.
+func (msgs Messages) ProblemRefSaveFailed() string {
+	return Catalog.Format(msgs.locale, "problemRefSaveFailed", nil)
+}
+
+// ProblemRefSource says "the response source must match exactly one saved request"
+// in the language the app shows.
+func ProblemRefSource() string {
+	return Catalog.Say("problemRefSource", nil)
+}
+
+// ProblemRefSource says "the response source must match exactly one saved request"
+// in the language of msgs.
+func (msgs Messages) ProblemRefSource() string {
+	return Catalog.Format(msgs.locale, "problemRefSource", nil)
+}
+
+// ProblemRefStorage says "repair collection and environment storage first"
+// in the language the app shows.
+func ProblemRefStorage() string {
+	return Catalog.Say("problemRefStorage", nil)
+}
+
+// ProblemRefStorage says "repair collection and environment storage first"
+// in the language of msgs.
+func (msgs Messages) ProblemRefStorage() string {
+	return Catalog.Format(msgs.locale, "problemRefStorage", nil)
+}
+
+// ProblemRequestBodyEncoding says "non-UTF-8 request bodies cannot be opened in the text request editor"
+// in the language the app shows.
+func ProblemRequestBodyEncoding() string {
+	return Catalog.Say("problemRequestBodyEncoding", nil)
+}
+
+// ProblemRequestBodyEncoding says "non-UTF-8 request bodies cannot be opened in the text request editor"
+// in the language of msgs.
+func (msgs Messages) ProblemRequestBodyEncoding() string {
+	return Catalog.Format(msgs.locale, "problemRequestBodyEncoding", nil)
+}
+
+// ProblemRequestBodyIncomplete says "request body is incomplete"
+// in the language the app shows.
+func ProblemRequestBodyIncomplete() string {
+	return Catalog.Say("problemRequestBodyIncomplete", nil)
+}
+
+// ProblemRequestBodyIncomplete says "request body is incomplete"
+// in the language of msgs.
+func (msgs Messages) ProblemRequestBodyIncomplete() string {
+	return Catalog.Format(msgs.locale, "problemRequestBodyIncomplete", nil)
+}
+
+// ProblemRequestBodyMissing says "request body is unavailable"
+// in the language the app shows.
+func ProblemRequestBodyMissing() string {
+	return Catalog.Say("problemRequestBodyMissing", nil)
+}
+
+// ProblemRequestBodyMissing says "request body is unavailable"
+// in the language of msgs.
+func (msgs Messages) ProblemRequestBodyMissing() string {
+	return Catalog.Format(msgs.locale, "problemRequestBodyMissing", nil)
+}
+
+// ProblemRequestBodyRead says "request body could not be read"
+// in the language the app shows.
+func ProblemRequestBodyRead() string {
+	return Catalog.Say("problemRequestBodyRead", nil)
+}
+
+// ProblemRequestBodyRead says "request body could not be read"
+// in the language of msgs.
+func (msgs Messages) ProblemRequestBodyRead() string {
+	return Catalog.Format(msgs.locale, "problemRequestBodyRead", nil)
+}
+
+// ProblemRequestBodyReason says "incomplete request body: {reason}"
+// in the language the app shows.
+func ProblemRequestBodyReason(reason string) string {
+	return Catalog.Say("problemRequestBodyReason", map[string]any{"reason": reason})
+}
+
+// ProblemRequestBodyReason says "incomplete request body: {reason}"
+// in the language of msgs.
+func (msgs Messages) ProblemRequestBodyReason(reason string) string {
+	return Catalog.Format(msgs.locale, "problemRequestBodyReason", map[string]any{"reason": reason})
+}
+
+// ProblemRequestBodyRetained says "incomplete request body: retained {have, number, ::group-off} of {size, number, ::group-off} bytes"
+// in the language the app shows.
+func ProblemRequestBodyRetained(have int, size int) string {
+	return Catalog.Say("problemRequestBodyRetained", map[string]any{"have": have, "size": size})
+}
+
+// ProblemRequestBodyRetained says "incomplete request body: retained {have, number, ::group-off} of {size, number, ::group-off} bytes"
+// in the language of msgs.
+func (msgs Messages) ProblemRequestBodyRetained(have int, size int) string {
+	return Catalog.Format(msgs.locale, "problemRequestBodyRetained", map[string]any{"have": have, "size": size})
+}
+
+// ProblemRequestBodyTruncated says "request body is incomplete; refusing to copy a truncated request"
+// in the language the app shows.
+func ProblemRequestBodyTruncated() string {
+	return Catalog.Say("problemRequestBodyTruncated", nil)
+}
+
+// ProblemRequestBodyTruncated says "request body is incomplete; refusing to copy a truncated request"
+// in the language of msgs.
+func (msgs Messages) ProblemRequestBodyTruncated() string {
+	return Catalog.Format(msgs.locale, "problemRequestBodyTruncated", nil)
+}
+
+// ProblemRequestBodyUnavailable says "request body unavailable"
+// in the language the app shows.
+func ProblemRequestBodyUnavailable() string {
+	return Catalog.Say("problemRequestBodyUnavailable", nil)
+}
+
+// ProblemRequestBodyUnavailable says "request body unavailable"
+// in the language of msgs.
+func (msgs Messages) ProblemRequestBodyUnavailable() string {
+	return Catalog.Format(msgs.locale, "problemRequestBodyUnavailable", nil)
+}
+
+// ProblemRequestCopySize says "request clipboard export is limited to 16 MiB"
+// in the language the app shows.
+func ProblemRequestCopySize() string {
+	return Catalog.Say("problemRequestCopySize", nil)
+}
+
+// ProblemRequestCopySize says "request clipboard export is limited to 16 MiB"
+// in the language of msgs.
+func (msgs Messages) ProblemRequestCopySize() string {
+	return Catalog.Format(msgs.locale, "problemRequestCopySize", nil)
+}
+
+// ProblemRequestTrailers says "request trailers cannot be represented by the request editor"
+// in the language the app shows.
+func ProblemRequestTrailers() string {
+	return Catalog.Say("problemRequestTrailers", nil)
+}
+
+// ProblemRequestTrailers says "request trailers cannot be represented by the request editor"
+// in the language of msgs.
+func (msgs Messages) ProblemRequestTrailers() string {
+	return Catalog.Format(msgs.locale, "problemRequestTrailers", nil)
+}
+
+// ProblemResponseBodyChanged says "the response body file changed while saving"
+// in the language the app shows.
+func ProblemResponseBodyChanged() string {
+	return Catalog.Say("problemResponseBodyChanged", nil)
+}
+
+// ProblemResponseBodyChanged says "the response body file changed while saving"
+// in the language of msgs.
+func (msgs Messages) ProblemResponseBodyChanged() string {
+	return Catalog.Format(msgs.locale, "problemResponseBodyChanged", nil)
+}
+
+// ProblemResponseBodyFile says "the retained response body file is incomplete or invalid"
+// in the language the app shows.
+func ProblemResponseBodyFile() string {
+	return Catalog.Say("problemResponseBodyFile", nil)
+}
+
+// ProblemResponseBodyFile says "the retained response body file is incomplete or invalid"
+// in the language of msgs.
+func (msgs Messages) ProblemResponseBodyFile() string {
+	return Catalog.Format(msgs.locale, "problemResponseBodyFile", nil)
+}
+
+// ProblemResponseBodyReason says "the response body is incomplete: {reason}"
+// in the language the app shows.
+func ProblemResponseBodyReason(reason string) string {
+	return Catalog.Say("problemResponseBodyReason", map[string]any{"reason": reason})
+}
+
+// ProblemResponseBodyReason says "the response body is incomplete: {reason}"
+// in the language of msgs.
+func (msgs Messages) ProblemResponseBodyReason(reason string) string {
+	return Catalog.Format(msgs.locale, "problemResponseBodyReason", map[string]any{"reason": reason})
+}
+
+// ProblemResponseBodyRetained says "incomplete response body: retained {have, number, ::group-off} of {size, number, ::group-off} bytes"
+// in the language the app shows.
+func ProblemResponseBodyRetained(have int, size int) string {
+	return Catalog.Say("problemResponseBodyRetained", map[string]any{"have": have, "size": size})
+}
+
+// ProblemResponseBodyRetained says "incomplete response body: retained {have, number, ::group-off} of {size, number, ::group-off} bytes"
+// in the language of msgs.
+func (msgs Messages) ProblemResponseBodyRetained(have int, size int) string {
+	return Catalog.Format(msgs.locale, "problemResponseBodyRetained", map[string]any{"have": have, "size": size})
+}
+
+// ProblemResponseBodyUnavailable says "response body unavailable"
+// in the language the app shows.
+func ProblemResponseBodyUnavailable() string {
+	return Catalog.Say("problemResponseBodyUnavailable", nil)
+}
+
+// ProblemResponseBodyUnavailable says "response body unavailable"
+// in the language of msgs.
+func (msgs Messages) ProblemResponseBodyUnavailable() string {
+	return Catalog.Format(msgs.locale, "problemResponseBodyUnavailable", nil)
+}
+
+// ProblemRulesStorage says "rules storage is unavailable"
+// in the language the app shows.
+func ProblemRulesStorage() string {
+	return Catalog.Say("problemRulesStorage", nil)
+}
+
+// ProblemRulesStorage says "rules storage is unavailable"
+// in the language of msgs.
+func (msgs Messages) ProblemRulesStorage() string {
+	return Catalog.Format(msgs.locale, "problemRulesStorage", nil)
+}
+
+// ProblemRunHistory says "invalid run report history"
+// in the language the app shows.
+func ProblemRunHistory() string {
+	return Catalog.Say("problemRunHistory", nil)
+}
+
+// ProblemRunHistory says "invalid run report history"
+// in the language of msgs.
+func (msgs Messages) ProblemRunHistory() string {
+	return Catalog.Format(msgs.locale, "problemRunHistory", nil)
+}
+
+// ProblemSOCKSLength says "SOCKS5 username and password must each be at most 255 bytes"
+// in the language the app shows.
+func ProblemSOCKSLength() string {
+	return Catalog.Say("problemSOCKSLength", nil)
+}
+
+// ProblemSOCKSLength says "SOCKS5 username and password must each be at most 255 bytes"
+// in the language of msgs.
+func (msgs Messages) ProblemSOCKSLength() string {
+	return Catalog.Format(msgs.locale, "problemSOCKSLength", nil)
+}
+
+// ProblemSOCKSPassword says "SOCKS5 authentication needs a password"
+// in the language the app shows.
+func ProblemSOCKSPassword() string {
+	return Catalog.Say("problemSOCKSPassword", nil)
+}
+
+// ProblemSOCKSPassword says "SOCKS5 authentication needs a password"
+// in the language of msgs.
+func (msgs Messages) ProblemSOCKSPassword() string {
+	return Catalog.Format(msgs.locale, "problemSOCKSPassword", nil)
+}
+
+// ProblemSOCKSPort says "SOCKS5 port must be between 1024 and 65535, or empty for automatic selection"
+// in the language the app shows.
+func ProblemSOCKSPort() string {
+	return Catalog.Say("problemSOCKSPort", nil)
+}
+
+// ProblemSOCKSPort says "SOCKS5 port must be between 1024 and 65535, or empty for automatic selection"
+// in the language of msgs.
+func (msgs Messages) ProblemSOCKSPort() string {
+	return Catalog.Format(msgs.locale, "problemSOCKSPort", nil)
+}
+
+// ProblemSOCKSUsername says "SOCKS5 authentication needs a username"
+// in the language the app shows.
+func ProblemSOCKSUsername() string {
+	return Catalog.Say("problemSOCKSUsername", nil)
+}
+
+// ProblemSOCKSUsername says "SOCKS5 authentication needs a username"
+// in the language of msgs.
+func (msgs Messages) ProblemSOCKSUsername() string {
+	return Catalog.Format(msgs.locale, "problemSOCKSUsername", nil)
+}
+
+// ProblemSchemaFile says "the schema must be a regular file"
+// in the language the app shows.
+func ProblemSchemaFile() string {
+	return Catalog.Say("problemSchemaFile", nil)
+}
+
+// ProblemSchemaFile says "the schema must be a regular file"
+// in the language of msgs.
+func (msgs Messages) ProblemSchemaFile() string {
+	return Catalog.Format(msgs.locale, "problemSchemaFile", nil)
+}
+
+// ProblemSchemaNoResponse says "schema request returned no response"
+// in the language the app shows.
+func ProblemSchemaNoResponse() string {
+	return Catalog.Say("problemSchemaNoResponse", nil)
+}
+
+// ProblemSchemaNoResponse says "schema request returned no response"
+// in the language of msgs.
+func (msgs Messages) ProblemSchemaNoResponse() string {
+	return Catalog.Format(msgs.locale, "problemSchemaNoResponse", nil)
+}
+
+// ProblemSchemaSize says "schema file exceeds {limit, number, ::group-off} KiB"
+// in the language the app shows.
+func ProblemSchemaSize(limit int) string {
+	return Catalog.Say("problemSchemaSize", map[string]any{"limit": limit})
+}
+
+// ProblemSchemaSize says "schema file exceeds {limit, number, ::group-off} KiB"
+// in the language of msgs.
+func (msgs Messages) ProblemSchemaSize(limit int) string {
+	return Catalog.Format(msgs.locale, "problemSchemaSize", map[string]any{"limit": limit})
+}
+
+// ProblemSchemaStage says "schema request failed in {stage}"
+// in the language the app shows.
+func ProblemSchemaStage(stage string) string {
+	return Catalog.Say("problemSchemaStage", map[string]any{"stage": stage})
+}
+
+// ProblemSchemaStage says "schema request failed in {stage}"
+// in the language of msgs.
+func (msgs Messages) ProblemSchemaStage(stage string) string {
+	return Catalog.Format(msgs.locale, "problemSchemaStage", map[string]any{"stage": stage})
+}
+
+// ProblemSchemaStatus says "schema request failed with {status}"
+// in the language the app shows.
+func ProblemSchemaStatus(status string) string {
+	return Catalog.Say("problemSchemaStatus", map[string]any{"status": status})
+}
+
+// ProblemSchemaStatus says "schema request failed with {status}"
+// in the language of msgs.
+func (msgs Messages) ProblemSchemaStatus(status string) string {
+	return Catalog.Format(msgs.locale, "problemSchemaStatus", map[string]any{"status": status})
+}
+
+// ProblemSchemaStatusReason says "schema request failed with {status}: {reason}"
+// in the language the app shows.
+func ProblemSchemaStatusReason(status string, reason string) string {
+	return Catalog.Say("problemSchemaStatusReason", map[string]any{"status": status, "reason": reason})
+}
+
+// ProblemSchemaStatusReason says "schema request failed with {status}: {reason}"
+// in the language of msgs.
+func (msgs Messages) ProblemSchemaStatusReason(status string, reason string) string {
+	return Catalog.Format(msgs.locale, "problemSchemaStatusReason", map[string]any{"status": status, "reason": reason})
+}
+
+// ProblemScriptsReadOnly says "scripts are read-only until their folder reads"
+// in the language the app shows.
+func ProblemScriptsReadOnly() string {
+	return Catalog.Say("problemScriptsReadOnly", nil)
+}
+
+// ProblemScriptsReadOnly says "scripts are read-only until their folder reads"
+// in the language of msgs.
+func (msgs Messages) ProblemScriptsReadOnly() string {
+	return Catalog.Format(msgs.locale, "problemScriptsReadOnly", nil)
+}
+
+// ProblemSelectFlows says "select 1–200 unique positive HTTP flow IDs"
+// in the language the app shows.
+func ProblemSelectFlows() string {
+	return Catalog.Say("problemSelectFlows", nil)
+}
+
+// ProblemSelectFlows says "select 1–200 unique positive HTTP flow IDs"
+// in the language of msgs.
+func (msgs Messages) ProblemSelectFlows() string {
+	return Catalog.Format(msgs.locale, "problemSelectFlows", nil)
+}
+
+// ProblemSelectHTTP says "select at least one HTTP request"
+// in the language the app shows.
+func ProblemSelectHTTP() string {
+	return Catalog.Say("problemSelectHTTP", nil)
+}
+
+// ProblemSelectHTTP says "select at least one HTTP request"
+// in the language of msgs.
+func (msgs Messages) ProblemSelectHTTP() string {
+	return Catalog.Format(msgs.locale, "problemSelectHTTP", nil)
+}
+
+// ProblemServerAnswered says "the server answered {status}"
+// in the language the app shows.
+func ProblemServerAnswered(status string) string {
+	return Catalog.Say("problemServerAnswered", map[string]any{"status": status})
+}
+
+// ProblemServerAnswered says "the server answered {status}"
+// in the language of msgs.
+func (msgs Messages) ProblemServerAnswered(status string) string {
+	return Catalog.Format(msgs.locale, "problemServerAnswered", map[string]any{"status": status})
+}
+
+// ProblemServerCert says "server certificate {index, number, ::group-off}"
+// in the language the app shows.
+func ProblemServerCert(index int) string {
+	return Catalog.Say("problemServerCert", map[string]any{"index": index})
+}
+
+// ProblemServerCert says "server certificate {index, number, ::group-off}"
+// in the language of msgs.
+func (msgs Messages) ProblemServerCert(index int) string {
+	return Catalog.Format(msgs.locale, "problemServerCert", map[string]any{"index": index})
+}
+
+// ProblemServerCertFile says "server certificate for {host}: choose a certificate file"
+// in the language the app shows.
+func ProblemServerCertFile(host string) string {
+	return Catalog.Say("problemServerCertFile", map[string]any{"host": host})
+}
+
+// ProblemServerCertFile says "server certificate for {host}: choose a certificate file"
+// in the language of msgs.
+func (msgs Messages) ProblemServerCertFile(host string) string {
+	return Catalog.Format(msgs.locale, "problemServerCertFile", map[string]any{"host": host})
+}
+
+// ProblemServerCertFormat says "server certificate for {host}: choose PEM or PKCS#12"
+// in the language the app shows.
+func ProblemServerCertFormat(host string) string {
+	return Catalog.Say("problemServerCertFormat", map[string]any{"host": host})
+}
+
+// ProblemServerCertFormat says "server certificate for {host}: choose PEM or PKCS#12"
+// in the language of msgs.
+func (msgs Messages) ProblemServerCertFormat(host string) string {
+	return Catalog.Format(msgs.locale, "problemServerCertFormat", map[string]any{"host": host})
+}
+
+// ProblemServerCertKey says "server certificate for {host}: choose a key file"
+// in the language the app shows.
+func ProblemServerCertKey(host string) string {
+	return Catalog.Say("problemServerCertKey", map[string]any{"host": host})
+}
+
+// ProblemServerCertKey says "server certificate for {host}: choose a key file"
+// in the language of msgs.
+func (msgs Messages) ProblemServerCertKey(host string) string {
+	return Catalog.Format(msgs.locale, "problemServerCertKey", map[string]any{"host": host})
+}
+
+// ProblemSessionDuplicate says "session has duplicate exchange IDs"
+// in the language the app shows.
+func ProblemSessionDuplicate() string {
+	return Catalog.Say("problemSessionDuplicate", nil)
+}
+
+// ProblemSessionDuplicate says "session has duplicate exchange IDs"
+// in the language of msgs.
+func (msgs Messages) ProblemSessionDuplicate() string {
+	return Catalog.Format(msgs.locale, "problemSessionDuplicate", nil)
+}
+
+// ProblemSessionEmpty says "{file}: no entries"
+// in the language the app shows.
+func ProblemSessionEmpty(file string) string {
+	return Catalog.Say("problemSessionEmpty", map[string]any{"file": file})
+}
+
+// ProblemSessionEmpty says "{file}: no entries"
+// in the language of msgs.
+func (msgs Messages) ProblemSessionEmpty(file string) string {
+	return Catalog.Format(msgs.locale, "problemSessionEmpty", map[string]any{"file": file})
+}
+
+// ProblemSessionFile says "choose a regular session file no larger than 48 MiB"
+// in the language the app shows.
+func ProblemSessionFile() string {
+	return Catalog.Say("problemSessionFile", nil)
+}
+
+// ProblemSessionFile says "choose a regular session file no larger than 48 MiB"
+// in the language of msgs.
+func (msgs Messages) ProblemSessionFile() string {
+	return Catalog.Format(msgs.locale, "problemSessionFile", nil)
+}
+
+// ProblemSessionNoHTTP says "this session has no HTTP(S) flows"
+// in the language the app shows.
+func ProblemSessionNoHTTP() string {
+	return Catalog.Say("problemSessionNoHTTP", nil)
+}
+
+// ProblemSessionNoHTTP says "this session has no HTTP(S) flows"
+// in the language of msgs.
+func (msgs Messages) ProblemSessionNoHTTP() string {
+	return Catalog.Format(msgs.locale, "problemSessionNoHTTP", nil)
+}
+
+// ProblemSessionNoURL says "{file}: no request with a URL"
+// in the language the app shows.
+func ProblemSessionNoURL(file string) string {
+	return Catalog.Say("problemSessionNoURL", map[string]any{"file": file})
+}
+
+// ProblemSessionNoURL says "{file}: no request with a URL"
+// in the language of msgs.
+func (msgs Messages) ProblemSessionNoURL(file string) string {
+	return Catalog.Format(msgs.locale, "problemSessionNoURL", map[string]any{"file": file})
+}
+
+// ProblemSessionOrphan says "session has messages without an exchange"
+// in the language the app shows.
+func ProblemSessionOrphan() string {
+	return Catalog.Say("problemSessionOrphan", nil)
+}
+
+// ProblemSessionOrphan says "session has messages without an exchange"
+// in the language of msgs.
+func (msgs Messages) ProblemSessionOrphan() string {
+	return Catalog.Format(msgs.locale, "problemSessionOrphan", nil)
+}
+
+// ProblemSettingsDir says "the settings directory is unknown"
+// in the language the app shows.
+func ProblemSettingsDir() string {
+	return Catalog.Say("problemSettingsDir", nil)
+}
+
+// ProblemSettingsDir says "the settings directory is unknown"
+// in the language of msgs.
+func (msgs Messages) ProblemSettingsDir() string {
+	return Catalog.Format(msgs.locale, "problemSettingsDir", nil)
+}
+
+// ProblemSigningCA says "signing CA"
+// in the language the app shows.
+func ProblemSigningCA() string {
+	return Catalog.Say("problemSigningCA", nil)
+}
+
+// ProblemSigningCA says "signing CA"
+// in the language of msgs.
+func (msgs Messages) ProblemSigningCA() string {
+	return Catalog.Format(msgs.locale, "problemSigningCA", nil)
+}
+
+// ProblemSigningCADir says "signing CA: the CA directory is unavailable"
+// in the language the app shows.
+func ProblemSigningCADir() string {
+	return Catalog.Say("problemSigningCADir", nil)
+}
+
+// ProblemSigningCADir says "signing CA: the CA directory is unavailable"
+// in the language of msgs.
+func (msgs Messages) ProblemSigningCADir() string {
+	return Catalog.Format(msgs.locale, "problemSigningCADir", nil)
+}
+
+// ProblemSigningCAKeyMissing says "signing CA: the sealed private key is missing; import the certificate and key again"
+// in the language the app shows.
+func ProblemSigningCAKeyMissing() string {
+	return Catalog.Say("problemSigningCAKeyMissing", nil)
+}
+
+// ProblemSigningCAKeyMissing says "signing CA: the sealed private key is missing; import the certificate and key again"
+// in the language of msgs.
+func (msgs Messages) ProblemSigningCAKeyMissing() string {
+	return Catalog.Format(msgs.locale, "problemSigningCAKeyMissing", nil)
+}
+
+// ProblemSigningCAPair says "signing CA: choose both the certificate and the private key"
+// in the language the app shows.
+func ProblemSigningCAPair() string {
+	return Catalog.Say("problemSigningCAPair", nil)
+}
+
+// ProblemSigningCAPair says "signing CA: choose both the certificate and the private key"
+// in the language of msgs.
+func (msgs Messages) ProblemSigningCAPair() string {
+	return Catalog.Format(msgs.locale, "problemSigningCAPair", nil)
+}
+
+// ProblemSocketConnect says "connect before sending"
+// in the language the app shows.
+func ProblemSocketConnect() string {
+	return Catalog.Say("problemSocketConnect", nil)
+}
+
+// ProblemSocketConnect says "connect before sending"
+// in the language of msgs.
+func (msgs Messages) ProblemSocketConnect() string {
+	return Catalog.Format(msgs.locale, "problemSocketConnect", nil)
+}
+
+// ProblemSocketKind says "send a text or binary data message"
+// in the language the app shows.
+func ProblemSocketKind() string {
+	return Catalog.Say("problemSocketKind", nil)
+}
+
+// ProblemSocketKind says "send a text or binary data message"
+// in the language of msgs.
+func (msgs Messages) ProblemSocketKind() string {
+	return Catalog.Format(msgs.locale, "problemSocketKind", nil)
+}
+
+// ProblemSocketSize says "messages are limited to 1 MiB"
+// in the language the app shows.
+func ProblemSocketSize() string {
+	return Catalog.Say("problemSocketSize", nil)
+}
+
+// ProblemSocketSize says "messages are limited to 1 MiB"
+// in the language of msgs.
+func (msgs Messages) ProblemSocketSize() string {
+	return Catalog.Format(msgs.locale, "problemSocketSize", nil)
+}
+
+// ProblemSocketText says "text messages must be valid UTF-8; use binary for arbitrary bytes"
+// in the language the app shows.
+func ProblemSocketText() string {
+	return Catalog.Say("problemSocketText", nil)
+}
+
+// ProblemSocketText says "text messages must be valid UTF-8; use binary for arbitrary bytes"
+// in the language of msgs.
+func (msgs Messages) ProblemSocketText() string {
+	return Catalog.Format(msgs.locale, "problemSocketText", nil)
+}
+
+// ProblemStartCapture says "start capture first"
+// in the language the app shows.
+func ProblemStartCapture() string {
+	return Catalog.Say("problemStartCapture", nil)
+}
+
+// ProblemStartCapture says "start capture first"
+// in the language of msgs.
+func (msgs Messages) ProblemStartCapture() string {
+	return Catalog.Format(msgs.locale, "problemStartCapture", nil)
+}
+
+// ProblemStorageUnavailable says "storage or application is unavailable"
+// in the language the app shows.
+func ProblemStorageUnavailable() string {
+	return Catalog.Say("problemStorageUnavailable", nil)
+}
+
+// ProblemStorageUnavailable says "storage or application is unavailable"
+// in the language of msgs.
+func (msgs Messages) ProblemStorageUnavailable() string {
+	return Catalog.Format(msgs.locale, "problemStorageUnavailable", nil)
+}
+
+// ProblemTargetChanged says "a target request changed; prepare the proposal again"
+// in the language the app shows.
+func ProblemTargetChanged() string {
+	return Catalog.Say("problemTargetChanged", nil)
+}
+
+// ProblemTargetChanged says "a target request changed; prepare the proposal again"
+// in the language of msgs.
+func (msgs Messages) ProblemTargetChanged() string {
+	return Catalog.Format(msgs.locale, "problemTargetChanged", nil)
+}
+
+// ProblemTargetRemoved says "a target request was removed; prepare the proposal again"
+// in the language the app shows.
+func ProblemTargetRemoved() string {
+	return Catalog.Say("problemTargetRemoved", nil)
+}
+
+// ProblemTargetRemoved says "a target request was removed; prepare the proposal again"
+// in the language of msgs.
+func (msgs Messages) ProblemTargetRemoved() string {
+	return Catalog.Format(msgs.locale, "problemTargetRemoved", nil)
+}
+
+// ProblemTokenAnalysis says "choose a completed token-link analysis"
+// in the language the app shows.
+func ProblemTokenAnalysis() string {
+	return Catalog.Say("problemTokenAnalysis", nil)
+}
+
+// ProblemTokenAnalysis says "choose a completed token-link analysis"
+// in the language of msgs.
+func (msgs Messages) ProblemTokenAnalysis() string {
+	return Catalog.Format(msgs.locale, "problemTokenAnalysis", nil)
+}
+
+// ProblemTokenAuth says "consumer must have one matching explicit Bearer header or Bearer Auth; inherited/other Auth is not overwritten"
+// in the language the app shows.
+func ProblemTokenAuth() string {
+	return Catalog.Say("problemTokenAuth", nil)
+}
+
+// ProblemTokenAuth says "consumer must have one matching explicit Bearer header or Bearer Auth; inherited/other Auth is not overwritten"
+// in the language of msgs.
+func (msgs Messages) ProblemTokenAuth() string {
+	return Catalog.Format(msgs.locale, "problemTokenAuth", nil)
+}
+
+// ProblemTokenBearer says "saved Bearer value no longer matches the captured evidence"
+// in the language the app shows.
+func ProblemTokenBearer() string {
+	return Catalog.Say("problemTokenBearer", nil)
+}
+
+// ProblemTokenBearer says "saved Bearer value no longer matches the captured evidence"
+// in the language of msgs.
+func (msgs Messages) ProblemTokenBearer() string {
+	return Catalog.Format(msgs.locale, "problemTokenBearer", nil)
+}
+
+// ProblemTokenEditor says "close the target environment's variable editor first"
+// in the language the app shows.
+func ProblemTokenEditor() string {
+	return Catalog.Say("problemTokenEditor", nil)
+}
+
+// ProblemTokenEditor says "close the target environment's variable editor first"
+// in the language of msgs.
+func (msgs Messages) ProblemTokenEditor() string {
+	return Catalog.Format(msgs.locale, "problemTokenEditor", nil)
+}
+
+// ProblemTokenEnvironment says "select an existing environment and repair collection/environment storage first"
+// in the language the app shows.
+func ProblemTokenEnvironment() string {
+	return Catalog.Say("problemTokenEnvironment", nil)
+}
+
+// ProblemTokenEnvironment says "select an existing environment and repair collection/environment storage first"
+// in the language of msgs.
+func (msgs Messages) ProblemTokenEnvironment() string {
+	return Catalog.Format(msgs.locale, "problemTokenEnvironment", nil)
+}
+
+// ProblemTokenEnvironmentChanged says "environment changed; prepare the proposal again"
+// in the language the app shows.
+func ProblemTokenEnvironmentChanged() string {
+	return Catalog.Say("problemTokenEnvironmentChanged", nil)
+}
+
+// ProblemTokenEnvironmentChanged says "environment changed; prepare the proposal again"
+// in the language of msgs.
+func (msgs Messages) ProblemTokenEnvironmentChanged() string {
+	return Catalog.Format(msgs.locale, "problemTokenEnvironmentChanged", nil)
+}
+
+// ProblemTokenEnvironmentRemoved says "environment was removed; prepare the proposal again"
+// in the language the app shows.
+func ProblemTokenEnvironmentRemoved() string {
+	return Catalog.Say("problemTokenEnvironmentRemoved", nil)
+}
+
+// ProblemTokenEnvironmentRemoved says "environment was removed; prepare the proposal again"
+// in the language of msgs.
+func (msgs Messages) ProblemTokenEnvironmentRemoved() string {
+	return Catalog.Format(msgs.locale, "problemTokenEnvironmentRemoved", nil)
+}
+
+// ProblemTokenGlobals says "global variables changed; prepare the proposal again"
+// in the language the app shows.
+func ProblemTokenGlobals() string {
+	return Catalog.Say("problemTokenGlobals", nil)
+}
+
+// ProblemTokenGlobals says "global variables changed; prepare the proposal again"
+// in the language of msgs.
+func (msgs Messages) ProblemTokenGlobals() string {
+	return Catalog.Format(msgs.locale, "problemTokenGlobals", nil)
+}
+
+// ProblemTokenHeader says "consumer must have one explicit Authorization header"
+// in the language the app shows.
+func ProblemTokenHeader() string {
+	return Catalog.Say("problemTokenHeader", nil)
+}
+
+// ProblemTokenHeader says "consumer must have one explicit Authorization header"
+// in the language of msgs.
+func (msgs Messages) ProblemTokenHeader() string {
+	return Catalog.Format(msgs.locale, "problemTokenHeader", nil)
+}
+
+// ProblemTokenInherited says "consumer uses inherited or non-Bearer Auth; make its Bearer Auth explicit before applying"
+// in the language the app shows.
+func ProblemTokenInherited() string {
+	return Catalog.Say("problemTokenInherited", nil)
+}
+
+// ProblemTokenInherited says "consumer uses inherited or non-Bearer Auth; make its Bearer Auth explicit before applying"
+// in the language of msgs.
+func (msgs Messages) ProblemTokenInherited() string {
+	return Catalog.Format(msgs.locale, "problemTokenInherited", nil)
+}
+
+// ProblemTokenLinked says "source is already linked to another environment"
+// in the language the app shows.
+func ProblemTokenLinked() string {
+	return Catalog.Say("problemTokenLinked", nil)
+}
+
+// ProblemTokenLinked says "source is already linked to another environment"
+// in the language of msgs.
+func (msgs Messages) ProblemTokenLinked() string {
+	return Catalog.Format(msgs.locale, "problemTokenLinked", nil)
+}
+
+// ProblemTokenMatch says "each capture must match exactly one saved request in the selected collection; save or disambiguate requests first"
+// in the language the app shows.
+func ProblemTokenMatch() string {
+	return Catalog.Say("problemTokenMatch", nil)
+}
+
+// ProblemTokenMatch says "each capture must match exactly one saved request in the selected collection; save or disambiguate requests first"
+// in the language of msgs.
+func (msgs Messages) ProblemTokenMatch() string {
+	return Catalog.Format(msgs.locale, "problemTokenMatch", nil)
+}
+
+// ProblemTokenMetadata says "selected flow metadata exceeds 64 KiB"
+// in the language the app shows.
+func ProblemTokenMetadata() string {
+	return Catalog.Say("problemTokenMetadata", nil)
+}
+
+// ProblemTokenMetadata says "selected flow metadata exceeds 64 KiB"
+// in the language of msgs.
+func (msgs Messages) ProblemTokenMetadata() string {
+	return Catalog.Format(msgs.locale, "problemTokenMetadata", nil)
+}
+
+// ProblemTokenRecording says "stop collection recording and wait for pending work first"
+// in the language the app shows.
+func ProblemTokenRecording() string {
+	return Catalog.Say("problemTokenRecording", nil)
+}
+
+// ProblemTokenRecording says "stop collection recording and wait for pending work first"
+// in the language of msgs.
+func (msgs Messages) ProblemTokenRecording() string {
+	return Catalog.Format(msgs.locale, "problemTokenRecording", nil)
+}
+
+// ProblemTokenRecordingPrepare says "stop collection recording and wait for pending work before preparing token links"
+// in the language the app shows.
+func ProblemTokenRecordingPrepare() string {
+	return Catalog.Say("problemTokenRecordingPrepare", nil)
+}
+
+// ProblemTokenRecordingPrepare says "stop collection recording and wait for pending work before preparing token links"
+// in the language of msgs.
+func (msgs Messages) ProblemTokenRecordingPrepare() string {
+	return Catalog.Format(msgs.locale, "problemTokenRecordingPrepare", nil)
+}
+
+// ProblemTokenReserve says "could not reserve private Current value; reload environments before retrying"
+// in the language the app shows.
+func ProblemTokenReserve() string {
+	return Catalog.Say("problemTokenReserve", nil)
+}
+
+// ProblemTokenReserve says "could not reserve private Current value; reload environments before retrying"
+// in the language of msgs.
+func (msgs Messages) ProblemTokenReserve() string {
+	return Catalog.Format(msgs.locale, "problemTokenReserve", nil)
+}
+
+// ProblemTokenSame says "source and consumer must be different saved requests"
+// in the language the app shows.
+func ProblemTokenSame() string {
+	return Catalog.Say("problemTokenSame", nil)
+}
+
+// ProblemTokenSame says "source and consumer must be different saved requests"
+// in the language of msgs.
+func (msgs Messages) ProblemTokenSame() string {
+	return Catalog.Format(msgs.locale, "problemTokenSame", nil)
+}
+
+// ProblemTokenSaveFailed says "collection save failed; private empty Current value was kept. Some files may be saved; reload collections before prep…"
+// in the language the app shows.
+func ProblemTokenSaveFailed() string {
+	return Catalog.Say("problemTokenSaveFailed", nil)
+}
+
+// ProblemTokenSaveFailed says "collection save failed; private empty Current value was kept. Some files may be saved; reload collections before prep…"
+// in the language of msgs.
+func (msgs Messages) ProblemTokenSaveFailed() string {
+	return Catalog.Format(msgs.locale, "problemTokenSaveFailed", nil)
+}
+
+// ProblemTokenVariable says "choose a new variable name (letters, digits and underscores; at most 64 characters)"
+// in the language the app shows.
+func ProblemTokenVariable() string {
+	return Catalog.Say("problemTokenVariable", nil)
+}
+
+// ProblemTokenVariable says "choose a new variable name (letters, digits and underscores; at most 64 characters)"
+// in the language of msgs.
+func (msgs Messages) ProblemTokenVariable() string {
+	return Catalog.Format(msgs.locale, "problemTokenVariable", nil)
+}
+
+// ProblemTokenVariableUsed says "variable name is now in use; prepare the proposal again"
+// in the language the app shows.
+func ProblemTokenVariableUsed() string {
+	return Catalog.Say("problemTokenVariableUsed", nil)
+}
+
+// ProblemTokenVariableUsed says "variable name is now in use; prepare the proposal again"
+// in the language of msgs.
+func (msgs Messages) ProblemTokenVariableUsed() string {
+	return Catalog.Format(msgs.locale, "problemTokenVariableUsed", nil)
+}
+
+// ProblemTunnelNoRequest says "an encrypted tunnel has no captured HTTP request"
+// in the language the app shows.
+func ProblemTunnelNoRequest() string {
+	return Catalog.Say("problemTunnelNoRequest", nil)
+}
+
+// ProblemTunnelNoRequest says "an encrypted tunnel has no captured HTTP request"
+// in the language of msgs.
+func (msgs Messages) ProblemTunnelNoRequest() string {
+	return Catalog.Format(msgs.locale, "problemTunnelNoRequest", nil)
+}
+
+// ProblemUpstream says "upstream"
+// in the language the app shows.
+func ProblemUpstream() string {
+	return Catalog.Say("problemUpstream", nil)
+}
+
+// ProblemUpstream says "upstream"
+// in the language of msgs.
+func (msgs Messages) ProblemUpstream() string {
+	return Catalog.Format(msgs.locale, "problemUpstream", nil)
+}
+
+// ProblemUpstreamBypass says "bypass \"{pattern}\""
+// in the language the app shows.
+func ProblemUpstreamBypass(pattern string) string {
+	return Catalog.Say("problemUpstreamBypass", map[string]any{"pattern": pattern})
+}
+
+// ProblemUpstreamBypass says "bypass \"{pattern}\""
+// in the language of msgs.
+func (msgs Messages) ProblemUpstreamBypass(pattern string) string {
+	return Catalog.Format(msgs.locale, "problemUpstreamBypass", map[string]any{"pattern": pattern})
+}
+
+// ProblemUpstreamChanged says "upstream changed while the import was loading"
+// in the language the app shows.
+func ProblemUpstreamChanged() string {
+	return Catalog.Say("problemUpstreamChanged", nil)
+}
+
+// ProblemUpstreamChanged says "upstream changed while the import was loading"
+// in the language of msgs.
+func (msgs Messages) ProblemUpstreamChanged() string {
+	return Catalog.Format(msgs.locale, "problemUpstreamChanged", nil)
+}
+
+// ProblemUpstreamCredential says "credential {index, number, ::group-off}"
+// in the language the app shows.
+func ProblemUpstreamCredential(index int) string {
+	return Catalog.Say("problemUpstreamCredential", map[string]any{"index": index})
+}
+
+// ProblemUpstreamCredential says "credential {index, number, ::group-off}"
+// in the language of msgs.
+func (msgs Messages) ProblemUpstreamCredential(index int) string {
+	return Catalog.Format(msgs.locale, "problemUpstreamCredential", map[string]any{"index": index})
+}
+
+// ProblemUpstreamDefault says "default"
+// in the language the app shows.
+func ProblemUpstreamDefault() string {
+	return Catalog.Say("problemUpstreamDefault", nil)
+}
+
+// ProblemUpstreamDefault says "default"
+// in the language of msgs.
+func (msgs Messages) ProblemUpstreamDefault() string {
+	return Catalog.Format(msgs.locale, "problemUpstreamDefault", nil)
+}
+
+// ProblemUpstreamDirect says "default: leave the address empty to connect directly"
+// in the language the app shows.
+func ProblemUpstreamDirect() string {
+	return Catalog.Say("problemUpstreamDirect", nil)
+}
+
+// ProblemUpstreamDirect says "default: leave the address empty to connect directly"
+// in the language of msgs.
+func (msgs Messages) ProblemUpstreamDirect() string {
+	return Catalog.Format(msgs.locale, "problemUpstreamDirect", nil)
+}
+
+// ProblemUpstreamRule says "rule {index, number, ::group-off}"
+// in the language the app shows.
+func ProblemUpstreamRule(index int) string {
+	return Catalog.Say("problemUpstreamRule", map[string]any{"index": index})
+}
+
+// ProblemUpstreamRule says "rule {index, number, ::group-off}"
+// in the language of msgs.
+func (msgs Messages) ProblemUpstreamRule(index int) string {
+	return Catalog.Format(msgs.locale, "problemUpstreamRule", map[string]any{"index": index})
+}
+
+// ProblemUpstreamRuleExample says "rule {index, number, ::group-off}: write a host pattern and an upstream, such as *.example.com socks5://127.0.0.1:1080"
+// in the language the app shows.
+func ProblemUpstreamRuleExample(index int) string {
+	return Catalog.Say("problemUpstreamRuleExample", map[string]any{"index": index})
+}
+
+// ProblemUpstreamRuleExample says "rule {index, number, ::group-off}: write a host pattern and an upstream, such as *.example.com socks5://127.0.0.1:1080"
+// in the language of msgs.
+func (msgs Messages) ProblemUpstreamRuleExample(index int) string {
+	return Catalog.Format(msgs.locale, "problemUpstreamRuleExample", map[string]any{"index": index})
+}
+
+// ProblemVariableDuplicate says "variable names must be unique"
+// in the language the app shows.
+func ProblemVariableDuplicate() string {
+	return Catalog.Say("problemVariableDuplicate", nil)
+}
+
+// ProblemVariableDuplicate says "variable names must be unique"
+// in the language of msgs.
+func (msgs Messages) ProblemVariableDuplicate() string {
+	return Catalog.Format(msgs.locale, "problemVariableDuplicate", nil)
+}
+
+// ProblemVariableName says "variable names must be nonempty and contain no braces"
+// in the language the app shows.
+func ProblemVariableName() string {
+	return Catalog.Say("problemVariableName", nil)
+}
+
+// ProblemVariableName says "variable names must be nonempty and contain no braces"
+// in the language of msgs.
+func (msgs Messages) ProblemVariableName() string {
+	return Catalog.Format(msgs.locale, "problemVariableName", nil)
+}
+
+// ProblemVaultKeep says "keep the vault key"
+// in the language the app shows.
+func ProblemVaultKeep() string {
+	return Catalog.Say("problemVaultKeep", nil)
+}
+
+// ProblemVaultKeep says "keep the vault key"
+// in the language of msgs.
+func (msgs Messages) ProblemVaultKeep() string {
+	return Catalog.Format(msgs.locale, "problemVaultKeep", nil)
+}
+
+// ProblemVaultLocked says "the vault is locked"
+// in the language the app shows.
+func ProblemVaultLocked() string {
+	return Catalog.Say("problemVaultLocked", nil)
+}
+
+// ProblemVaultLocked says "the vault is locked"
+// in the language of msgs.
+func (msgs Messages) ProblemVaultLocked() string {
+	return Catalog.Format(msgs.locale, "problemVaultLocked", nil)
+}
+
+// ProblemVaultMissing says "the vault key is missing from this system's credential store, so the vault cannot be opened"
+// in the language the app shows.
+func ProblemVaultMissing() string {
+	return Catalog.Say("problemVaultMissing", nil)
+}
+
+// ProblemVaultMissing says "the vault key is missing from this system's credential store, so the vault cannot be opened"
+// in the language of msgs.
+func (msgs Messages) ProblemVaultMissing() string {
+	return Catalog.Format(msgs.locale, "problemVaultMissing", nil)
+}
+
+// ProblemVaultRead says "read the vault key"
+// in the language the app shows.
+func ProblemVaultRead() string {
+	return Catalog.Say("problemVaultRead", nil)
+}
+
+// ProblemVaultRead says "read the vault key"
+// in the language of msgs.
+func (msgs Messages) ProblemVaultRead() string {
+	return Catalog.Format(msgs.locale, "problemVaultRead", nil)
+}
+
+// ProblemWizardCredentialName says "credential variable names must be unique identifiers"
+// in the language the app shows.
+func ProblemWizardCredentialName() string {
+	return Catalog.Say("problemWizardCredentialName", nil)
+}
+
+// ProblemWizardCredentialName says "credential variable names must be unique identifiers"
+// in the language of msgs.
+func (msgs Messages) ProblemWizardCredentialName() string {
+	return Catalog.Format(msgs.locale, "problemWizardCredentialName", nil)
+}
+
+// ProblemWizardEndpoint says "select at least one endpoint"
+// in the language the app shows.
+func ProblemWizardEndpoint() string {
+	return Catalog.Say("problemWizardEndpoint", nil)
+}
+
+// ProblemWizardEndpoint says "select at least one endpoint"
+// in the language of msgs.
+func (msgs Messages) ProblemWizardEndpoint() string {
+	return Catalog.Format(msgs.locale, "problemWizardEndpoint", nil)
+}
+
+// ProblemWizardHostName says "host variable names must be unique identifiers"
+// in the language the app shows.
+func ProblemWizardHostName() string {
+	return Catalog.Say("problemWizardHostName", nil)
+}
+
+// ProblemWizardHostName says "host variable names must be unique identifiers"
+// in the language of msgs.
+func (msgs Messages) ProblemWizardHostName() string {
+	return Catalog.Format(msgs.locale, "problemWizardHostName", nil)
+}
+
+// ProblemWizardMerge says "merge endpoints with the same host, method and path depth"
+// in the language the app shows.
+func ProblemWizardMerge() string {
+	return Catalog.Say("problemWizardMerge", nil)
+}
+
+// ProblemWizardMerge says "merge endpoints with the same host, method and path depth"
+// in the language of msgs.
+func (msgs Messages) ProblemWizardMerge() string {
+	return Catalog.Format(msgs.locale, "problemWizardMerge", nil)
+}
+
+// ProblemWizardNameReuse says "path parameters must not reuse host or credential variable names"
+// in the language the app shows.
+func ProblemWizardNameReuse() string {
+	return Catalog.Say("problemWizardNameReuse", nil)
+}
+
+// ProblemWizardNameReuse says "path parameters must not reuse host or credential variable names"
+// in the language of msgs.
+func (msgs Messages) ProblemWizardNameReuse() string {
+	return Catalog.Format(msgs.locale, "problemWizardNameReuse", nil)
+}
+
+// ProblemWizardNames says "name the collection and environment"
+// in the language the app shows.
+func ProblemWizardNames() string {
+	return Catalog.Say("problemWizardNames", nil)
+}
+
+// ProblemWizardNames says "name the collection and environment"
+// in the language of msgs.
+func (msgs Messages) ProblemWizardNames() string {
+	return Catalog.Format(msgs.locale, "problemWizardNames", nil)
+}
+
+// ProblemWizardPathName says "path parameter names must be identifiers"
+// in the language the app shows.
+func ProblemWizardPathName() string {
+	return Catalog.Say("problemWizardPathName", nil)
+}
+
+// ProblemWizardPathName says "path parameter names must be identifiers"
+// in the language of msgs.
+func (msgs Messages) ProblemWizardPathName() string {
+	return Catalog.Format(msgs.locale, "problemWizardPathName", nil)
+}
+
+// ProblemWizardRequestName says "every request needs a name"
+// in the language the app shows.
+func ProblemWizardRequestName() string {
+	return Catalog.Say("problemWizardRequestName", nil)
+}
+
+// ProblemWizardRequestName says "every request needs a name"
+// in the language of msgs.
+func (msgs Messages) ProblemWizardRequestName() string {
+	return Catalog.Format(msgs.locale, "problemWizardRequestName", nil)
+}
+
+// ProblemWizardTemplate says "templates must start with / and use :name for whole path parameters"
+// in the language the app shows.
+func ProblemWizardTemplate() string {
+	return Catalog.Say("problemWizardTemplate", nil)
+}
+
+// ProblemWizardTemplate says "templates must start with / and use :name for whole path parameters"
+// in the language of msgs.
+func (msgs Messages) ProblemWizardTemplate() string {
+	return Catalog.Format(msgs.locale, "problemWizardTemplate", nil)
+}
+
+// ProblemWrongLink says "{path} points at {target}, not this app's {name}"
+// in the language the app shows.
+func ProblemWrongLink(path string, target string, name string) string {
+	return Catalog.Say("problemWrongLink", map[string]any{"path": path, "target": target, "name": name})
+}
+
+// ProblemWrongLink says "{path} points at {target}, not this app's {name}"
+// in the language of msgs.
+func (msgs Messages) ProblemWrongLink(path string, target string, name string) string {
+	return Catalog.Format(msgs.locale, "problemWrongLink", map[string]any{"path": path, "target": target, "name": name})
+}
+
+// ProblemAddonExists says "an addon named \"{name}\" exists"
+// in the language the app shows.
+func ProblemAddonExists(name string) string {
+	return Catalog.Say("problemAddonExists", map[string]any{"name": name})
+}
+
+// ProblemAddonExists says "an addon named \"{name}\" exists"
+// in the language of msgs.
+func (msgs Messages) ProblemAddonExists(name string) string {
+	return Catalog.Format(msgs.locale, "problemAddonExists", map[string]any{"name": name})
+}
+
+// ProblemScriptExists says "a script named \"{name}\" exists"
+// in the language the app shows.
+func ProblemScriptExists(name string) string {
+	return Catalog.Say("problemScriptExists", map[string]any{"name": name})
+}
+
+// ProblemScriptExists says "a script named \"{name}\" exists"
+// in the language of msgs.
+func (msgs Messages) ProblemScriptExists(name string) string {
+	return Catalog.Format(msgs.locale, "problemScriptExists", map[string]any{"name": name})
+}
+
+// ProblemCLIMissing says "the app package does not include {name}"
+// in the language the app shows.
+func ProblemCLIMissing(name string) string {
+	return Catalog.Say("problemCLIMissing", map[string]any{"name": name})
+}
+
+// ProblemCLIMissing says "the app package does not include {name}"
+// in the language of msgs.
+func (msgs Messages) ProblemCLIMissing(name string) string {
+	return Catalog.Format(msgs.locale, "problemCLIMissing", map[string]any{"name": name})
+}
+
+// ProblemDamagedFileMoved says "{reason}; moved damaged file to {path}"
+// in the language the app shows.
+func ProblemDamagedFileMoved(reason string, path string) string {
+	return Catalog.Say("problemDamagedFileMoved", map[string]any{"reason": reason, "path": path})
+}
+
+// ProblemDamagedFileMoved says "{reason}; moved damaged file to {path}"
+// in the language of msgs.
+func (msgs Messages) ProblemDamagedFileMoved(reason string, path string) string {
+	return Catalog.Format(msgs.locale, "problemDamagedFileMoved", map[string]any{"reason": reason, "path": path})
+}
+
+// ProblemDamagedFileStays says "{reason}; could not move damaged file: {cause}"
+// in the language the app shows.
+func ProblemDamagedFileStays(reason string, cause string) string {
+	return Catalog.Say("problemDamagedFileStays", map[string]any{"reason": reason, "cause": cause})
+}
+
+// ProblemDamagedFileStays says "{reason}; could not move damaged file: {cause}"
+// in the language of msgs.
+func (msgs Messages) ProblemDamagedFileStays(reason string, cause string) string {
+	return Catalog.Format(msgs.locale, "problemDamagedFileStays", map[string]any{"reason": reason, "cause": cause})
+}
+
+// ProblemImportStopped says "import stopped unexpectedly ({kind})"
+// in the language the app shows.
+func ProblemImportStopped(kind string) string {
+	return Catalog.Say("problemImportStopped", map[string]any{"kind": kind})
+}
+
+// ProblemImportStopped says "import stopped unexpectedly ({kind})"
+// in the language of msgs.
+func (msgs Messages) ProblemImportStopped(kind string) string {
+	return Catalog.Format(msgs.locale, "problemImportStopped", map[string]any{"kind": kind})
+}
+
+// ProblemNotConfig says "not a {app} configuration"
+// in the language the app shows.
+func ProblemNotConfig(app string) string {
+	return Catalog.Say("problemNotConfig", map[string]any{"app": app})
+}
+
+// ProblemNotConfig says "not a {app} configuration"
+// in the language of msgs.
+func (msgs Messages) ProblemNotConfig(app string) string {
+	return Catalog.Format(msgs.locale, "problemNotConfig", map[string]any{"app": app})
+}
+
+// ProblemWizardExample says "{name} example {status}: {reason}; deselect this response to continue"
+// in the language the app shows.
+func ProblemWizardExample(name string, status string, reason string) string {
+	return Catalog.Say("problemWizardExample", map[string]any{"name": name, "status": status, "reason": reason})
+}
+
+// ProblemWizardExample says "{name} example {status}: {reason}; deselect this response to continue"
+// in the language of msgs.
+func (msgs Messages) ProblemWizardExample(name string, status string, reason string) string {
+	return Catalog.Format(msgs.locale, "problemWizardExample", map[string]any{"name": name, "status": status, "reason": reason})
+}
+
+// VaultNameColumn says "NAME"
+// in the language the app shows.
+func VaultNameColumn() string {
+	return Catalog.Say("vaultNameColumn", nil)
+}
+
+// VaultNameColumn says "NAME"
+// in the language of msgs.
+func (msgs Messages) VaultNameColumn() string {
+	return Catalog.Format(msgs.locale, "vaultNameColumn", nil)
+}
+
+// VaultValueColumn says "VALUE"
+// in the language the app shows.
+func VaultValueColumn() string {
+	return Catalog.Say("vaultValueColumn", nil)
+}
+
+// VaultValueColumn says "VALUE"
+// in the language of msgs.
+func (msgs Messages) VaultValueColumn() string {
+	return Catalog.Format(msgs.locale, "vaultValueColumn", nil)
+}
+
+// VaultDomainsColumn says "ALLOWED DOMAINS"
+// in the language the app shows.
+func VaultDomainsColumn() string {
+	return Catalog.Say("vaultDomainsColumn", nil)
+}
+
+// VaultDomainsColumn says "ALLOWED DOMAINS"
+// in the language of msgs.
+func (msgs Messages) VaultDomainsColumn() string {
+	return Catalog.Format(msgs.locale, "vaultDomainsColumn", nil)
+}
+
+// ScriptNoun says "script"
+// in the language the app shows.
+func ScriptNoun() string {
+	return Catalog.Say("scriptNoun", nil)
+}
+
+// ScriptNoun says "script"
+// in the language of msgs.
+func (msgs Messages) ScriptNoun() string {
+	return Catalog.Format(msgs.locale, "scriptNoun", nil)
+}
+
+// AddonNoun says "addon"
+// in the language the app shows.
+func AddonNoun() string {
+	return Catalog.Say("addonNoun", nil)
+}
+
+// AddonNoun says "addon"
+// in the language of msgs.
+func (msgs Messages) AddonNoun() string {
+	return Catalog.Format(msgs.locale, "addonNoun", nil)
+}
+
+// NetworkDownNoun says "Download"
+// in the language the app shows.
+func NetworkDownNoun() string {
+	return Catalog.Say("networkDownNoun", nil)
+}
+
+// NetworkDownNoun says "Download"
+// in the language of msgs.
+func (msgs Messages) NetworkDownNoun() string {
+	return Catalog.Format(msgs.locale, "networkDownNoun", nil)
+}
+
+// NetworkUpNoun says "Upload"
+// in the language the app shows.
+func NetworkUpNoun() string {
+	return Catalog.Say("networkUpNoun", nil)
+}
+
+// NetworkUpNoun says "Upload"
+// in the language of msgs.
+func (msgs Messages) NetworkUpNoun() string {
+	return Catalog.Format(msgs.locale, "networkUpNoun", nil)
+}
+
+// NetworkFailureNoun says "Failure"
+// in the language the app shows.
+func NetworkFailureNoun() string {
+	return Catalog.Say("networkFailureNoun", nil)
+}
+
+// NetworkFailureNoun says "Failure"
+// in the language of msgs.
+func (msgs Messages) NetworkFailureNoun() string {
+	return Catalog.Format(msgs.locale, "networkFailureNoun", nil)
+}
+
+// ProblemNoEntries says "the file has no entries"
+// in the language the app shows.
+func ProblemNoEntries() string {
+	return Catalog.Say("problemNoEntries", nil)
+}
+
+// ProblemNoEntries says "the file has no entries"
+// in the language of msgs.
+func (msgs Messages) ProblemNoEntries() string {
+	return Catalog.Format(msgs.locale, "problemNoEntries", nil)
+}
+
+// NoColor says "No color"
+// in the language the app shows.
+func NoColor() string {
+	return Catalog.Say("noColor", nil)
+}
+
+// NoColor says "No color"
+// in the language of msgs.
+func (msgs Messages) NoColor() string {
+	return Catalog.Format(msgs.locale, "noColor", nil)
+}
+
+// ProblemProtoRulesSaved says "Saved protobuf message rules: {reason}"
+// in the language the app shows.
+func ProblemProtoRulesSaved(reason string) string {
+	return Catalog.Say("problemProtoRulesSaved", map[string]any{"reason": reason})
+}
+
+// ProblemProtoRulesSaved says "Saved protobuf message rules: {reason}"
+// in the language of msgs.
+func (msgs Messages) ProblemProtoRulesSaved(reason string) string {
+	return Catalog.Format(msgs.locale, "problemProtoRulesSaved", map[string]any{"reason": reason})
+}
+
+// ProblemProtoRulesLocation says "Protobuf message rules location is unavailable"
+// in the language the app shows.
+func ProblemProtoRulesLocation() string {
+	return Catalog.Say("problemProtoRulesLocation", nil)
+}
+
+// ProblemProtoRulesLocation says "Protobuf message rules location is unavailable"
+// in the language of msgs.
+func (msgs Messages) ProblemProtoRulesLocation() string {
+	return Catalog.Format(msgs.locale, "problemProtoRulesLocation", nil)
+}
+
+// ProblemIntrospection says "introspection is disabled: {reason}"
+// in the language the app shows.
+func ProblemIntrospection(reason string) string {
+	return Catalog.Say("problemIntrospection", map[string]any{"reason": reason})
+}
+
+// ProblemIntrospection says "introspection is disabled: {reason}"
+// in the language of msgs.
+func (msgs Messages) ProblemIntrospection(reason string) string {
+	return Catalog.Format(msgs.locale, "problemIntrospection", map[string]any{"reason": reason})
+}
+
+// ProblemFolderSettings says "Collection and folder settings not saved: {reason}"
+// in the language the app shows.
+func ProblemFolderSettings(reason string) string {
+	return Catalog.Say("problemFolderSettings", map[string]any{"reason": reason})
+}
+
+// ProblemFolderSettings says "Collection and folder settings not saved: {reason}"
+// in the language of msgs.
+func (msgs Messages) ProblemFolderSettings(reason string) string {
+	return Catalog.Format(msgs.locale, "problemFolderSettings", map[string]any{"reason": reason})
+}
+
+// DiagFixProxySettings says "Proxy settings…"
+// in the language the app shows.
+func DiagFixProxySettings() string {
+	return Catalog.Say("diagFixProxySettings", nil)
+}
+
+// DiagFixProxySettings says "Proxy settings…"
+// in the language of msgs.
+func (msgs Messages) DiagFixProxySettings() string {
+	return Catalog.Format(msgs.locale, "diagFixProxySettings", nil)
+}
+
+// DiagFixStopSystemProxy says "Turn off system proxy"
+// in the language the app shows.
+func DiagFixStopSystemProxy() string {
+	return Catalog.Say("diagFixStopSystemProxy", nil)
+}
+
+// DiagFixStopSystemProxy says "Turn off system proxy"
+// in the language of msgs.
+func (msgs Messages) DiagFixStopSystemProxy() string {
+	return Catalog.Format(msgs.locale, "diagFixStopSystemProxy", nil)
+}
+
+// DiagFixDeviceSetup says "Device setup…"
+// in the language the app shows.
+func DiagFixDeviceSetup() string {
+	return Catalog.Say("diagFixDeviceSetup", nil)
+}
+
+// DiagFixDeviceSetup says "Device setup…"
+// in the language of msgs.
+func (msgs Messages) DiagFixDeviceSetup() string {
+	return Catalog.Format(msgs.locale, "diagFixDeviceSetup", nil)
+}
+
+// DiagFixClientSetup says "Client setup…"
+// in the language the app shows.
+func DiagFixClientSetup() string {
+	return Catalog.Say("diagFixClientSetup", nil)
+}
+
+// DiagFixClientSetup says "Client setup…"
+// in the language of msgs.
+func (msgs Messages) DiagFixClientSetup() string {
+	return Catalog.Format(msgs.locale, "diagFixClientSetup", nil)
+}
+
+// DiagFixInstallCa says "Install and trust CA…"
+// in the language the app shows.
+func DiagFixInstallCa() string {
+	return Catalog.Say("diagFixInstallCa", nil)
+}
+
+// DiagFixInstallCa says "Install and trust CA…"
+// in the language of msgs.
+func (msgs Messages) DiagFixInstallCa() string {
+	return Catalog.Format(msgs.locale, "diagFixInstallCa", nil)
+}
+
+// DiagFixCopyFingerprint says "Copy CA fingerprint"
+// in the language the app shows.
+func DiagFixCopyFingerprint() string {
+	return Catalog.Say("diagFixCopyFingerprint", nil)
+}
+
+// DiagFixCopyFingerprint says "Copy CA fingerprint"
+// in the language of msgs.
+func (msgs Messages) DiagFixCopyFingerprint() string {
+	return Catalog.Format(msgs.locale, "diagFixCopyFingerprint", nil)
+}
+
+// DiagFixDecryptHost says "Decrypt this host"
+// in the language the app shows.
+func DiagFixDecryptHost() string {
+	return Catalog.Say("diagFixDecryptHost", nil)
+}
+
+// DiagFixDecryptHost says "Decrypt this host"
+// in the language of msgs.
+func (msgs Messages) DiagFixDecryptHost() string {
+	return Catalog.Format(msgs.locale, "diagFixDecryptHost", nil)
+}
+
+// DiagPortHeld says "A fixed port that another program holds keeps capture stopped; choose another port or clear it."
+// in the language the app shows.
+func DiagPortHeld() string {
+	return Catalog.Say("diagPortHeld", nil)
+}
+
+// DiagPortHeld says "A fixed port that another program holds keeps capture stopped; choose another port or clear it."
+// in the language of msgs.
+func (msgs Messages) DiagPortHeld() string {
+	return Catalog.Format(msgs.locale, "diagPortHeld", nil)
+}
+
+// DiagStartToListen says "Start capture to listen again, or open Proxy settings to change the port."
+// in the language the app shows.
+func DiagStartToListen() string {
+	return Catalog.Say("diagStartToListen", nil)
+}
+
+// DiagStartToListen says "Start capture to listen again, or open Proxy settings to change the port."
+// in the language of msgs.
+func (msgs Messages) DiagStartToListen() string {
+	return Catalog.Format(msgs.locale, "diagStartToListen", nil)
+}
+
+// DiagAppsMayBypass says "Apps may ignore the system proxy or use their own; a matching OS setting does not prove their traffic reaches this app."
+// in the language the app shows.
+func DiagAppsMayBypass() string {
+	return Catalog.Say("diagAppsMayBypass", nil)
+}
+
+// DiagAppsMayBypass says "Apps may ignore the system proxy or use their own; a matching OS setting does not prove their traffic reaches this app."
+// in the language of msgs.
+func (msgs Messages) DiagAppsMayBypass() string {
+	return Catalog.Format(msgs.locale, "diagAppsMayBypass", nil)
+}
+
+// DiagClosedPort says "Traffic is sent to a closed port until capture starts or the system proxy is turned off."
+// in the language the app shows.
+func DiagClosedPort() string {
+	return Catalog.Say("diagClosedPort", nil)
+}
+
+// DiagClosedPort says "Traffic is sent to a closed port until capture starts or the system proxy is turned off."
+// in the language of msgs.
+func (msgs Messages) DiagClosedPort() string {
+	return Catalog.Format(msgs.locale, "diagClosedPort", nil)
+}
+
+// DiagProxyUnchanged says "The system proxy is not changed while capture is stopped."
+// in the language the app shows.
+func DiagProxyUnchanged() string {
+	return Catalog.Say("diagProxyUnchanged", nil)
+}
+
+// DiagProxyUnchanged says "The system proxy is not changed while capture is stopped."
+// in the language of msgs.
+func (msgs Messages) DiagProxyUnchanged() string {
+	return Catalog.Format(msgs.locale, "diagProxyUnchanged", nil)
+}
+
+// DiagDeviceNeedsCapture says "Device access is checked while capture is running."
+// in the language the app shows.
+func DiagDeviceNeedsCapture() string {
+	return Catalog.Say("diagDeviceNeedsCapture", nil)
+}
+
+// DiagDeviceNeedsCapture says "Device access is checked while capture is running."
+// in the language of msgs.
+func (msgs Messages) DiagDeviceNeedsCapture() string {
+	return Catalog.Format(msgs.locale, "diagDeviceNeedsCapture", nil)
+}
+
+// DiagNotSeenYet says "not seen yet"
+// in the language the app shows.
+func DiagNotSeenYet() string {
+	return Catalog.Say("diagNotSeenYet", nil)
+}
+
+// DiagNotSeenYet says "not seen yet"
+// in the language of msgs.
+func (msgs Messages) DiagNotSeenYet() string {
+	return Catalog.Format(msgs.locale, "diagNotSeenYet", nil)
+}
+
+// DiagLastProxyClient says "Last proxy client: {client}"
+// in the language the app shows.
+func DiagLastProxyClient(client string) string {
+	return Catalog.Say("diagLastProxyClient", map[string]any{"client": client})
+}
+
+// DiagLastProxyClient says "Last proxy client: {client}"
+// in the language of msgs.
+func (msgs Messages) DiagLastProxyClient(client string) string {
+	return Catalog.Format(msgs.locale, "diagLastProxyClient", map[string]any{"client": client})
+}
+
+// DiagLastCertDownload says "Last certificate download: {client}"
+// in the language the app shows.
+func DiagLastCertDownload(client string) string {
+	return Catalog.Say("diagLastCertDownload", map[string]any{"client": client})
+}
+
+// DiagLastCertDownload says "Last certificate download: {client}"
+// in the language of msgs.
+func (msgs Messages) DiagLastCertDownload(client string) string {
+	return Catalog.Format(msgs.locale, "diagLastCertDownload", map[string]any{"client": client})
+}
+
+// DiagNoDeviceSeen says "No device seen? Check the device's IP in the allow list, VPNs, the firewall and Wi-Fi client isolation."
+// in the language the app shows.
+func DiagNoDeviceSeen() string {
+	return Catalog.Say("diagNoDeviceSeen", nil)
+}
+
+// DiagNoDeviceSeen says "No device seen? Check the device's IP in the allow list, VPNs, the firewall and Wi-Fi client isolation."
+// in the language of msgs.
+func (msgs Messages) DiagNoDeviceSeen() string {
+	return Catalog.Format(msgs.locale, "diagNoDeviceSeen", nil)
+}
+
+// DiagClientSetupHint says "Client setup has an example for cURL, Node.js, Python and Go that sets the proxy and CA for one process only."
+// in the language the app shows.
+func DiagClientSetupHint() string {
+	return Catalog.Say("diagClientSetupHint", nil)
+}
+
+// DiagClientSetupHint says "Client setup has an example for cURL, Node.js, Python and Go that sets the proxy and CA for one process only."
+// in the language of msgs.
+func (msgs Messages) DiagClientSetupHint() string {
+	return Catalog.Format(msgs.locale, "diagClientSetupHint", nil)
+}
+
+// DiagOwnTrustStores says "Clients with their own trust store (Firefox, Java, Node.js, Python) need the CA added separately."
+// in the language the app shows.
+func DiagOwnTrustStores() string {
+	return Catalog.Say("diagOwnTrustStores", nil)
+}
+
+// DiagOwnTrustStores says "Clients with their own trust store (Firefox, Java, Node.js, Python) need the CA added separately."
+// in the language of msgs.
+func (msgs Messages) DiagOwnTrustStores() string {
+	return Catalog.Format(msgs.locale, "diagOwnTrustStores", nil)
+}
+
+// DiagCaFingerprint says "CA SHA-256 {fingerprint}"
+// in the language the app shows.
+func DiagCaFingerprint(fingerprint string) string {
+	return Catalog.Say("diagCaFingerprint", map[string]any{"fingerprint": fingerprint})
+}
+
+// DiagCaFingerprint says "CA SHA-256 {fingerprint}"
+// in the language of msgs.
+func (msgs Messages) DiagCaFingerprint(fingerprint string) string {
+	return Catalog.Format(msgs.locale, "diagCaFingerprint", map[string]any{"fingerprint": fingerprint})
+}
+
+// DiagTrafficScope says "Actual traffic is counted only while capture is running in this session; imported and cleared records do not count."
+// in the language the app shows.
+func DiagTrafficScope() string {
+	return Catalog.Say("diagTrafficScope", nil)
+}
+
+// DiagTrafficScope says "Actual traffic is counted only while capture is running in this session; imported and cleared records do not count."
+// in the language of msgs.
+func (msgs Messages) DiagTrafficScope() string {
+	return Catalog.Format(msgs.locale, "diagTrafficScope", nil)
+}
+
+// DiagNothingRecorded says "Nothing recorded does not prove a failure: the client may not have sent a request, bypassed the proxy, or matched an …"
+// in the language the app shows.
+func DiagNothingRecorded() string {
+	return Catalog.Say("diagNothingRecorded", nil)
+}
+
+// DiagNothingRecorded says "Nothing recorded does not prove a failure: the client may not have sent a request, bypassed the proxy, or matched an …"
+// in the language of msgs.
+func (msgs Messages) DiagNothingRecorded() string {
+	return Catalog.Format(msgs.locale, "diagNothingRecorded", nil)
+}
+
+// DiagIgnoredCounts says "Ignored hosts: {hosts, number} · ignored apps: {apps, number}"
+// in the language the app shows.
+func DiagIgnoredCounts(hosts int, apps int) string {
+	return Catalog.Say("diagIgnoredCounts", map[string]any{"hosts": hosts, "apps": apps})
+}
+
+// DiagIgnoredCounts says "Ignored hosts: {hosts, number} · ignored apps: {apps, number}"
+// in the language of msgs.
+func (msgs Messages) DiagIgnoredCounts(hosts int, apps int) string {
+	return Catalog.Format(msgs.locale, "diagIgnoredCounts", map[string]any{"hosts": hosts, "apps": apps})
+}
+
+// DiagReconnect says "Reconnect the client after enabling decryption; open connections keep their old policy."
+// in the language the app shows.
+func DiagReconnect() string {
+	return Catalog.Say("diagReconnect", nil)
+}
+
+// DiagReconnect says "Reconnect the client after enabling decryption; open connections keep their old policy."
+// in the language of msgs.
+func (msgs Messages) DiagReconnect() string {
+	return Catalog.Format(msgs.locale, "diagReconnect", nil)
+}
+
+// DiagLiveRecords says "{count, number} live records for this origin, from any client."
+// in the language the app shows.
+func DiagLiveRecords(count int) string {
+	return Catalog.Say("diagLiveRecords", map[string]any{"count": count})
+}
+
+// DiagLiveRecords says "{count, number} live records for this origin, from any client."
+// in the language of msgs.
+func (msgs Messages) DiagLiveRecords(count int) string {
+	return Catalog.Format(msgs.locale, "diagLiveRecords", map[string]any{"count": count})
+}
+
+// DiagCauses says "Possible causes: {causes}"
+// in the language the app shows.
+func DiagCauses(causes string) string {
+	return Catalog.Say("diagCauses", map[string]any{"causes": causes})
+}
+
+// DiagCauses says "Possible causes: {causes}"
+// in the language of msgs.
+func (msgs Messages) DiagCauses(causes string) string {
+	return Catalog.Format(msgs.locale, "diagCauses", map[string]any{"causes": causes})
+}
+
+// DiagSteps says "What to try: {steps}"
+// in the language the app shows.
+func DiagSteps(steps string) string {
+	return Catalog.Say("diagSteps", map[string]any{"steps": steps})
+}
+
+// DiagSteps says "What to try: {steps}"
+// in the language of msgs.
+func (msgs Messages) DiagSteps(steps string) string {
+	return Catalog.Format(msgs.locale, "diagSteps", map[string]any{"steps": steps})
+}
+
+// WaitIncludesDns says "The DNS lookup is the first part of the wait."
+// in the language the app shows.
+func WaitIncludesDns() string {
+	return Catalog.Say("waitIncludesDns", nil)
+}
+
+// WaitIncludesDns says "The DNS lookup is the first part of the wait."
+// in the language of msgs.
+func (msgs Messages) WaitIncludesDns() string {
+	return Catalog.Format(msgs.locale, "waitIncludesDns", nil)
+}
+
+// WaitIncludesTls says "New connection: connect and TLS are inside the wait."
+// in the language the app shows.
+func WaitIncludesTls() string {
+	return Catalog.Say("waitIncludesTls", nil)
+}
+
+// WaitIncludesTls says "New connection: connect and TLS are inside the wait."
+// in the language of msgs.
+func (msgs Messages) WaitIncludesTls() string {
+	return Catalog.Format(msgs.locale, "waitIncludesTls", nil)
+}
+
+// WaitIncludesConnect says "New connection: the connect is inside the wait."
+// in the language the app shows.
+func WaitIncludesConnect() string {
+	return Catalog.Say("waitIncludesConnect", nil)
+}
+
+// WaitIncludesConnect says "New connection: the connect is inside the wait."
+// in the language of msgs.
+func (msgs Messages) WaitIncludesConnect() string {
+	return Catalog.Format(msgs.locale, "waitIncludesConnect", nil)
+}
+
+// McpServedFromCache says "Served from the client's TTL cache; no JSON-RPC request was sent."
+// in the language the app shows.
+func McpServedFromCache() string {
+	return Catalog.Say("mcpServedFromCache", nil)
+}
+
+// McpServedFromCache says "Served from the client's TTL cache; no JSON-RPC request was sent."
+// in the language of msgs.
+func (msgs Messages) McpServedFromCache() string {
+	return Catalog.Format(msgs.locale, "mcpServedFromCache", nil)
+}
+
+// ProblemReadSpilledBody says "read spilled body: {error}"
+// in the language the app shows.
+func ProblemReadSpilledBody(error string) string {
+	return Catalog.Say("problemReadSpilledBody", map[string]any{"error": error})
+}
+
+// ProblemReadSpilledBody says "read spilled body: {error}"
+// in the language of msgs.
+func (msgs Messages) ProblemReadSpilledBody(error string) string {
+	return Catalog.Format(msgs.locale, "problemReadSpilledBody", map[string]any{"error": error})
+}
+
+// ConnDnsTitle says "DNS lookup failed"
+// in the language the app shows.
+func ConnDnsTitle() string {
+	return Catalog.Say("connDnsTitle", nil)
+}
+
+// ConnDnsTitle says "DNS lookup failed"
+// in the language of msgs.
+func (msgs Messages) ConnDnsTitle() string {
+	return Catalog.Format(msgs.locale, "connDnsTitle", nil)
+}
+
+// ConnDnsSummary says "The proxy could not resolve a name needed for this connection."
+// in the language the app shows.
+func ConnDnsSummary() string {
+	return Catalog.Say("connDnsSummary", nil)
+}
+
+// ConnDnsSummary says "The proxy could not resolve a name needed for this connection."
+// in the language of msgs.
+func (msgs Messages) ConnDnsSummary() string {
+	return Catalog.Format(msgs.locale, "connDnsSummary", nil)
+}
+
+// ConnDnsCauses says "The hostname may be incorrect, the DNS resolver unavailable, or a VPN or DNS mapping may affect resolution."
+// in the language the app shows.
+func ConnDnsCauses() string {
+	return Catalog.Say("connDnsCauses", nil)
+}
+
+// ConnDnsCauses says "The hostname may be incorrect, the DNS resolver unavailable, or a VPN or DNS mapping may affect resolution."
+// in the language of msgs.
+func (msgs Messages) ConnDnsCauses() string {
+	return Catalog.Format(msgs.locale, "connDnsCauses", nil)
+}
+
+// ConnDnsSteps says "Check the hostname and DNS mappings. Compare name resolution with and without the VPN, and check whether an upstream …"
+// in the language the app shows.
+func ConnDnsSteps() string {
+	return Catalog.Say("connDnsSteps", nil)
+}
+
+// ConnDnsSteps says "Check the hostname and DNS mappings. Compare name resolution with and without the VPN, and check whether an upstream …"
+// in the language of msgs.
+func (msgs Messages) ConnDnsSteps() string {
+	return Catalog.Format(msgs.locale, "connDnsSteps", nil)
+}
+
+// ConnTcpTitle says "Could not establish a connection"
+// in the language the app shows.
+func ConnTcpTitle() string {
+	return Catalog.Say("connTcpTitle", nil)
+}
+
+// ConnTcpTitle says "Could not establish a connection"
+// in the language of msgs.
+func (msgs Messages) ConnTcpTitle() string {
+	return Catalog.Format(msgs.locale, "connTcpTitle", nil)
+}
+
+// ConnTcpSummary says "The TCP connection failed. The endpoint may be the target server or a configured upstream proxy; check the connection…"
+// in the language the app shows.
+func ConnTcpSummary() string {
+	return Catalog.Say("connTcpSummary", nil)
+}
+
+// ConnTcpSummary says "The TCP connection failed. The endpoint may be the target server or a configured upstream proxy; check the connection…"
+// in the language of msgs.
+func (msgs Messages) ConnTcpSummary() string {
+	return Catalog.Format(msgs.locale, "connTcpSummary", nil)
+}
+
+// ConnTcpCauses says "The endpoint may be unavailable, its port closed, or a firewall, VPN or upstream proxy may block the connection."
+// in the language the app shows.
+func ConnTcpCauses() string {
+	return Catalog.Say("connTcpCauses", nil)
+}
+
+// ConnTcpCauses says "The endpoint may be unavailable, its port closed, or a firewall, VPN or upstream proxy may block the connection."
+// in the language of msgs.
+func (msgs Messages) ConnTcpCauses() string {
+	return Catalog.Format(msgs.locale, "connTcpCauses", nil)
+}
+
+// ConnTcpSteps says "Verify the host and port, then compare access directly and through the proxy. Check VPN, firewall and upstream proxy …"
+// in the language the app shows.
+func ConnTcpSteps() string {
+	return Catalog.Say("connTcpSteps", nil)
+}
+
+// ConnTcpSteps says "Verify the host and port, then compare access directly and through the proxy. Check VPN, firewall and upstream proxy …"
+// in the language of msgs.
+func (msgs Messages) ConnTcpSteps() string {
+	return Catalog.Format(msgs.locale, "connTcpSteps", nil)
+}
+
+// ConnClientTlsTitle says "Client TLS handshake failed"
+// in the language the app shows.
+func ConnClientTlsTitle() string {
+	return Catalog.Say("connClientTlsTitle", nil)
+}
+
+// ConnClientTlsTitle says "Client TLS handshake failed"
+// in the language of msgs.
+func (msgs Messages) ConnClientTlsTitle() string {
+	return Catalog.Format(msgs.locale, "connClientTlsTitle", nil)
+}
+
+// ConnClientTlsSummary says "TLS negotiation between the client and {app} failed. This does not prove a certificate-trust or pinning problem."
+// in the language the app shows.
+func ConnClientTlsSummary(app string) string {
+	return Catalog.Say("connClientTlsSummary", map[string]any{"app": app})
+}
+
+// ConnClientTlsSummary says "TLS negotiation between the client and {app} failed. This does not prove a certificate-trust or pinning problem."
+// in the language of msgs.
+func (msgs Messages) ConnClientTlsSummary(app string) string {
+	return Catalog.Format(msgs.locale, "connClientTlsSummary", map[string]any{"app": app})
+}
+
+// ConnClientTlsCauses says "The client may not trust this proxy's CA, may use certificate pinning, or may have incompatible TLS settings. A disco…"
+// in the language the app shows.
+func ConnClientTlsCauses() string {
+	return Catalog.Say("connClientTlsCauses", nil)
+}
+
+// ConnClientTlsCauses says "The client may not trust this proxy's CA, may use certificate pinning, or may have incompatible TLS settings. A disco…"
+// in the language of msgs.
+func (msgs Messages) ConnClientTlsCauses() string {
+	return Catalog.Format(msgs.locale, "connClientTlsCauses", nil)
+}
+
+// ConnClientTlsSteps says "Check this specific client's CA trust and TLS settings. System trust alone does not cover every app. If the app pins …"
+// in the language the app shows.
+func ConnClientTlsSteps() string {
+	return Catalog.Say("connClientTlsSteps", nil)
+}
+
+// ConnClientTlsSteps says "Check this specific client's CA trust and TLS settings. System trust alone does not cover every app. If the app pins …"
+// in the language of msgs.
+func (msgs Messages) ConnClientTlsSteps() string {
+	return Catalog.Format(msgs.locale, "connClientTlsSteps", nil)
+}
+
+// ConnServerTlsTitle says "Upstream TLS handshake failed"
+// in the language the app shows.
+func ConnServerTlsTitle() string {
+	return Catalog.Say("connServerTlsTitle", nil)
+}
+
+// ConnServerTlsTitle says "Upstream TLS handshake failed"
+// in the language of msgs.
+func (msgs Messages) ConnServerTlsTitle() string {
+	return Catalog.Format(msgs.locale, "connServerTlsTitle", nil)
+}
+
+// ConnServerTlsSummary says "TLS negotiation from {app} toward the target or upstream proxy failed, not the client's TLS connection to {app}."
+// in the language the app shows.
+func ConnServerTlsSummary(app string) string {
+	return Catalog.Say("connServerTlsSummary", map[string]any{"app": app})
+}
+
+// ConnServerTlsSummary says "TLS negotiation from {app} toward the target or upstream proxy failed, not the client's TLS connection to {app}."
+// in the language of msgs.
+func (msgs Messages) ConnServerTlsSummary(app string) string {
+	return Catalog.Format(msgs.locale, "connServerTlsSummary", map[string]any{"app": app})
+}
+
+// ConnServerTlsCauses says "Server TLS settings, mutual TLS requirements, an upstream proxy or a network interruption may be involved."
+// in the language the app shows.
+func ConnServerTlsCauses() string {
+	return Catalog.Say("connServerTlsCauses", nil)
+}
+
+// ConnServerTlsCauses says "Server TLS settings, mutual TLS requirements, an upstream proxy or a network interruption may be involved."
+// in the language of msgs.
+func (msgs Messages) ConnServerTlsCauses() string {
+	return Catalog.Format(msgs.locale, "connServerTlsCauses", nil)
+}
+
+// ConnServerTlsSteps says "Check the target hostname, SNI, server TLS configuration and any client-certificate requirement. Compare a direct con…"
+// in the language the app shows.
+func ConnServerTlsSteps(app string) string {
+	return Catalog.Say("connServerTlsSteps", map[string]any{"app": app})
+}
+
+// ConnServerTlsSteps says "Check the target hostname, SNI, server TLS configuration and any client-certificate requirement. Compare a direct con…"
+// in the language of msgs.
+func (msgs Messages) ConnServerTlsSteps(app string) string {
+	return Catalog.Format(msgs.locale, "connServerTlsSteps", map[string]any{"app": app})
+}
+
+// ConnTunnelTitle says "Tunnel setup failed"
+// in the language the app shows.
+func ConnTunnelTitle() string {
+	return Catalog.Say("connTunnelTitle", nil)
+}
+
+// ConnTunnelTitle says "Tunnel setup failed"
+// in the language of msgs.
+func (msgs Messages) ConnTunnelTitle() string {
+	return Catalog.Format(msgs.locale, "connTunnelTitle", nil)
+}
+
+// ConnTunnelSummary says "The proxy could not complete CONNECT tunnel setup. This is not a normal, successfully forwarded encrypted tunnel."
+// in the language the app shows.
+func ConnTunnelSummary() string {
+	return Catalog.Say("connTunnelSummary", nil)
+}
+
+// ConnTunnelSummary says "The proxy could not complete CONNECT tunnel setup. This is not a normal, successfully forwarded encrypted tunnel."
+// in the language of msgs.
+func (msgs Messages) ConnTunnelSummary() string {
+	return Catalog.Format(msgs.locale, "connTunnelSummary", nil)
+}
+
+// ConnTunnelCauses says "An upstream proxy may reject the tunnel, or the client or remote endpoint may disconnect during setup."
+// in the language the app shows.
+func ConnTunnelCauses() string {
+	return Catalog.Say("connTunnelCauses", nil)
+}
+
+// ConnTunnelCauses says "An upstream proxy may reject the tunnel, or the client or remote endpoint may disconnect during setup."
+// in the language of msgs.
+func (msgs Messages) ConnTunnelCauses() string {
+	return Catalog.Format(msgs.locale, "connTunnelCauses", nil)
+}
+
+// ConnTunnelSteps says "Inspect the raw error and connection log, verify the destination host and port, and check upstream proxy authenticati…"
+// in the language the app shows.
+func ConnTunnelSteps() string {
+	return Catalog.Say("connTunnelSteps", nil)
+}
+
+// ConnTunnelSteps says "Inspect the raw error and connection log, verify the destination host and port, and check upstream proxy authenticati…"
+// in the language of msgs.
+func (msgs Messages) ConnTunnelSteps() string {
+	return Catalog.Format(msgs.locale, "connTunnelSteps", nil)
+}
+
+// ConnHttpTitle says "HTTP exchange failed"
+// in the language the app shows.
+func ConnHttpTitle() string {
+	return Catalog.Say("connHttpTitle", nil)
+}
+
+// ConnHttpTitle says "HTTP exchange failed"
+// in the language of msgs.
+func (msgs Messages) ConnHttpTitle() string {
+	return Catalog.Format(msgs.locale, "connHttpTitle", nil)
+}
+
+// ConnHttpSummary says "A transport error interrupted the HTTP exchange. A transport failure is separate from an HTTP error response returned…"
+// in the language the app shows.
+func ConnHttpSummary() string {
+	return Catalog.Say("connHttpSummary", nil)
+}
+
+// ConnHttpSummary says "A transport error interrupted the HTTP exchange. A transport failure is separate from an HTTP error response returned…"
+// in the language of msgs.
+func (msgs Messages) ConnHttpSummary() string {
+	return Catalog.Format(msgs.locale, "connHttpSummary", nil)
+}
+
+// ConnHttpCauses says "The connection may have closed or timed out, or the peer may have sent an invalid HTTP response."
+// in the language the app shows.
+func ConnHttpCauses() string {
+	return Catalog.Say("connHttpCauses", nil)
+}
+
+// ConnHttpCauses says "The connection may have closed or timed out, or the peer may have sent an invalid HTTP response."
+// in the language of msgs.
+func (msgs Messages) ConnHttpCauses() string {
+	return Catalog.Format(msgs.locale, "connHttpCauses", nil)
+}
+
+// ConnHttpSteps says "Inspect the raw error and the last connection events. Compare direct and proxied access, and check server logs and up…"
+// in the language the app shows.
+func ConnHttpSteps() string {
+	return Catalog.Say("connHttpSteps", nil)
+}
+
+// ConnHttpSteps says "Inspect the raw error and the last connection events. Compare direct and proxied access, and check server logs and up…"
+// in the language of msgs.
+func (msgs Messages) ConnHttpSteps() string {
+	return Catalog.Format(msgs.locale, "connHttpSteps", nil)
+}
+
+// ConnOtherTitle says "Connection failed"
+// in the language the app shows.
+func ConnOtherTitle() string {
+	return Catalog.Say("connOtherTitle", nil)
+}
+
+// ConnOtherTitle says "Connection failed"
+// in the language of msgs.
+func (msgs Messages) ConnOtherTitle() string {
+	return Catalog.Format(msgs.locale, "connOtherTitle", nil)
+}
+
+// ConnOtherSummary says "An error was recorded, but its failure stage is unavailable or unrecognized. The raw error and connection log are the…"
+// in the language the app shows.
+func ConnOtherSummary() string {
+	return Catalog.Say("connOtherSummary", nil)
+}
+
+// ConnOtherSummary says "An error was recorded, but its failure stage is unavailable or unrecognized. The raw error and connection log are the…"
+// in the language of msgs.
+func (msgs Messages) ConnOtherSummary() string {
+	return Catalog.Format(msgs.locale, "connOtherSummary", nil)
+}
+
+// ConnOtherCauses says "The recorded information does not establish a specific cause."
+// in the language the app shows.
+func ConnOtherCauses() string {
+	return Catalog.Say("connOtherCauses", nil)
+}
+
+// ConnOtherCauses says "The recorded information does not establish a specific cause."
+// in the language of msgs.
+func (msgs Messages) ConnOtherCauses() string {
+	return Catalog.Format(msgs.locale, "connOtherCauses", nil)
+}
+
+// ConnOtherSteps says "Inspect the raw error and available log. Capture a new connection to collect more evidence, and compare direct and pr…"
+// in the language the app shows.
+func ConnOtherSteps() string {
+	return Catalog.Say("connOtherSteps", nil)
+}
+
+// ConnOtherSteps says "Inspect the raw error and available log. Capture a new connection to collect more evidence, and compare direct and pr…"
+// in the language of msgs.
+func (msgs Messages) ConnOtherSteps() string {
+	return Catalog.Format(msgs.locale, "connOtherSteps", nil)
+}
+
+// ConnReportHead says "{app} connection diagnostics\nRequest: {request}\nClient app: {client}\nRecorded status: {status}\nFailed stage: {stage}\n…"
+// in the language the app shows.
+func ConnReportHead(app string, request string, client string, status string, stage string, error string) string {
+	return Catalog.Say("connReportHead", map[string]any{"app": app, "request": request, "client": client, "status": status, "stage": stage, "error": error})
+}
+
+// ConnReportHead says "{app} connection diagnostics\nRequest: {request}\nClient app: {client}\nRecorded status: {status}\nFailed stage: {stage}\n…"
+// in the language of msgs.
+func (msgs Messages) ConnReportHead(app string, request string, client string, status string, stage string, error string) string {
+	return Catalog.Format(msgs.locale, "connReportHead", map[string]any{"app": app, "request": request, "client": client, "status": status, "stage": stage, "error": error})
+}
+
+// ConnReportConnect says "CONNECT 200 acknowledges tunnel setup; it does not mean the later TLS handshake or target HTTP request succeeded."
+// in the language the app shows.
+func ConnReportConnect() string {
+	return Catalog.Say("connReportConnect", nil)
+}
+
+// ConnReportConnect says "CONNECT 200 acknowledges tunnel setup; it does not mean the later TLS handshake or target HTTP request succeeded."
+// in the language of msgs.
+func (msgs Messages) ConnReportConnect() string {
+	return Catalog.Format(msgs.locale, "connReportConnect", nil)
+}
+
+// ConnReportAdvice says "Possible causes (not confirmed)\n{causes}\n\nWhat to try\n{steps}\n\nConnection log\n{log}"
+// in the language the app shows.
+func ConnReportAdvice(causes string, steps string, log string) string {
+	return Catalog.Say("connReportAdvice", map[string]any{"causes": causes, "steps": steps, "log": log})
+}
+
+// ConnReportAdvice says "Possible causes (not confirmed)\n{causes}\n\nWhat to try\n{steps}\n\nConnection log\n{log}"
+// in the language of msgs.
+func (msgs Messages) ConnReportAdvice(causes string, steps string, log string) string {
+	return Catalog.Format(msgs.locale, "connReportAdvice", map[string]any{"causes": causes, "steps": steps, "log": log})
+}
+
+// ConnReportNoLog says "No connection history was recorded."
+// in the language the app shows.
+func ConnReportNoLog() string {
+	return Catalog.Say("connReportNoLog", nil)
+}
+
+// ConnReportNoLog says "No connection history was recorded."
+// in the language of msgs.
+func (msgs Messages) ConnReportNoLog() string {
+	return Catalog.Format(msgs.locale, "connReportNoLog", nil)
+}
+
+// AnyApp says "Any app"
+// in the language the app shows.
+func AnyApp() string {
+	return Catalog.Say("anyApp", nil)
+}
+
+// AnyApp says "Any app"
+// in the language of msgs.
+func (msgs Messages) AnyApp() string {
+	return Catalog.Format(msgs.locale, "anyApp", nil)
+}
+
+// McpServerTimeout says "timeout {timeout}"
+// in the language the app shows.
+func McpServerTimeout(timeout string) string {
+	return Catalog.Say("mcpServerTimeout", map[string]any{"timeout": timeout})
+}
+
+// McpServerTimeout says "timeout {timeout}"
+// in the language of msgs.
+func (msgs Messages) McpServerTimeout(timeout string) string {
+	return Catalog.Format(msgs.locale, "mcpServerTimeout", map[string]any{"timeout": timeout})
+}
+
+// McpServerInsecure says "certificate verification off"
+// in the language the app shows.
+func McpServerInsecure() string {
+	return Catalog.Say("mcpServerInsecure", nil)
+}
+
+// McpServerInsecure says "certificate verification off"
+// in the language of msgs.
+func (msgs Messages) McpServerInsecure() string {
+	return Catalog.Format(msgs.locale, "mcpServerInsecure", nil)
+}
+
+// McpServerVerified says "certificates verified"
+// in the language the app shows.
+func McpServerVerified() string {
+	return Catalog.Say("mcpServerVerified", nil)
+}
+
+// McpServerVerified says "certificates verified"
+// in the language of msgs.
+func (msgs Messages) McpServerVerified() string {
+	return Catalog.Format(msgs.locale, "mcpServerVerified", nil)
+}
+
+// McpServerProxied says "through capture proxy"
+// in the language the app shows.
+func McpServerProxied() string {
+	return Catalog.Say("mcpServerProxied", nil)
+}
+
+// McpServerProxied says "through capture proxy"
+// in the language of msgs.
+func (msgs Messages) McpServerProxied() string {
+	return Catalog.Format(msgs.locale, "mcpServerProxied", nil)
+}
+
+// McpNoVariables says "(none)"
+// in the language the app shows.
+func McpNoVariables() string {
+	return Catalog.Say("mcpNoVariables", nil)
+}
+
+// McpNoVariables says "(none)"
+// in the language of msgs.
+func (msgs Messages) McpNoVariables() string {
+	return Catalog.Format(msgs.locale, "mcpNoVariables", nil)
+}
+
+// McpUntitledResult says "result"
+// in the language the app shows.
+func McpUntitledResult() string {
+	return Catalog.Say("mcpUntitledResult", nil)
+}
+
+// McpUntitledResult says "result"
+// in the language of msgs.
+func (msgs Messages) McpUntitledResult() string {
+	return Catalog.Format(msgs.locale, "mcpUntitledResult", nil)
 }

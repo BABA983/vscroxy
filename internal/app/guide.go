@@ -232,7 +232,7 @@ func (a *app) guideBanner(t *ui.Theme) {
 					// The bottom padding is scrollable content, so the last step can be
 					// scrolled clear of the viewport's edge and the table header below
 					// it instead of being cut in half there.
-					ui.ScrollView().Style(style.MaxHeight(12*uikit.HeightControl), style.Padding(0, 0, t.Space(uikit.SpaceM), 0)).Label(locales.SetupGuide()).Children(func() {
+					ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.MaxHeight(12*uikit.HeightControl), style.Padding(0, 0, t.Space(uikit.SpaceM), 0)).Label(locales.SetupGuide()).Children(func() {
 						for i, step := range steps {
 							if i > 0 {
 								ui.Divider()

@@ -85,7 +85,7 @@ func (a *app) importPreview(t *ui.Theme, d *importDrafts, preview *ui.Signal[*im
 			}
 		}
 		ui.Show(func() bool { return section.Get() == 0 }, func() {
-			ui.ScrollView().Style(style.MaxHeight(3*uikit.HeightRow), style.Shrink(1), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+			ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.MaxHeight(3*uikit.HeightRow), style.Shrink(1), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
 				warnings := func(lines []string) {
 					for _, w := range lines {
 						uikit.Small(w).Style(style.TextColor(style.Palette.Warning))

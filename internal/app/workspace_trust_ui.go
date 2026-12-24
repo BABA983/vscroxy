@@ -42,7 +42,7 @@ func (a *app) workspaceTrustModal(t *ui.Theme) {
 		uikit.DialogColumn(uikit.SettingsWidth).Style(s.Height(func() float32 { return min(panel, height.Get().Height-80) })).Children(func() {
 			uikit.DialogTitle(locales.WorkspaceTrust())
 			uikit.Hint(locales.WorkspaceTrustHint())
-			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				a.trustListCard(locales.TrustedProjects(), func() []string {
 					trusted, _ := a.trustLists()
 					return trusted

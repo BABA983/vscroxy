@@ -111,7 +111,7 @@ func (a *app) codeModal(t *ui.Theme) {
 					uikit.Select(bindField(&s.language), codeLanguages).Label(locales.CodeLanguage()).
 						Style(style.Width(uikit.WidthFieldWide))
 				})
-				ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.MaxHeight(100), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.MinHeight(0), style.Shrink(1), style.MaxHeight(100), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 					uikit.Hint(locales.VariablesStayAsWrittenAnd())
 					if language == "JavaScript (fetch)" {
 						uikit.Hint(locales.BrowserFetchFollowsBrowserCookie())

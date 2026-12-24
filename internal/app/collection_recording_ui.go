@@ -79,9 +79,9 @@ func (a *app) collectionRecordingModal(t *ui.Theme) {
 				// the room the title and the footer leave, and the footer
 				// stays in reach.
 				size := ui.Current().Size()
-				ui.ScrollView().Style(style.MinHeight(0), style.Grow(1), style.Shrink(1),
+				uikit.PaneScroll().Style(style.MinHeight(0), style.Grow(1), style.Shrink(1),
 					style.MaxHeight(func() float32 { return max(160, size.Get().Height*0.55) }),
-					style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+					style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 					if s != nil {
 						uikit.Body(derive(func() string {
 							s := record()

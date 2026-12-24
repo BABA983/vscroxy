@@ -292,7 +292,7 @@ func (a *app) apiView(t *ui.Theme) {
 			case 1:
 				current, _ := state()
 				if current && d.problem != "" {
-					ui.ScrollView().Style(s.Height(90), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
+					ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(s.Height(90), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
 						uikit.ErrorText(d.problem)
 					})
 					ui.Divider()
@@ -364,7 +364,7 @@ func (a *app) apiEndpoints(t *ui.Theme, d *apiDocument) {
 						a.apiRawOperation(d, endpoint)
 						return
 					}
-					ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceXL))).Children(func() {
+					uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceXL))).Children(func() {
 						ui.Column().Style(s.Gap(t.Space(uikit.SpaceS))).Children(func() {
 							apiParameterSections(t, endpoint)
 						})
@@ -665,7 +665,7 @@ func (a *app) apiGenerationModal(t *ui.Theme) {
 	uikit.Modal(bindField(&a.apiGenerateOpen), locales.GenerateOpenapiDraft(), func() {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(locales.GenerateOpenapiDraft())
-			ui.ScrollView().Style(s.MinHeight(0), s.Shrink(1), s.Gap(t.Space(uikit.SpaceXL))).Children(func() {
+			uikit.PaneScroll().Style(s.MinHeight(0), s.Shrink(1), s.Gap(t.Space(uikit.SpaceXL))).Children(func() {
 				uikit.Hint(locales.ChooseASavedCollectionUnsaved())
 				uikit.MenuSelect(derive(func() string { return cmp.Or(a.apiCollection, locales.SavedUngrouped()) }).Get, func(m *ui.Menu) {
 					for _, name := range slices.Sorted(maps.Keys(groupRequests(a.requests))) {

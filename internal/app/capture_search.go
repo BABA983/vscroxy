@@ -130,12 +130,12 @@ func (j bodyJob) match(ctx context.Context) (captureHit, error) {
 		}
 		if !use {
 			if term == "" {
-				return "", false, errors.New("body text unavailable")
+				return "", false, errors.New(locales.ProblemBodyTextUnavailable())
 			}
 			return "", false, nil
 		}
 		if failure != "" {
-			return "", false, errors.New("incomplete body")
+			return "", false, errors.New(locales.ProblemBodyIncomplete())
 		}
 		if term != "" {
 			ok, err := bodySideContains(ctx, head, file, size, term, bodyChunk)
@@ -166,7 +166,7 @@ func (j bodyJob) match(ctx context.Context) (captureHit, error) {
 			head = data.String()
 		}
 		if len(head) < size {
-			return "", false, errors.New("incomplete body")
+			return "", false, errors.New(locales.ProblemBodyIncomplete())
 		}
 		return head, false, ctx.Err()
 	}

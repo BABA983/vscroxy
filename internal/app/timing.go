@@ -152,7 +152,7 @@ func aggregateTiming(t *ui.Theme, f flow) uikit.Timing {
 	note := connectionNote(f)
 	if f.conn.dnsFresh && f.conn.resolved != "" {
 		// The card lists the lookup on its own row.
-		note = strings.TrimSpace(strings.TrimPrefix(note, "The DNS lookup is the first part of the wait."))
+		note = strings.TrimSpace(strings.TrimPrefix(note, locales.WaitIncludesDns()))
 	}
 	result := uikit.Timing{Total: total, Phases: phases, Note: note}
 	var longest time.Duration
@@ -399,15 +399,15 @@ func timingDuration(ns int64) string {
 func connectionNote(f flow) string {
 	var parts []string
 	if f.conn.dnsFresh && f.conn.resolved != "" {
-		parts = append(parts, "The DNS lookup is the first part of the wait.")
+		parts = append(parts, locales.WaitIncludesDns())
 	}
 	switch {
 	case f.conn.flows > 1:
 		parts = append(parts, locales.ReusedConnection(f.conn.flows))
 	case f.conn.flows == 1 && f.conn.tls != "":
-		parts = append(parts, "New connection: connect and TLS are inside the wait.")
+		parts = append(parts, locales.WaitIncludesTls())
 	case f.conn.flows == 1:
-		parts = append(parts, "New connection: the connect is inside the wait.")
+		parts = append(parts, locales.WaitIncludesConnect())
 	}
 	return strings.Join(parts, " ")
 }

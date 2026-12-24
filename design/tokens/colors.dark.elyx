@@ -64,7 +64,7 @@ export dark-colors = tokens : base.colors {
   switch-off: opacity(muted-foreground, 20%),
   scroll-thumb: opacity(muted-foreground, 40%),
   scroll-thumb-hover: opacity(muted-foreground, 70.1961%),
-  scroll-thumb-active: opacity(foreground, 40%),
+  scroll-thumb-active: opacity(foreground, 60%),
   danger-hover: rgb(85.4902%, 52.549%, 50.1961%),
   danger-pressed: rgb(86.6667%, 58.0392%, 55.2941%),
   switch-knob-on: rgb(100%, 100%, 100%),

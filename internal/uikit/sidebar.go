@@ -53,8 +53,6 @@ var (
 // names the list for assistive technology. rows builds the rows, and onChoose
 // runs, with the id chosen, as a click or the keys move the choice.
 func SidebarList(key, label string, chosen *ui.Signal[string], onChoose func(id string), rows func()) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	list := &sidebarList{chosen: chosen, onChoose: onChoose}
 	sidebarLists[list] = struct{}{}
 	ui.OnCleanup(func() { delete(sidebarLists, list) })
@@ -77,12 +75,11 @@ func SidebarList(key, label string, chosen *ui.Signal[string], onChoose func(id 
 	// region before a contract row is chosen, rings the whole region while
 	// the keyboard is in it. It is drawn over the region: the rows and the
 	// search fill its box.
-	width := t.FocusRingWidth
 	el.DrawOver(func(p *ui.Painter, r ui.Rect) {
 		if !el.FocusVisible() || list.row(chosen.Peek()) != nil {
 			return
 		}
-		p.Border(ui.Rect{X: r.X + width/2, Y: r.Y + width/2, W: r.W - width, H: r.H - width}, P.Ring, width, 0)
+		p.FocusRing(r, 0)
 	})
 	ui.Effect(func() {
 		el.FocusVisible()

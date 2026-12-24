@@ -51,7 +51,7 @@ func (a *app) linkModal() {
 		trust := bindField(&p.trust)
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(title())
-			ui.ScrollView().Style(s.MinHeight(0), s.MaxHeight(130)).Children(func() {
+			ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(s.MinHeight(0), s.MaxHeight(130)).Children(func() {
 				uikit.Mono(p.raw).Selectable().Style(s.Grow(1))
 			})
 			if blocked {

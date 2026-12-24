@@ -62,7 +62,7 @@ func (cc customColumn) title() string {
 	case sourceResponseJSON:
 		return locales.ColumnResponseJSON(cc.Name)
 	case sourceGraphQL:
-		return "GraphQL operation"
+		return locales.GraphqlOperation()
 	}
 	return cc.Name
 }
@@ -306,7 +306,7 @@ func (a *app) columnModal(t *ui.Theme) {
 	uikit.Modal(bindField(&a.columnOpen), locales.AddColumn2(), func() {
 		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
 			uikit.DialogTitle(locales.AddColumn2())
-			ui.ScrollView().Style(s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL)), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+			uikit.PaneScroll().Style(s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
 				// A body column reads a JSON pointer, and the GraphQL column
 				// names no field: the form's shape follows the source, so it
 				// is made anew when the source changes and not while typing.
@@ -317,13 +317,13 @@ func (a *app) columnModal(t *ui.Theme) {
 								Style(s.Width(uikit.WidthFieldWide))
 						}).
 							Description(map[string]string{
-								sourceHeader:         "The response's header, or the request's when the response has none.",
-								sourceRequestHeader:  "What the client sent.",
-								sourceResponseHeader: "What the server answered.",
-								sourceQuery:          "A parameter of the URL's query.",
-								sourceRequestJSON:    "Scalar request field. JSON pointer, case-sensitive; ~1 escapes / and ~0 escapes ~.",
-								sourceResponseJSON:   "Scalar response field. JSON pointer, case-sensitive; ~1 escapes / and ~0 escapes ~.",
-								sourceGraphQL:        "Selected operations from GET parameters or complete POST bodies. Names are case-sensitive; batches keep request order.",
+								sourceHeader:         locales.ColumnFromHeader(),
+								sourceRequestHeader:  locales.ColumnFromRequest(),
+								sourceResponseHeader: locales.ColumnFromResponse(),
+								sourceQuery:          locales.ColumnFromQuery(),
+								sourceRequestJSON:    locales.ColumnFromRequestJSON(),
+								sourceResponseJSON:   locales.ColumnFromResponseJSON(),
+								sourceGraphQL:        locales.ColumnFromGraphQL(),
 							}[source])
 						placeholder := "x-request-id"
 						if source == sourceQuery {

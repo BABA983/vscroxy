@@ -159,7 +159,7 @@ func rewriteValue(path, text string) (any, error) {
 		return value, err
 	}
 	if len(raw) == 0 || strings.ContainsAny(string(raw[:1]), `[{"`) {
-		return nil, errors.New("invalid JSON")
+		return nil, errors.New(locales.ProblemInvalidJSON())
 	}
 	return text, nil
 }
@@ -460,7 +460,7 @@ func previewExchange(f flow) condition.Exchange {
 		if bodies[side] == nil {
 			body, notice := f.bodyPreview(response)
 			if notice != "" || response && f.resBinary {
-				return "", false, errors.New("body unavailable")
+				return "", false, errors.New(locales.ProblemBodyUnavailable())
 			}
 			bodies[side] = &body
 		}

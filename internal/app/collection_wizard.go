@@ -240,7 +240,7 @@ func (w *collectionWizard) merge(from, to int) error {
 	a, b := w.groups[from], w.groups[to]
 	x, y := strings.Split(a.template, "/"), strings.Split(b.template, "/")
 	if from == to || a.origin != b.origin || a.method != b.method || len(x) != len(y) {
-		return errors.New("merge endpoints with the same host, method and path depth")
+		return errors.New(locales.ProblemWizardMerge())
 	}
 	reserved := map[string]bool{}
 	for _, parts := range [][]string{x, y} {
@@ -335,7 +335,7 @@ func (w *collectionWizard) requestFor(g *collectionEndpoint) (savedRequest, erro
 	for i, part := range parts {
 		if name, ok := strings.CutPrefix(part, ":"); ok {
 			if !templateSegment.MatchString(name) {
-				return savedRequest{}, errors.New("path parameter names must be identifiers")
+				return savedRequest{}, errors.New(locales.ProblemWizardPathName())
 			}
 			parts[i] = "{{" + name + "}}"
 		}
@@ -388,7 +388,7 @@ func (w *collectionWizard) requestSnapshot(f flow) (savedRequest, error) {
 func (w *collectionWizard) build() ([]savedRequest, []request.Folder, map[string]string, vault.Secrets, error) {
 	root := cmp.Or(w.destination, collectionSegment(w.name))
 	if root == "" || strings.TrimSpace(w.environmentName) == "" && w.environment == "New environment" {
-		return nil, nil, nil, nil, errors.New("name the collection and environment")
+		return nil, nil, nil, nil, errors.New(locales.ProblemWizardNames())
 	}
 	vars := map[string]string{}
 	seen := map[string]bool{}
@@ -397,7 +397,7 @@ func (w *collectionWizard) build() ([]savedRequest, []request.Folder, map[string
 			continue
 		}
 		if !templateSegment.MatchString(h.variable) || seen[h.variable] {
-			return nil, nil, nil, nil, errors.New("host variable names must be unique identifiers")
+			return nil, nil, nil, nil, errors.New(locales.ProblemWizardHostName())
 		}
 		vars[h.variable], seen[h.variable] = h.origin, true
 	}
@@ -433,7 +433,7 @@ func (w *collectionWizard) build() ([]savedRequest, []request.Folder, map[string
 			continue
 		}
 		if !templateSegment.MatchString(c.variable) || seen[c.variable] {
-			return nil, nil, nil, nil, errors.New("credential variable names must be unique identifiers")
+			return nil, nil, nil, nil, errors.New(locales.ProblemWizardCredentialName())
 		}
 		seen[c.variable] = true
 		// Examples may keep private references to older credentials, but must
@@ -455,14 +455,14 @@ func (w *collectionWizard) build() ([]savedRequest, []request.Folder, map[string
 			continue
 		}
 		if !strings.HasPrefix(g.template, "/") || strings.ContainsAny(g.template, "?#{}") {
-			return nil, nil, nil, nil, errors.New("templates must start with / and use :name for whole path parameters")
+			return nil, nil, nil, nil, errors.New(locales.ProblemWizardTemplate())
 		}
 		r, err := w.requestFor(g)
 		if err != nil {
 			return nil, nil, nil, nil, fmt.Errorf("%s: %w", g.method+" "+g.template, err)
 		}
 		if r.Name == "" {
-			return nil, nil, nil, nil, errors.New("every request needs a name")
+			return nil, nil, nil, nil, errors.New(locales.ProblemWizardRequestName())
 		}
 		// A variable has one initial value in the selected environment. The
 		// Variables page lists it; users can rename parameters per endpoint.
@@ -471,7 +471,7 @@ func (w *collectionWizard) build() ([]savedRequest, []request.Folder, map[string
 		for i, part := range template {
 			if name, ok := strings.CutPrefix(part, ":"); ok && i < len(actual) {
 				if seen[name] {
-					return nil, nil, nil, nil, errors.New("path parameters must not reuse host or credential variable names")
+					return nil, nil, nil, nil, errors.New(locales.ProblemWizardNameReuse())
 				}
 				if _, exists := vars[name]; !exists {
 					vars[name] = actual[i] // Keep encoded slashes inside the segment.
@@ -485,7 +485,7 @@ func (w *collectionWizard) build() ([]savedRequest, []request.Folder, map[string
 			f := w.flows[i]
 			snapshot, err := w.requestSnapshot(f)
 			if err != nil {
-				return nil, nil, nil, nil, fmt.Errorf("%s example %d: %w; deselect this response to continue", r.Name, f.status, err)
+				return nil, nil, nil, nil, errors.New(locales.ProblemWizardExample(r.Name, strconv.Itoa(f.status), err.Error()))
 			}
 			h := f.respHeader
 			if h == nil {
@@ -494,7 +494,7 @@ func (w *collectionWizard) build() ([]savedRequest, []request.Folder, map[string
 			res := &capture.Flow{Status: f.status, ResponseBody: f.resBody, ResponseBodyFile: f.resFile, ResponseBodySize: f.resSize, ResponseBodyError: f.resError, ResponseHeader: h}
 			ex, err := newExample(snapshot, res, r.Examples)
 			if err != nil {
-				return nil, nil, nil, nil, fmt.Errorf("%s example %d: %w; deselect this response to continue", r.Name, f.status, err)
+				return nil, nil, nil, nil, errors.New(locales.ProblemWizardExample(r.Name, strconv.Itoa(f.status), err.Error()))
 			}
 			// Session cookies are not portable example response headers.
 			eh := request.ParseHeaderBlock(ex.Headers)
@@ -505,7 +505,7 @@ func (w *collectionWizard) build() ([]savedRequest, []request.Folder, map[string
 		list = fileRequest(list, r)
 	}
 	if len(list) == 0 {
-		return nil, nil, nil, nil, errors.New("select at least one endpoint")
+		return nil, nil, nil, nil, errors.New(locales.ProblemWizardEndpoint())
 	}
 	// Share exactly identical Authorization across all saved requests. Other
 	// credentials remain variable references in headers; Auth is a single

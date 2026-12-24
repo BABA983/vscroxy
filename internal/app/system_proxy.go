@@ -372,7 +372,7 @@ func (s *proxySetup) change(on bool, addr string, write func(bool, string) error
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closing {
-		return errors.New("application is quitting")
+		return errors.New(locales.ProblemQuitting())
 	}
 	if on {
 		// A failed helper can still have changed one protocol or service.

@@ -146,7 +146,7 @@ func (r *collectionRunner) reportTrends(t *ui.Theme) {
 		uikit.BodyStrong(locales.ReportBaseline())
 		uikit.SelectLabels(baseline, choices, r.runLabel).Label(locales.ReportBaseline()).Style(style.Grow(2), style.Basis(0), style.MinWidth(0))
 	})
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).ScrollbarStyle(uikit.OverlayScrollbar(t)).Children(func() {
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 		ui.DynamicOn(request.Get, func(id string) {
 			var runs []trendRun
 			var peak int64

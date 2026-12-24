@@ -105,7 +105,7 @@ func (a *app) clientSetupOneClick(t *ui.Theme) {
 	if s.target == clientTargetAndroid && !s.androidLoaded && !s.androidLoading {
 		a.loadAndroidDevices()
 	}
-	ui.ScrollView().Style(style.Shrink(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+	uikit.PaneScroll().Style(style.Shrink(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 		uikit.SettingsCard("", func() {
 			uikit.SettingsCardRow(locales.Client(), "", func() {
 				uikit.Select(bindField(&s.target), clientTargets).Label(locales.Client()).Style(style.Width(220))
@@ -361,7 +361,7 @@ func (a *app) clientElectronPanel(t *ui.Theme, p clientsetup.Proxy, running bool
 	s := &a.clientUI
 	uikit.FormRow(locales.App(), "", "", func() {
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			uikit.Input(bindField(&s.electronPath)).Placeholder("/Applications/Slack.app or /usr/bin/app").Style(style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(uikit.WidthField)).Label(locales.ElectronApp())
+			uikit.Input(bindField(&s.electronPath)).Placeholder(locales.ElectronAppExample()).Style(style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(uikit.WidthField)).Label(locales.ElectronApp())
 			uikit.SecondaryButton(locales.ChooseApp()).OnClick(act(func() {
 				if a.win == nil {
 					return
@@ -398,7 +398,7 @@ func (a *app) clientSetupExamples(t *ui.Theme) {
 	s := &a.clientUI
 	p := a.clientProxy()
 	running := a.srv != nil && a.srv.Running()
-	ui.ScrollView().Style(style.Shrink(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+	uikit.PaneScroll().Style(style.Shrink(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 		uikit.SettingsCard("", func() {
 			uikit.SettingsCardBlock("", "", func() {
 				ui.Form(func() {

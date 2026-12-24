@@ -976,7 +976,7 @@ export strip-focus = frame {
   plot = frame {
     width: 485px,
     height: 14px,
-    border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside},
+    border: {color: Colors.colors.ring, width: Sizes.strokes.focus},
     children: [
       bar-0-1,
       bar-3-0,

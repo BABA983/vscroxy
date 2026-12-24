@@ -152,7 +152,7 @@ export find = frame {
   padding: [0px, Sizes.space.xs, 0px, 12px],
   corner-radius: Sizes.radii.control,
   fill: Colors.colors.background,
-  border: [{color: Colors.colors.edge-field, width: Sizes.strokes.hairline}, {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}],
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus},
   children: [value, letter-case, whole-word, regex],
 
   value = text : Text.small {

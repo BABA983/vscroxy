@@ -120,7 +120,7 @@ func (a *app) requestSettingsEditor(d *requestDocument, t *ui.Theme) {
 		d.timeout, d.maxRedirects = next.Timeout().Seconds(), float64(next.RedirectLimit())
 		d.timeoutText, d.maxRedirectsText = strconv.Itoa(int(d.timeout)), strconv.Itoa(int(d.maxRedirects))
 	}
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceL)), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.PaddingEnd(uikit.ScrollbarInset(t)+t.Space(uikit.SpaceM))).Children(func() {
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceL)), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
 		ui.DynamicOn(derive(func() string { return a.requestSettingsKey(d) }).Get, func(string) {
 			effective := a.inheritance(d.composeCollection).InheritSettings(d.settings)
 			if a.isWebSocket(d) {
@@ -442,7 +442,7 @@ func (a *app) folderSettingsEditor(f *folderEditor, t *ui.Theme) {
 		f.timeout, f.maxRedirects = next.Timeout().Seconds(), float64(next.RedirectLimit())
 		f.timeoutText, f.maxRedirectsText = strconv.Itoa(int(f.timeout)), strconv.Itoa(int(f.maxRedirects))
 	}
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL)), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.PaddingEnd(uikit.ScrollbarInset(t)+t.Space(uikit.SpaceM))).Children(func() {
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL)), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
 		uikit.Meta(locales.RequestsUnderItInheritThese())
 		ui.DynamicOn(derive(func() string { return settingsKey(f.settings) }).Get, func(string) {
 			effective := ancestors.InheritSettings(f.settings)

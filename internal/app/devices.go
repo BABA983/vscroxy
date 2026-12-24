@@ -261,7 +261,7 @@ func (a *app) devicesModal(t *ui.Theme) {
 			})
 			uikit.Hint(locales.SameWiFiLanOnly())
 			ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.Space2XL)), s.Align(s.Stretch)).Children(func() {
-				ui.ScrollView().Style(s.Basis(s.Percent(44)), s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceL)), s.Padding(0, t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceXS))).Children(func() {
+				ui.ScrollView().Style(s.Basis(s.Percent(44)), s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceL)), s.PaddingEnd(t.Space(uikit.SpaceM))).Children(func() {
 					ui.Show(connected, func() {
 						uikit.Hint(locales.ProxyAddress())
 						uikit.Heading(d.gateway.Addr()).Style(s.Font(uikit.FontMono))
@@ -303,7 +303,7 @@ func (a *app) devicesModal(t *ui.Theme) {
 						}
 						uikit.Meta(locales.ProxyPortAboveTheCertificate())
 						uikit.Body(locales.N2AllowYourDeviceS()).Style(s.FontWeight(s.Weight(500)))
-						uikit.TextArea(bindField(&d.allowed), locales.AllowedDeviceAddresses()).Placeholder("192.168.1.42\nOne IP or CIDR per line").
+						uikit.TextArea(bindField(&d.allowed), locales.AllowedDeviceAddresses()).Placeholder(locales.AllowedDevicesExample()).
 							Style(s.Height(74), s.Font(uikit.FontMono), s.Radius(uikit.RadiusControl))
 						uikit.Meta(locales.FindItInTheDevice())
 						uikit.Checkbox(bindField(&d.consent), locales.TrustNetworkAndDevices())
