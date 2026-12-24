@@ -12,40 +12,14 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-func (a *app) checksEditor(d *requestDocument, t *ui.Theme, width float32) {
-	// PropertyRow keeps its control at Shrink(0) and gives the label the
-	// room left over. A narrow request pane would leave that label a column
-	// too thin to read, so these rows put the control under its title
-	// instead. The label keeps WidthField once the pane's padding, control
-	// and gap are taken out.
-	label := width - 2*t.Space(uikit.SpaceL) - 2*t.Space(uikit.SpaceXS) - uikit.WidthFieldWide - t.Space(uikit.SpaceXL)
-	stacked := width > 0 && label < uikit.WidthField
-	row := func(title, description string, control func()) {
-		if !stacked {
-			uikit.PropertyRow(title, description, control)
-			return
-		}
-		ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
-			uikit.BodyStrong(title)
-			if description != "" {
-				uikit.Hint(description)
-			}
-			control()
-		})
-	}
-	// sized gives a control the room its row leaves: the whole width when
-	// the label sits above it, the field's own width beside it.
-	sized := func(field ui.Element, width float32) ui.Element {
-		if stacked {
-			return field.Style(s.Width(s.Fill))
-		}
-		return field.Style(s.Width(width))
+func (a *app) checksEditor(d *requestDocument, t *ui.Theme) {
+	row := func(title, description string, width float32, control func()) {
+		uikit.PropertyRow(uikit.PropertyRowOptions{Title: title, Description: description, ControlWidth: width, Control: control})
 	}
 	ui.ScrollView().ScrollbarStyle(uikit.OverlayScrollbar(t)).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceL)), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
-			row(locales.ExpectedStatus(), locales.EmptyNoStatusAssertion(), func() {
-				field := uikit.Input(bindField(&d.checks.Status)).Placeholder("200").Ref(&d.checksStatus).Label(locales.ExpectedStatus())
-				sized(field, 90)
+			row(locales.ExpectedStatus(), locales.EmptyNoStatusAssertion(), 90, func() {
+				field := uikit.Input(bindField(&d.checks.Status)).Placeholder("200").Ref(&d.checksStatus).Label(locales.ExpectedStatus()).Style(s.Width(s.Fill))
 				ui.Watch(observeField(&d.checksFocus).Get, func(on, _ bool) {
 					if on {
 						d.checksFocus = false
@@ -53,13 +27,13 @@ func (a *app) checksEditor(d *requestDocument, t *ui.Theme, width float32) {
 					}
 				})
 			})
-			row(locales.ResponseHeaders(), locales.ResponseHeadersExactValueAny(), func() {
-				field := uikit.TextArea(bindField(&d.checks.Headers), locales.ExpectedResponseHeaders()).Placeholder("Content-Type: application/json")
-				sized(field.Style(s.Font(uikit.FontMono), s.Height(72), s.Radius(uikit.RadiusControl)), uikit.WidthFieldWide)
+			row(locales.ResponseHeaders(), locales.ResponseHeadersExactValueAny(), uikit.WidthFieldWide, func() {
+				uikit.TextArea(bindField(&d.checks.Headers), locales.ExpectedResponseHeaders()).Placeholder("Content-Type: application/json").
+					Style(s.Font(uikit.FontMono), s.Height(72), s.Width(s.Fill), s.Radius(uikit.RadiusControl))
 			})
-			row(locales.JsonScalarFields(), locales.JsonScalarFieldsRfc6901(), func() {
-				field := uikit.TextArea(bindField(&d.checks.JSON), locales.JsonResponseChecks()).Placeholder("/data/id = 42\n/items/0/name = \"example\"\n/ok = true")
-				sized(field.Style(s.Font(uikit.FontMono), s.Height(96), s.Radius(uikit.RadiusControl)), uikit.WidthFieldWide)
+			row(locales.JsonScalarFields(), locales.JsonScalarFieldsRfc6901(), uikit.WidthFieldWide, func() {
+				uikit.TextArea(bindField(&d.checks.JSON), locales.JsonResponseChecks()).Placeholder("/data/id = 42\n/items/0/name = \"example\"\n/ok = true").
+					Style(s.Font(uikit.FontMono), s.Height(96), s.Width(s.Fill), s.Radius(uikit.RadiusControl))
 			})
 		})
 		// Preview belongs to this draft and response only, never to the run.

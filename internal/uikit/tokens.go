@@ -162,12 +162,8 @@ const (
 	SettingsRowHeight = 48
 	// WindowMargin is the space a modal, a toast or a popover keeps from the
 	// window's edge, on each side.
-	WindowMargin = 16
-	// Settings: the label column is as wide as its widest label, between the
-	// default and the most it takes; a hint wraps at SettingsHintWidth.
-	SettingsLabelWidth      = 112
-	SettingsLabelMax        = 180
-	SettingsHintWidth       = 400
+	WindowMargin            = 16
+	CompletionWidth         = 400 // the list of completions under a text area
 	TipMaxWidth             = 450 // a tip wraps at this width
 	CardKeyWidth            = 72  // a card's key column
 	DotSize                 = 6   // a status or a legend dot

@@ -192,17 +192,23 @@ func (a *app) socketIOEditor(t *ui.Theme, d *requestDocument) {
 				case 2:
 					ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).
 						Disabled(observeField(&d.composeWaiting).Get).Children(func() {
-						uikit.SettingsGroup(locales.Handshake(), func() {
-							uikit.SettingsRow(locales.Namespace(), func() ui.Element {
-								in := uikit.Input(bindField(&d.socketIOConfig.Namespace)).Placeholder(locales.DefaultText()).Label(locales.SocketIoNamespace())
-								uikit.Tip(in, locales.SocketIoNamespaceHelp())
-								return in
-							}, "")
-							uikit.SettingsRowMultiline(locales.NamespaceAuth(), func() ui.Element {
-								return ui.Box().Style(style.Height(180), style.Width(style.Fill)).Children(func() {
-									jsonPayload(&d.socketIOConfig.Auth, &u.authEditor, &u.authFor, locales.SocketIoNamespaceAuthJson())
+						ui.Form(func() {
+							uikit.FormGroup(locales.Handshake(), func() {
+								uikit.FormRow(locales.Namespace(), "", "", func() {
+									in := uikit.Input(bindField(&d.socketIOConfig.Namespace)).Placeholder(locales.DefaultText()).Label(locales.SocketIoNamespace())
+									uikit.Tip(in, locales.SocketIoNamespaceHelp())
 								})
-							}, locales.NamespaceAuthJsonObjectVariables())
+								uikit.FormRow(locales.NamespaceAuth(), locales.NamespaceAuthJsonObjectVariables(), "", func() {
+									ui.Box().Style(style.Height(180), style.Width(style.Fill)).Children(func() {
+										// A form levels a label with its control's first line, and
+										// an editor has none it can read: this empty line, which
+										// takes no room, stands for it.
+										line := uikit.Scaled(uikit.TextBody) * uikit.LineBody
+										ui.Box().Style(style.Height(line), style.MarginBottom(-line), style.NoShrink(true))
+										jsonPayload(&d.socketIOConfig.Auth, &u.authEditor, &u.authFor, locales.SocketIoNamespaceAuthJson())
+									})
+								})
+							})
 						})
 					})
 				case 3:

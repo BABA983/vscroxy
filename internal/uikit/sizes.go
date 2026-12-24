@@ -28,5 +28,4 @@ const (
 	rowMarkerBox       = 4
 	rowMarkerWidth     = 2
 	switchHeight       = 20
-	settingsLabelSlack = 4
 )

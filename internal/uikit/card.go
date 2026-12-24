@@ -8,39 +8,16 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// PropertyRow is a workspace setting: a bold title with one muted description
-// under it on the left, and the control on the right. A footnote under the
-// control, such as "Default: Collection", is muted and right-aligned. Rows are
-// separated by their parent's gap rather than a rule.
-func PropertyRow(title, description string, control func(), footnote ...string) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	row := ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceXL)), s.Align(s.Start))
-	row.Children(func() {
-		head := ui.Column().Style(s.Basis(0), s.Grow(1), s.MinWidth(0), s.Gap(t.Space(SpaceXS)))
-		head.Children(func() {
-			BodyStrong(title)
-			if description != "" {
-				Hint(description)
-			}
-		})
-		ui.Column().Style(s.NoShrink(true), s.Align(s.End), s.Gap(t.Space(SpaceXS))).Children(func() {
-			control()
-			if len(footnote) > 0 && footnote[0] != "" {
-				Hint(footnote[0])
-			}
-		})
-	})
-	return row
-}
-
-// SettingRowOptions is one row of a compact settings list, as Postman's
-// request settings are: a title and a description, the control in a fixed
-// column at the right, and a Reset for a field that differs from the value it
-// inherits.
-type SettingRowOptions struct {
+// PropertyRowOptions is one property of the thing being edited, such as a
+// request's timeout or a check's expected status: a title and a description,
+// the control in a column at the right, and a Reset for a field that differs
+// from the value it inherits.
+type PropertyRowOptions struct {
 	Title, Description string
 	Control            func()
+	// ControlWidth is the control column's width, WidthField when zero. The
+	// control fills it, so it also fills the row once the row is stacked.
+	ControlWidth float32
 	// Default names the scope the value inherits from, such as
 	// "Default: Collection". It is the Reset's tooltip, never a line of its
 	// own: a row at its default says nothing.
@@ -52,16 +29,33 @@ type SettingRowOptions struct {
 	OnReset    func()
 }
 
-// SettingRow draws one setting without a card or a rule. The control column
-// keeps one width, and every control ends at its right edge, so switches,
-// selects and fields line up down the list. Only a field that differs from the
-// value it inherits offers Reset; the scope it inherits is the link's tip.
-func SettingRow(o SettingRowOptions) ui.Element {
+// PropertyRow draws one property without a card or a rule: rows are separated
+// by their parent's gap. Every control ends at the row's right edge, so
+// switches, selects and fields line up down the list. Only a field that
+// differs from the value it inherits offers Reset; the scope it inherits is
+// the link's tip. A row too narrow to leave its title WidthField beside the
+// control puts the control under the title instead.
+func PropertyRow(o PropertyRowOptions) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	row := ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceXL)), s.Align(s.Start))
+	width := cmp.Or(o.ControlWidth, WidthField)
+	gap := t.Space(SpaceXL)
+	row := ui.Row().Style(s.Width(s.Fill), s.Gap(gap), s.Align(s.Start))
+	size := row.Size()
+	// Only the styles follow the width, so a control keeps its focus and its
+	// text while a pane is dragged past the point where the row stacks.
+	stacked := func(attrs ...s.Attr) s.Attr {
+		on := s.Of(attrs...)
+		return s.Dynamic(func() s.Attr {
+			if w := size.Get().Width; w > 0 && w < WidthField+gap+max(width, WidthField) {
+				return on
+			}
+			return s.Attr{}
+		})
+	}
+	row.Style(stacked(s.Direction(s.Vertical), s.Gap(t.Space(SpaceS))))
 	row.Children(func() {
-		head := ui.Column().Style(s.Basis(0), s.Grow(1), s.MinWidth(0), s.Gap(t.Space(SpaceXS)))
+		head := ui.Column().Style(s.Basis(0), s.Grow(1), s.MinWidth(0), s.Gap(t.Space(SpaceXS)), stacked(s.Basis(s.Auto), s.Grow(0), s.Width(s.Fill)))
 		head.Children(func() {
 			Small(o.Title).Style(s.FontWeight(s.Weight(WeightMedium)))
 			if o.Description != "" {
@@ -72,7 +66,7 @@ func SettingRow(o SettingRowOptions) ui.Element {
 		// field is no taller than the others. Its tip names the scope the
 		// value returns to.
 		line := Scaled(TextMeta) * LineMeta
-		actions := ui.Row().Style(s.NoShrink(true), s.Align(s.Center), s.Gap(t.Space(SpaceM)))
+		actions := ui.Row().Style(s.NoShrink(true), s.Align(s.Center), s.Gap(t.Space(SpaceM)), stacked(s.Width(s.Fill), s.Reverse(true)))
 		actions.Children(func() {
 			if o.Overridden != nil && o.OnReset != nil {
 				ui.Show(o.Overridden, func() {
@@ -85,7 +79,7 @@ func SettingRow(o SettingRowOptions) ui.Element {
 					reset.OnClick(o.OnReset)
 				})
 			}
-			control := ui.Column().Style(s.Width(WidthField), s.NoShrink(true), s.Align(s.End))
+			control := ui.Column().Style(s.Width(width), s.NoShrink(true), s.Align(s.End), stacked(s.Width(s.Auto), s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Align(s.Start)))
 			control.Children(func() {
 				if o.Control != nil {
 					o.Control()

@@ -19,10 +19,8 @@ import "blocks/hoverCard.elyx" as HoverCard
 import "blocks/dialog.elyx" as Dialog
 import "blocks/toast.elyx" as Toast
 import "blocks/emptyState.elyx" as EmptyState
-import "blocks/settingsForm.elyx" as SettingsForm
 import "blocks/settingsCard.elyx" as SettingsCard
 import "blocks/formRow.elyx" as FormRow
-import "blocks/settingRow.elyx" as SettingRow
 import "blocks/propertyRow.elyx" as PropertyRow
 
 // Which component for which situation.
@@ -30,7 +28,7 @@ export usage = frame {
   left: 0px,
   top: 0px,
   width: 1600px,
-  height: 3134px,
+  height: 2984px,
   fill: Colors.colors.background,
   overflow: .clip,
   children: [
@@ -44,11 +42,6 @@ export usage = frame {
     form-name,
     form-use,
     form-limit,
-    srow-rule,
-    srow-sample-0,
-    srow-name,
-    srow-use,
-    srow-limit,
     card-rule,
     card-sample-0,
     card-name,
@@ -59,11 +52,6 @@ export usage = frame {
     block-name,
     block-use,
     block-limit,
-    setting-rule,
-    setting-sample-0,
-    setting-name,
-    setting-use,
-    setting-limit,
     property-rule,
     property-sample-0,
     property-name,
@@ -219,7 +207,7 @@ export usage = frame {
   rows-note = text : Text.small {
     left: 40px,
     top: 164px,
-    contents: "看这一行在哪里，不看控件是什么。现在有五种，合并方案还没定，这里照现状写。",
+    contents: "看这一行在哪里，不看控件是什么。一共三种，按位置选一种。",
     fill: Colors.colors.muted-foreground
   }
 
@@ -250,55 +238,21 @@ export usage = frame {
   form-use = text : Text.body {
     left: 1000px,
     top: 212px,
-    contents: "弹窗和表单里要填的一项。",
+    contents: "弹窗、表单和协议编辑器里要填的一项。分组用 FormGroup。",
     width: 560px
   }
 
   form-limit = text : Text.small {
     left: 1000px,
     top: 234px,
-    contents: "唯一能显示出错的一行：错误会替换说明，并标在控件上。放在 ui.Form 里，标签自动对齐。",
-    width: 560px,
-    fill: Colors.colors.muted-foreground
-  }
-
-  srow-rule = frame {
-    left: 40px,
-    top: 278px,
-    width: 1520px,
-    height: Sizes.strokes.hairline,
-    fill: Colors.colors.border
-  }
-
-  srow-sample-0 = frame : SettingsForm.row {
-    left: 40px,
-    top: 294px
-  }
-
-  srow-name = text : Text.body-strong {
-    left: 740px,
-    top: 294px,
-    contents: "SettingsRow · SettingsGroup"
-  }
-
-  srow-use = text : Text.body {
-    left: 1000px,
-    top: 294px,
-    contents: "gRPC、MQTT、WebSocket、Socket.IO 编辑器里的参数，按组分开。",
-    width: 560px
-  }
-
-  srow-limit = text : Text.small {
-    left: 1000px,
-    top: 316px,
-    contents: "多行控件用 SettingsRowMultiline，标签对齐第一行。它不能显示出错。",
+    contents: "唯一能显示出错的一行：错误会替换说明，并标在控件上。同一页的各组放进一个 ui.Form，标签才会对齐。",
     width: 560px,
     fill: Colors.colors.muted-foreground
   }
 
   card-rule = frame {
     left: 40px,
-    top: 360px,
+    top: 288px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -306,26 +260,26 @@ export usage = frame {
 
   card-sample-0 = frame : SettingsCard.row-modified {
     left: 40px,
-    top: 376px,
+    top: 304px,
     width: 640px
   }
 
   card-name = text : Text.body-strong {
     left: 740px,
-    top: 376px,
+    top: 304px,
     contents: "SettingsCardRow"
   }
 
   card-use = text : Text.body {
     left: 1000px,
-    top: 376px,
+    top: 304px,
     contents: "设置页和引导页里的一项，放在 SettingsCard 里。",
     width: 560px
   }
 
   card-limit = text : Text.small {
     left: 1000px,
-    top: 398px,
+    top: 326px,
     contents: "能恢复默认值的项用 a.settingRow，改过以后会出现蓝条和重置菜单。请求编辑器里不用卡片。",
     width: 560px,
     fill: Colors.colors.muted-foreground
@@ -333,7 +287,7 @@ export usage = frame {
 
   block-rule = frame {
     left: 40px,
-    top: 444px,
+    top: 372px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -341,115 +295,81 @@ export usage = frame {
 
   block-sample-0 = frame : SettingsCard.block {
     left: 40px,
-    top: 460px,
+    top: 388px,
     width: 640px
   }
 
   block-name = text : Text.body-strong {
     left: 740px,
-    top: 460px,
+    top: 388px,
     contents: "SettingsCardBlock"
   }
 
   block-use = text : Text.body {
     left: 1000px,
-    top: 460px,
+    top: 388px,
     contents: "设置页里放不进右侧的内容：多行文本、列表、证书。",
     width: 560px
   }
 
   block-limit = text : Text.small {
     left: 1000px,
-    top: 482px,
+    top: 410px,
     contents: "只有一个开关、选择框或短输入框时，用 SettingsCardRow。",
-    width: 560px,
-    fill: Colors.colors.muted-foreground
-  }
-
-  setting-rule = frame {
-    left: 40px,
-    top: 628px,
-    width: 1520px,
-    height: Sizes.strokes.hairline,
-    fill: Colors.colors.border
-  }
-
-  setting-sample-0 = frame : SettingRow.row-overridden {
-    left: 40px,
-    top: 644px
-  }
-
-  setting-name = text : Text.body-strong {
-    left: 740px,
-    top: 644px,
-    contents: "SettingRow"
-  }
-
-  setting-use = text : Text.body {
-    left: 1000px,
-    top: 644px,
-    contents: "请求或文件夹自己的设置，值可以从上一级继承。",
-    width: 560px
-  }
-
-  setting-limit = text : Text.small {
-    left: 1000px,
-    top: 666px,
-    contents: "和继承来的值不同才出现“重置”。没有卡片，也没有分隔线。",
     width: 560px,
     fill: Colors.colors.muted-foreground
   }
 
   property-rule = frame {
     left: 40px,
-    top: 704px,
+    top: 556px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
   }
 
-  property-sample-0 = frame : PropertyRow.row {
+  property-sample-0 = frame : PropertyRow.row-overridden {
     left: 40px,
-    top: 720px
+    top: 572px
   }
 
   property-name = text : Text.body-strong {
     left: 740px,
-    top: 720px,
+    top: 572px,
     contents: "PropertyRow"
   }
 
   property-use = text : Text.body {
     left: 1000px,
-    top: 720px,
-    contents: "只有“检查项”一页在用。",
+    top: 572px,
+    contents: "正在编辑的东西自己的一项：请求设置、文件夹设置、检查项。",
     width: 560px
   }
 
   property-limit = text : Text.small {
     left: 1000px,
-    top: 742px,
-    contents: "新页面不要用它，用 SettingRow。",
+    top: 594px,
+    contents: "值从上一级继承时，不同才出现“重置”。窗格太窄，控件会自动排到标题下面。没有卡片，也没有分隔线。",
     width: 560px,
     fill: Colors.colors.muted-foreground
   }
 
   buttons-section = text : Text.heading {
     left: 40px,
-    top: 804px,
+    top: 672px,
     contents: "按钮"
   }
 
   buttons-note = text : Text.small {
     left: 40px,
-    top: 832px,
+    top: 700px,
     contents: "先问这个操作有多重要，再问它在多密的地方。",
     fill: Colors.colors.muted-foreground
   }
 
   primary-rule = frame {
     left: 40px,
-    top: 864px,
+    top: 732px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -457,30 +377,30 @@ export usage = frame {
 
   primary-sample-0 = frame : Button.primary {
     left: 40px,
-    top: 880px
+    top: 748px
   }
 
   primary-sample-1 = frame : Button.primary-busy {
     left: 180px,
-    top: 880px
+    top: 748px
   }
 
   primary-name = text : Text.body-strong {
     left: 740px,
-    top: 880px,
+    top: 748px,
     contents: "PrimaryButton"
   }
 
   primary-use = text : Text.body {
     left: 1000px,
-    top: 880px,
+    top: 748px,
     contents: "一个页面或弹窗最主要的那一个操作。",
     width: 560px
   }
 
   primary-limit = text : Text.small {
     left: 1000px,
-    top: 902px,
+    top: 770px,
     contents: "一处只放一个。两个一样重要时，都用次按钮。",
     width: 560px,
     fill: Colors.colors.muted-foreground
@@ -488,7 +408,7 @@ export usage = frame {
 
   secondary-rule = frame {
     left: 40px,
-    top: 938px,
+    top: 806px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -496,25 +416,25 @@ export usage = frame {
 
   secondary-sample-0 = frame : Button.secondary {
     left: 40px,
-    top: 954px
+    top: 822px
   }
 
   secondary-name = text : Text.body-strong {
     left: 740px,
-    top: 954px,
+    top: 822px,
     contents: "SecondaryButton"
   }
 
   secondary-use = text : Text.body {
     left: 1000px,
-    top: 954px,
+    top: 822px,
     contents: "其余的普通操作。和主按钮一样高，可以并排。",
     width: 560px
   }
 
   secondary-limit = text : Text.small {
     left: 1000px,
-    top: 976px,
+    top: 844px,
     contents: "一排密集的工具里换成 CompactButton。",
     width: 560px,
     fill: Colors.colors.muted-foreground
@@ -522,7 +442,7 @@ export usage = frame {
 
   compact-rule = frame {
     left: 40px,
-    top: 1012px,
+    top: 880px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -530,25 +450,25 @@ export usage = frame {
 
   compact-sample-0 = frame : Button.compact {
     left: 40px,
-    top: 1028px
+    top: 896px
   }
 
   compact-name = text : Text.body-strong {
     left: 740px,
-    top: 1028px,
+    top: 896px,
     contents: "CompactButton"
   }
 
   compact-use = text : Text.body {
     left: 1000px,
-    top: 1028px,
+    top: 896px,
     contents: "列表上方、窄条里的操作，高 22。",
     width: 560px
   }
 
   compact-limit = text : Text.small {
     left: 1000px,
-    top: 1050px,
+    top: 918px,
     contents: "不要和 28 高的按钮放在同一行。",
     width: 560px,
     fill: Colors.colors.muted-foreground
@@ -556,7 +476,7 @@ export usage = frame {
 
   link-rule = frame {
     left: 40px,
-    top: 1086px,
+    top: 954px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -564,25 +484,25 @@ export usage = frame {
 
   link-sample-0 = frame : Button.link {
     left: 40px,
-    top: 1102px
+    top: 970px
   }
 
   link-name = text : Text.body-strong {
     left: 740px,
-    top: 1102px,
+    top: 970px,
     contents: "LinkButton"
   }
 
   link-use = text : Text.body {
     left: 1000px,
-    top: 1102px,
+    top: 970px,
     contents: "跟在内容后面的小操作，如“添加一行”“清除”。",
     width: 560px
   }
 
   link-limit = text : Text.small {
     left: 1000px,
-    top: 1124px,
+    top: 992px,
     contents: "不用来打开网页，也不用来做主要操作。",
     width: 560px,
     fill: Colors.colors.muted-foreground
@@ -590,7 +510,7 @@ export usage = frame {
 
   danger-rule = frame {
     left: 40px,
-    top: 1160px,
+    top: 1028px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -598,25 +518,25 @@ export usage = frame {
 
   danger-sample-0 = frame : Button.destructive {
     left: 40px,
-    top: 1176px
+    top: 1044px
   }
 
   danger-name = text : Text.body-strong {
     left: 740px,
-    top: 1176px,
+    top: 1044px,
     contents: "DestructiveButton"
   }
 
   danger-use = text : Text.body {
     left: 1000px,
-    top: 1176px,
+    top: 1044px,
     contents: "确认弹窗里执行删除的那一个按钮。",
     width: 560px
   }
 
   danger-limit = text : Text.small {
     left: 1000px,
-    top: 1198px,
+    top: 1066px,
     contents: "只放在弹窗底部。别处的删除放进菜单，或先弹出确认。",
     width: 560px,
     fill: Colors.colors.muted-foreground
@@ -624,7 +544,7 @@ export usage = frame {
 
   quiet-rule = frame {
     left: 40px,
-    top: 1234px,
+    top: 1102px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -632,35 +552,35 @@ export usage = frame {
 
   quiet-sample-0 = frame : QuietButton.toolbar {
     left: 40px,
-    top: 1250px
+    top: 1118px
   }
 
   quiet-sample-1 = frame : QuietButton.icon-button {
     left: 140px,
-    top: 1250px
+    top: 1118px
   }
 
   quiet-sample-2 = frame : QuietButton.row-icon-button {
     left: 190px,
-    top: 1250px
+    top: 1118px
   }
 
   quiet-name = text : Text.body-strong {
     left: 740px,
-    top: 1250px,
+    top: 1118px,
     contents: "ToolbarButton · IconButton"
   }
 
   quiet-use = text : Text.body {
     left: 1000px,
-    top: 1250px,
+    top: 1118px,
     contents: "工具条里的按钮；只有图标时用 IconButton。",
     width: 560px
   }
 
   quiet-limit = text : Text.small {
     left: 1000px,
-    top: 1272px,
+    top: 1140px,
     contents: "在行里用更小的 RowIconButton。只有图标的按钮必须带提示。",
     width: 560px,
     fill: Colors.colors.muted-foreground
@@ -668,20 +588,20 @@ export usage = frame {
 
   choose-section = text : Text.heading {
     left: 40px,
-    top: 1332px,
+    top: 1200px,
     contents: "从几个里选一个"
   }
 
   choose-note = text : Text.small {
     left: 40px,
-    top: 1360px,
+    top: 1228px,
     contents: "选项少就全摆出来，多了再收起来。",
     fill: Colors.colors.muted-foreground
   }
 
   segmented-rule = frame {
     left: 40px,
-    top: 1392px,
+    top: 1260px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -689,25 +609,25 @@ export usage = frame {
 
   segmented-sample-0 = frame : Segmented.small {
     left: 40px,
-    top: 1408px
+    top: 1276px
   }
 
   segmented-name = text : Text.body-strong {
     left: 740px,
-    top: 1408px,
+    top: 1276px,
     contents: "Segmented"
   }
 
   segmented-use = text : Text.body {
     left: 1000px,
-    top: 1408px,
+    top: 1276px,
     contents: "几个短选项，切换同一处的看法或模式。",
     width: 560px
   }
 
   segmented-limit = text : Text.small {
     left: 1000px,
-    top: 1430px,
+    top: 1298px,
     contents: "切换的是整块内容时用 Tabs。选项会变多或文字很长时用 Select。",
     width: 560px,
     fill: Colors.colors.muted-foreground
@@ -715,7 +635,7 @@ export usage = frame {
 
   tabs-rule = frame {
     left: 40px,
-    top: 1466px,
+    top: 1334px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -723,12 +643,12 @@ export usage = frame {
 
   tabs-sample-0 = frame : Tab.tab-on {
     left: 40px,
-    top: 1482px
+    top: 1350px
   }
 
   tabs-sample-1 = frame : Tab.tab-content {
     left: 96px,
-    top: 1482px,
+    top: 1350px,
 
     label {
       contents: "脚本"
@@ -737,7 +657,7 @@ export usage = frame {
 
   tabs-sample-2 = frame : Tab.tab-passed {
     left: 164px,
-    top: 1482px,
+    top: 1350px,
 
     label {
       contents: "检查项"
@@ -746,28 +666,28 @@ export usage = frame {
 
   tabs-name = text : Text.body-strong {
     left: 740px,
-    top: 1482px,
-    contents: "Tabs · SubTabs"
+    top: 1350px,
+    contents: "Tabs"
   }
 
   tabs-use = text : Text.body {
     left: 1000px,
-    top: 1482px,
+    top: 1350px,
     contents: "同一个对象的几个部分，如参数、请求头、正文。",
     width: 560px
   }
 
   tabs-limit = text : Text.small {
     left: 1000px,
-    top: 1504px,
-    contents: "两个名字画出来一样，SubTabs 表示它在另一排标签里面。绿点表示有内容，数字表示有几项，不同时用。",
+    top: 1372px,
+    contents: "数字、颜色和圆点写在 Tab 里。绿点表示有内容，数字表示有几项，不同时用。",
     width: 560px,
     fill: Colors.colors.muted-foreground
   }
 
   select-rule = frame {
     left: 40px,
-    top: 1558px,
+    top: 1408px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -775,27 +695,27 @@ export usage = frame {
 
   select-sample-0 = frame : Field.select {
     left: 40px,
-    top: 1574px,
+    top: 1424px,
     width: 160px,
     min-width: 160px
   }
 
   select-name = text : Text.body-strong {
     left: 740px,
-    top: 1574px,
+    top: 1424px,
     contents: "Select · SelectLabels"
   }
 
   select-use = text : Text.body {
     left: 1000px,
-    top: 1574px,
+    top: 1424px,
     contents: "表单里从固定的几项选一个。界面文字和存的值不同，用 SelectLabels。",
     width: 560px
   }
 
   select-limit = text : Text.small {
     left: 1000px,
-    top: 1596px,
+    top: 1446px,
     contents: "选项要带图标和分组用 SelectTyped；要多选或混有命令用 MenuSelect。",
     width: 560px,
     fill: Colors.colors.muted-foreground
@@ -803,7 +723,7 @@ export usage = frame {
 
   combobox-rule = frame {
     left: 40px,
-    top: 1632px,
+    top: 1482px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -811,7 +731,7 @@ export usage = frame {
 
   combobox-sample-0 = frame : Field.select {
     left: 40px,
-    top: 1648px,
+    top: 1498px,
     width: 220px,
     min-width: 220px,
 
@@ -822,20 +742,20 @@ export usage = frame {
 
   combobox-name = text : Text.body-strong {
     left: 740px,
-    top: 1648px,
+    top: 1498px,
     contents: "Combobox"
   }
 
   combobox-use = text : Text.body {
     left: 1000px,
-    top: 1648px,
+    top: 1498px,
     contents: "选项很多，要边输入边找。",
     width: 560px
   }
 
   combobox-limit = text : Text.small {
     left: 1000px,
-    top: 1670px,
+    top: 1520px,
     contents: "只能选列表里有的。允许填列表外的值时，用 ui.Autocomplete。",
     width: 560px,
     fill: Colors.colors.muted-foreground
@@ -843,7 +763,7 @@ export usage = frame {
 
   toolbar-select-rule = frame {
     left: 40px,
-    top: 1706px,
+    top: 1556px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -851,39 +771,39 @@ export usage = frame {
 
   toolbar-select-sample-0 = frame : QuietButton.toolbar-select {
     left: 40px,
-    top: 1722px
+    top: 1572px
   }
 
   toolbar-select-sample-1 = frame : QuietButton.toolbar-small {
     left: 140px,
-    top: 1722px,
-    top: 1725px
+    top: 1572px,
+    top: 1575px
   }
 
   toolbar-select-name = text : Text.body-strong {
     left: 740px,
-    top: 1722px,
-    contents: "ToolbarSelect"
+    top: 1572px,
+    contents: "ToolbarSelect · CompactToolbarSelect"
   }
 
   toolbar-select-use = text : Text.body {
     left: 1000px,
-    top: 1722px,
+    top: 1572px,
     contents: "工具条里的选择，没有边框，不抢眼。",
     width: 560px
   }
 
   toolbar-select-limit = text : Text.small {
     left: 1000px,
-    top: 1744px,
-    contents: "跟在 22 高的小工具旁边时，用 ToolbarSelectSmallIcon。表单里不用。",
+    top: 1594px,
+    contents: "跟在 22 高的小工具旁边时，用 CompactToolbarSelect。表单里不用。",
     width: 560px,
     fill: Colors.colors.muted-foreground
   }
 
   radio-rule = frame {
     left: 40px,
-    top: 1780px,
+    top: 1630px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -891,22 +811,22 @@ export usage = frame {
 
   radio-sample-0 = frame : Toggle.radio-row {
     left: 40px,
-    top: 1796px
+    top: 1646px
   }
 
   radio-sample-1 = frame : Toggle.radio-row-off {
     left: 120px,
-    top: 1796px
+    top: 1646px
   }
 
   radio-sample-2 = frame : Toggle.compact-radio {
     left: 220px,
-    top: 1796px
+    top: 1646px
   }
 
   radio-sample-3 = frame : Toggle.compact-radio-off {
     left: 290px,
-    top: 1796px,
+    top: 1646px,
 
     label {
       contents: "Raw"
@@ -915,20 +835,20 @@ export usage = frame {
 
   radio-name = text : Text.body-strong {
     left: 740px,
-    top: 1796px,
+    top: 1646px,
     contents: "Radio · CompactRadio"
   }
 
   radio-use = text : Text.body {
     left: 1000px,
-    top: 1796px,
+    top: 1646px,
     contents: "选项要一直看得见，而且每项要写清楚。",
     width: 560px
   }
 
   radio-limit = text : Text.small {
     left: 1000px,
-    top: 1818px,
+    top: 1668px,
     contents: "工具条旁边用 CompactRadio；窄到放不下就换成 ToolbarSelect。",
     width: 560px,
     fill: Colors.colors.muted-foreground
@@ -936,13 +856,13 @@ export usage = frame {
 
   onoff-section = text : Text.heading {
     left: 40px,
-    top: 1878px,
+    top: 1728px,
     contents: "开和关"
   }
 
   switch-rule = frame {
     left: 40px,
-    top: 1910px,
+    top: 1760px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -950,30 +870,30 @@ export usage = frame {
 
   switch-sample-0 = frame : Toggle.switch {
     left: 40px,
-    top: 1926px
+    top: 1776px
   }
 
   switch-sample-1 = frame : Toggle.switch-off {
     left: 100px,
-    top: 1926px
+    top: 1776px
   }
 
   switch-name = text : Text.body-strong {
     left: 740px,
-    top: 1926px,
+    top: 1776px,
     contents: "Switch"
   }
 
   switch-use = text : Text.body {
     left: 1000px,
-    top: 1926px,
+    top: 1776px,
     contents: "一项设置的开关，自己占一行，名字在左边。",
     width: 560px
   }
 
   switch-limit = text : Text.small {
     left: 1000px,
-    top: 1948px,
+    top: 1798px,
     contents: "设置页里用 SettingsSwitch，画出来一样。",
     width: 560px,
     fill: Colors.colors.muted-foreground
@@ -981,7 +901,7 @@ export usage = frame {
 
   check-rule = frame {
     left: 40px,
-    top: 1984px,
+    top: 1834px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -989,30 +909,30 @@ export usage = frame {
 
   check-sample-0 = frame : Toggle.check-on {
     left: 40px,
-    top: 2000px
+    top: 1850px
   }
 
   check-sample-1 = frame : Toggle.outline-box {
     left: 180px,
-    top: 2000px
+    top: 1850px
   }
 
   check-name = text : Text.body-strong {
     left: 740px,
-    top: 2000px,
+    top: 1850px,
     contents: "Checkbox"
   }
 
   check-use = text : Text.body {
     left: 1000px,
-    top: 2000px,
+    top: 1850px,
     contents: "名字跟在控件右边的开关，或者一组里可以选几个。",
     width: 560px
   }
 
   check-limit = text : Text.small {
     left: 1000px,
-    top: 2022px,
+    top: 1872px,
     contents: "表格里每行的启用框用 OutlineCheckbox，颜色更淡。",
     width: 560px,
     fill: Colors.colors.muted-foreground
@@ -1020,20 +940,20 @@ export usage = frame {
 
   tell-section = text : Text.heading {
     left: 40px,
-    top: 2082px,
+    top: 1932px,
     contents: "告诉用户一件事"
   }
 
   tell-note = text : Text.small {
     left: 40px,
-    top: 2110px,
+    top: 1960px,
     contents: "看这件事和屏幕上的哪里有关。",
     fill: Colors.colors.muted-foreground
   }
 
   toast-rule = frame {
     left: 40px,
-    top: 2142px,
+    top: 1992px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -1041,25 +961,25 @@ export usage = frame {
 
   toast-sample-0 = frame : Toast.success {
     left: 40px,
-    top: 2158px
+    top: 2008px
   }
 
   toast-name = text : Text.body-strong {
     left: 740px,
-    top: 2158px,
+    top: 2008px,
     contents: "a.notify"
   }
 
   toast-use = text : Text.body {
     left: 1000px,
-    top: 2158px,
+    top: 2008px,
     contents: "刚发生的事，和眼前的位置无关。最多带一个操作，如撤销。",
     width: 560px
   }
 
   toast-limit = text : Text.small {
     left: 1000px,
-    top: 2180px,
+    top: 2030px,
     contents: "成功和提示会自己消失，警告和错误会留着。不直接用 ui 的 toast。",
     width: 560px,
     fill: Colors.colors.muted-foreground
@@ -1067,7 +987,7 @@ export usage = frame {
 
   callout-rule = frame {
     left: 40px,
-    top: 2216px,
+    top: 2066px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -1075,25 +995,25 @@ export usage = frame {
 
   callout-sample-0 = frame : Callout.warning {
     left: 40px,
-    top: 2232px
+    top: 2082px
   }
 
   callout-name = text : Text.body-strong {
     left: 740px,
-    top: 2232px,
+    top: 2082px,
     contents: "Callout"
   }
 
   callout-use = text : Text.body {
     left: 1000px,
-    top: 2232px,
+    top: 2082px,
     contents: "这一处必须知道的事，一直显示到问题解决。",
     width: 560px
   }
 
   callout-limit = text : Text.small {
     left: 1000px,
-    top: 2254px,
+    top: 2104px,
     contents: "一句话，需要时带上解决它的操作。它没有底色，不要再套一层框。",
     width: 560px,
     fill: Colors.colors.muted-foreground
@@ -1101,7 +1021,7 @@ export usage = frame {
 
   error-rule = frame {
     left: 40px,
-    top: 2290px,
+    top: 2140px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -1109,25 +1029,25 @@ export usage = frame {
 
   error-sample-0 = text : Text.error {
     left: 40px,
-    top: 2306px
+    top: 2156px
   }
 
   error-name = text : Text.body-strong {
     left: 740px,
-    top: 2306px,
+    top: 2156px,
     contents: "ErrorText"
   }
 
   error-use = text : Text.body {
     left: 1000px,
-    top: 2306px,
+    top: 2156px,
     contents: "一个页面或窗格出的错，没有对应的输入框。",
     width: 560px
   }
 
   error-limit = text : Text.small {
     left: 1000px,
-    top: 2328px,
+    top: 2178px,
     contents: "输入框的错误用 FormRow，读屏软件才能把它和输入框连起来。",
     width: 560px,
     fill: Colors.colors.muted-foreground
@@ -1135,7 +1055,7 @@ export usage = frame {
 
   empty-rule = frame {
     left: 40px,
-    top: 2364px,
+    top: 2214px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -1143,26 +1063,26 @@ export usage = frame {
 
   empty-sample-0 = frame : EmptyState.empty {
     left: 40px,
-    top: 2380px,
+    top: 2230px,
     height: 200px
   }
 
   empty-name = text : Text.body-strong {
     left: 740px,
-    top: 2380px,
+    top: 2230px,
     contents: "EmptyState"
   }
 
   empty-use = text : Text.body {
     left: 1000px,
-    top: 2380px,
+    top: 2230px,
     contents: "列表或窗格还没有内容时，说明原因，并给出下一步。",
     width: 560px
   }
 
   empty-limit = text : Text.small {
     left: 1000px,
-    top: 2402px,
+    top: 2252px,
     contents: "搜索没有结果时，操作应该是清除条件。",
     width: 560px,
     fill: Colors.colors.muted-foreground
@@ -1170,7 +1090,7 @@ export usage = frame {
 
   confirm-rule = frame {
     left: 40px,
-    top: 2606px,
+    top: 2456px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -1178,25 +1098,25 @@ export usage = frame {
 
   confirm-sample-0 = frame : Dialog.delete {
     left: 40px,
-    top: 2622px
+    top: 2472px
   }
 
   confirm-name = text : Text.body-strong {
     left: 740px,
-    top: 2622px,
+    top: 2472px,
     contents: "ConfirmDialog"
   }
 
   confirm-use = text : Text.body {
     left: 1000px,
-    top: 2622px,
+    top: 2472px,
     contents: "不能撤销的操作，先问一次。",
     width: 560px
   }
 
   confirm-limit = text : Text.small {
     left: 1000px,
-    top: 2644px,
+    top: 2494px,
     contents: "能撤销的直接做，再用通知给出“撤销”。删除时焦点在“取消”上。",
     width: 560px,
     fill: Colors.colors.muted-foreground
@@ -1204,13 +1124,13 @@ export usage = frame {
 
   hover-section = text : Text.heading {
     left: 40px,
-    top: 2822px,
+    top: 2672px,
     contents: "停在上面才看到的"
   }
 
   tip-rule = frame {
     left: 40px,
-    top: 2854px,
+    top: 2704px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -1218,30 +1138,30 @@ export usage = frame {
 
   tip-sample-0 = frame : Tooltip.tip {
     left: 40px,
-    top: 2870px
+    top: 2720px
   }
 
   tip-sample-1 = frame : Tooltip.shortcut {
     left: 170px,
-    top: 2870px
+    top: 2720px
   }
 
   tip-name = text : Text.body-strong {
     left: 740px,
-    top: 2870px,
+    top: 2720px,
     contents: "Tip · TipKeys"
   }
 
   tip-use = text : Text.body {
     left: 1000px,
-    top: 2870px,
+    top: 2720px,
     contents: "一句话说明一个控件。有快捷键时用 TipKeys。",
     width: 560px
   }
 
   tip-limit = text : Text.small {
     left: 1000px,
-    top: 2892px,
+    top: 2742px,
     contents: "必须知道的内容不要只放在提示里。",
     width: 560px,
     fill: Colors.colors.muted-foreground
@@ -1249,7 +1169,7 @@ export usage = frame {
 
   card-tip-rule = frame {
     left: 40px,
-    top: 2928px,
+    top: 2778px,
     width: 1520px,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -1257,30 +1177,30 @@ export usage = frame {
 
   card-tip-sample-0 = frame : HoverCard.card {
     left: 40px,
-    top: 2944px
+    top: 2794px
   }
 
   card-tip-sample-1 = frame : HoverCard.detail {
     left: 384px,
-    top: 2944px
+    top: 2794px
   }
 
   card-tip-name = text : Text.body-strong {
     left: 740px,
-    top: 2944px,
+    top: 2794px,
     contents: "CardTip · DetailTip"
   }
 
   card-tip-use = text : Text.body {
     left: 1000px,
-    top: 2944px,
+    top: 2794px,
     contents: "一行里放不下的完整信息：标题、几条事实。",
     width: 560px
   }
 
   card-tip-limit = text : Text.small {
     left: 1000px,
-    top: 2966px,
+    top: 2816px,
     contents: "先用 CardTip。内容不是“名称加值”时才用 DetailTip。",
     width: 560px,
     fill: Colors.colors.muted-foreground

@@ -70,12 +70,14 @@ func (a *app) aboutModal(t *ui.Theme) {
 					}
 				}, func() {
 					row := func(label, value string) {
-						uikit.SettingsRow(label, func() ui.Element { return uikit.Body(value) }, "")
+						uikit.FormRow(label, "", "", func() { uikit.Body(value) })
 					}
-					row(locales.Version(), version.String())
-					row(locales.Commit(), valueOrUnknown(version.CommitString()))
-					row(locales.Platform(), version.Platform())
-					row(locales.License(), "GPL-3.0")
+					ui.Form(func() {
+						row(locales.Version(), version.String())
+						row(locales.Commit(), valueOrUnknown(version.CommitString()))
+						row(locales.Platform(), version.Platform())
+						row(locales.License(), "GPL-3.0")
+					})
 					uikit.Meta(locales.AboutLicenseLine())
 					ui.Divider()
 					if a.aboutLicense == "" {

@@ -148,7 +148,7 @@ func (g *Gallery) components() *Group {
 		{ID: "panels", Title: "Panels and dialogs", Note: "Popover, 12/16-point panels and the dialog scrim", Height: 520, Hover: hoverPanels, Focus: focusPanels, build: k.panelPlate},
 		{ID: "dialog", Title: "Dialog", Note: "The modal open: title, scrim and the dialog shadow", Height: 520, Click: "Open dialog", build: k.dialogPlate},
 		{ID: "command-palette-loose", Title: "Command palette", Note: "720 wide, a 48-point input and 40-point result rows", Height: 620, build: k.commandPalettePlate},
-		{ID: "settings", Title: "Settings form", Note: "Groups, SettingsRow and its multiline row", Height: 560, Hover: hoverSettings, Focus: focusSettings, build: k.settingsPlate},
+		{ID: "settings", Title: "Form", Note: "FormGroup and FormRow with one label column", Height: 560, Hover: hoverSettings, Focus: focusSettings, build: k.settingsPlate},
 		{ID: "settings-cards", Title: "Settings cards", Note: "The 760-wide card skeleton with 48-point rows", Height: 640, build: k.settingsCardPlate},
 		{ID: "toasts", Title: "Toasts", Note: "16-point corners, the popover shadow and a live action", Height: 320, Hover: hoverToasts, Focus: focusToasts, build: k.toastPlate},
 		{ID: "lists", Title: "List selection", Note: "Selected rows, the marker and a list's theme", Height: 440, Hover: hoverLists, build: k.listPlate},
@@ -918,27 +918,27 @@ func (k *components) settingsCardPlate() {
 func (k *components) settingsPlate() {
 	c := ui.Current()
 	ui.Form(func() {
-		uikit.SettingsGroup("Storage", func() {
-			uikit.SettingsRow("Flow limit", func() ui.Element {
-				return labelled(uikit.Input(k.flow).Placeholder("20000").Style(style.Width(uikit.WidthField)), hoverSettings)
-			}, "Rows kept before the oldest spill to disk.")
-			uikit.SettingsRow("Memory limit", func() ui.Element {
-				return uikit.Input(k.empty).Placeholder("512 MB").Style(style.Width(uikit.WidthField))
-			}, "Bodies above this are read from disk.")
+		uikit.FormGroup("Storage", func() {
+			uikit.FormRow("Flow limit", "Rows kept before the oldest spill to disk.", "", func() {
+				labelled(uikit.Input(k.flow).Placeholder("20000").Style(style.Width(uikit.WidthField)), hoverSettings)
+			})
+			uikit.FormRow("Memory limit", "Bodies above this are read from disk.", "", func() {
+				uikit.Input(k.empty).Placeholder("512 MB").Style(style.Width(uikit.WidthField))
+			})
 		})
-		uikit.SettingsGroup("Behavior", func() {
-			uikit.SettingsRow("Keep traffic", func() ui.Element {
-				return uikit.Switch(k.on).Label("Keep traffic")
-			}, "")
-			uikit.SettingsRowMultiline("Bypass list", func() ui.Element {
-				return ui.Column().Style(style.Gap(c.Theme().Space(uikit.SpaceM))).Children(func() {
+		uikit.FormGroup("Behavior", func() {
+			uikit.FormRow("Keep traffic", "", "", func() {
+				uikit.Switch(k.on).Label("Keep traffic")
+			})
+			uikit.FormRow("Bypass list", "One host per line; these connect directly.", "", func() {
+				ui.Column().Style(style.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM))).Children(func() {
 					labelled(ui.Checkbox(k.check, "Pause on start"), focusSettings)
 					uikit.TextArea(k.bypass, "Bypass list").Style(style.Height(54), style.Font(uikit.FontMono), style.FontSize(uikit.Scaled(uikit.TextBody)), style.Radius(uikit.RadiusControl)).Disabled(true)
 				})
-			}, "One host per line; these connect directly.")
+			})
 		})
 	}).Style(style.Width(style.Fill), style.MaxWidth(uikit.DialogMedium), style.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceXL)))
-	caption("A form in a dialog or beside a list: its groups are headings and rules, not cards. A row lines its label up with the control, and a multiline row with the control's first line.")
+	caption("A form in a dialog or beside a list: its groups are headings and rules, not cards. Labels are right-aligned in one column as wide as the longest, each level with its control's first line. A hint or an error starts at the control's edge.")
 }
 
 func (k *components) toastPlate() {

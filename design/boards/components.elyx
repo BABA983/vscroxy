@@ -31,7 +31,6 @@ import "blocks/paneHeader.elyx" as PaneHeader
 import "blocks/dataRow.elyx" as DataRow
 import "blocks/activityStrip.elyx" as ActivityStrip
 import "blocks/emptyState.elyx" as EmptyState
-import "blocks/settingsForm.elyx" as SettingsForm
 import "blocks/settingsCard.elyx" as SettingsCard
 import "blocks/formRow.elyx" as FormRow
 import "blocks/keyValueTable.elyx" as KeyValueTable
@@ -44,7 +43,6 @@ import "blocks/captureTable.elyx" as CaptureTable
 import "blocks/settingsNav.elyx" as SettingsNav
 import "blocks/ruleRow.elyx" as RuleRow
 import "blocks/groupHeader.elyx" as GroupHeader
-import "blocks/settingRow.elyx" as SettingRow
 import "blocks/propertyRow.elyx" as PropertyRow
 import "blocks/updateDialog.elyx" as UpdateDialog
 
@@ -2042,7 +2040,7 @@ export inputs = frame {
   left: 0px,
   top: 2192.0px,
   width: 1600px,
-  height: 1409px,
+  height: 1849px,
   fill: Colors.colors.background,
   overflow: .clip,
   children: [
@@ -2106,6 +2104,8 @@ export inputs = frame {
     formRow-text-action,
     formRow-find-state,
     formRow-find,
+    formRow-form-state,
+    formRow-form,
     chip-section,
     chip-query-name,
     chip-query-state,
@@ -2490,7 +2490,7 @@ export inputs = frame {
   formRow-section = text : Text.heading {
     left: 40px,
     top: 648.0px,
-    contents: "表单行 FormRow · ActionRow · FindField"
+    contents: "表单 FormRow · FormGroup · ActionRow · FindField"
   }
 
   formRow-row-name = text : Text.meta {
@@ -2567,15 +2567,28 @@ export inputs = frame {
     top: 808px
   }
 
+  formRow-form-state = text : Text.meta {
+    left: 40px,
+    top: 860.0px,
+    contents: "form",
+    line-height: 0,
+    height: 16px
+  }
+
+  formRow-form = frame : FormRow.form {
+    left: 40px,
+    top: 882px
+  }
+
   chip-section = text : Text.heading {
     left: 40px,
-    top: 880.0px,
+    top: 1320.0px,
     contents: "条件标签 QueryChip · FilterChip"
   }
 
   chip-query-name = text : Text.meta {
     left: 40px,
-    top: 920.0px,
+    top: 1360.0px,
     contents: "query",
     line-height: 0,
     height: 16px,
@@ -2584,7 +2597,7 @@ export inputs = frame {
 
   chip-query-state = text : Text.meta {
     left: 160px,
-    top: 920.0px,
+    top: 1360.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -2592,12 +2605,12 @@ export inputs = frame {
 
   chip-query = frame : Chip.query {
     left: 160px,
-    top: 942px
+    top: 1382px
   }
 
   chip-query-hover-state = text : Text.meta {
     left: 362.0px,
-    top: 920.0px,
+    top: 1360.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -2605,12 +2618,12 @@ export inputs = frame {
 
   chip-query-hover = frame : Chip.query-hover {
     left: 362px,
-    top: 942px
+    top: 1382px
   }
 
   chip-query-remove-hover-state = text : Text.meta {
     left: 564.0px,
-    top: 920.0px,
+    top: 1360.0px,
     contents: "× 悬停",
     line-height: 0,
     height: 16px
@@ -2618,12 +2631,12 @@ export inputs = frame {
 
   chip-query-remove-hover = frame : Chip.query-remove-hover {
     left: 564px,
-    top: 942px
+    top: 1382px
   }
 
   chip-query-focus-state = text : Text.meta {
     left: 766.0px,
-    top: 920.0px,
+    top: 1360.0px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
@@ -2631,12 +2644,12 @@ export inputs = frame {
 
   chip-query-focus = frame : Chip.query-focus {
     left: 766px,
-    top: 942px
+    top: 1382px
   }
 
   chip-filter-name = text : Text.meta {
     left: 40px,
-    top: 984.0px,
+    top: 1424.0px,
     contents: "filter",
     line-height: 0,
     height: 16px,
@@ -2645,7 +2658,7 @@ export inputs = frame {
 
   chip-filter-state = text : Text.meta {
     left: 160px,
-    top: 984.0px,
+    top: 1424.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -2653,12 +2666,12 @@ export inputs = frame {
 
   chip-filter = frame : Chip.filter {
     left: 160px,
-    top: 1006px
+    top: 1446px
   }
 
   chip-filter-hover-state = text : Text.meta {
     left: 230.0px,
-    top: 984.0px,
+    top: 1424.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -2666,12 +2679,12 @@ export inputs = frame {
 
   chip-filter-hover = frame : Chip.filter-hover {
     left: 230px,
-    top: 1006px
+    top: 1446px
   }
 
   chip-filter-pressed-state = text : Text.meta {
     left: 306.0px,
-    top: 984.0px,
+    top: 1424.0px,
     contents: "按下",
     line-height: 0,
     height: 16px
@@ -2679,12 +2692,12 @@ export inputs = frame {
 
   chip-filter-pressed = frame : Chip.filter-pressed {
     left: 306px,
-    top: 1006px
+    top: 1446px
   }
 
   chip-filter-on-state = text : Text.meta {
     left: 376.0px,
-    top: 984.0px,
+    top: 1424.0px,
     contents: "选中",
     line-height: 0,
     height: 16px
@@ -2692,12 +2705,12 @@ export inputs = frame {
 
   chip-filter-on = frame : Chip.filter-on {
     left: 376px,
-    top: 1006px
+    top: 1446px
   }
 
   chip-filter-focus-state = text : Text.meta {
     left: 446.0px,
-    top: 984.0px,
+    top: 1424.0px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
@@ -2705,18 +2718,18 @@ export inputs = frame {
 
   chip-filter-focus = frame : Chip.filter-focus {
     left: 446px,
-    top: 1006px
+    top: 1446px
   }
 
   text-section = text : Text.heading {
     left: 40px,
-    top: 1068.0px,
+    top: 1508.0px,
     contents: "文字角色 Text"
   }
 
   text-body-state = text : Text.meta {
     left: 40px,
-    top: 1108.0px,
+    top: 1548.0px,
     contents: "body",
     line-height: 0,
     height: 16px
@@ -2724,12 +2737,12 @@ export inputs = frame {
 
   text-body = text : Text.body {
     left: 40px,
-    top: 1130px
+    top: 1570px
   }
 
   text-body-strong-state = text : Text.meta {
     left: 241.0px,
-    top: 1108.0px,
+    top: 1548.0px,
     contents: "body-strong",
     line-height: 0,
     height: 16px
@@ -2737,12 +2750,12 @@ export inputs = frame {
 
   text-body-strong = text : Text.body-strong {
     left: 241px,
-    top: 1130px
+    top: 1570px
   }
 
   text-data-body-state = text : Text.meta {
     left: 406.0px,
-    top: 1108.0px,
+    top: 1548.0px,
     contents: "data-body",
     line-height: 0,
     height: 16px
@@ -2750,12 +2763,12 @@ export inputs = frame {
 
   text-data-body = text : Text.data-body {
     left: 406px,
-    top: 1130px
+    top: 1570px
   }
 
   text-heading-state = text : Text.meta {
     left: 686.0px,
-    top: 1108.0px,
+    top: 1548.0px,
     contents: "heading",
     line-height: 0,
     height: 16px
@@ -2763,12 +2776,12 @@ export inputs = frame {
 
   text-heading = text : Text.heading {
     left: 686px,
-    top: 1130px
+    top: 1570px
   }
 
   text-display-state = text : Text.meta {
     left: 855.0px,
-    top: 1108.0px,
+    top: 1548.0px,
     contents: "display",
     line-height: 0,
     height: 16px
@@ -2776,12 +2789,12 @@ export inputs = frame {
 
   text-display = text : Text.display {
     left: 855px,
-    top: 1130px
+    top: 1570px
   }
 
   text-small-state = text : Text.meta {
     left: 930.4px,
-    top: 1108.0px,
+    top: 1548.0px,
     contents: "small",
     line-height: 0,
     height: 16px
@@ -2789,12 +2802,12 @@ export inputs = frame {
 
   text-small = text : Text.small {
     left: 930.4px,
-    top: 1130px
+    top: 1570px
   }
 
   text-hint-state = text : Text.meta {
     left: 1106.4px,
-    top: 1108.0px,
+    top: 1548.0px,
     contents: "hint",
     line-height: 0,
     height: 16px
@@ -2802,12 +2815,12 @@ export inputs = frame {
 
   text-hint = text : Text.hint {
     left: 1106.4px,
-    top: 1130px
+    top: 1570px
   }
 
   text-error-state = text : Text.meta {
     left: 1354.4px,
-    top: 1108.0px,
+    top: 1548.0px,
     contents: "error",
     line-height: 0,
     height: 16px
@@ -2815,12 +2828,12 @@ export inputs = frame {
 
   text-error = text : Text.error {
     left: 1354.4px,
-    top: 1130px
+    top: 1570px
   }
 
   text-mono-state = text : Text.meta {
     left: 40px,
-    top: 1184.0px,
+    top: 1624.0px,
     contents: "mono",
     line-height: 0,
     height: 16px
@@ -2828,12 +2841,12 @@ export inputs = frame {
 
   text-mono = text : Text.mono {
     left: 40px,
-    top: 1206px
+    top: 1646px
   }
 
   text-code-state = text : Text.meta {
     left: 359.0px,
-    top: 1184.0px,
+    top: 1624.0px,
     contents: "code",
     line-height: 0,
     height: 16px
@@ -2841,12 +2854,12 @@ export inputs = frame {
 
   text-code = text : Text.code {
     left: 359px,
-    top: 1206px
+    top: 1646px
   }
 
   text-caption-state = text : Text.meta {
     left: 601.0px,
-    top: 1184.0px,
+    top: 1624.0px,
     contents: "caption",
     line-height: 0,
     height: 16px
@@ -2854,12 +2867,12 @@ export inputs = frame {
 
   text-caption = text : Text.caption {
     left: 601px,
-    top: 1206px
+    top: 1646px
   }
 
   text-meta-state = text : Text.meta {
     left: 720.0px,
-    top: 1184.0px,
+    top: 1624.0px,
     contents: "meta",
     line-height: 0,
     height: 16px
@@ -2867,12 +2880,12 @@ export inputs = frame {
 
   text-meta = text : Text.meta {
     left: 720px,
-    top: 1206px
+    top: 1646px
   }
 
   text-label-state = text : Text.meta {
     left: 878.0px,
-    top: 1184.0px,
+    top: 1624.0px,
     contents: "label",
     line-height: 0,
     height: 16px
@@ -2880,12 +2893,12 @@ export inputs = frame {
 
   text-label = text : Text.label {
     left: 878px,
-    top: 1206px
+    top: 1646px
   }
 
   text-data-meta-state = text : Text.meta {
     left: 943.0px,
-    top: 1184.0px,
+    top: 1624.0px,
     contents: "data-meta",
     line-height: 0,
     height: 16px
@@ -2893,18 +2906,18 @@ export inputs = frame {
 
   text-data-meta = text : Text.data-meta {
     left: 943px,
-    top: 1206px
+    top: 1646px
   }
 
   kbd-section = text : Text.heading {
     left: 40px,
-    top: 1284.0px,
+    top: 1724.0px,
     contents: "键帽 Kbd"
   }
 
   kbd-kbd-state = text : Text.meta {
     left: 40px,
-    top: 1324.0px,
+    top: 1764.0px,
     contents: "kbd",
     line-height: 0,
     height: 16px
@@ -2912,13 +2925,13 @@ export inputs = frame {
 
   kbd-kbd = frame : Kbd.kbd {
     left: 40px,
-    top: 1346px
+    top: 1786px
   }
 }
 
 export marks = frame {
   left: 0px,
-  top: 3681.0px,
+  top: 4121.0px,
   width: 1600px,
   height: 2104px,
   fill: Colors.colors.background,
@@ -3748,7 +3761,7 @@ export marks = frame {
   activityStrip-section = text : Text.heading {
     left: 40px,
     top: 1087.75px,
-    contents: "流量条 ActivityInline"
+    contents: "流量条 ActivityStrip"
   }
 
   activityStrip-strip-name = text : Text.meta {
@@ -3955,7 +3968,7 @@ export marks = frame {
 
 export overlays = frame {
   left: 0px,
-  top: 5864.75px,
+  top: 6304.75px,
   width: 1600px,
   height: 3374px,
   fill: Colors.colors.background,
@@ -4856,7 +4869,7 @@ export overlays = frame {
 
 export navigation = frame {
   left: 0px,
-  top: 9318.75px,
+  top: 9758.75px,
   width: 1600px,
   height: 2706px,
   fill: Colors.colors.window,
@@ -5794,9 +5807,9 @@ export navigation = frame {
 
 export rows = frame {
   left: 0px,
-  top: 12104.75px,
+  top: 12544.75px,
   width: 1600px,
-  height: 4389px,
+  height: 3800px,
   fill: Colors.colors.background,
   overflow: .clip,
   children: [
@@ -5876,11 +5889,6 @@ export rows = frame {
     codeView-projects,
     codeView-hosts-state,
     codeView-hosts,
-    settingsForm-section,
-    settingsForm-row-state,
-    settingsForm-row,
-    settingsForm-form-state,
-    settingsForm-form,
     settingsCard-section,
     settingsCard-row-name,
     settingsCard-row-state,
@@ -5894,20 +5902,18 @@ export rows = frame {
     settingsCard-block-modified,
     settingsCard-page-state,
     settingsCard-page,
-    settingRow-section,
-    settingRow-row-name,
-    settingRow-row-state,
-    settingRow-row,
-    settingRow-row-overridden-state,
-    settingRow-row-overridden,
     propertyRow-section,
     propertyRow-row-name,
     propertyRow-row-state,
     propertyRow-row,
+    propertyRow-row-overridden-state,
+    propertyRow-row-overridden,
     propertyRow-row-multiline-state,
     propertyRow-row-multiline,
     propertyRow-row-stacked-state,
-    propertyRow-row-stacked
+    propertyRow-row-stacked,
+    propertyRow-row-short-state,
+    propertyRow-row-short
   ],
 
   board-title = text : Text.display {
@@ -6415,47 +6421,15 @@ export rows = frame {
     top: 2056px
   }
 
-  settingsForm-section = text : Text.heading {
-    left: 40px,
-    top: 2295.0px,
-    contents: "设置表单 SettingsGroup · SettingsRow"
-  }
-
-  settingsForm-row-state = text : Text.meta {
-    left: 40px,
-    top: 2335.0px,
-    contents: "row",
-    line-height: 0,
-    height: 16px
-  }
-
-  settingsForm-row = frame : SettingsForm.row {
-    left: 40px,
-    top: 2357px
-  }
-
-  settingsForm-form-state = text : Text.meta {
-    left: 712.0px,
-    top: 2335.0px,
-    contents: "form",
-    line-height: 0,
-    height: 16px
-  }
-
-  settingsForm-form = frame : SettingsForm.form {
-    left: 712px,
-    top: 2357px
-  }
-
   settingsCard-section = text : Text.heading {
     left: 40px,
-    top: 2778.0px,
+    top: 2295.0px,
     contents: "设置卡片 SettingsCard · SettingsCardRow · SettingsCardBlock"
   }
 
   settingsCard-row-name = text : Text.meta {
     left: 40px,
-    top: 2818.0px,
+    top: 2335.0px,
     contents: "row",
     line-height: 0,
     height: 16px,
@@ -6464,7 +6438,7 @@ export rows = frame {
 
   settingsCard-row-state = text : Text.meta {
     left: 160px,
-    top: 2818.0px,
+    top: 2335.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -6472,12 +6446,12 @@ export rows = frame {
 
   settingsCard-row = frame : SettingsCard.row {
     left: 160px,
-    top: 2840px
+    top: 2357px
   }
 
   settingsCard-row-modified-state = text : Text.meta {
     left: 160px,
-    top: 2926.0px,
+    top: 2443.0px,
     contents: "改过",
     line-height: 0,
     height: 16px
@@ -6485,12 +6459,12 @@ export rows = frame {
 
   settingsCard-row-modified = frame : SettingsCard.row-modified {
     left: 160px,
-    top: 2948px
+    top: 2465px
   }
 
   settingsCard-block-name = text : Text.meta {
     left: 40px,
-    top: 3034.0px,
+    top: 2551.0px,
     contents: "block",
     line-height: 0,
     height: 16px,
@@ -6499,7 +6473,7 @@ export rows = frame {
 
   settingsCard-block-state = text : Text.meta {
     left: 160px,
-    top: 3034.0px,
+    top: 2551.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -6507,12 +6481,12 @@ export rows = frame {
 
   settingsCard-block = frame : SettingsCard.block {
     left: 160px,
-    top: 3056px
+    top: 2573px
   }
 
   settingsCard-block-modified-state = text : Text.meta {
     left: 160px,
-    top: 3230.0px,
+    top: 2747.0px,
     contents: "改过",
     line-height: 0,
     height: 16px
@@ -6520,12 +6494,12 @@ export rows = frame {
 
   settingsCard-block-modified = frame : SettingsCard.block-modified {
     left: 160px,
-    top: 3252px
+    top: 2769px
   }
 
   settingsCard-page-state = text : Text.meta {
     left: 40px,
-    top: 3426.0px,
+    top: 2943.0px,
     contents: "page",
     line-height: 0,
     height: 16px
@@ -6533,59 +6507,18 @@ export rows = frame {
 
   settingsCard-page = frame : SettingsCard.page {
     left: 40px,
-    top: 3448px
-  }
-
-  settingRow-section = text : Text.heading {
-    left: 40px,
-    top: 3879.0px,
-    contents: "请求设置行 SettingRow"
-  }
-
-  settingRow-row-name = text : Text.meta {
-    left: 40px,
-    top: 3919.0px,
-    contents: "row",
-    line-height: 0,
-    height: 16px,
-    width: 116px
-  }
-
-  settingRow-row-state = text : Text.meta {
-    left: 160px,
-    top: 3919.0px,
-    contents: "默认",
-    line-height: 0,
-    height: 16px
-  }
-
-  settingRow-row = frame : SettingRow.row {
-    left: 160px,
-    top: 3941px
-  }
-
-  settingRow-row-overridden-state = text : Text.meta {
-    left: 832.0px,
-    top: 3919.0px,
-    contents: "改过",
-    line-height: 0,
-    height: 16px
-  }
-
-  settingRow-row-overridden = frame : SettingRow.row-overridden {
-    left: 832px,
-    top: 3941px
+    top: 2965px
   }
 
   propertyRow-section = text : Text.heading {
     left: 40px,
-    top: 4025.0px,
-    contents: "检查项行 PropertyRow"
+    top: 3396.0px,
+    contents: "属性行 PropertyRow"
   }
 
   propertyRow-row-name = text : Text.meta {
     left: 40px,
-    top: 4065.0px,
+    top: 3436.0px,
     contents: "row",
     line-height: 0,
     height: 16px,
@@ -6594,7 +6527,7 @@ export rows = frame {
 
   propertyRow-row-state = text : Text.meta {
     left: 160px,
-    top: 4065.0px,
+    top: 3436.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -6602,32 +6535,58 @@ export rows = frame {
 
   propertyRow-row = frame : PropertyRow.row {
     left: 160px,
-    top: 4087px
+    top: 3458px
+  }
+
+  propertyRow-row-overridden-state = text : Text.meta {
+    left: 832.0px,
+    top: 3436.0px,
+    contents: "改过",
+    line-height: 0,
+    height: 16px
+  }
+
+  propertyRow-row-overridden = frame : PropertyRow.row-overridden {
+    left: 832px,
+    top: 3458px
   }
 
   propertyRow-row-multiline-state = text : Text.meta {
-    left: 832.0px,
-    top: 4065.0px,
+    left: 160px,
+    top: 3522.0px,
     contents: "多行",
     line-height: 0,
     height: 16px
   }
 
   propertyRow-row-multiline = frame : PropertyRow.row-multiline {
-    left: 832px,
-    top: 4087px
+    left: 160px,
+    top: 3544px
   }
 
   propertyRow-row-stacked-state = text : Text.meta {
-    left: 160px,
-    top: 4191.0px,
+    left: 832.0px,
+    top: 3522.0px,
     contents: "窄窗格",
     line-height: 0,
     height: 16px
   }
 
   propertyRow-row-stacked = frame : PropertyRow.row-stacked {
-    left: 160px,
-    top: 4213px
+    left: 832px,
+    top: 3544px
+  }
+
+  propertyRow-row-short-state = text : Text.meta {
+    left: 40px,
+    top: 3694.0px,
+    contents: "row-short",
+    line-height: 0,
+    height: 16px
+  }
+
+  propertyRow-row-short = frame : PropertyRow.row-short {
+    left: 40px,
+    top: 3716px
   }
 }

@@ -137,28 +137,28 @@ func (a *app) socketModal(t *ui.Theme) {
 				// The handshake is fixed while it is open; keep one line for
 				// the endpoint instead of three disabled fields, so the
 				// messages and the footer keep the dialog's height.
-				uikit.SettingsCard("", func() {
-					uikit.SettingsCardRow(locales.Connection(), "", func() {
+				ui.Form(func() {
+					uikit.FormRow(locales.Connection(), "", "", func() {
 						uikit.Tip(uikit.Meta(s.url).Style(style.Font(uikit.FontMono), style.SingleLine(true)), s.url)
-					}, uikit.SettingsCardRowOptions{Tip: s.url})
+					})
 				})
 			}, func() {
-				uikit.SettingsGroup(locales.Connection(), func() {
-					uikit.SettingsRow(locales.Url(), func() ui.Element {
-						in := uikit.Input(bindField(&s.url)).Placeholder("ws://127.0.0.1:8080/socket").Label(locales.WebsocketUrl()).
-							Style(style.Font(uikit.FontMono))
-						uikit.Tip(in, locales.WebsocketUrlHelp())
-						return in
-					}, "")
-					uikit.SettingsRow(locales.Subprotocols(), func() ui.Element {
-						in := uikit.Input(bindField(&s.subprotocols)).Placeholder(locales.SubprotocolsInPreferenceOrderE()).Label(locales.WebsocketSubprotocols())
-						uikit.Tip(in, locales.WebsocketSubprotocolsHelp())
-						return in
-					}, "")
-					uikit.SettingsRowMultiline(locales.Headers(), func() ui.Element {
-						return uikit.TextArea(bindField(&s.headers), locales.WebsocketHandshakeHeaders()).Placeholder("Authorization: Bearer …").
-							Style(style.Height(54), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
-					}, locales.WebsocketHeadersHelp())
+				ui.Form(func() {
+					uikit.FormGroup(locales.Connection(), func() {
+						uikit.FormRow(locales.Url(), "", "", func() {
+							in := uikit.Input(bindField(&s.url)).Placeholder("ws://127.0.0.1:8080/socket").Label(locales.WebsocketUrl()).
+								Style(style.Font(uikit.FontMono))
+							uikit.Tip(in, locales.WebsocketUrlHelp())
+						})
+						uikit.FormRow(locales.Subprotocols(), "", "", func() {
+							in := uikit.Input(bindField(&s.subprotocols)).Placeholder(locales.SubprotocolsInPreferenceOrderE()).Label(locales.WebsocketSubprotocols())
+							uikit.Tip(in, locales.WebsocketSubprotocolsHelp())
+						})
+						uikit.FormRow(locales.Headers(), locales.WebsocketHeadersHelp(), "", func() {
+							uikit.TextArea(bindField(&s.headers), locales.WebsocketHandshakeHeaders()).Placeholder("Authorization: Bearer …").
+								Style(style.Height(54), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
+						})
+					})
 				})
 			})
 			ui.Show(observeValue(func() bool { return s.problem != "" }).Get, func() {

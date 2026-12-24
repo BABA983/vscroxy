@@ -155,7 +155,7 @@ func screenStrings(t *testing.T, path string) []string {
 		"PrimaryButton": 1, "SecondaryButton": 1, "CompactButton": 1, "DestructiveButton": 1,
 		"RowButton": 1, "ToolbarButton": 1, "IconButton": 1, "StatusPill": 1,
 		"Checkbox": 2, "Radio": 3, "Callout": 2, "Badge": 1, "ErrorText": 1, "Code": 1, "PrimaryButtonBusy": 1,
-		"DialogTitle": 1, "SettingsGroup": 1, "MoreMenu": 1,
+		"DialogTitle": 1, "FormGroup": 0, "FormRow": 0, "MoreMenu": 1,
 		"SidebarItem": 3, "SidebarSection": 1,
 		"Description": 0, "Error": 0, "Tooltip": 0, "Placeholder": 0,
 		"do": 1, "note": 0, "submenu": 0, "command": 1, "MenuSelect": 1,

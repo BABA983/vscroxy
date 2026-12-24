@@ -278,8 +278,8 @@ func (a *app) httpsSettings(t *ui.Theme) {
 					uikit.Tip(uikit.Hint(summary).Style(style.SingleLine(true), style.Shrink(1), style.MinWidth(0)), summary)
 				})
 			}, summaryHint())
-			// A card block like its neighbours: the label-column SettingsRow
-			// ignored the card's inset, so its label sat on the card's edge.
+			// A card block like its neighbours: a FormRow ignores the card's
+			// inset, so its label would sit on the card's edge.
 			excludedSummary := joined(excluded)
 			a.settingBlock("https.neverDecrypt", locales.NeverDecrypt(), func() ui.Element {
 				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {

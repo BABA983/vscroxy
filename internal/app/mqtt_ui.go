@@ -326,126 +326,125 @@ func (a *app) mqttEditor(t *ui.Theme, d *requestDocument) {
 func (a *app) mqttConnectionTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
 	c1 := &d.mqttConfig
 	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
-		uikit.SettingsGroup(locales.Broker(), func() {
-			uikit.SettingsRow(locales.Protocol(), func() ui.Element {
-				version := bindField(&u.version)
-				ui.Watch(version.Get, func(value, before string) {
-					if value == before {
-						return
-					}
-					c1.Version = request.MQTT5
-					if value == "MQTT 3.1.1" {
-						c1.Version = request.MQTT311
-					}
-					changed()
-				})
-				sel := uikit.Select(version, []string{"MQTT 3.1.1", "MQTT 5.0"}).Label(locales.Protocol()).Style(style.Width(uikit.WidthField))
-				uikit.Tip(sel, locales.PropertiesAndSubscriptionOptionsNeed())
-				return sel
-			}, "")
-			uikit.SettingsRow(locales.ClientId(), func() ui.Element {
-				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-					in := a.placeholderInput("mqtt-client-id", &c1.ClientID, locales.BrokerAssignsOne(), locales.MqttClientId(), d.composeCollection, false).
-						Style(style.Grow(1), style.MinWidth(0))
-					uikit.Tip(in, locales.Mqtt50MayLeave())
-					uikit.SecondaryButton(locales.Generate()).OnClick(act(func() {
-						c1.ClientID = newMQTTClientID()
-					}))
-				})
-			}, "")
-			uikit.SettingsRow(locales.Credentials(), func() ui.Element {
-				auth := d.bindAuthType()
-				sel := uikit.SelectLabels(auth, []string{"None", "Basic", "Inherit"}, optionLabel).
-					Label(locales.MqttCredentials()).Style(style.Width(uikit.WidthField), style.Height(uikit.HeightControl))
-				uikit.Tip(sel, locales.BasicBecomesTheMqttUsername())
-				return sel
-			}, "")
-			ui.Show(observeValue(func() bool { return d.auth.Type == "Basic" }), func() {
-				uikit.SettingsRow(locales.Username(), func() ui.Element {
-					return a.variableInput("mqtt-username", &d.auth.Username, locales.MqttUsername(), d.composeCollection).Style(style.Grow(1), style.MinWidth(0))
-				}, "")
-				uikit.SettingsRow(locales.Password(), func() ui.Element {
-					return a.variablePasswordInput("mqtt-password", &d.auth.Password, locales.MqttPassword(), d.composeCollection).Style(style.Grow(1), style.MinWidth(0))
-				}, "")
-			})
-			uikit.SettingsRow(locales.Session(), func() ui.Element {
-				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
-					clean := ui.NewSignal(u.cleanStart)
-					settingWatch(clean, func(value bool) {
-						u.cleanStart = value
-						cleanStart := value
-						c1.CleanStart = &cleanStart
+		ui.Form(func() {
+			uikit.FormGroup(locales.Broker(), func() {
+				uikit.FormRow(locales.Protocol(), "", "", func() {
+					version := bindField(&u.version)
+					ui.Watch(version.Get, func(value, before string) {
+						if value == before {
+							return
+						}
+						c1.Version = request.MQTT5
+						if value == "MQTT 3.1.1" {
+							c1.Version = request.MQTT311
+						}
 						changed()
 					})
-					uikit.Checkbox(clean, locales.CleanStartSession())
-					reconnect := ui.NewSignal(u.autoReconnect)
-					settingWatch(reconnect, func(value bool) {
-						u.autoReconnect = value
-						autoReconnect := value
-						c1.AutoReconnect = &autoReconnect
+					sel := uikit.Select(version, []string{"MQTT 3.1.1", "MQTT 5.0"}).Label(locales.Protocol()).Style(style.Width(uikit.WidthField))
+					uikit.Tip(sel, locales.PropertiesAndSubscriptionOptionsNeed())
+				})
+				uikit.FormRow(locales.ClientId(), "", "", func() {
+					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+						in := a.placeholderInput("mqtt-client-id", &c1.ClientID, locales.BrokerAssignsOne(), locales.MqttClientId(), d.composeCollection, false).
+							Style(style.Grow(1), style.MinWidth(0))
+						uikit.Tip(in, locales.Mqtt50MayLeave())
+						uikit.SecondaryButton(locales.Generate()).OnClick(act(func() {
+							c1.ClientID = newMQTTClientID()
+						}))
+					})
+				})
+				uikit.FormRow(locales.Credentials(), "", "", func() {
+					auth := d.bindAuthType()
+					sel := uikit.SelectLabels(auth, []string{"None", "Basic", "Inherit"}, optionLabel).
+						Label(locales.MqttCredentials()).Style(style.Width(uikit.WidthField), style.Height(uikit.HeightControl))
+					uikit.Tip(sel, locales.BasicBecomesTheMqttUsername())
+				})
+				ui.Show(observeValue(func() bool { return d.auth.Type == "Basic" }), func() {
+					uikit.FormRow(locales.Username(), "", "", func() {
+						a.variableInput("mqtt-username", &d.auth.Username, locales.MqttUsername(), d.composeCollection).Style(style.Grow(1), style.MinWidth(0))
+					})
+					uikit.FormRow(locales.Password(), "", "", func() {
+						a.variablePasswordInput("mqtt-password", &d.auth.Password, locales.MqttPassword(), d.composeCollection).Style(style.Grow(1), style.MinWidth(0))
+					})
+				})
+				uikit.FormRow(locales.Session(), "", "", func() {
+					ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
+						clean := ui.NewSignal(u.cleanStart)
+						settingWatch(clean, func(value bool) {
+							u.cleanStart = value
+							cleanStart := value
+							c1.CleanStart = &cleanStart
+							changed()
+						})
+						uikit.Checkbox(clean, locales.CleanStartSession())
+						reconnect := ui.NewSignal(u.autoReconnect)
+						settingWatch(reconnect, func(value bool) {
+							u.autoReconnect = value
+							autoReconnect := value
+							c1.AutoReconnect = &autoReconnect
+							changed()
+						})
+						sw := uikit.Checkbox(reconnect, locales.ReconnectAfterDrop())
+						uikit.Tip(sw, locales.AReconnectReAppliesThe())
+					})
+				})
+				uikit.FormRow(locales.KeepAlive(), locales.Seconds0DisablesKeepAlive(), "", func() {
+					keepAlive := bindField(&u.keepAlive)
+					uikit.NumberField(bindField(&u.keepAliveText), keepAlive, 0, 65535, 1, "s", locales.KeepAliveInSeconds(), "",
+						func() { c1.KeepAlive = int(keepAlive.Peek()) })
+				})
+				uikit.FormRow(locales.ConnectTimeout(), "", "", func() {
+					connectTimeout := bindField(&u.connectTimeout)
+					uikit.NumberField(bindField(&u.connectTimeoutText), connectTimeout, 0, 600000, 100, "ms",
+						locales.ConnectTimeoutInMilliseconds(), locales.MsForTcpTlsWebsocket(),
+						func() { c1.ConnectTimeoutMs = int(connectTimeout.Peek()) })
+				})
+				uikit.FormRow(locales.Tls(), "", "", func() {
+					verify := ui.NewSignal(a.inheritance(d.composeCollection).InheritSettings(d.settings).Verifies())
+					settingWatch(verify, func(value bool) {
+						d.setVerify(value)
 						changed()
 					})
-					sw := uikit.Checkbox(reconnect, locales.ReconnectAfterDrop())
-					uikit.Tip(sw, locales.AReconnectReAppliesThe())
+					sw := uikit.Switch(verify).Label(locales.VerifyBrokerCertificate())
+					uikit.Tip(sw, locales.MqttsAndWssVerifyThe())
 				})
-			}, "")
-			uikit.SettingsRow(locales.KeepAlive(), func() ui.Element {
-				keepAlive := bindField(&u.keepAlive)
-				return uikit.NumberField(bindField(&u.keepAliveText), keepAlive, 0, 65535, 1, "s", locales.KeepAliveInSeconds(), "",
-					func() { c1.KeepAlive = int(keepAlive.Peek()) })
-			}, locales.Seconds0DisablesKeepAlive())
-			uikit.SettingsRow(locales.ConnectTimeout(), func() ui.Element {
-				connectTimeout := bindField(&u.connectTimeout)
-				return uikit.NumberField(bindField(&u.connectTimeoutText), connectTimeout, 0, 600000, 100, "ms",
-					locales.ConnectTimeoutInMilliseconds(), locales.MsForTcpTlsWebsocket(),
-					func() { c1.ConnectTimeoutMs = int(connectTimeout.Peek()) })
-			}, "")
-			uikit.SettingsRow(locales.Tls(), func() ui.Element {
-				verify := ui.NewSignal(a.inheritance(d.composeCollection).InheritSettings(d.settings).Verifies())
-				settingWatch(verify, func(value bool) {
-					d.setVerify(value)
-					changed()
+				ui.Show(derive(func() bool { return !a.inheritance(d.composeCollection).InheritSettings(d.settings).Verifies() }).Get, func() {
+					uikit.Callout(uikit.CalloutWarning, locales.CertificateVerificationIsOffThis3(), nil)
 				})
-				sw := uikit.Switch(verify).Label(locales.VerifyBrokerCertificate())
-				uikit.Tip(sw, locales.MqttsAndWssVerifyThe())
-				return sw
-			}, "")
-			ui.Show(derive(func() bool { return !a.inheritance(d.composeCollection).InheritSettings(d.settings).Verifies() }).Get, func() {
-				uikit.Callout(uikit.CalloutWarning, locales.CertificateVerificationIsOffThis3(), nil)
 			})
-		})
-		ui.Show(observeValue(func() bool { return c1.Version == request.MQTT5 }), func() {
-			mqttConnectPropertiesEditor(t, u, c1)
-		})
+			ui.Show(observeValue(func() bool { return c1.Version == request.MQTT5 }), func() {
+				mqttConnectPropertiesEditor(t, u, c1)
+			})
+		}).Style(style.Gap(t.Space(uikit.SpaceXL)))
 	})
 }
 
 func mqttConnectPropertiesEditor(t *ui.Theme, u *mqttDocument, c1 *request.MQTTConfig) {
-	uikit.SettingsGroup(locales.Mqtt50ConnectProperties(), func() {
-		uikit.SettingsRow(locales.SessionExpiry(), func() ui.Element {
+	uikit.FormGroup(locales.Mqtt50ConnectProperties(), func() {
+		uikit.FormRow(locales.SessionExpiry(), locales.Seconds0EndsTheSession(), "", func() {
 			sessionExpiry := bindField(&u.sessionExpiry)
-			return uikit.NumberField(bindField(&u.sessionExpiryText), sessionExpiry, 0, 4294967295, 1, "s",
+			uikit.NumberField(bindField(&u.sessionExpiryText), sessionExpiry, 0, 4294967295, 1, "s",
 				locales.MqttSessionExpiryInSeconds(), "",
 				func() { c1.Properties.SessionExpiry = int(sessionExpiry.Peek()) })
-		}, locales.Seconds0EndsTheSession())
-		uikit.SettingsRow(locales.ReceiveMaximum(), func() ui.Element {
+		})
+		uikit.FormRow(locales.ReceiveMaximum(), "", "", func() {
 			receiveMaximum := bindField(&u.receiveMaximum)
-			return uikit.NumberField(bindField(&u.receiveMaximumText), receiveMaximum, 0, 65535, 1, "",
+			uikit.NumberField(bindField(&u.receiveMaximumText), receiveMaximum, 0, 65535, 1, "",
 				locales.MqttReceiveMaximum(), locales.N0LeavesTheBrokerS(),
 				func() { c1.Properties.ReceiveMaximum = int(receiveMaximum.Peek()) })
-		}, "")
-		uikit.SettingsRow(locales.MaximumPacket(), func() ui.Element {
+		})
+		uikit.FormRow(locales.MaximumPacket(), locales.Bytes0Advertises1Mib(), "", func() {
 			maximumPacketSize := bindField(&u.maximumPacketSize)
-			return uikit.NumberField(bindField(&u.maximumPacketText), maximumPacketSize, 0, 268435455, 1, "B",
+			uikit.NumberField(bindField(&u.maximumPacketText), maximumPacketSize, 0, 268435455, 1, "B",
 				locales.MqttMaximumPacketSizeIn(), "",
 				func() { c1.Properties.MaximumPacketSize = int(maximumPacketSize.Peek()) })
-		}, locales.Bytes0Advertises1Mib())
-		uikit.SettingsRow(locales.ResponseInformation(), func() ui.Element {
-			return uikit.Checkbox(bindField(&c1.Properties.RequestResponseInformation), locales.RequestResponseInformation())
-		}, "")
-		uikit.SettingsRowMultiline(locales.UserProperties(), func() ui.Element {
-			return ui.Column().Children(func() { mqttPropertyEditor(t, &c1.Properties.UserProperties) })
-		}, "")
+		})
+		uikit.FormRow(locales.ResponseInformation(), "", "", func() {
+			uikit.Checkbox(bindField(&c1.Properties.RequestResponseInformation), locales.RequestResponseInformation())
+		})
+		uikit.FormRow(locales.UserProperties(), "", "", func() {
+			ui.Column().Children(func() { mqttPropertyEditor(t, &c1.Properties.UserProperties) })
+		})
 	})
 }
 
@@ -578,61 +577,63 @@ func (a *app) mqttPublishTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
 			a.primaryActionButton("request.mqtt-publish", locales.Publish())
 		})
 		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
-			uikit.SettingsGroup(locales.Message(), func() {
-				uikit.SettingsRow(locales.Name(), func() ui.Element {
-					return uikit.Input(bindField(&u.publish.message.Name)).Placeholder(locales.SavedMessageName()).Label(locales.MessageName())
-				}, "")
-				uikit.SettingsRow(locales.Topic(), func() ui.Element {
-					return a.variableInput("mqtt-publish-topic", &u.publish.message.Topic, locales.PublishTopic(), d.composeCollection)
-				}, "")
-				uikit.SettingsRowMultiline(locales.Payload(), func() ui.Element {
-					return ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-							payloadType := bindField(&u.publish.message.Type)
-							uikit.SelectLabels(payloadType, []string{"text", "json", "hex", "base64"}, optionLabel).Label(locales.PayloadEncoding()).Style(style.Width(uikit.WidthNarrow))
-							uikit.SelectLabels(bindField(&u.publish.qos), []string{"0", "1", "2"}, mqttQoSLabel).Label(locales.PublishQos()).Style(style.Width(90))
-							uikit.Checkbox(bindField(&u.publish.message.Retain), locales.RetainMessage())
-						})
-						mqttPayloadEditor(&u.publish.message.Payload, &u.payloadEditor, &u.payloadFor, locales.MqttPublishPayload(), &u.publish.message.Type, 160)
+			ui.Form(func() {
+				uikit.FormGroup(locales.Message(), func() {
+					uikit.FormRow(locales.Name(), "", "", func() {
+						uikit.Input(bindField(&u.publish.message.Name)).Placeholder(locales.SavedMessageName()).Label(locales.MessageName())
 					})
-				}, locales.N1MibMaximum())
-			})
-			if c1.Version == request.MQTT5 {
-				a.mqttPublishPropertiesEditor(t, u, d.composeCollection)
-			}
+					uikit.FormRow(locales.Topic(), "", "", func() {
+						a.variableInput("mqtt-publish-topic", &u.publish.message.Topic, locales.PublishTopic(), d.composeCollection)
+					})
+					uikit.FormRow(locales.Payload(), locales.N1MibMaximum(), "", func() {
+						ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+							ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+								payloadType := bindField(&u.publish.message.Type)
+								uikit.SelectLabels(payloadType, []string{"text", "json", "hex", "base64"}, optionLabel).Label(locales.PayloadEncoding()).Style(style.Width(uikit.WidthNarrow))
+								uikit.SelectLabels(bindField(&u.publish.qos), []string{"0", "1", "2"}, mqttQoSLabel).Label(locales.PublishQos()).Style(style.Width(90))
+								uikit.Checkbox(bindField(&u.publish.message.Retain), locales.RetainMessage())
+							})
+							mqttPayloadEditor(&u.publish.message.Payload, &u.payloadEditor, &u.payloadFor, locales.MqttPublishPayload(), &u.publish.message.Type, 160)
+						})
+					})
+				})
+				if c1.Version == request.MQTT5 {
+					a.mqttPublishPropertiesEditor(t, u, d.composeCollection)
+				}
+			}).Style(style.Gap(t.Space(uikit.SpaceXL)))
 		})
 	})
 }
 
 func (a *app) mqttPublishPropertiesEditor(t *ui.Theme, u *mqttDocument, collection string) {
-	uikit.SettingsGroup(locales.Mqtt50PublishProperties(), func() {
-		uikit.SettingsRow(locales.Format(), func() ui.Element {
-			return uikit.Checkbox(bindField(&u.publish.message.Properties.PayloadFormat), locales.PayloadIsUtf8())
-		}, "")
-		uikit.SettingsRow(locales.ContentType(), func() ui.Element {
-			return uikit.Input(bindField(&u.publish.message.Properties.ContentType)).Placeholder("application/json").Label(locales.MimeContentType())
-		}, "")
-		uikit.SettingsRow(locales.ResponseTopic(), func() ui.Element {
-			return a.variableInput("mqtt-response-topic", &u.publish.message.Properties.ResponseTopic, locales.MqttResponseTopic(), collection)
-		}, "")
-		uikit.SettingsRow(locales.CorrelationData(), func() ui.Element {
-			return uikit.Input(bindField(&u.publish.message.Properties.CorrelationData)).Placeholder(locales.OpaqueReplyCorrelationValue()).Label(locales.CorrelationData())
-		}, "")
-		uikit.SettingsRow(locales.Expiry(), func() ui.Element {
+	uikit.FormGroup(locales.Mqtt50PublishProperties(), func() {
+		uikit.FormRow(locales.Format(), "", "", func() {
+			uikit.Checkbox(bindField(&u.publish.message.Properties.PayloadFormat), locales.PayloadIsUtf8())
+		})
+		uikit.FormRow(locales.ContentType(), "", "", func() {
+			uikit.Input(bindField(&u.publish.message.Properties.ContentType)).Placeholder("application/json").Label(locales.MimeContentType())
+		})
+		uikit.FormRow(locales.ResponseTopic(), "", "", func() {
+			a.variableInput("mqtt-response-topic", &u.publish.message.Properties.ResponseTopic, locales.MqttResponseTopic(), collection)
+		})
+		uikit.FormRow(locales.CorrelationData(), "", "", func() {
+			uikit.Input(bindField(&u.publish.message.Properties.CorrelationData)).Placeholder(locales.OpaqueReplyCorrelationValue()).Label(locales.CorrelationData())
+		})
+		uikit.FormRow(locales.Expiry(), "", "", func() {
 			expiry := bindField(&u.publish.expiry)
-			return uikit.NumberField(bindField(&u.publish.expiryText), expiry, 0, 4294967295, 1, "s",
+			uikit.NumberField(bindField(&u.publish.expiryText), expiry, 0, 4294967295, 1, "s",
 				locales.MessageExpiryInSeconds(), "",
 				func() { u.publish.message.Properties.MessageExpiry = int(expiry.Peek()) })
-		}, "")
-		uikit.SettingsRow(locales.TopicAlias(), func() ui.Element {
+		})
+		uikit.FormRow(locales.TopicAlias(), "", "", func() {
 			alias := bindField(&u.publish.alias)
-			return uikit.NumberField(bindField(&u.publish.aliasText), alias, 0, 65535, 1, "",
+			uikit.NumberField(bindField(&u.publish.aliasText), alias, 0, 65535, 1, "",
 				locales.TopicAlias(), "",
 				func() { u.publish.message.Properties.TopicAlias = int(alias.Peek()) })
-		}, "")
-		uikit.SettingsRowMultiline(locales.UserProperties(), func() ui.Element {
-			return ui.Column().Children(func() { mqttPropertyEditor(t, &u.publish.message.Properties.UserProperties) })
-		}, "")
+		})
+		uikit.FormRow(locales.UserProperties(), "", "", func() {
+			ui.Column().Children(func() { mqttPropertyEditor(t, &u.publish.message.Properties.UserProperties) })
+		})
 	})
 }
 
@@ -640,13 +641,13 @@ func (a *app) mqttWillTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
 	c1 := &d.mqttConfig
 	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 		uikit.Checkbox(bindField(&c1.Will.Enabled), locales.PublishLastWill())
-		ui.Column().Disabled(observeValue(func() bool { return !c1.Will.Enabled }).Get).Style(style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
-			uikit.SettingsGroup(locales.LastWill(), func() {
-				uikit.SettingsRow(locales.Topic(), func() ui.Element {
-					return a.variableInput("mqtt-will-topic", &c1.Will.Topic, locales.LastWillTopic(), d.composeCollection)
-				}, "")
-				uikit.SettingsRowMultiline(locales.Payload(), func() ui.Element {
-					return ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Form(func() {
+			uikit.FormGroup(locales.LastWill(), func() {
+				uikit.FormRow(locales.Topic(), "", "", func() {
+					a.variableInput("mqtt-will-topic", &c1.Will.Topic, locales.LastWillTopic(), d.composeCollection)
+				})
+				uikit.FormRow(locales.Payload(), "", "", func() {
+					ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 							willType := bindField(&u.willType)
 							ui.Watch(willType.Get, func(value, before string) {
@@ -668,45 +669,45 @@ func (a *app) mqttWillTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
 						})
 						mqttPayloadEditor(&c1.Will.Payload, &u.willPayloadEditor, &u.willPayloadFor, locales.MqttLastWillPayload(), &c1.Will.Type, 140)
 					})
-				}, "")
+				})
 			})
 			if c1.Version == request.MQTT5 {
 				a.mqttWillPropertiesEditor(t, d, u)
 			}
-		})
+		}).Disabled(observeValue(func() bool { return !c1.Will.Enabled }).Get).Style(style.Gap(t.Space(uikit.SpaceXL)))
 	})
 }
 
 func (a *app) mqttWillPropertiesEditor(t *ui.Theme, d *requestDocument, u *mqttDocument) {
 	c1 := &d.mqttConfig
-	uikit.SettingsGroup(locales.Mqtt50WillProperties(), func() {
-		uikit.SettingsRow(locales.Delay(), func() ui.Element {
+	uikit.FormGroup(locales.Mqtt50WillProperties(), func() {
+		uikit.FormRow(locales.Delay(), "", "", func() {
 			willDelay := bindField(&u.willDelay)
-			return uikit.NumberField(bindField(&u.willDelayText), willDelay, 0, 4294967295, 1, "s",
+			uikit.NumberField(bindField(&u.willDelayText), willDelay, 0, 4294967295, 1, "s",
 				locales.WillDelayInSeconds(), "",
 				func() { c1.Will.Properties.WillDelay = int(willDelay.Peek()) })
-		}, "")
-		uikit.SettingsRow(locales.Expiry(), func() ui.Element {
+		})
+		uikit.FormRow(locales.Expiry(), "", "", func() {
 			willExpiry := bindField(&u.willExpiry)
-			return uikit.NumberField(bindField(&u.willExpiryText), willExpiry, 0, 4294967295, 1, "s",
+			uikit.NumberField(bindField(&u.willExpiryText), willExpiry, 0, 4294967295, 1, "s",
 				locales.WillMessageExpiryInSeconds(), "",
 				func() { c1.Will.Properties.MessageExpiry = int(willExpiry.Peek()) })
-		}, "")
-		uikit.SettingsRow(locales.Format(), func() ui.Element {
-			return uikit.Checkbox(bindField(&c1.Will.Properties.PayloadFormat), locales.PayloadIsUtf8())
-		}, "")
-		uikit.SettingsRow(locales.ContentType(), func() ui.Element {
-			return uikit.Input(bindField(&c1.Will.Properties.ContentType)).Placeholder("application/json").Label(locales.WillMimeContentType())
-		}, "")
-		uikit.SettingsRow(locales.ResponseTopic(), func() ui.Element {
-			return a.variableInput("mqtt-will-response", &c1.Will.Properties.ResponseTopic, locales.WillResponseTopic(), d.composeCollection)
-		}, "")
-		uikit.SettingsRow(locales.CorrelationData(), func() ui.Element {
-			return uikit.Input(bindField(&c1.Will.Properties.CorrelationData)).Placeholder(locales.OpaqueReplyCorrelationValue()).Label(locales.WillCorrelationData())
-		}, "")
-		uikit.SettingsRowMultiline(locales.UserProperties(), func() ui.Element {
-			return ui.Column().Children(func() { mqttPropertyEditor(t, &c1.Will.Properties.UserProperties) })
-		}, "")
+		})
+		uikit.FormRow(locales.Format(), "", "", func() {
+			uikit.Checkbox(bindField(&c1.Will.Properties.PayloadFormat), locales.PayloadIsUtf8())
+		})
+		uikit.FormRow(locales.ContentType(), "", "", func() {
+			uikit.Input(bindField(&c1.Will.Properties.ContentType)).Placeholder("application/json").Label(locales.WillMimeContentType())
+		})
+		uikit.FormRow(locales.ResponseTopic(), "", "", func() {
+			a.variableInput("mqtt-will-response", &c1.Will.Properties.ResponseTopic, locales.WillResponseTopic(), d.composeCollection)
+		})
+		uikit.FormRow(locales.CorrelationData(), "", "", func() {
+			uikit.Input(bindField(&c1.Will.Properties.CorrelationData)).Placeholder(locales.OpaqueReplyCorrelationValue()).Label(locales.WillCorrelationData())
+		})
+		uikit.FormRow(locales.UserProperties(), "", "", func() {
+			ui.Column().Children(func() { mqttPropertyEditor(t, &c1.Will.Properties.UserProperties) })
+		})
 	})
 }
 

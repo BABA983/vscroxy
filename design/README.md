@@ -54,19 +54,18 @@ elyx render screens/capture.elyx --ref capture --no-annotations --scale 2 --cont
 
 ## 稿子和代码的名字
 
-大多数文件和 Go 组件同名，如 `blocks/settingRow.elyx` 对应 `SettingRow`。几个组件长得一样，或总是一起出现时，画在一个文件里：
+大多数文件和 Go 组件同名，如 `blocks/propertyRow.elyx` 对应 `PropertyRow`。几个组件长得一样，或总是一起出现时，画在一个文件里：
 
 | 稿子 | Go |
 | --- | --- |
 | `controls/button.elyx` | `PrimaryButton`、`SecondaryButton`、`CompactButton`、`LinkButton`、`DestructiveButton` |
-| `controls/quietButton.elyx` | `ToolbarButton`、`IconButton`、`RowIconButton`、`MoreMenu`、`FooterButton`、`ModeSwitch`、`ChipButton`、`RowButton`、`ToolbarSelect` |
+| `controls/quietButton.elyx` | `ToolbarButton`、`IconButton`、`RowIconButton`、`MoreMenu`、`FooterButton`、`ModeSwitch`、`ChipButton`、`RowButton`、`ToolbarSelect`、`CompactToolbarSelect` |
 | `controls/toggle.elyx` | `Checkbox`、`OutlineCheckbox`、`Radio`、`CompactRadio`、`Switch` |
 | `controls/field.elyx` | `Input`、`Select`、`Combobox`、`SearchField`、`NumberField`、`TextArea` |
-| `controls/tab.elyx` | `Tabs`、`SubTabs` 和带数字、圆点的几种 |
+| `controls/tab.elyx` | `Tabs`，数字、颜色和圆点写在 `Tab` 里 |
 | `controls/mark.elyx` | `Badge`、`StatusPill`、`MethodLabel`、`Spinner`、`ProgressBar` |
-| `blocks/settingsForm.elyx` | `SettingsGroup`、`SettingsRow` |
+| `blocks/formRow.elyx` | `FormRow`、`FormGroup`、`InputActionRow`、`TextActionRow`、`FindField` |
 | `blocks/settingsCard.elyx` | `SettingsCard`、`SettingsCardRow`、`SettingsCardBlock` |
-| `blocks/activityStrip.elyx` | `ActivityInline` |
 | `blocks/palette.elyx` | `ModalFlush` 里的命令面板、`QuickPick` |
 | `blocks/hoverCard.elyx` | `CardTip`、`DetailTip` |
 | `blocks/updateDialog.elyx` | `InkCat`、`Iridescence` |

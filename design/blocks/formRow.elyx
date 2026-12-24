@@ -8,6 +8,7 @@ import "tokens/colors.elyx" as Colors
 import "tokens/sizes.elyx" as Sizes
 import "controls/button.elyx" as Button
 import "controls/text.elyx" as Text
+import "controls/toggle.elyx" as Toggle
 import "controls/field.elyx" as Field
 import "resources/icons/case-sensitive.svg" as case-sensitive-glyph
 import "resources/icons/regex.svg" as regex-glyph
@@ -140,7 +141,7 @@ export text-action = frame {
   }
 }
 
-// FindField with FindToggles: an option that is on takes the 9% face and a
+// FindField with its option toggles: one that is on takes the 9% face and a
 // 28% edge.
 export find = frame {
   left: 0px,
@@ -207,6 +208,210 @@ export find = frame {
       height: Sizes.icons.inline,
       fill: Colors.colors.muted-foreground,
       contents: regex-glyph
+    }
+  }
+}
+
+// FormGroup: headings and rules, not cards. All the groups of a page share one
+// form, so their labels end in one column and what is under a control starts
+// at its edge.
+export form = frame {
+  left: 0px,
+  top: 260px,
+  width: 640px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xl}},
+  children: [storage, behavior],
+
+  storage = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.l}},
+    padding: [1px, 0px, 17px, 0px],
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+    children: [legend, flows, memory],
+
+    legend = text : Text.body-strong {
+      contents: "存储",
+      font-style: Sizes.weights.semibold,
+      line-height: 0
+    }
+
+    flows = frame {
+      width: 100%,
+      layout: {stack: {align-items: .start, item-gap: Sizes.space.l}},
+      children: [name, body],
+
+      name = frame {
+        width: 52px,
+        min-width: 52px,
+        height: 28px,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .end}},
+        children: [label],
+
+        label = text : Text.body {
+          contents: "流量上限",
+          line-height: 0
+        }
+      }
+
+      body = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.s}},
+        children: [control, about],
+
+        control = frame : Field.field {
+          width: Sizes.widths.field,
+
+          value {
+            contents: "20000"
+          }
+        }
+
+        about = text : Text.small {
+          contents: "超出后最早的请求会存到磁盘。",
+          fill: Colors.colors.muted-foreground
+        }
+      }
+    }
+
+    memory = frame {
+      width: 100%,
+      layout: {stack: {align-items: .start, item-gap: Sizes.space.l}},
+      children: [name, body],
+
+      name = frame {
+        width: 52px,
+        min-width: 52px,
+        height: 28px,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .end}},
+        children: [label],
+
+        label = text : Text.body {
+          contents: "内存上限",
+          line-height: 0
+        }
+      }
+
+      body = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.s}},
+        children: [control, about],
+
+        control = frame : Field.field {
+          width: Sizes.widths.field,
+
+          value {
+            contents: "512 MB",
+            fill: Colors.colors.muted-foreground
+          }
+        }
+
+        about = text : Text.small {
+          contents: "超过这个大小的正文从磁盘读取。",
+          fill: Colors.colors.muted-foreground
+        }
+      }
+    }
+  }
+
+  behavior = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.l}},
+    padding: [1px, 0px, 17px, 0px],
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+    children: [legend, keep, bypass],
+
+    legend = text : Text.body-strong {
+      contents: "行为",
+      font-style: Sizes.weights.semibold,
+      line-height: 0
+    }
+
+    keep = frame {
+      width: 100%,
+      layout: {stack: {align-items: .start, item-gap: Sizes.space.l}},
+      children: [name, body],
+
+      name = frame {
+        width: 52px,
+        min-width: 52px,
+        height: 21px,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .end}},
+        children: [label],
+
+        label = text : Text.body {
+          contents: "保留",
+          line-height: 0
+        }
+      }
+
+      body = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.s}},
+        children: [control],
+
+        control = frame {
+          padding: [1px, 0px, 0px, 0px],
+          layout: {stack: {align-items: .center, item-gap: 0px}},
+          children: [switch],
+
+          switch = frame : Toggle.switch {}
+        }
+      }
+    }
+
+    bypass = frame {
+      width: 100%,
+      layout: {stack: {align-items: .start, item-gap: Sizes.space.l}},
+      children: [name, body],
+
+      name = frame {
+        width: 52px,
+        min-width: 52px,
+        height: 20px,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .end}},
+        children: [label],
+
+        label = text : Text.body {
+          contents: "绕过列表",
+          line-height: 0
+        }
+      }
+
+      body = frame {
+        width: 100%,
+        layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.s}},
+        children: [control, about],
+
+        control = frame {
+          width: 100%,
+          layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
+          children: [pause, hosts],
+
+          pause = frame : Toggle.check-off {
+            height: 19px,
+
+            label {
+              contents: "启动时暂停"
+            }
+          }
+
+          hosts = frame : Field.area {
+            width: 100%,
+            height: 80px,
+
+            value {
+              contents: "localhost\n*.internal.test",
+              font-family: Sizes.families.mono,
+              letter-spacing: Sizes.tracking.mono-body
+            }
+          }
+        }
+
+        about = text : Text.small {
+          contents: "每行一个主机，直接连接。",
+          fill: Colors.colors.muted-foreground
+        }
+      }
     }
   }
 }

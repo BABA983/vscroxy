@@ -161,7 +161,7 @@ func (a *app) rewriteYAML(t *ui.Theme, text *ui.Signal[string]) {
 	})
 	area.OnClick(refresh)
 	ui.PopoverBase(area.Element, open, func(panel ui.Element) {
-		uikit.PopoverPanel(panel).KeepFocus().Style(style.Width(uikit.SettingsHintWidth), style.Padding(t.Space(uikit.SpaceXS)))
+		uikit.PopoverPanel(panel).KeepFocus().Style(style.Width(uikit.CompletionWidth), style.Padding(t.Space(uikit.SpaceXS)))
 		ui.For(items.Get, func(c queryChoice) queryChoice { return c }, func(c queryChoice) {
 			row := uikit.RowButton(c.text).KeepFocus().Checked(func() bool { return slices.Index(items.Get(), c) == index.Get() }).OnClick(func() { accept(c) })
 			queryRow(t, row, c)

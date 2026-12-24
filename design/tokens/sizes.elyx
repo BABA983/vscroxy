@@ -111,7 +111,6 @@ export widths = tokens {
   dialog-medium: 640px,
   dialog-large: 840px,
   settings-page: 760px,
-  settings-label: 112px,
   command-palette: 720px,
   toast: 480px,
   card-tip: 320px,

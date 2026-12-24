@@ -2731,7 +2731,7 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 					case composeTabScripts:
 						a.requestScriptsEditor(d, t)
 					case composeTabChecks:
-						a.checksEditor(d, t, width)
+						a.checksEditor(d, t)
 					case composeTabExamples:
 						a.examplesEditor(d, t)
 					case composeTabDocs:

@@ -109,7 +109,7 @@ func (a *app) requestSettingsEditor(d *requestDocument, t *ui.Theme) {
 		uikit.Switch(on).Label(label)
 	}
 	settingRow := func(title, description string, control func(), inherited settingDefault) {
-		uikit.SettingRow(uikit.SettingRowOptions{
+		uikit.PropertyRow(uikit.PropertyRowOptions{
 			Title: title, Description: description, Control: control,
 			Default: inherited.scope, Overridden: func() bool { return inherited.overridden },
 			OnReset: act(inherited.reset),
@@ -167,7 +167,7 @@ func (a *app) requestSettingsEditor(d *requestDocument, t *ui.Theme) {
 						limit := int(value.Peek())
 						d.settings.MaxRedirects = &limit
 						changed()
-					}).Style(style.Width(uikit.WidthField))
+					}).Style(style.Width(style.Fill))
 				}, defaultFor(func(s request.Settings) bool { return s.MaxRedirects != nil }, func() {
 					d.settings.MaxRedirects = nil
 					refreshNumbers()
@@ -186,7 +186,7 @@ func (a *app) requestSettingsEditor(d *requestDocument, t *ui.Theme) {
 					seconds := int(value.Peek())
 					d.settings.TimeoutSeconds = &seconds
 					changed()
-				}).Style(style.Width(uikit.WidthField))
+				}).Style(style.Width(style.Fill))
 			}, defaultFor(func(s request.Settings) bool { return s.TimeoutSeconds != nil }, func() {
 				d.settings.TimeoutSeconds = nil
 				refreshNumbers()
@@ -431,7 +431,7 @@ func (a *app) folderSettingsEditor(f *folderEditor, t *ui.Theme) {
 		uikit.Switch(on).Label(label)
 	}
 	settingRow := func(title, description string, control func(), inherited settingDefault) {
-		uikit.SettingRow(uikit.SettingRowOptions{
+		uikit.PropertyRow(uikit.PropertyRowOptions{
 			Title: title, Description: description, Control: control,
 			Default: inherited.scope, Overridden: func() bool { return inherited.overridden },
 			OnReset: act(inherited.reset),
@@ -502,7 +502,7 @@ func (a *app) folderSettingsEditor(f *folderEditor, t *ui.Theme) {
 						limit := int(value.Peek())
 						f.settings.MaxRedirects = &limit
 						changed()
-					}).Style(style.Width(uikit.WidthField))
+					}).Style(style.Width(style.Fill))
 				}, defaultFor(func(s request.Settings) bool { return s.MaxRedirects != nil }, func() {
 					f.settings.MaxRedirects = nil
 					refreshNumbers()
@@ -521,7 +521,7 @@ func (a *app) folderSettingsEditor(f *folderEditor, t *ui.Theme) {
 					seconds := int(value.Peek())
 					f.settings.TimeoutSeconds = &seconds
 					changed()
-				}).Style(style.Width(uikit.WidthField))
+				}).Style(style.Width(style.Fill))
 			}, defaultFor(func(s request.Settings) bool { return s.TimeoutSeconds != nil }, func() {
 				f.settings.TimeoutSeconds = nil
 				refreshNumbers()

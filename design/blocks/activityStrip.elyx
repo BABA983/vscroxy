@@ -9,7 +9,7 @@ import "tokens/sizes.elyx" as Sizes
 import "controls/button.elyx" as Button
 import "controls/text.elyx" as Text
 
-// ActivityInline: the last five minutes, stacked by status in 14 points,
+// ActivityStrip: the last five minutes, stacked by status in 14 points,
 // beside the capture bar's actions.
 export strip = frame {
   left: 0px,

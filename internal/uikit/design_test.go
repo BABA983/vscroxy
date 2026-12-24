@@ -199,7 +199,7 @@ func TestDesignSizesMatchTheKit(t *testing.T) {
 		"widths": {
 			"narrow": WidthNarrow, "picker": WidthPicker, "field": WidthField, "field-wide": WidthFieldWide, "wide": WidthWide, "number": WidthNumber,
 			"switch": SettingsControlHeight, "dialog-confirm": DialogConfirm, "dialog-small": DialogSmall, "dialog-medium": DialogMedium, "dialog-large": DialogLarge,
-			"settings-page": SettingsPageWidth, "settings-label": SettingsLabelWidth, "command-palette": CommandPaletteWidth, "toast": ToastWidth,
+			"settings-page": SettingsPageWidth, "command-palette": CommandPaletteWidth, "toast": ToastWidth,
 			"card-tip": CardTipWidth, "tip-max": TipMaxWidth, "card-key": CardKeyWidth,
 		},
 		"radii": {
