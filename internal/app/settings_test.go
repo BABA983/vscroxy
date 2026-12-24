@@ -523,6 +523,19 @@ func TestAppearanceSegmentChangesTheApp(t *testing.T) {
 	if a.appearance != "dark" {
 		t.Fatalf("appearance = %q, want dark", a.appearance)
 	}
+	img := tt.Image()
+	for _, y := range []int{2, img.Bounds().Dy() - 2} {
+		if got, want := img.RGBAAt(100, y), uikit.Dark.Window; got.R != want.R || got.G != want.G || got.B != want.B {
+			t.Errorf("window chrome at y=%d = %v, want %v", y, got, want)
+		}
+	}
+	label, ok := tt.Find("How vscroxy looks.")
+	if !ok {
+		t.Fatal(tt.Texts())
+	}
+	if got, want := img.RGBAAt(int(label.X)-4, int(label.Y)), uikit.Dark.Background; got.R != want.R || got.G != want.G || got.B != want.B {
+		t.Errorf("settings background = %v, want %v", got, want)
+	}
 }
 
 // The project folder applies when its field loses focus, without a Save

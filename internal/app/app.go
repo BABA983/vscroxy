@@ -2565,7 +2565,7 @@ func (a *app) windowContent() {
 	windowColumn.ObserveInput(a.observeMRUInput).Children(func() {
 		// One title bar across the window on every system, as VS Code and
 		// Postman have: macOS's traffic lights sit at its start.
-		a.shell(t)
+		ui.DynamicOn(c.Theme, a.shell)
 		a.panelHost(func() {
 			// The side columns come and go: the page keeps its widgets, and
 			// the focus in them.
@@ -2586,7 +2586,7 @@ func (a *app) windowContent() {
 			ui.Show(derive(a.sidebarFits), func() { a.columnDivider(&cols.left, locales.ResizeSidebar()) })
 			ui.Show(derive(a.rightSidebarShown), func() { a.columnDivider(&cols.right, locales.ResizeRightSidebar()) })
 		})
-		a.footer(t)
+		ui.DynamicOn(c.Theme, a.footer)
 	})
 	// The center and the toasts share the window's bottom-right corner,
 	// under the footer's bell: while the center is open it shows every

@@ -148,7 +148,7 @@ func (a *app) settingsPage(t *ui.Theme) {
 	// They last as long as the page the tab draws.
 	ui.Shortcut(ui.Cmd, ui.KeyF, act(func() { a.settingsFocusSearch++ }))
 	ui.Shortcut(ui.Cmd, ui.KeyW, act(a.closeSettings))
-	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Background(t.Background)).Label(locales.Settings()).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Background(uikit.P.Background)).Label(locales.Settings()).Children(func() {
 		a.settingsContent(t, observeValue(func() bool { return !a.windowBehind }).Get, nil, true)
 	})
 	a.systemProxy.shown = !a.toolsOpen && a.settingsTab == 1
