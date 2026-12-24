@@ -39,8 +39,8 @@ func (links *fieldLinks) cacheRoute(t *ui.Theme, d cacheDecision, method string,
 	node := func(icon *ui.SVG, title, value string, color s.Color, field *fieldLink) {
 		active := func() bool { return selected.Get() == title }
 		ui.Column().Style(s.Basis(0), s.Grow(1), s.MinWidth(0)).Children(func() {
-			uikit.RowButton(title).Checked(active).OnHover(links.preview(field)).Style(s.Padding(t.Space(uikit.SpaceS), 0), s.Background(color.Alpha(.07)),
-				s.BorderWidth(uikit.HairlineWidth), s.BorderColor(s.Transparent), s.Hover(s.Background(color.Alpha(.13))), s.When(active, s.BorderColor(color))).OnClick(func() {
+			uikit.RowButton(title).Checked(active).OnHover(links.preview(field)).Style(s.Padding(t.Space(uikit.SpaceS), 0), s.Background(uikit.WashNote(color)),
+				s.BorderWidth(uikit.HairlineWidth), s.BorderColor(s.Transparent), s.Hover(s.Background(uikit.WashStatus(color))), s.When(active, s.BorderColor(color))).OnClick(func() {
 				if selected.Peek() == title {
 					selected.Set("")
 					links.hover.Set(nil)
@@ -195,6 +195,8 @@ func cacheLink(t *ui.Theme, solid, arrows bool, caption string, ink s.Color) {
 			}
 		}
 		if !arrows {
+			// A hop that was not observed is a drawn line, fainter than the
+			// ones that were.
 			line(r.Y+r.H/2, false, t.TextMuted.Alpha(.55))
 			return
 		}

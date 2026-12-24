@@ -157,7 +157,7 @@ func scatterPlot(points []capturePoint, coords []ui.Point, limit ui.Point, selec
 		if b.active && (b.left != b.right || b.top != b.bottom) {
 			a := pixel(ui.Point{X: min(limit.X, b.left), Y: min(limit.Y, b.top)}, r)
 			z := pixel(ui.Point{X: min(limit.X, b.right), Y: min(limit.Y, b.bottom)}, r)
-			p.Fill(ui.Rect{X: a.X, Y: a.Y, W: z.X - a.X, H: z.Y - a.Y}, uikit.P.Primary.Alpha(.12), 0)
+			p.Fill(ui.Rect{X: a.X, Y: a.Y, W: z.X - a.X, H: z.Y - a.Y}, uikit.WashBrush, 0)
 			p.StrokePolyline([][2]float32{{a.X, a.Y}, {z.X, a.Y}, {z.X, z.Y}, {a.X, z.Y}, {a.X, a.Y}}, uikit.HairlineWidth, uikit.P.Primary)
 		}
 		for i, v := range coords {
@@ -166,6 +166,8 @@ func scatterPlot(points []capturePoint, coords []ui.Point, limit ui.Point, selec
 			if points[i].failed {
 				ink = uikit.P.Danger
 			}
+			// Dots overlap, so their opacity shows density; the ones outside
+			// the brush fade back. Neither is one of the kit's washes.
 			radius := float32(d) * .72
 			opacity := float32(.78)
 			if !b.contains(v) {

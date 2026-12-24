@@ -542,7 +542,7 @@ func (a *app) diagnosticRow(t *ui.Theme, i int, check diagnosticCheck, primary, 
 func (a *app) explainFailure(t *ui.Theme, f flow) {
 	c := ui.Current()
 	e := f.conn.explanation()
-	ui.Column().Style(style.Padding(t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusPanel), style.Background(uikit.P.Danger.Alpha(0.06)), style.BorderWidth(1), style.BorderColor(uikit.P.Danger.Alpha(0.2))).Children(func() {
+	ui.Column().Style(style.Padding(t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusPanel), style.Background(uikit.WashNote(uikit.P.Danger)), style.BorderWidth(1), style.BorderColor(uikit.EdgeStatus(uikit.P.Danger))).Children(func() {
 		uikit.Label(locales.ObservedFailure(cmp.Or(f.conn.errorStage, locales.UnknownStage())))
 		uikit.Body(e.title).Style(style.FontWeight(style.Weight(500)))
 		uikit.DataMeta(f.conn.error).Style(style.TextColor(uikit.P.Danger)).Selectable()

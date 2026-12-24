@@ -107,7 +107,7 @@ func streamChart(stats streamStats, sse bool) {
 		return
 	}
 	t := ui.Untrack(ui.Current().Theme)
-	ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceXS)), s.Background(uikit.P.Socket.Alpha(.06)), s.Radius(uikit.RadiusControl)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceXS)), s.Background(uikit.WashNote(uikit.P.Socket)), s.Radius(uikit.RadiusControl)).Children(func() {
 		if stats.in.count+stats.out.count > 0 {
 			axis := locales.StreamTimeMissing()
 			if stats.bucket > 0 {

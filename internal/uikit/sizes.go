@@ -26,6 +26,7 @@ const (
 	waterfallLabel     = 132
 	waterfallValue     = 64
 	rowMarkerBox       = 4
+	rowMarkerWidth     = 2
 	switchHeight       = 20
 	settingsLabelSlack = 4
 )

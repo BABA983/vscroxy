@@ -365,11 +365,8 @@ func (n valueNote) arrow(t *ui.Theme, text func(string) ui.Element) ui.Element {
 		locales.ValuePending()+" · "+n.next)
 }
 
-// changedAlpha tints a changed line, and the lines beside it, alike.
-const changedAlpha = 0.14
-
 // changedFill is the face of a value a rule put there.
-func changedFill(t *ui.Theme) style.Color { return uikit.Colors(t).DiffAdded.Alpha(changedAlpha) }
+func changedFill(t *ui.Theme) style.Color { return uikit.WashStatus(uikit.Colors(t).DiffAdded) }
 
 // valueNotes says beside each changed field what the server or client sent,
 // and what new messages will get when a rule saved since then changes it.
@@ -520,7 +517,7 @@ func valueLine(line int, above bool, text, label string, icon *ui.SVG, ink style
 		// line's background across them: reach as far, and let it clip.
 		e.Draw(func(p *ui.Painter, r ui.Rect) {
 			pad := 2 * t.Space(uikit.SpaceXL)
-			p.Fill(ui.Rect{X: r.X - t.Space(uikit.SpaceXS), Y: r.Y, W: r.W + pad, H: r.H}, ink.Alpha(changedAlpha), 0)
+			p.Fill(ui.Rect{X: r.X - t.Space(uikit.SpaceXS), Y: r.Y, W: r.W + pad, H: r.H}, uikit.WashStatus(ink), 0)
 		})
 		e.Style(style.Direction(style.Horizontal), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM)), style.PaddingEnd(t.Space(uikit.SpaceM))).Children(func() {
 			ui.Row().Style(style.Grow(1), style.MinWidth(0)).Children(func() {

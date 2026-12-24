@@ -76,8 +76,8 @@ func drawTreeDrop(p *ui.Painter, r ui.Rect, visual treeDropVisual, t *ui.Theme) 
 		if visual == dropBeforeRow {
 			y = r.Y + 2
 		}
-		p.Fill(ui.Rect{X: r.X + 4, Y: y, W: r.W - 8, H: 2}, uikit.Colors(t).Ring, 1)
-		p.Fill(ui.Rect{X: r.X + 1, Y: y - 3, W: 8, H: 8}, uikit.Colors(t).Ring, 4)
+		p.Fill(ui.Rect{X: r.X + 4, Y: y, W: r.W - 8, H: uikit.DividerWidth}, uikit.Colors(t).Ring, uikit.RadiusRound)
+		p.Fill(ui.Rect{X: r.X + 1, Y: y - 3, W: 8, H: 8}, uikit.Colors(t).Ring, uikit.RadiusRound)
 	}
 }
 

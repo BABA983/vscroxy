@@ -546,6 +546,8 @@ func overviewTraffic(t *ui.Theme, stats overviewStats, selection timelineSelecti
 				y := r.Y + r.H*float32(i)/4
 				paint.Line(r.X, y, r.X+r.W, y, uikit.HairlineWidth, p.Border)
 			}
+			// The area fades to its baseline and the failure bars let the line
+			// show through: the chart's own opacities.
 			paint.FillPathGradient(chart.Area(r, xs, nil, ys, chart.CurveMonotone), ui.LinearGradient{From: ink.Alpha(.35), To: ink.Alpha(.03), Angle: 180})
 			paint.StrokePath(chart.Line(r, xs, ys, chart.CurveMonotone), 2*uikit.HairlineWidth, ink)
 			width := r.W / float32(n)
@@ -569,7 +571,7 @@ func overviewTraffic(t *ui.Theme, stats overviewStats, selection timelineSelecti
 					return r.X + max(0, min(r.W, width*float32(at.Sub(stats.start))/float32(stats.step)))
 				}
 				l, h := x(w.from), x(w.until)
-				paint.Fill(ui.Rect{X: l, Y: r.Y, W: h - l, H: r.H}, p.Primary.Alpha(.11), 0)
+				paint.Fill(ui.Rect{X: l, Y: r.Y, W: h - l, H: r.H}, uikit.WashBrush, 0)
 				for _, edge := range []float32{l, h} {
 					paint.Line(edge, r.Y, edge, r.Y+r.H, 2*uikit.HairlineWidth, p.Primary)
 				}

@@ -2469,7 +2469,7 @@ func (a *app) paramsSide(f flow) {
 						a.unicodeMarker(fmt.Sprintf("query-%s-value-%d", key, i), value, false)
 					})
 				})
-				ui.Divider().Style(s.Background(s.Palette.Border.Alpha(0.45)))
+				ui.Divider().Style(s.Background(uikit.EdgeQuiet))
 			}
 		}
 	})

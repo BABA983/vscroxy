@@ -4758,8 +4758,7 @@ func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 	// Keep the selected exchange distinct from hover even when keyboard
 	// focus moves to the inspector. Leave the status ink readable on both.
 	selectionTheme := uikit.ListTheme(t, true)
-	pal := uikit.Colors(t)
-	selectionTheme.SurfacePressed = pal.Foreground.Alpha(0.06)
+	selectionTheme.SurfacePressed = uikit.ListTheme(t, false).SurfacePressed
 	// Table's built-in row minimum is eight spacing units and its cells pad
 	// 1.5 units around 15px lines. Scope the 3px unit here only: 24px rows
 	// without shrinking the rest of the application.
@@ -5498,7 +5497,7 @@ func (a *app) headerBlock(t *ui.Theme, title, line, note string, headers http.He
 					uikit.Tip(uikit.Meta(key).Style(style.Font(uikit.FontMono), style.Width(124), style.SingleLine(true)), strings.TrimSpace(key+"\n"+headerDoc(key)))
 					uikit.DataBody(value).Selectable().Style(style.TextColor(style.Palette.Text), style.Grow(1))
 				})
-				ui.Divider().Style(style.Background(t.Border.Alpha(0.45)))
+				ui.Divider().Style(style.Background(uikit.EdgeQuiet))
 			}
 		}
 	})

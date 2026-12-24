@@ -297,7 +297,7 @@ func cookieTree(t *ui.Theme, c *http.Cookie, u *url.URL) {
 			uikit.Meta(label).Style(s.SingleLine(true), s.Shrink(1), s.Ellipsis("…"))
 		})
 	}
-	ui.Column().Style(s.Width(s.Fill), s.Background(ink.Alpha(.06)), s.Radius(uikit.RadiusControl), s.Padding(gap), s.Gap(gap)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Background(uikit.WashNote(ink)), s.Radius(uikit.RadiusControl), s.Padding(gap), s.Gap(gap)).Children(func() {
 		branch(globeIcon, kind, host)
 		ui.Row().Style(s.Width(s.Fill), s.Gap(gap)).Children(func() {
 			ui.Icon(lucide.CornerDownRight()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(t.TextMuted))

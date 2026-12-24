@@ -31,7 +31,7 @@ func FindToggles(toggles ...FindToggle) ui.Element {
 			}
 			toggle := ui.ToggleBase(option.On).Label(option.Label).KeepFocus().KeyShortcuts(ui.Alt, option.Key).
 				Style(s.Width(HeightControlSmall), s.Height(HeightControlSmall), s.Padding(0), s.NoShrink(true), s.Justify(s.Center), s.Align(s.Center), s.Radius(RadiusTight),
-					s.When(option.On.Get, s.Background(WashChosen), s.BorderWidth(HairlineWidth), s.BorderColor(P.Foreground.Alpha(0.28))))
+					s.When(option.On.Get, s.Background(WashChosen), s.BorderWidth(HairlineWidth), s.BorderColor(EdgeToggle)))
 			toggle.Children(func() {
 				ui.Icon(option.Icon).Style(s.Width(IconInline), s.Height(IconInline), s.TextColor(s.Palette.TextMuted),
 					s.When(option.On.Get, s.TextColor(s.Palette.Text)))

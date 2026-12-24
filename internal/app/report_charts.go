@@ -71,6 +71,7 @@ func distributionRing(t *ui.Theme, title string, parts []chartPart, size float32
 					continue
 				}
 				ink := parts[i].ink
+				// The other slices fade back while one is under the pointer.
 				if selected := hot.Peek(); selected >= 0 && selected != i {
 					ink = ink.Alpha(.25)
 				}

@@ -81,6 +81,8 @@ func (g failureGrid) view(t *ui.Theme, runs []trendRun, labels map[string]string
 				heatPager(locales.Request(), g.rowPage, len(g.rows))
 				heatPager(locales.Runs(), g.colPage, len(runs))
 			})
+			// A cell's opacity is its value, the share of requests that failed,
+			// so it is written here and is not one of the kit's washes.
 			row := func(id string) {
 				ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
 					name := labels[id]

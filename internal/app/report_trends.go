@@ -345,6 +345,8 @@ func trendPlot(runs []trendRun, current string, baseline *ui.Signal[string], hot
 			y := rect.Y + rect.H*float32(i)/2
 			p.Line(rect.X, y, rect.X+rect.W, y, uikit.HairlineWidth, uikit.P.Border)
 		}
+		// The area under a line fades to its baseline, and stacked areas let
+		// the grid show through: the chart's own opacities.
 		if len(series) == 1 {
 			p.FillPathGradient(chart.Area(rect, xs, nil, series[0], chart.CurveLinear), ui.LinearGradient{From: inks[0].Alpha(.18), To: inks[0].Alpha(.01), Angle: 180})
 		} else {

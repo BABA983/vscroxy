@@ -10,35 +10,63 @@ import (
 // the faintest, a choice whose list lacks the focus is next and the choice
 // itself is strongest, so the pointer never reads as a second selection.
 // Buttons and menu items take the palette's MutedHover (7%) instead, and
-// everything pressed takes MutedPressed (11%).
+// everything pressed takes MutedPressed (11%). Keyboard focus is the theme's
+// 1-point Ring, or InnerRing in a row that fills its list.
 // Green stays for status; the primary button and the focus ring are their
 // own marks.
+//
+// A screen names one of these instead of writing an opacity. Only a chart,
+// whose opacity is part of what it plots, writes its own and says why.
 var (
-	WashHover     = P.Foreground.Alpha(0.04)
-	WashChosenDim = P.Foreground.Alpha(0.06)
-	WashChosen    = P.Foreground.Alpha(0.09)
-	// WashDivider is the 2-point line a dragged divider shows under the
-	// pointer and while it moves.
+	WashHover     = P.Foreground.Alpha(washHover)
+	WashChosenDim = P.Foreground.Alpha(washChosenDim)
+	WashChosen    = P.Foreground.Alpha(washChosen)
+	// WashDivider is the line, DividerWidth wide, a dragged divider shows
+	// under the pointer and while it moves.
 	WashDivider = P.Foreground.Alpha(0.32)
 	// WashHit marks the text a search matched.
 	WashHit = P.Warning.Alpha(0.25)
+	// WashBrush is the span a drag chose on a chart, under its marks.
+	WashBrush = P.Primary.Alpha(0.11)
+	// EdgeField is a field's edge at rest and a separator inside a field.
+	EdgeField = P.Foreground.Alpha(0.15)
+	// EdgeToggle is the edge of a find option that is on.
+	EdgeToggle = P.Foreground.Alpha(0.28)
+	// EdgeQuiet divides rows that already stand apart by their space.
+	EdgeQuiet = P.Border.Alpha(0.45)
+	// EdgeOnPrimary divides the two halves of a primary button.
+	EdgeOnPrimary = P.PrimaryForeground.Alpha(0.3)
+)
+
+// The ladder's strengths, for the themes that need a concrete palette.
+const (
+	washHover     = 0.04
+	washChosenDim = 0.06
+	washChosen    = 0.09
 )
 
 // WashStatus is the face behind a status in its own ink: a badge, a status
-// pill, a notice's strip.
+// pill, a notice's strip, a line a rule changed.
 func WashStatus(ink s.Color) s.Color { return ink.Alpha(0.12) }
+
+// WashNote is the fainter face behind several lines of text in a status's
+// ink: an explanation, a chart's panel, a revealed secret.
+func WashNote(ink s.Color) s.Color { return ink.Alpha(0.06) }
+
+// EdgeStatus is the hairline around something in a status's ink.
+func EdgeStatus(ink s.Color) s.Color { return ink.Alpha(0.45) }
 
 // ListTheme is the theme a MyGo table, list or tree paints its selection
 // from. Scope it to the list with ui.Themed; rows draw RowMarker themselves.
 func ListTheme(t *ui.Theme, focused bool) *ui.Theme {
 	p := Colors(t)
 	list := *t
-	list.Accent, list.AccentText = p.Foreground.Alpha(0.09), t.Text
-	list.SurfaceHover = p.Foreground.Alpha(0.04)
+	list.Accent, list.AccentText = p.Foreground.Alpha(washChosen), t.Text
+	list.SurfaceHover = p.Foreground.Alpha(washHover)
 	if !focused {
 		// MyGo paints a chosen row's fill from SurfacePressed while the
 		// list lacks the focus; the ladder's quieter step.
-		list.Accent, list.SurfacePressed = p.Foreground.Alpha(0.06), p.Foreground.Alpha(0.06)
+		list.Accent, list.SurfacePressed = p.Foreground.Alpha(washChosenDim), p.Foreground.Alpha(washChosenDim)
 	}
 	return &list
 }
@@ -88,7 +116,7 @@ func marker(t *ui.Theme, focused func() bool) func(p *ui.Painter, r ui.Rect) {
 			color = P.Primary
 		}
 		inset := min(inset, r.H/4)
-		p.Fill(ui.Rect{X: r.X, Y: r.Y + inset, W: 2, H: r.H - 2*inset}, color, 1)
+		p.Fill(ui.Rect{X: r.X, Y: r.Y + inset, W: rowMarkerWidth, H: r.H - 2*inset}, color, 1)
 	}
 }
 

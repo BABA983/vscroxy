@@ -589,11 +589,11 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 							if secret && r.Revealed {
 								// The cell tint is composited the same way under the
 								// ellipsis patch, so the cut leaves no seam.
-								fill = style.Palette.Accent.Alpha(0.06).Over(t.Background)
+								fill = uikit.WashNote(style.Palette.Accent).Over(t.Background)
 							}
 							el.Style(style.Dynamic(func() style.Attr {
 								if secret && revealed.Get() {
-									return style.Background(style.Palette.Accent.Alpha(0.06))
+									return style.Background(uikit.WashNote(style.Palette.Accent))
 								}
 								return style.Attr{}
 							}))
@@ -616,7 +616,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 							if opts.file {
 								toggle := uikit.RowIconButton(locales.FilePartLabel(row-auto+1), locales.SendAsFile(), fileInputIcon)
 								if r.File {
-									toggle.Style(style.Background(style.Palette.Accent.Alpha(0.18)), style.TextColor(style.Palette.Accent))
+									toggle.Style(style.Background(uikit.WashChosen), style.TextColor(style.Palette.Accent))
 								}
 								toggle.OnClick(act(func() {
 									r.File = !r.File
@@ -795,7 +795,7 @@ func (a *app) gridField(sig *ui.Signal[string], key string, value *string, place
 // its text.
 func cellBorder(t *ui.Theme, cell, field ui.Element, masked, revealed bool) {
 	if revealed {
-		field.Style(style.Background(style.Palette.Accent.Alpha(0.06)))
+		field.Style(style.Background(uikit.WashNote(style.Palette.Accent)))
 	}
 	// A border on the cell, not a stroke over it: the cell's own box is the
 	// grid's line, row actions included. It follows the focus inside it.

@@ -58,6 +58,10 @@ func segmented(selected *ui.Signal[int], height, inset, trackRadius, segmentRadi
 // Rows of data in a MyGo table or list span its width and add a marker line
 // at the leading edge, which keeps a selected row apart from a hovered one
 // once the fill turns neutral: ListTheme and RowMarker.
+
+// switchOff is the strength of an off switch's track.
+const switchOff = 0.2
+
 // Switch is the kit's 36-by-20 switch. Its off face is a 20% muted-text track
 // and a muted thumb. The on track comes from SwitchOn, so Dark can keep a
 // readable edge under its knob.
@@ -82,7 +86,7 @@ func Switch(on *ui.Signal[bool]) ui.Element {
 		// Off is MutedForeground at 20% with a MutedForeground thumb; on it
 		// is the ink Primary with a pale thumb. Dark keeps a lighter on track
 		// and a white thumb so the knob stays visible.
-		off := p.MutedForeground.Alpha(0.2)
+		off := p.MutedForeground.Alpha(switchOff)
 		knobOff, knobOn := p.MutedForeground, style.RGB(255, 255, 255)
 		if !th.Dark {
 			knobOn = p.PrimaryForeground

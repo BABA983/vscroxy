@@ -264,6 +264,8 @@ func timingTrend(t *ui.Theme, samples []timingSample, name string, median time.D
 	})
 	plot := ui.Row().Style(s.Width(s.Fill), s.Height(3*uikit.HeightRow), s.NoShrink(true))
 	ui.Effect(func() { hot.Get(); plot.Repaint() })
+	// The chart's own opacities: a band under the bars it marks, and an area
+	// that fades to its baseline.
 	plot.Draw(func(p *ui.Painter, r ui.Rect) {
 		r.Y += uikit.DotSize
 		r.H -= 2 * uikit.DotSize

@@ -220,10 +220,9 @@ func Combobox[V ui.ListValue[string]](value *ui.Signal[string], options V) *ui.T
 		style.Padding(0, 0, 0, pad), style.BorderWidth(0, pad+arrow+pad, 0, 0), quietBorder)
 	fieldFace(e.Element, false)
 	// The face's edge and the arrow share the one DrawOver slot.
-	edge := fieldEdgeColor()
 	e.DrawOver(func(p *ui.Painter, r ui.Rect) {
 		coverBand(p, r, pad+arrow+pad)
-		p.Border(r, edge, HairlineWidth, RadiusControl)
+		p.Border(r, EdgeField, HairlineWidth, RadiusControl)
 		drawChevron(p, ui.Rect{X: r.X + r.W - pad - arrow, Y: r.Y + (r.H-arrow)/2, W: arrow, H: arrow})
 	})
 	return e
@@ -314,20 +313,16 @@ func fieldFace[B ui.BoolValue](field ui.Element, invalid B) ui.Element {
 		return style.FocusWithin(style.Shadow(style.BoxShadow{Spread: HairlineWidth, Color: c}))
 	}
 	field.Style(style.Radius(RadiusControl), style.Background(P.Background), style.Overflow(style.Clip), ring(P.Ring))
-	edge := fieldEdgeColor()
 	field.Style(style.When(Bool(invalid), ring(P.Danger)))
 	bad := paintBool(field, invalid)
 	fieldEdge(field, func() style.Color {
 		if bad() {
 			return P.Danger
 		}
-		return edge
+		return EdgeField
 	}, RadiusControl)
 	return field
 }
-
-// fieldEdgeColor is the 15% ink edge of a field at rest.
-func fieldEdgeColor() style.Color { return P.Foreground.Alpha(0.15) }
 
 // fieldEdge draws a field's edge round its whole box, over what it holds,
 // and covers a TextInset band of it first. An inset shadow stops inside the

@@ -97,7 +97,7 @@ func (a *app) insightPage(t *ui.Theme, width float32, cards []*insight, req, res
 
 func (item *insight) highlight(t *ui.Theme, label, kind, summary, detail string, open func()) {
 	gap := t.Space(uikit.SpaceM)
-	uikit.RowButton(label).Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceL)), s.Gap(gap), s.Background(t.Background), s.Radius(uikit.RadiusPanel), s.BorderWidth(uikit.HairlineWidth), s.BorderColor(item.ink.Alpha(.45)), s.Hover(s.Background(uikit.WashHover))).OnClick(open).Children(func() {
+	uikit.RowButton(label).Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceL)), s.Gap(gap), s.Background(t.Background), s.Radius(uikit.RadiusPanel), s.BorderWidth(uikit.HairlineWidth), s.BorderColor(uikit.EdgeStatus(item.ink)), s.Hover(s.Background(uikit.WashHover))).OnClick(open).Children(func() {
 		ui.Icon(item.icon).Style(s.Width(uikit.IconLarge), s.Height(uikit.IconLarge), s.TextColor(item.ink))
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
 			uikit.Meta(kind+" · "+label).Style(s.Width(s.Fill), s.TextColor(item.ink))
@@ -395,8 +395,8 @@ func insightStop(t *ui.Theme, i, count int, proposed bool, ink s.Color, content 
 			var circle ui.Path
 			circle.Circle(x, y, r.W/2-uikit.HairlineWidth)
 			p.FillPath(&circle, t.Background)
-			p.FillPath(&circle, ink.Alpha(.09))
-			p.StrokePath(&circle, uikit.HairlineWidth, ink.Alpha(.5))
+			p.FillPath(&circle, uikit.WashStatus(ink))
+			p.StrokePath(&circle, uikit.HairlineWidth, uikit.EdgeStatus(ink))
 		}).Children(func() {
 			ui.Row().Style(s.Height(uikit.HeightRow), s.Justify(s.Center)).Children(func() { uikit.Small(strconv.Itoa(i+1)).Style(s.TextColor(ink), s.FontFeatures("tnum")) })
 		})
@@ -541,6 +541,7 @@ func cacheDiagram(t *ui.Theme, layers []cacheLayer, selected *ui.Signal[int]) {
 					uikit.RowButton(label).Checked(active).Style(s.Direction(s.Vertical), s.Gap(0), s.Padding(t.Space(uikit.SpaceXS), 0), s.When(active, s.Background(uikit.P.Window)), s.Hover(s.Background(uikit.WashHover))).OnClick(func() { selected.Set(i) }).Children(func() {
 						ui.Box().Style(s.Width(s.Fill), s.Height(2*uikit.HeightRow)).Draw(func(p *ui.Painter, r ui.Rect) {
 							x, y, d := r.X+r.W/2, r.Y+r.H*.32, min(r.W*.42, r.H*.46)
+							// A drawn stack of tiles: each is fainter than the one above.
 							for j := 2; j >= 0; j-- {
 								cy := y + float32(j)*d*.37
 								var tile ui.Path

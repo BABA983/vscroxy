@@ -55,7 +55,7 @@ func OutlineCheckbox(checked *ui.Signal[bool], label string) ui.Element {
 	row := ui.CheckboxBase(checked).Label(label).Style(s.Gap(t.Space(SpaceM)), s.Align(s.Center))
 	row.Children(func() {
 		box := ui.Box().Style(s.Width(IconLarge), s.Height(IconLarge), s.Radius(RadiusInner), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
-			s.BorderWidth(HairlineWidth), s.BorderColor(P.MutedForeground.Alpha(0.45)), s.When(checked.Get, s.Background(P.Muted)), markRing(row))
+			s.BorderWidth(HairlineWidth), s.BorderColor(EdgeStatus(P.MutedForeground)), s.When(checked.Get, s.Background(P.Muted)), markRing(row))
 		box.Children(func() {
 			ui.Show(checked, func() {
 				ui.Icon(checkIcon).Style(s.Width(IconInline), s.Height(IconInline), s.TextColor(s.Palette.Text))

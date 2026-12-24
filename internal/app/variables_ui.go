@@ -121,7 +121,7 @@ func variableCellBorder(t *ui.Theme, cell *ui.TextInputElement, masked, revealed
 		return s.Of(s.BorderWidth(uikit.HairlineWidth), s.BorderColor(t.Accent))
 	}))
 	if revealed {
-		cell.Style(s.Background(t.Accent.Alpha(0.06)))
+		cell.Style(s.Background(uikit.WashNote(t.Accent)))
 	}
 	if masked {
 		cell.Style(s.TextColor(t.TextMuted))

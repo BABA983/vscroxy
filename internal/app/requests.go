@@ -1767,7 +1767,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 					a.requestTargetControl(t, d)
 				})
 			}
-			ui.Box().Style(style.Width(uikit.HairlineWidth), style.Height(uikit.HeightBadge), style.Background(uikit.P.Faint.Alpha(0.35)))
+			ui.Box().Style(style.Width(uikit.HairlineWidth), style.Height(uikit.HeightBadge), style.Background(uikit.EdgeField))
 			ui.Show(observeValue(func() bool { return d.protocol == "MCP" && d.mcpConfig.Transport == request.MCPTransportStdio }).Get, func() {
 				ui.Row().Style(style.Grow(1), style.Height(uikit.HeightRow), style.Align(style.Center), style.Padding(0, t.Space(uikit.SpaceM))).Children(func() {
 					uikit.Meta(locales.StdioCommand(cmp.Or(d.mcpConfig.Command, locales.LocalCommand()))).Style(style.Font(uikit.FontMono), style.SingleLine(true))
@@ -1981,7 +1981,7 @@ func (x *commandContext) sendSplitButton(width float32) {
 		main.Disabled(!send.enabled)
 		main.OnClick(act(send.run))
 		uikit.TipKeys(main, text, keys...)
-		ui.Box().Style(style.Width(uikit.HairlineWidth), style.Background(style.Palette.AccentText.Alpha(0.3)), style.NoShrink(true))
+		ui.Box().Style(style.Width(uikit.HairlineWidth), style.Background(uikit.EdgeOnPrimary), style.NoShrink(true))
 		arrow := uikit.PrimaryButton("").Label(locales.MoreSendOptions()).
 			Style(style.Width(24), style.NoShrink(true), style.Padding(0), style.Radius(0, uikit.RadiusControl, uikit.RadiusControl, 0), style.Justify(style.Center), style.Align(style.Center)).
 			Children(func() {
@@ -2214,7 +2214,7 @@ func (a *app) methodPopup(t *ui.Theme, d *requestDocument, cb *ui.ComboboxParts,
 							style.Height(uikit.MenuRowHeight), style.Padding(0, t.Space(uikit.SpaceM)),
 							style.Gap(t.Space(uikit.SpaceS)), style.Radius(uikit.RadiusInner), style.Align(style.Center),
 							style.Checked(style.Background(uikit.P.Accent)),
-							style.Hover(style.Background(style.Palette.SurfaceHover)))
+							style.Hover(style.Background(uikit.P.MutedHover)))
 						row.Children(func() {
 							uikit.MethodLabel(choice.name).Style(style.Grow(1), style.SingleLine(true))
 							if choice.custom {
@@ -2255,7 +2255,7 @@ func (a *app) methodPopup(t *ui.Theme, d *requestDocument, cb *ui.ComboboxParts,
 							style.Height(uikit.MenuRowHeight), style.Padding(0, t.Space(uikit.SpaceM)),
 							style.Radius(uikit.RadiusInner), style.Align(style.Center),
 							style.Checked(style.Background(uikit.P.Accent)),
-							style.Hover(style.Background(style.Palette.SurfaceHover)))
+							style.Hover(style.Background(uikit.P.MutedHover)))
 						row.Children(func() { uikit.Body(choice).Style(style.SingleLine(true)) })
 						row.OnClick(act(func() {
 							// Choosing a protocol is not typing a method: put the

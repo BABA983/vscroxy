@@ -290,7 +290,7 @@ func (a *app) guideStep(t *ui.Theme, i int, title, summary string, done, current
 				uikit.Caption(fmt.Sprint(i + 1)).Style(style.FontWeight(style.Weight(500)))
 			})
 		default:
-			mark.Style(style.Background(uikit.P.Foreground.Alpha(0.08)), style.TextColor(uikit.P.MutedForeground)).Children(func() {
+			mark.Style(style.Background(uikit.P.Muted), style.TextColor(uikit.P.MutedForeground)).Children(func() {
 				uikit.Caption(fmt.Sprint(i + 1))
 			})
 		}

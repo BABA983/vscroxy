@@ -507,7 +507,7 @@ func sidebarDivider(panes []SidebarPane, bodies []ui.Element, a, b int, bLast bo
 		// The boundary is a drag handle, not a rule: the regions are told
 		// apart by their space, and the line appears under the pointer or
 		// while dragging.
-		ui.Box().Style(s.Height(2), s.Background(s.Transparent),
+		ui.Box().Style(s.Height(DividerWidth), s.Background(s.Transparent),
 			s.When(func() bool { return hovered.Get() || held.Get() }, s.Background(WashDivider)))
 	})
 }

@@ -132,9 +132,11 @@ const (
 	// HairlineWidth is the one-point edge every hairline, field edge and
 	// separator is drawn with.
 	HairlineWidth = 1
-	IconMark      = 12
-	IconInline    = 14
-	IconLarge     = 16
+	// DividerWidth is the line a dragged divider or a drop shows.
+	DividerWidth = 2
+	IconMark     = 12
+	IconInline   = 14
+	IconLarge    = 16
 	// Widths for the fields and pickers a form lays out. A screen picks one
 	// of these instead of writing its own number.
 	WidthNarrow    = 120

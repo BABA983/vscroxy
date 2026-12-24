@@ -96,6 +96,7 @@ func (card *insight) transferRibbon(t *ui.Theme) {
 			scale := (r.H - 2*uikit.HairlineWidth) / float32(max(card.wire, card.decoded))
 			left, right := float32(card.decoded)*scale, float32(card.wire)*scale
 			x, y, w := r.X, r.Y+r.H/2, r.W
+			// The bands of one flow, told apart only by their opacity.
 			const bands = 12
 			for i := range bands {
 				a := float32(i)/bands - .5
