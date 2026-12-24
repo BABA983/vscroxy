@@ -43,8 +43,7 @@ func (a *app) seedPlayground() error {
 	for i, r := range requests {
 		saved[i] = savedRequest{Request: r}
 	}
-	previous := a.library.folderOrder
-	order := maps.Clone(previous)
+	order := maps.Clone(a.library.folderOrder)
 	if order == nil {
 		order = map[string][]string{}
 	}
@@ -52,12 +51,7 @@ func (a *app) seedPlayground() error {
 		parent := parentPath(f.Path)
 		order[parent] = append(order[parent], nameOfPath(f.Path))
 	}
-	a.library.folderOrder = order
-	if err := a.writeLibrary(append(slices.Clone(a.requests), saved...), append(slices.Clone(a.folders), folders...)); err != nil {
-		a.library.folderOrder = previous
-		return err
-	}
-	return nil
+	return a.writeLibraryWithOrder(append(slices.Clone(a.requests), saved...), append(slices.Clone(a.folders), folders...), order)
 }
 
 // seedPlaygroundOnFirstLaunch runs once, on the launch where settings did not

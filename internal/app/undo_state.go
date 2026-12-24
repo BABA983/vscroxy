@@ -171,9 +171,6 @@ func (s undoState) apply(a *app, counterpart *undoState) error {
 		if s.library {
 			requests := overlayRequests(a.requests, s.data.requests, other.data.requests)
 			folders := overlayFolders(a.folders, s.data.folders, other.data.folders)
-			if err := a.writeLibrary(requests, folders); err != nil {
-				return err
-			}
 			order := cloneFolderOrder(a.library.folderOrder)
 			if order == nil {
 				order = map[string][]string{}
@@ -183,7 +180,9 @@ func (s undoState) apply(a *app, counterpart *undoState) error {
 					order[parent] = slices.Clone(names)
 				}
 			}
-			a.library.folderOrder = order
+			if err := a.writeLibraryWithOrder(requests, folders, order); err != nil {
+				return err
+			}
 			a.refreshDocuments()
 		}
 		if s.vars {

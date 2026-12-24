@@ -327,6 +327,10 @@ func loadLibrary(root string) (requests []savedRequest, folders []request.Folder
 // library no longer has are deleted; either is refused, before anything is
 // touched, when someone else changed that file since this app last read it.
 func (a *app) writeLibrary(requests []savedRequest, folders []request.Folder) error {
+	return a.writeLibraryWithOrder(requests, folders, a.library.folderOrder)
+}
+
+func (a *app) writeLibraryWithOrder(requests []savedRequest, folders []request.Folder, folderOrder map[string][]string) error {
 	if a.requestsProblem != "" {
 		return errors.New(locales.ProblemLibraryUntouched(a.requestsProblem))
 	}
@@ -339,7 +343,7 @@ func (a *app) writeLibrary(requests []savedRequest, folders []request.Folder) er
 		folders[i].Path = cleanPath(folders[i].Path)
 	}
 	l := &a.library
-	order := keepFolderOrder(l.folderOrder, requests, folders)
+	order := keepFolderOrder(folderOrder, requests, folders)
 	if l.root != "" {
 		files, err := libraryFiles(requests, folders, order)
 		if err != nil {

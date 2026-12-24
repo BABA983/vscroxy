@@ -5,6 +5,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -254,6 +255,7 @@ func TestPlaygroundServerFollowsADeletionAndItsUndo(t *testing.T) {
 		return out
 	}
 	order := keys()
+	folderOrder := cloneFolderOrder(a.library.folderOrder)
 	a.confirmDeleteFolder(path)
 	if _, err := a.deleteAssets(a.deleting); err != nil {
 		t.Fatal(err)
@@ -277,6 +279,13 @@ func TestPlaygroundServerFollowsADeletionAndItsUndo(t *testing.T) {
 		second := a.playground.HTTP
 		if got := keys(); !slices.Equal(got, order) {
 			t.Fatalf("Undo changed the order of the requests: %q, want %q", got, order)
+		}
+		_, _, files, err := loadLibrary(a.library.root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := readFolderOrder(files); !reflect.DeepEqual(got, folderOrder) {
+			t.Fatalf("folder order on disk after Undo = %q, want %q", got, folderOrder)
 		}
 		if got := a.folderCurrent[path]["baseUrl"]; got != "http://"+second {
 			t.Fatalf("after Undo baseUrl is %q, want the server at %s", got, second)
