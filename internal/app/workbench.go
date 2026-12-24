@@ -402,7 +402,7 @@ func (a *app) trafficShortcuts(t *ui.Theme, view *captureView) {
 					button := uikit.FilterChip(label, f.check == checkOn).Label(locales.QuickFilterNamed(label)).
 						Style(style.Padding(0, t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl), style.Shadow(style.BoxShadow{})).Disabled(!f.enabled)
 					if f.check == checkOn {
-						button.Style(style.Background(t.Surface), style.TextColor(t.Text))
+						button.Style(style.Background(style.Palette.Surface), style.TextColor(style.Palette.Text))
 					}
 					uikit.Tip(button, f.hint()).OnClick(a.groupAction(view, f.run))
 				}
@@ -473,7 +473,7 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 	}
 	// The initial estimate gives way to the actual pane after layout, including
 	// when a user drags either divider without remounting the search field.
-	bar := ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, pageControlInset, 0, uikit.PanelPadding), style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(t.Border))
+	bar := ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, pageControlInset, 0, uikit.PanelPadding), style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(style.Palette.Border))
 	size := a.workbench.layoutSize(bar.Size())
 	toolbarWidth := func() float32 {
 		if w := size.Get().Width; w > 0 {
@@ -811,8 +811,8 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 							// only for what is selected as data, primary or on.
 							segment := segments.Segment().Label(locales.ProtocolAndContentType(name)).Style(
 								style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceXS)),
-								style.Radius(uikit.RadiusControl), style.Align(style.Center), style.TextColor(t.TextMuted),
-								style.Checked(style.Background(uikit.WashChosen), style.TextColor(t.Text)),
+								style.Radius(uikit.RadiusControl), style.Align(style.Center), style.TextColor(style.Palette.TextMuted),
+								style.Checked(style.Background(uikit.WashChosen), style.TextColor(style.Palette.Text)),
 								style.Pressed(style.Background(uikit.P.MutedPressed)),
 								style.Hover(style.Background(uikit.WashHover)))
 							segment.Children(func() {
@@ -1483,7 +1483,7 @@ func (a *app) bottomPanelView() {
 	problems := func() bool { return tab.Get() == bottomProblems }
 	ui.Show(func() bool { return tab.Get() != bottomClosed }, func() {
 		t := ui.Untrack(c.Theme)
-		ui.Column().Key("bottom-panel").Style(style.Position(style.Absolute), style.Bottom(0), style.Left(a.panelLeft), style.Right(a.panelRight), style.Height(a.panelHeight), style.Background(uikit.P.Background), style.Overflow(style.Clip), style.Dynamic(a.panelEdge), style.BorderColor(uikit.P.Border)).Children(func() {
+		ui.Column().Key("bottom-panel").Style(style.Position(style.Absolute), style.Bottom(0), style.Left(a.panelLeft), style.Right(a.panelRight), style.Height(a.panelHeight), style.Background(uikit.P.Background), style.Overflow(style.Clip), style.Dynamic(a.panelEdge), style.BorderColor(style.Palette.Border)).Children(func() {
 			ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, uikit.PageIconInset, 0, t.Space(uikit.SpaceS)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 				ui.DynamicOn(a.problemCount, func(count int) {
 					uikit.Tabs(tab, locales.BottomPanelName(),

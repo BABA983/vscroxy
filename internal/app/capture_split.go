@@ -383,7 +383,7 @@ func (v *captureViews) groupHeader(t *ui.Theme, a *app, group int, view *capture
 		return groupHeaderKey{group == v.focusedGroup(), v.split}
 	}).Get, func(key groupHeaderKey) {
 		row := ui.Row().Style(style.Height(uikit.HeightControl), style.Gap(t.Space(uikit.SpaceS)), style.Padding(0, t.Space(uikit.SpaceM)),
-			style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(t.Border))
+			style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(style.Palette.Border))
 		if key.focused {
 			row.Style(style.Background(uikit.WashChosen))
 		}
@@ -640,7 +640,7 @@ func (a *app) captureTableRegionFor(view *captureView) {
 		// The bulk bar appears with the second chosen row and goes with it;
 		// Compare needs exactly two.
 		ui.Show(derive(func() bool { return chosen.Len() > 1 && (!a.views.split || a.views.activeView() == view) }), func() {
-			ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center), style.Background(uikit.Colors(t).Muted)).Children(func() {
+			ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center), style.Background(uikit.P.Muted)).Children(func() {
 				uikit.Small(derive(func() string { return locales.SelectedCount(chosen.Len()) }).Get).Style(style.FontWeight(600), style.Grow(1))
 				ui.Show(derive(func() bool { return chosen.Len() == 2 }), func() {
 					uikit.CompactButton(selectionLabel(locales.Compare(), 2)).Disabled(derive(func() bool { return !pick(a.actions(), "compare.two").enabled }).Get).

@@ -71,8 +71,8 @@ func (links *fieldLinks) cacheRoute(t *ui.Theme, d cacheDecision, method string,
 	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(gap)).Children(func() {
 		node(lucide.MonitorSmartphone(), locales.Client(), client, uikit.P.Info, links.fields(clientFields, ""))
 		if !hasEdge {
-			cacheLink(t, true, true, "", t.TextMuted)
-			node(lucide.Server(), locales.CacheServer(), strconv.Itoa(status)+" "+http.StatusText(status), t.Text, policy)
+			cacheLink(t, true, true, "", s.Palette.TextMuted)
+			node(lucide.Server(), locales.CacheServer(), strconv.Itoa(status)+" "+http.StatusText(status), s.Palette.Text, policy)
 			return
 		}
 		cacheLink(t, known, true, "", ink)
@@ -81,8 +81,8 @@ func (links *fieldLinks) cacheRoute(t *ui.Theme, d cacheDecision, method string,
 		if d.outcome == "REVALIDATED" {
 			caption = locales.CacheUpstreamCheck()
 		}
-		cacheLink(t, false, caption != "" || d.outcome == "MISS" || d.outcome == "BYPASS" || d.outcome == "FWD", caption, t.TextMuted)
-		node(lucide.Server(), locales.CacheUpstream(), locales.CacheUnconfirmed(), t.TextMuted, policy)
+		cacheLink(t, false, caption != "" || d.outcome == "MISS" || d.outcome == "BYPASS" || d.outcome == "FWD", caption, s.Palette.TextMuted)
+		node(lucide.Server(), locales.CacheUpstream(), locales.CacheUnconfirmed(), s.Palette.TextMuted, policy)
 	})
 	ui.DynamicOn(selected.Get, func(title string) {
 		if title == "" {
@@ -133,7 +133,7 @@ func (links *fieldLinks) cacheRoute(t *ui.Theme, d cacheDecision, method string,
 			}
 			ui.Column().Style(s.Width(s.Fill)).Children(func() {
 				context.tip(uikit.BodyStrong(name), name, value)
-				uikit.Small(cmp.Or(note, headerDoc(name))).Style(s.Width(s.Fill), s.TextColor(t.TextMuted))
+				uikit.Small(cmp.Or(note, headerDoc(name))).Style(s.Width(s.Fill), s.TextColor(s.Palette.TextMuted))
 			})
 		}
 	})
@@ -148,19 +148,19 @@ func (links *fieldLinks) cacheEvidenceView(t *ui.Theme, d cacheDecision) {
 		}
 	}
 	uikit.BodyStrong(locales.CacheEvidence())
-	uikit.Small(hint).Style(s.Width(s.Fill), s.TextColor(t.TextMuted))
+	uikit.Small(hint).Style(s.Width(s.Fill), s.TextColor(s.Palette.TextMuted))
 	for _, e := range d.evidence {
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
 				uikit.BodyStrong(e.field).Style(s.SingleLine(true), s.Shrink(1))
 				if e.provider != "" {
-					uikit.Badge(e.provider, t.TextMuted)
+					uikit.Badge(e.provider, s.Palette.TextMuted)
 				}
 				if e.result != "" {
-					uikit.Badge(e.result, t.Text)
+					uikit.Badge(e.result, s.Palette.Text)
 				}
 			})
-			uikit.Small(e.note).Style(s.Width(s.Fill), s.TextColor(t.TextMuted))
+			uikit.Small(e.note).Style(s.Width(s.Fill), s.TextColor(s.Palette.TextMuted))
 			if len(e.layers) > 0 {
 				links.cacheLayerView(t, e.layers)
 			}
@@ -197,10 +197,10 @@ func cacheLink(t *ui.Theme, solid, arrows bool, caption string, ink s.Color) {
 		if !arrows {
 			// A hop that was not observed is a drawn line, fainter than the
 			// ones that were.
-			line(r.Y+r.H/2, false, t.TextMuted.Alpha(.55))
+			line(r.Y+r.H/2, false, s.Palette.TextMuted.Alpha(.55))
 			return
 		}
-		forward := t.TextMuted
+		forward := s.Palette.TextMuted
 		if solid {
 			forward = uikit.P.Info
 		}

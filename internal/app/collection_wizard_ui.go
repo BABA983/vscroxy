@@ -40,22 +40,22 @@ func (a *app) collectionWizardModal(t *ui.Theme) {
 					ui.Row().Key(label).Style(s.Grow(1), s.Gap(t.Space(uikit.SpaceM)), s.Height(36), s.Align(s.Center),
 						s.Dynamic(func() s.Attr {
 							if i == w.step {
-								return s.BorderColor(t.Accent)
+								return s.BorderColor(s.Palette.Accent)
 							}
-							return s.BorderColor(t.Border)
+							return s.BorderColor(s.Palette.Border)
 						}), s.BorderWidth(0, 0, 1, 0)).Children(func() {
-						ui.Box().Style(s.Width(22), s.Height(22), s.Radius(uikit.RadiusRound), s.BorderWidth(1), s.BorderColor(t.Border),
+						ui.Box().Style(s.Width(22), s.Height(22), s.Radius(uikit.RadiusRound), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 							s.Align(s.Center), s.Justify(s.Center),
 							s.Dynamic(func() s.Attr {
 								switch {
 								case i < w.step:
 									// Passed steps are the only green in the
 									// wizard; the step you are on is ink.
-									return s.Background(uikit.Colors(t).Success)
+									return s.Background(s.Palette.Success)
 								case i == w.step:
-									return s.Background(t.Accent)
+									return s.Background(s.Palette.Accent)
 								}
-								return s.Background(t.Surface)
+								return s.Background(s.Palette.Surface)
 							})).Children(func() {
 							uikit.Caption(func() string {
 								if i < w.step {
@@ -64,14 +64,14 @@ func (a *app) collectionWizardModal(t *ui.Theme) {
 								return strconv.Itoa(i + 1)
 							}).Style(s.Dynamic(func() s.Attr {
 								if i <= w.step {
-									return s.TextColor(t.AccentText)
+									return s.TextColor(s.Palette.AccentText)
 								}
-								return s.TextColor(t.TextMuted)
+								return s.TextColor(s.Palette.TextMuted)
 							}))
 						})
 						uikit.Body(label).Style(s.SingleLine(true), s.Dynamic(func() s.Attr {
 							if i == w.step {
-								return s.TextColor(t.Accent)
+								return s.TextColor(s.Palette.Accent)
 							}
 							return s.TextColor(s.Palette.TextMuted)
 						}))
@@ -161,8 +161,8 @@ func (a *app) collectionWizardModal(t *ui.Theme) {
 func (a *app) collectionWizardPreview(t *ui.Theme, step int) {
 	w := &a.collectionUI
 	ui.Column().Key("preview-"+strconv.Itoa(step)).Style(s.Basis(0), s.Grow(1.15), s.MinWidth(0), s.MinHeight(0),
-		s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceL)), s.Background(uikit.Colors(t).Window),
-		s.BorderWidth(1), s.BorderColor(t.Border), s.Radius(uikit.RadiusPanel)).Children(func() {
+		s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceL)), s.Background(uikit.P.Window),
+		s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(uikit.RadiusPanel)).Children(func() {
 		if step == 3 || step == 5 {
 			a.collectionWizardTree(t)
 			return
@@ -191,7 +191,7 @@ func (a *app) collectionWizardPreview(t *ui.Theme, step int) {
 						f := w.flows[i]
 						ui.Row().Key(i).Style(s.Gap(t.Space(uikit.SpaceM)), s.Height(uikit.HeightControl)).Children(func() {
 							uikit.Tip(uikit.Mono(cmp.Or(f.path, f.url)).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true)), f.url)
-							uikit.Mono(strconv.Itoa(f.status)).Style(s.TextColor(uikit.StatusColor(f.status, t)), s.Width(32))
+							uikit.Mono(strconv.Itoa(f.status)).Style(s.TextColor(uikit.P.StatusColor(f.status)), s.Width(32))
 							uikit.Meta(fmt.Sprintf("%d ms", f.millis)).Style(s.Width(52))
 						})
 					}
@@ -265,7 +265,7 @@ func (a *app) collectionEndpointsEditor(t *ui.Theme) {
 			active := derive(func() bool { return chosenGroup() == g }).Get
 			uikit.ToolbarButton(locales.EndpointNamed(g.method+" "+g.template), g.origin, active).
 				Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-				uikit.Mono(g.method).Style(s.TextColor(uikit.MethodColor(g.method, t)), s.Width(46))
+				uikit.Mono(g.method).Style(s.TextColor(uikit.P.MethodColor(g.method)), s.Width(46))
 				uikit.Mono(observeField(&g.template).Get).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 				uikit.Meta(locales.TimesCount(len(g.flows)))
 			}).OnClick(act(func() { w.active = slices.Index(w.groups, g) }))
@@ -329,7 +329,7 @@ func (a *app) collectionVariablesEditor(t *ui.Theme) {
 			uikit.Input(bindField(&cred.variable)).Style(s.Font(uikit.FontMono)).Label(locales.CredentialVariable(i + 1))
 			uikit.SelectLabels(bindField(&cred.storage), []string{credentialCurrent, credentialVault, credentialKeep}, optionLabel).Label(locales.StoreCredential(i + 1))
 			ui.Show(derive(func() bool { return w.credentials[i].storage == credentialKeep }), func() {
-				uikit.Caption(locales.OriginalCredentialWillBeWritten()).Style(s.TextColor(t.Warning))
+				uikit.Caption(locales.OriginalCredentialWillBeWritten()).Style(s.TextColor(s.Palette.Warning))
 			})
 		})
 	}
@@ -524,7 +524,7 @@ func (a *app) collectionWizardTree(t *ui.Theme) {
 						return s.Attr{}
 					}), s.Dynamic(func() s.Attr {
 						if hover.Get() {
-							return s.BorderColor(t.Accent)
+							return s.BorderColor(s.Palette.Accent)
 						}
 						return s.Attr{}
 					}))
@@ -538,7 +538,7 @@ func (a *app) collectionWizardTree(t *ui.Theme) {
 					})
 					row.Children(func() {
 						uikit.Meta("⠿")
-						uikit.Mono(g.method).Style(s.TextColor(uikit.MethodColor(g.method, t)), s.Width(46))
+						uikit.Mono(g.method).Style(s.TextColor(uikit.P.MethodColor(g.method)), s.Width(46))
 						uikit.Body(g.name).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 						n := 0
 						for _, j := range g.flows {

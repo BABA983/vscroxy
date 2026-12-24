@@ -48,7 +48,8 @@ func (a *app) insightPage(t *ui.Theme, width float32, cards []*insight, req, res
 				if len(charts)+len(tiles) == len(cards) && len(cards) > 1 {
 					lead := cards[0]
 					for _, item := range cards {
-						if item.ink == t.Danger || item.ink == t.Warning && lead.ink != t.Danger {
+						ink := t.Resolve(item.ink)
+						if ink == t.Danger || ink == t.Warning && t.Resolve(lead.ink) != t.Danger {
 							lead = item
 						}
 					}
@@ -96,7 +97,7 @@ func (a *app) insightPage(t *ui.Theme, width float32, cards []*insight, req, res
 
 func (item *insight) highlight(t *ui.Theme, label, kind, summary, detail string, open func()) {
 	gap := t.Space(uikit.SpaceM)
-	uikit.RowButton(label).Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceL)), s.Gap(gap), s.Background(t.Background), s.Radius(uikit.RadiusPanel), s.BorderWidth(uikit.HairlineWidth), s.BorderColor(uikit.EdgeStatus(item.ink)), s.Hover(s.Background(uikit.WashHover))).OnClick(open).Children(func() {
+	uikit.RowButton(label).Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceL)), s.Gap(gap), s.Background(s.Palette.Background), s.Radius(uikit.RadiusPanel), s.BorderWidth(uikit.HairlineWidth), s.BorderColor(uikit.EdgeStatus(item.ink)), s.Hover(s.Background(uikit.WashHover))).OnClick(open).Children(func() {
 		ui.Icon(item.icon).Style(s.Width(uikit.IconLarge), s.Height(uikit.IconLarge), s.TextColor(item.ink))
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
 			uikit.Meta(kind+" · "+label).Style(s.Width(s.Fill), s.TextColor(item.ink))
@@ -105,7 +106,7 @@ func (item *insight) highlight(t *ui.Theme, label, kind, summary, detail string,
 				uikit.Small(detail).Style(s.Width(s.Fill))
 			}
 		})
-		ui.Icon(lucide.ChevronRight()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(t.TextMuted))
+		ui.Icon(lucide.ChevronRight()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -115,15 +116,15 @@ func (item *insight) tile(t *ui.Theme, wide bool, layer *ui.Signal[int], open fu
 	if len(item.layers) > 0 {
 		grow = 1.75
 	}
-	panel := ui.Column().Style(s.Grow(grow), s.Basis(0), s.MinWidth(0), s.Background(t.Background), s.Radius(uikit.RadiusPanel), s.BorderWidth(uikit.HairlineWidth), s.BorderColor(t.Border), s.Overflow(s.Clip))
+	panel := ui.Column().Style(s.Grow(grow), s.Basis(0), s.MinWidth(0), s.Background(s.Palette.Background), s.Radius(uikit.RadiusPanel), s.BorderWidth(uikit.HairlineWidth), s.BorderColor(s.Palette.Border), s.Overflow(s.Clip))
 	panel.Children(func() {
 		button := uikit.RowButton(item.title).Style(s.Grow(1), s.Direction(s.Vertical), s.Align(s.Stretch), s.Justify(s.Start),
 			s.Padding(gap, pad), s.Gap(t.Space(uikit.SpaceS)), s.Radius(uikit.RadiusPanel), s.Hover(s.Background(uikit.WashHover))).OnClick(open)
 		button.Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(gap)).Children(func() {
 				ui.Icon(item.icon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(item.ink))
-				uikit.Small(item.title).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"), s.TextColor(t.TextMuted))
-				ui.Icon(lucide.ChevronRight()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(t.TextMuted))
+				uikit.Small(item.title).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"), s.TextColor(s.Palette.TextMuted))
+				ui.Icon(lucide.ChevronRight()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.TextMuted))
 			})
 			switch {
 			case len(item.layers) > 0:
@@ -331,7 +332,7 @@ func (l *fieldLinks) active() *fieldLink {
 
 func (l *fieldLinks) strip(t *ui.Theme, hidden func() bool, open func(*fieldLink), all *fieldLink) {
 	gap := t.Space(uikit.SpaceM)
-	ui.Row().Hidden(hidden).Style(s.Width(s.Fill), s.Height(uikit.HeightTabs), s.Padding(0, gap), s.Gap(gap), s.Background(uikit.P.Window), s.BorderWidth(0, 0, uikit.HairlineWidth, 0), s.BorderColor(t.Border)).Children(func() {
+	ui.Row().Hidden(hidden).Style(s.Width(s.Fill), s.Height(uikit.HeightTabs), s.Padding(0, gap), s.Gap(gap), s.Background(uikit.P.Window), s.BorderWidth(0, 0, uikit.HairlineWidth, 0), s.BorderColor(s.Palette.Border)).Children(func() {
 		ui.DynamicOn(l.active, func(f *fieldLink) {
 			if f == nil {
 				names := slices.Sorted(maps.Keys(l.response))
@@ -343,7 +344,7 @@ func (l *fieldLinks) strip(t *ui.Theme, hidden func() bool, open func(*fieldLink
 				}
 				text := strings.Join(names, "   ·   ")
 				uikit.RowButton(text).Style(s.Hover(s.Background(uikit.WashHover))).OnClick(func() { open(all) }).Children(func() {
-					ui.Icon(lucide.Link2()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(t.TextMuted))
+					ui.Icon(lucide.Link2()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.TextMuted))
 					uikit.Meta(text).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"))
 				})
 				return
@@ -383,7 +384,7 @@ func insightStop(t *ui.Theme, i, count int, proposed bool, ink s.Color, content 
 				if dashed {
 					line.Dash(0, gap/2, gap/2)
 				}
-				p.StrokePath(&line, 2*uikit.HairlineWidth, t.Border)
+				p.StrokePath(&line, 2*uikit.HairlineWidth, s.Palette.Border)
 			}
 			if i > 0 {
 				leg(r.Y, proposed && i == count-1)
@@ -393,7 +394,7 @@ func insightStop(t *ui.Theme, i, count int, proposed bool, ink s.Color, content 
 			}
 			var circle ui.Path
 			circle.Circle(x, y, r.W/2-uikit.HairlineWidth)
-			p.FillPath(&circle, t.Background)
+			p.FillPath(&circle, s.Palette.Background)
 			p.FillPath(&circle, uikit.WashStatus(ink))
 			p.StrokePath(&circle, uikit.HairlineWidth, uikit.EdgeStatus(ink))
 		}).Children(func() {
@@ -412,7 +413,7 @@ func (l *fieldLinks) row(t *ui.Theme, label string, f *fieldLink, summary, expla
 		f = l.resolve(f)
 	}
 	gap := t.Space(uikit.SpaceM)
-	panel := ui.Column().Style(s.Width(s.Fill), s.Radius(uikit.RadiusPanel), s.BorderWidth(uikit.HairlineWidth), s.BorderColor(t.Border), s.When(func() bool { return f != nil && l.active() == f }, s.BorderColor(t.TextMuted)), s.Overflow(s.Clip))
+	panel := ui.Column().Style(s.Width(s.Fill), s.Radius(uikit.RadiusPanel), s.BorderWidth(uikit.HairlineWidth), s.BorderColor(s.Palette.Border), s.When(func() bool { return f != nil && l.active() == f }, s.BorderColor(s.Palette.TextMuted)), s.Overflow(s.Clip))
 	if focused {
 		panel.ScrollIntoView(ui.ScrollIntoViewOptions{NearestContainer: true, Align: s.Center})
 	}
@@ -432,7 +433,7 @@ func (l *fieldLinks) row(t *ui.Theme, label string, f *fieldLink, summary, expla
 				if on {
 					icon = lucide.ChevronDown()
 				}
-				ui.Icon(icon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(t.TextMuted))
+				ui.Icon(icon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.TextMuted))
 			})
 		})
 		ui.Show(open.Get, func() {
@@ -494,7 +495,7 @@ func (card *insight) gauge(t *ui.Theme, wide bool) {
 				a := (.89 + 1.22*float64(i)/(ticks-1)) * math.Pi
 				x, y := float32(math.Cos(a)), float32(math.Sin(a))
 				cx, cy := r.X+r.W/2, r.Y+r.H*.75
-				ink := t.Border
+				ink := s.Palette.Border
 				if float64(i)+.5 <= ratio*ticks {
 					ink = card.ink
 				}
@@ -509,7 +510,7 @@ func (card *insight) gauge(t *ui.Theme, wide bool) {
 		ui.Column().Style(s.Gap(t.Space(uikit.SpaceS)), s.Grow(1), s.MinWidth(0)).Children(func() {
 			row := func(label string, n int) {
 				ui.Row().Style(s.Width(s.Fill), s.Gap(gap)).Children(func() {
-					uikit.Small(label).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"), s.TextColor(t.TextMuted))
+					uikit.Small(label).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"), s.TextColor(s.Palette.TextMuted))
 					uikit.BodyStrong(uikit.ByteSize(n)).Style(s.FontFeatures("tnum"))
 				})
 			}
@@ -526,13 +527,13 @@ func cacheDiagram(t *ui.Theme, layers []cacheLayer, selected *ui.Signal[int]) {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 			for i, l := range layers[:min(3, len(layers))] {
 				if i > 0 {
-					ui.Icon(lucide.ArrowRight()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(t.TextMuted), s.MarginBottom(uikit.HeightTabs))
+					ui.Icon(lucide.ArrowRight()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.TextMuted), s.MarginBottom(uikit.HeightTabs))
 				}
-				ink := t.TextMuted
+				ink := s.Palette.TextMuted
 				if l.result == "HIT" {
-					ink = t.Success
+					ink = s.Palette.Success
 				} else if l.result == "FWD" {
-					ink = t.Warning
+					ink = s.Palette.Warning
 				}
 				label := locales.CacheLayerIndex(strconv.Itoa(i + 1))
 				active := func() bool { return selected.Get() == i }
@@ -545,7 +546,7 @@ func cacheDiagram(t *ui.Theme, layers []cacheLayer, selected *ui.Signal[int]) {
 								cy := y + float32(j)*d*.37
 								var tile ui.Path
 								tile.MoveTo(x-d, cy).LineTo(x, cy-d*.51).LineTo(x+d, cy).LineTo(x, cy+d*.51).Close()
-								p.FillPath(&tile, t.Background)
+								p.FillPath(&tile, s.Palette.Background)
 								p.FillPath(&tile, ink.Alpha(.2-float32(j)*.07))
 								p.StrokePath(&tile, uikit.HairlineWidth, ink)
 							}
@@ -575,7 +576,7 @@ func cacheDiagram(t *ui.Theme, layers []cacheLayer, selected *ui.Signal[int]) {
 			if l.reason != "" {
 				note = l.reason + " · " + note
 			}
-			uikit.Small(note).Style(s.Width(s.Fill), s.TextColor(t.TextMuted), s.Background(uikit.P.Window), s.Radius(uikit.RadiusControl), s.Padding(gap))
+			uikit.Small(note).Style(s.Width(s.Fill), s.TextColor(s.Palette.TextMuted), s.Background(uikit.P.Window), s.Radius(uikit.RadiusControl), s.Padding(gap))
 		})
 		if len(layers) > 3 {
 			uikit.Meta(locales.InsightLayerOrder() + " · 3 / " + strconv.Itoa(len(layers)))

@@ -196,12 +196,12 @@ var SmallScrollbar = ui.ScrollbarStyle{TrackWidth: 8, ThumbWidth: 4, Radius: 2, 
 
 // MethodColor is the ink an HTTP method is printed in.
 func MethodColor(method string, t *ui.Theme) s.Color {
-	return methodColor(method, Colors(t))
+	return Colors(t).MethodColor(method)
 }
 
-// methodColor is MethodColor in a palette: a theme's, or P for an ink that
+// MethodColor returns the ink in a palette: a theme's, or P for an ink that
 // follows the window's theme.
-func methodColor(method string, p *Palette) s.Color {
+func (p *Palette) MethodColor(method string) s.Color {
 	switch method {
 	case "GET":
 		return p.MethodGet
@@ -223,7 +223,10 @@ func methodColor(method string, p *Palette) s.Color {
 // StatusColor keeps normal responses quiet: only redirects, client errors
 // and server errors are colored. 0 is no response yet.
 func StatusColor(status int, t *ui.Theme) s.Color {
-	p := Colors(t)
+	return Colors(t).StatusColor(status)
+}
+
+func (p *Palette) StatusColor(status int) s.Color {
 	switch {
 	case status < 300 || status == 304:
 		return p.MutedForeground

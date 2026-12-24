@@ -553,7 +553,7 @@ func (a *app) responsePane(f flow, bar *ui.Memo[captureBar]) {
 						tools.bodyWidth = capturedToolsWidth(t, pane.shown, alternate)
 					}
 				}
-				sum := responseSummaryOf(t, f)
+				sum := responseSummaryOf(f)
 				sum.capture, sum.notes = &f, pane.notes
 				if pane.resultAbove {
 					sum.title, sum.duration, sum.detail = "", "", ""
@@ -1229,7 +1229,7 @@ type responseSummary struct {
 }
 
 // responseSummaryOf reads a capture's result.
-func responseSummaryOf(t *ui.Theme, f flow) responseSummary {
+func responseSummaryOf(f flow) responseSummary {
 	title := locales.NoResponse()
 	if f.status != 0 {
 		title = strings.TrimSpace(strconv.Itoa(f.status) + " " + http.StatusText(f.status))
@@ -1243,7 +1243,7 @@ func responseSummaryOf(t *ui.Theme, f flow) responseSummary {
 	}
 	uncompressed := max(f.resSize, len(f.resBody))
 	return responseSummary{title: title, status: f.status, duration: responseDuration(f.millis), detail: uikit.ByteSize(len(f.resHeaders) + f.bytes),
-		timing: headlineTiming(t, f), stream: f.kind == "ws" || f.kind == "sse",
+		timing: headlineTiming(f), stream: f.kind == "ws" || f.kind == "sse",
 		size: uikit.SizeFacts{
 			ResponseHeaders: len(f.resHeaders), ResponseBody: f.bytes, ResponseUncompressed: uncompressed,
 			RequestHeaders: len(f.reqHeaders), RequestBody: f.wireSize(),
@@ -1294,7 +1294,7 @@ func responseDuration(millis int) string {
 }
 
 // sentSummaryOf reads what the last send got back.
-func sentSummaryOf(t *ui.Theme, r *capture.Flow, outcome string) responseSummary {
+func sentSummaryOf(r *capture.Flow, outcome string) responseSummary {
 	sum := responseSummary{title: locales.NoResponse(), status: r.Status,
 		duration: responseDuration(r.Millis), detail: uikit.ByteSize(len(r.ResponseHeaders) + r.Bytes),
 		headers: responseHeaderCount(r.ResponseHeader), cookies: responseCookieCount(r.ResponseHeader)}
@@ -1319,9 +1319,10 @@ func sentSummaryOf(t *ui.Theme, r *capture.Flow, outcome string) responseSummary
 		CertCN: r.Conn.CertCN, Issuer: r.Conn.Issuer, ValidUntil: r.Conn.CertUntil,
 		Warning: certificateWarning(r.Conn.Log, r.Conn.CertCN, r.Conn.Issuer),
 	}
-	sum.timing = headlineTiming(t, flow{wait: r.Wait, download: r.Download, timing: r.Timing, conn: conn{
+	sum.timing = headlineTiming(flow{wait: r.Wait, download: r.Download, timing: r.Timing, conn: conn{
 		resolved: r.Conn.Resolved, lookupMs: r.Conn.LookupMs, dnsFresh: r.Conn.DNSFresh, flows: r.Conn.Flows, tls: r.Conn.TLS,
 	}})
+
 	return sum
 }
 

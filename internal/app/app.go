@@ -4622,17 +4622,21 @@ func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 	}, ui.TableLayout.Equal)
 	// Keep the selected exchange distinct from hover even when keyboard
 	// focus moves to the inspector. Leave the status ink readable on both.
-	selectionTheme := uikit.ListTheme(t, true)
-	selectionTheme.SurfacePressed = uikit.ListTheme(t, false).SurfacePressed
-	// Table's built-in row minimum is eight spacing units and its cells pad
-	// 1.5 units around 15px lines. Scope the 3px unit here only: 24px rows
-	// without shrinking the rest of the application.
-	selectionTheme.Spacing = 3
-	// No rules inside the list: the header's columns are told apart by the
-	// grip under the pointer, not by a line at rest. The header keeps its
-	// own edge below it, drawn over the table.
-	selectionTheme.Border = style.Color{}
-	ui.Themed(selectionTheme).Style(style.Grow(1), style.MinHeight(0)).Children(func() {
+	c := ui.Current()
+	ui.Themed(func() *ui.Theme {
+		t := c.Theme()
+		selectionTheme := uikit.ListTheme(t, true)
+		selectionTheme.SurfacePressed = uikit.ListTheme(t, false).SurfacePressed
+		// Table's built-in row minimum is eight spacing units and its cells pad
+		// 1.5 units around 15px lines. Scope the 3px unit here only: 24px rows
+		// without shrinking the rest of the application.
+		selectionTheme.Spacing = 3
+		// No rules inside the list: the header's columns are told apart by the
+		// grip under the pointer, not by a line at rest. The header keeps its
+		// own edge below it, drawn over the table.
+		selectionTheme.Border = style.Color{}
+		return selectionTheme
+	}).Style(style.Grow(1), style.MinHeight(0)).Children(func() {
 		order := observeField(&a.rowOrderVersion)
 		table := ui.Table(func() []int {
 			order.Get()
@@ -4922,14 +4926,14 @@ func (a *app) captureCell(t *ui.Theme, view *captureView, cols []ui.TableColumn,
 				return
 			}
 			label := strconv.Itoa(f.status)
-			ink := uikit.ClassifyStatus(f.status).Ink(t)
+			ink := uikit.ClassifyStatus(f.status).AdaptiveInk()
 			quietStatus := f.conn.error == "" && f.status >= 200 && f.status < 400
 			if f.conn.error != "" {
-				label, ink = locales.Failed(), t.Danger
+				label, ink = locales.Failed(), style.Palette.Danger
 			} else if f.status == 0 {
 				label = "—"
 			} else if quietStatus {
-				ink = t.TextMuted
+				ink = style.Palette.TextMuted
 			}
 			badge := uikit.Badge(label, ink).Style(style.FixedLineHeight(uikit.HeightBadge))
 			if quietStatus {

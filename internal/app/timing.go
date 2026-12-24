@@ -24,7 +24,7 @@ func (a *app) timingView(f flow) {
 		case f.wait == 0 && f.download == 0:
 			uikit.Hint(locales.NoTimingForThisFlow())
 		default:
-			timing := aggregateTiming(t, f)
+			timing := aggregateTiming(f)
 			uikit.Hint(locales.AggregateTimingOnlyNoRequest())
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 				uikit.BodyStrong(locales.Total()).Style(s.Grow(1))
@@ -79,11 +79,11 @@ func (f flow) responseMillis() (int, bool) {
 
 // headlineTiming summarizes the duration without adding overlapping phases.
 // Captures without a trace retain their aggregate wait/download breakdown.
-func headlineTiming(t *ui.Theme, f flow) uikit.Timing {
+func headlineTiming(f flow) uikit.Timing {
 	if f.timing == nil {
-		return aggregateTiming(t, f)
+		return aggregateTiming(f)
 	}
-	return tracedTiming(t, f.timing)
+	return tracedTiming(f.timing)
 }
 
 func validTiming(trace *capture.Timing) bool {
@@ -99,7 +99,7 @@ func validTiming(trace *capture.Timing) bool {
 }
 
 // Keep the same axis in the card and tab, including overlapping attempts.
-func tracedTiming(t *ui.Theme, trace *capture.Timing) uikit.Timing {
+func tracedTiming(trace *capture.Timing) uikit.Timing {
 	if !validTiming(trace) {
 		return uikit.Timing{}
 	}
@@ -107,7 +107,7 @@ func tracedTiming(t *ui.Theme, trace *capture.Timing) uikit.Timing {
 	for _, p := range trace.Phases {
 		result.Phases = append(result.Phases, uikit.TimingPhase{
 			Name: timingPhaseName(p.Name), Start: time.Duration(p.StartNS), Duration: time.Duration(p.DurationNS),
-			Precise: true, Color: timingPhaseColor(t, p), Failed: p.Failed, Incomplete: p.Incomplete,
+			Precise: true, Color: timingPhaseColor(p), Failed: p.Failed, Incomplete: p.Incomplete,
 		})
 	}
 	if trace.Truncated {
@@ -124,11 +124,11 @@ func tracedTiming(t *ui.Theme, trace *capture.Timing) uikit.Timing {
 // aggregateTiming is the card's and the tab's reading of a capture without a
 // trace: the lookup, the wait for the first byte and the download, laid end
 // to end.
-func aggregateTiming(t *ui.Theme, f flow) uikit.Timing {
+func aggregateTiming(f flow) uikit.Timing {
 	if f.wait == 0 && f.download == 0 {
 		return uikit.Timing{}
 	}
-	pal := uikit.Colors(t)
+	pal := &uikit.P
 	total := time.Duration(max(f.millis, f.wait+f.download)) * time.Millisecond
 	var phases []uikit.TimingPhase
 	var at time.Duration
@@ -268,7 +268,7 @@ func timingWaterfall(f flow) {
 	timing := f.timing
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	chart := tracedTiming(t, timing)
+	chart := tracedTiming(timing)
 	if !chart.Precise {
 		uikit.Hint(locales.InvalidTimingDataRecordedOffsets()).Style(s.Padding(t.Space(uikit.SpaceXL)))
 		return
@@ -309,9 +309,9 @@ func timingWaterfall(f flow) {
 					uikit.BodyStrong(value).Style(s.MaxLines(2), s.TextColor(ink), s.FontFeatures("tnum"))
 				})
 			}
-			metric(locales.Total(), uikit.FormatTiming(total, true), t.Text, 1)
+			metric(locales.Total(), uikit.FormatTiming(total, true), s.Palette.Text, 1)
 			if firstByte >= 0 {
-				metric(locales.TimingFirstByte(), uikit.FormatTiming(firstByte, true), t.Text, 1)
+				metric(locales.TimingFirstByte(), uikit.FormatTiming(firstByte, true), s.Palette.Text, 1)
 			}
 			if longest >= 0 {
 				metric(locales.TimingLongest(), chart.Longest, chart.Phases[longest].Color, 1.7)
@@ -364,12 +364,12 @@ func timingPhaseName(name string) string {
 
 // timingPhaseColor is a phase's hue: the same six colors the status card uses,
 // with a trace's setup and its failures their own.
-func timingPhaseColor(t *ui.Theme, p capture.TimingPhase) s.Color {
-	pal := uikit.Colors(t)
+func timingPhaseColor(p capture.TimingPhase) s.Color {
+	pal := &uikit.P
 	color := pal.Info
 	switch p.Name {
 	case "Proxy", "Connection":
-		color = t.TextMuted
+		color = s.Palette.TextMuted
 	case "DNS":
 		color = pal.MethodPatch
 	case "TCP":
@@ -382,7 +382,7 @@ func timingPhaseColor(t *ui.Theme, p capture.TimingPhase) s.Color {
 		color = pal.Socket
 	}
 	if p.Failed {
-		color = t.Danger
+		color = s.Palette.Danger
 	}
 	return color
 }

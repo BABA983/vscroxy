@@ -9,7 +9,6 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/request"
-	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
@@ -169,17 +168,16 @@ func TestDocumentHeaderKeepsItsActionsAtTheNarrowestRequestPane(t *testing.T) {
 // before a response, the status, time and size row is empty rather than a
 // stale or placeholder status.
 func TestFailedSendHasNoStatusRow(t *testing.T) {
-	th := uikit.Theme(false)
-	if sum := sentSummaryOf(th, &capture.Flow{Status: 0}, "Network error"); sum.title != "" || sum.duration != "" || sum.detail != "" {
+	if sum := sentSummaryOf(&capture.Flow{Status: 0}, "Network error"); sum.title != "" || sum.duration != "" || sum.detail != "" {
 		t.Fatalf("a failed send kept a status row: %+v", sum)
 	}
-	if sum := responseSummaryOf(th, flow{conn: conn{error: "dial failed"}}); sum.title != "" {
+	if sum := responseSummaryOf(flow{conn: conn{error: "dial failed"}}); sum.title != "" {
 		t.Fatalf("a failed capture kept a status title: %q", sum.title)
 	}
-	if sum := responseSummaryOf(th, flow{status: 502, conn: conn{error: "TLS failed"}}); sum.title != "" {
+	if sum := responseSummaryOf(flow{status: 502, conn: conn{error: "TLS failed"}}); sum.title != "" {
 		t.Fatalf("a proxy's own error response kept a status: %q", sum.title)
 	}
-	if sum := responseSummaryOf(th, flow{status: 502}); sum.title != "502 Bad Gateway" {
+	if sum := responseSummaryOf(flow{status: 502}); sum.title != "502 Bad Gateway" {
 		t.Fatalf("an upstream 502 lost its status: %q", sum.title)
 	}
 }

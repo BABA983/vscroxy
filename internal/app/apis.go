@@ -250,15 +250,15 @@ func (a *app) apiView(t *ui.Theme) {
 			current, valid := state()
 			switch {
 			case current && d.problem != "":
-				return s.TextColor(t.Danger)
+				return s.TextColor(s.Palette.Danger)
 			case valid:
-				return s.TextColor(t.TextMuted)
+				return s.TextColor(s.Palette.TextMuted)
 			}
-			return s.TextColor(t.TextMuted)
+			return s.TextColor(s.Palette.TextMuted)
 		}), s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)))
 		if d.spec.Fingerprint != "" {
 			ui.Row().Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)),
-				s.Align(s.Center), s.BorderWidth(1, 0, 1, 0), s.BorderColor(t.Border)).Children(func() {
+				s.Align(s.Center), s.BorderWidth(1, 0, 1, 0), s.BorderColor(s.Palette.Border)).Children(func() {
 				uikit.Meta(derive(func() string {
 					if d.spec.Fingerprint != collectionFingerprint(collectionRequests(a.requests, d.spec.Collection)) {
 						return locales.ApiSourceChanged()
@@ -269,7 +269,7 @@ func (a *app) apiView(t *ui.Theme) {
 			})
 		}
 		ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceXS)), s.Align(s.Center),
-			s.BorderWidth(0, 0, 1, 0), s.BorderColor(t.Border)).Children(func() {
+			s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border)).Children(func() {
 			uikit.Tabs(bindField(&d.tab), "API", locales.Endpoints(), locales.Openapi(), locales.ReviewNotes())
 		})
 		// Each tab is its own page, made as the tab changes or as a
@@ -322,7 +322,7 @@ func (a *app) apiEndpoints(t *ui.Theme, d *apiDocument) {
 		return
 	}
 	ui.Row().Style(s.Grow(1), s.Align(s.Stretch)).Children(func() {
-		ui.ScrollView().Style(s.Width(210), s.Height(s.Fill), s.Padding(t.Space(uikit.SpaceM)), s.Background(uikit.Colors(t).Window)).Children(func() {
+		ui.ScrollView().Style(s.Width(210), s.Height(s.Fill), s.Padding(t.Space(uikit.SpaceM)), s.Background(uikit.P.Window)).Children(func() {
 			uikit.SidebarList("api-endpoints", locales.Endpoints(), bindField(&d.endpoint), func(id string) {
 				d.endpoint = id
 				changed()
@@ -332,7 +332,7 @@ func (a *app) apiEndpoints(t *ui.Theme, d *apiDocument) {
 					uikit.SidebarItem(label, nil, endpoint.path, observeValue(func() bool { return d.endpoint == label }).Get, observeValue(func() bool { return !a.windowBehind }).Get).Label(locales.EndpointLabelNamed(label)).Children(func() {
 						method := uikit.DataMeta(endpoint.method).Style(s.SingleLine(true), s.Width(48))
 						if d.endpoint != label {
-							method.Style(s.TextColor(uikit.MethodColor(endpoint.method, t)))
+							method.Style(s.TextColor(uikit.P.MethodColor(endpoint.method)))
 						}
 					})
 				}
@@ -500,7 +500,7 @@ func apiResponsesSection(t *ui.Theme, responses *openapi3.Responses) {
 			description = *ref.Value.Description
 		}
 		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Start)).Children(func() {
-			uikit.Mono(code).Style(s.Width(72), s.TextColor(uikit.StatusColor(apiStatus(code), t)))
+			uikit.Mono(code).Style(s.Width(72), s.TextColor(uikit.P.StatusColor(apiStatus(code))))
 			uikit.Hint(description).Style(s.Grow(1))
 		})
 		for _, media := range slices.Sorted(maps.Keys(ref.Value.Content)) {

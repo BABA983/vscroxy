@@ -97,14 +97,14 @@ func (links *fieldLinks) cacheLayerView(t *ui.Theme, layers []cacheLayer) {
 				uikit.Meta(locales.CacheLayerLimit()).Style(s.Width(s.Fill))
 				break
 			}
-			color := t.TextMuted
+			color := s.Palette.TextMuted
 			caption := ""
 			switch layer.result {
 			case "HIT":
-				color = t.Success
+				color = s.Palette.Success
 				caption = locales.CacheLayerHit()
 			case "FWD":
-				color = t.Warning
+				color = s.Palette.Warning
 				caption = locales.CacheLayerForward()
 				switch layer.reason {
 				case "miss":
@@ -131,7 +131,7 @@ func (links *fieldLinks) cacheLayerView(t *ui.Theme, layers []cacheLayer) {
 						ui.Column().Style(s.Width(s.Percent(30)), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 							uikit.Tip(uikit.Meta(ttl).Style(s.FontFeatures("tnum"), s.SingleLine(true), s.Ellipsis("…")), ttl)
 							if longest > 0 {
-								ui.Box().Style(s.Width(s.Fill), s.Height(t.Space(uikit.SpaceXS)), s.Background(t.Border), s.Radius(uikit.RadiusInner)).Children(func() {
+								ui.Box().Style(s.Width(s.Fill), s.Height(t.Space(uikit.SpaceXS)), s.Background(s.Palette.Border), s.Radius(uikit.RadiusInner)).Children(func() {
 									if layer.ttl > 0 {
 										ui.Box().Style(s.Width(s.Percent(100*float32(layer.ttl)/float32(longest))), s.Height(s.Fill), s.Background(color), s.Radius(uikit.RadiusInner))
 									}
@@ -143,7 +143,7 @@ func (links *fieldLinks) cacheLayerView(t *ui.Theme, layers []cacheLayer) {
 					_, note := cacheLayerSummary([]cacheLayer{layer})
 					uikit.Small(note).Style(s.Width(s.Fill))
 					if layer.hasTTL {
-						uikit.Small(locales.CacheLayerTtl()).Style(s.Width(s.Fill), s.TextColor(t.TextMuted))
+						uikit.Small(locales.CacheLayerTtl()).Style(s.Width(s.Fill), s.TextColor(s.Palette.TextMuted))
 					}
 				})
 			})

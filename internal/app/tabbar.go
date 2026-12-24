@@ -167,8 +167,8 @@ func (a *app) environmentControl(t *ui.Theme) {
 		)
 		trigger.Children(func() {
 			uikit.Caption(derive(func() string { return cmp.Or(a.activeEnv, locales.NoEnvironment()) }).Get).
-				Style(style.TextColor(t.TextMuted), style.SingleLine(true), style.MinWidth(0), style.Grow(1))
-			ui.Icon(chevronIcon).Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.TextColor(t.TextMuted))
+				Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.MinWidth(0), style.Grow(1))
+			ui.Icon(chevronIcon).Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.TextColor(style.Palette.TextMuted))
 		})
 		uikit.SelectPopup(env, func(panel ui.Element) {
 			panel.Style(style.MinWidth(uikit.WidthField), style.Padding(t.Space(uikit.SpaceXS)))
@@ -194,7 +194,7 @@ func (a *app) environmentControl(t *ui.Theme) {
 		})
 	}, func() {
 		uikit.ToolbarButton(locales.ManageEnvironments2(), locales.AddAnEnvironmentForRequest(), false).
-			Style(style.Height(uikit.HeightControlSmall), style.TextColor(t.TextMuted)).Children(func() {
+			Style(style.Height(uikit.HeightControlSmall), style.TextColor(style.Palette.TextMuted)).Children(func() {
 			uikit.Caption(locales.NoEnvironment())
 		}).OnClick(act(a.openVars))
 	})

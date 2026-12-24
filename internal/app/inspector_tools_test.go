@@ -172,14 +172,13 @@ func TestTimingInsightsUseCompletedEvidence(t *testing.T) {
 }
 
 func TestHeadlineTimingPreservesOverlapsAndOmitsUnobservedPhases(t *testing.T) {
-	th := uikit.Theme(false)
 	f := flow{timing: &capture.Timing{TotalNS: int64(400 * time.Millisecond), Phases: []capture.TimingPhase{
 		{Name: "DNS", DurationNS: int64(11 * time.Millisecond)},
 		{Name: "TCP", StartNS: int64(8 * time.Millisecond), DurationNS: int64(40 * time.Millisecond)},
 		{Name: "Wait", StartNS: int64(51 * time.Millisecond), DurationNS: int64(300 * time.Millisecond)},
 		{Name: "Receive", StartNS: int64(351 * time.Millisecond), DurationNS: int64(49 * time.Millisecond)},
 	}}}
-	timing := headlineTiming(th, f)
+	timing := headlineTiming(f)
 	if len(timing.Phases) != 4 || timing.Longest != "Wait for first byte · 75%" {
 		t.Fatalf("wrong measured phases or share: %+v", timing)
 	}

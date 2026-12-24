@@ -214,15 +214,15 @@ func (card *insight) cacheDecisionView(t *ui.Theme, method string, status int, r
 		return
 	}
 	gap := t.Space(uikit.SpaceM)
-	pal := uikit.Colors(t)
+	pal := &uikit.P
 	ink := pal.Info
 	switch d.outcome {
 	case "HIT", "REVALIDATED":
 		ink = pal.Success
 	case "MISS", "STALE", "BYPASS":
-		ink = t.Warning
+		ink = s.Palette.Warning
 	case "":
-		ink = t.TextMuted
+		ink = s.Palette.TextMuted
 	}
 	for _, e := range d.evidence {
 		card.fields += " " + e.field
@@ -240,7 +240,7 @@ func (card *insight) cacheDecisionView(t *ui.Theme, method string, status int, r
 			field := links.fields("", "Cache-Control Age")
 			uikit.RowButton(w.scope).Style(s.Padding(0), s.Gap(gap), s.Hover(s.Background(uikit.WashHover))).OnHover(links.preview(field)).OnClick(func() { links.pinned.Set(field) }).Children(func() {
 				uikit.Small(w.scope)
-				ui.Box().Style(s.Grow(1), s.MinWidth(0), s.Height(t.Space(uikit.SpaceS)), s.Background(uikit.P.Border), s.Radius(uikit.RadiusInner)).Children(func() {
+				ui.Box().Style(s.Grow(1), s.MinWidth(0), s.Height(t.Space(uikit.SpaceS)), s.Background(s.Palette.Border), s.Radius(uikit.RadiusInner)).Children(func() {
 					if w.left > 0 {
 						ui.Box().Style(s.Height(s.Fill), s.Width(s.Percent(100*float32(w.left)/float32(w.lifetime))), s.Radius(uikit.RadiusInner), s.Background(pal.Success))
 					}

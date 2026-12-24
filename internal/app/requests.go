@@ -1844,7 +1844,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func()) ui.Elemen
 							// elides the end of the path.
 							text = urlEllipsized(d.composeURL, r.W)
 						}
-						spans := urlSpans(text, t, marks)
+						spans := urlSpans(text, p.Theme(), marks)
 						st := style.Of(style.Font(uikit.FontMono), style.FontSize(uikit.TextBody))
 						// One unbounded line, clipped by the room: a width
 						// here would wrap a long URL onto a second line
@@ -2153,7 +2153,7 @@ func (a *app) requestMethodCombo(t *ui.Theme, d *requestDocument) ui.Element {
 			style.PaddingStart(t.Space(uikit.SpaceS)),
 			style.PaddingEnd(t.Space(uikit.SpaceS)+uikit.IconInline+t.Space(uikit.SpaceHair)),
 			style.FontWeight(uikit.WeightMedium),
-			style.TextColor(func() style.Color { return uikit.MethodColor(method.Get(), t) }),
+			style.TextColor(func() style.Color { return uikit.P.MethodColor(method.Get()) }),
 			style.BorderWidth(0), style.Radius(uikit.RadiusControl))
 		// The chevron opens the list itself: a press through it does not
 		// reach the field's click in the real renderer, however much
@@ -2216,7 +2216,7 @@ func (a *app) methodPopup(t *ui.Theme, d *requestDocument, cb *ui.ComboboxParts,
 				// would be a line under nothing.
 				ui.Show(derive(func() bool { return len(methodChoices(cb.Filter(), a.customMethods)) > 0 }).Get, func() {
 					ui.Box().Style(style.Width(style.Fill), style.Height(uikit.HairlineWidth),
-						style.Margin(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS)), style.Background(t.Border))
+						style.Margin(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS)), style.Background(style.Palette.Border))
 				})
 				ui.Row().Style(style.Height(uikit.MenuRowHeight), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 					uikit.Hint(locales.TypeANewMethod()).Style(style.SingleLine(true))
@@ -2226,7 +2226,7 @@ func (a *app) methodPopup(t *ui.Theme, d *requestDocument, cb *ui.ComboboxParts,
 				// menu's did.
 				ui.Show(derive(func() bool { return !cb.Filtering() }).Get, func() {
 					ui.Box().Style(style.Width(style.Fill), style.Height(uikit.HairlineWidth),
-						style.Margin(t.Space(uikit.SpaceS), t.Space(uikit.SpaceS)), style.Background(t.Border))
+						style.Margin(t.Space(uikit.SpaceS), t.Space(uikit.SpaceS)), style.Background(style.Palette.Border))
 					ui.Row().Style(style.Height(uikit.MenuRowHeight), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 						uikit.Meta(locales.Protocol())
 					})
@@ -2824,7 +2824,7 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 	// the pane's tabs already name what it would show.
 	sum := responseSummary{}
 	if r := d.response; r != nil {
-		sum = sentSummaryOf(t, r, outcome)
+		sum = sentSummaryOf(r, outcome)
 	}
 	if d.composeWaiting {
 		sum.title = locales.Sending()
@@ -3364,7 +3364,7 @@ func (a *app) responseNextSteps(t *ui.Theme, d *requestDocument) {
 			style.Width(style.Fill), style.MaxWidth(uikit.WidthWide+2*t.Space(uikit.SpaceM)), style.Justify(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 			ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceM), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))).Children(func() {
 				uikit.BodyStrong(locales.RequestActions())
-				ui.Box().Style(style.Grow(1), style.Height(uikit.HairlineWidth), style.Background(uikit.P.Border))
+				ui.Box().Style(style.Grow(1), style.Height(uikit.HairlineWidth), style.Background(style.Palette.Border))
 			})
 			step := func(label string, icon *ui.SVG, id string) {
 				uikit.NextStepRow(label, icon, keybindingOf(id).keycap()).OnClick(func() { a.runAction(id) })

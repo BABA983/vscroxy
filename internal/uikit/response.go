@@ -558,9 +558,9 @@ func (class StatusClass) Ink(t *ui.Theme) style.Color {
 	}
 }
 
-// ink is Ink as the palette's roles, which follow the window's theme as they
+// AdaptiveInk is Ink as the palette's roles, which follow the window's theme as they
 // paint: for a style, where Ink's colors would stay those of one theme.
-func (class StatusClass) ink() style.Color {
+func (class StatusClass) AdaptiveInk() style.Color {
 	switch class {
 	case StatusSuccess:
 		return style.Palette.Success
@@ -592,7 +592,7 @@ func ResponseStatus(status int, label, title, meaning string) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	class := ClassifyStatus(status)
-	ink := class.ink()
+	ink := class.AdaptiveInk()
 	var text ui.Element
 	pill := ui.Row().Style(style.NoShrink(true), style.Align(style.Center), style.Radius(RadiusInner), style.Background(WashStatus(ink)), style.Padding(statusPillPadY, statusPillPadX)).Children(func() {
 		text = Small(label).Style(style.FontWeight(style.Weight(WeightMedium)), style.TextColor(ink), style.SingleLine(true), style.NoShrink(true))

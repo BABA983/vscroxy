@@ -245,7 +245,7 @@ func (a *app) captureBarLayout(t *ui.Theme, f flow) *ui.Memo[captureBar] {
 	base := address + edit + 2*t.Space(uikit.SpaceL) + 6*uikit.HeightControl + uikit.HeightRowAction + 12*gap
 	short := base + paneCountWidth("#"+strconv.Itoa(f.id))
 	full := base + paneCountWidth(captureSource(f)) + paneTextWidth(locales.CopyAs(), uikit.Scaled(uikit.TextBody), 400) + uikit.IconInline + gap
-	sum := responseSummaryOf(t, f)
+	sum := responseSummaryOf(f)
 	result := uikit.ResponseStatusWidth(sum.title) + paneTextWidth(sum.duration+sum.detail, uikit.Scaled(uikit.TextSmall), 400) + 2*t.Space(uikit.Space2XL)
 	if sum.network.HasAny() {
 		result += paneTextWidth(cmp.Or(sum.network.Version, locales.Network()), uikit.Scaled(uikit.TextSmall), 400) + t.Space(uikit.SpaceXL)
@@ -373,7 +373,7 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument, bar captur
 			}
 			ui.Show(inline, address, func() { ui.Spacer() })
 			if bar.result {
-				sum := responseSummaryOf(t, f)
+				sum := responseSummaryOf(f)
 				sum.capture = &f
 				ui.DynamicOn(derive(func() resultNotes { return a.resultNotes(f) }).Get, func(notes resultNotes) {
 					sum.notes = notes

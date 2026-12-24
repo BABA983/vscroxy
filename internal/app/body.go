@@ -1165,7 +1165,9 @@ func (a *app) prettyBody(crumbs *jsonBreadcrumbs, key, body string, side int, js
 	}
 	view.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 	view.SoftWrap = !a.bodyNoWrap[side]
-	view.Theme = uikit.EditorThemeFor(ui.Untrack(c.Theme), view.Focused())
+	ui.Watch(c.Theme, func(t, _ *ui.Theme) {
+		view.Theme = uikit.EditorThemeFor(t, view.Focused())
+	})
 	var provided jsonCrumbSource
 	if json != nil && json.ready && json.result.crumbRoot != nil {
 		provided = jsonCrumbSource{root: json.result.crumbRoot, text: json.result.crumbText}

@@ -132,7 +132,7 @@ func (card *insight) negotiationView(t *ui.Theme, req, res http.Header) {
 	if len(rows) == 0 || len(rows) == 1 && rows[0].offered == "*/*" {
 		return
 	}
-	ink := t.TextMuted
+	ink := s.Palette.TextMuted
 	for _, r := range rows {
 		if after, ok := strings.CutPrefix(r.label, "q="); ok {
 			card.weights = append(card.weights, after)
@@ -142,7 +142,7 @@ func (card *insight) negotiationView(t *ui.Theme, req, res http.Header) {
 		}
 	}
 	if len(card.weights) > 0 {
-		ink = uikit.Colors(t).Info
+		ink = uikit.P.Info
 	}
 	full := strings.Join(summary, " · ")
 	if len(summary) > 0 && strings.EqualFold(summary[0], "application/json") {
@@ -158,14 +158,14 @@ func (card *insight) negotiationView(t *ui.Theme, req, res http.Header) {
 		}
 		for _, r := range rows {
 			label := r.label
-			ink := t.TextMuted
+			ink := s.Palette.TextMuted
 			switch label {
 			case locales.NegotiationOutside(), locales.NegotiationExcluded():
-				ink = t.Warning
+				ink = s.Palette.Warning
 			case locales.Unknown():
 				label = "—"
 			default:
-				ink = t.Success
+				ink = s.Palette.Success
 			}
 			links.row(t, r.request+" → "+r.response, links.fields(r.request, r.response), func() {
 				cell(r.request, r.offered)
@@ -177,7 +177,7 @@ func (card *insight) negotiationView(t *ui.Theme, req, res http.Header) {
 							pitch := (box.W - box.H) / 10
 							for i := range 10 {
 								r := ui.Rect{X: box.X + float32(i)*pitch, Y: box.Y + box.H*.16, W: pitch * .68, H: box.H * .68}
-								p.Fill(r, t.Border, uikit.RadiusInner)
+								p.Fill(r, s.Palette.Border, uikit.RadiusInner)
 								if portion := min(1, float32(q*10)-float32(i)); portion > 0 {
 									r.W *= portion
 									p.Fill(r, ink, uikit.RadiusInner)
@@ -201,7 +201,7 @@ func (card *insight) negotiationView(t *ui.Theme, req, res http.Header) {
 				for _, v := range res.Values(r.response) {
 					uikit.Mono(r.response + ": " + v).Style(s.Width(s.Fill)).Selectable()
 				}
-				uikit.Small(headerDoc(r.request)).Style(s.Width(s.Fill), s.TextColor(t.TextMuted))
+				uikit.Small(headerDoc(r.request)).Style(s.Width(s.Fill), s.TextColor(s.Palette.TextMuted))
 			})
 		}
 		if vary := strings.Join(res.Values("Vary"), ", "); vary != "" {
@@ -211,6 +211,6 @@ func (card *insight) negotiationView(t *ui.Theme, req, res http.Header) {
 		if rows[len(rows)-1].actual == "identity" {
 			note += " " + locales.NegotiationIdentity()
 		}
-		uikit.Small(note).Style(s.Width(s.Fill), s.TextColor(t.TextMuted))
+		uikit.Small(note).Style(s.Width(s.Fill), s.TextColor(s.Palette.TextMuted))
 	})
 }

@@ -53,7 +53,7 @@ func QueryChip(text string, edit, remove func()) ui.Element {
 // text. method is a string, or a binding the label and its ink follow.
 func MethodLabel[V ui.StringValue](method V) ui.Element {
 	m := String(method)
-	return ui.Text(m).Style(s.Font(FontMono), s.FontSize(Scaled(TextData)), s.FontWeight(s.Weight(WeightMedium)), s.TextColor(func() s.Color { return methodColor(m(), &P) }), s.SingleLine(true))
+	return ui.Text(m).Style(s.Font(FontMono), s.FontSize(Scaled(TextData)), s.FontWeight(s.Weight(WeightMedium)), s.TextColor(func() s.Color { return P.MethodColor(m()) }), s.SingleLine(true))
 }
 
 // MethodTagSize is a method tag's size in the collection tree: much smaller
@@ -66,5 +66,5 @@ const MethodTagSize = 10
 // the method is the row's own data.
 func MethodTag[V ui.StringValue](method V) ui.Element {
 	m := String(method)
-	return ui.Text(m).Style(s.Font(FontMono), s.FontSize(Scaled(MethodTagSize)), s.FontWeight(600), s.TextColor(func() s.Color { return methodColor(m(), &P) }), s.SingleLine(true))
+	return ui.Text(m).Style(s.Font(FontMono), s.FontSize(Scaled(MethodTagSize)), s.FontWeight(600), s.TextColor(func() s.Color { return P.MethodColor(m()) }), s.SingleLine(true))
 }
