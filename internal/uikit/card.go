@@ -121,13 +121,13 @@ func SettingsCardRowWithReset[M ui.BoolValue](title, description string, modifie
 	t := ui.Untrack(c.Theme)
 	row := ui.Row().Style(s.Width(s.Fill), s.MinHeight(SettingsRowHeight), s.Padding(CardRowPaddingY, CardPaddingX), s.Gap(t.Space(SpaceM)), s.Align(s.Center), s.BorderColor(s.Palette.
 		Border), s.BorderWidth(0, 0, 1, 0))
-	// The marker sits on the card's own edge, out of the row's layout: every
-	// row keeps the same inset whether or not its setting is modified, so
-	// titles in one card line up.
-	ui.Show(modified, func() {
-		ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(t.Space(SpaceS)), s.Bottom(t.Space(SpaceS)), s.Width(3), s.Radius(2), s.Background(P.Info))
-	})
 	row.Children(func() {
+		// The marker sits on the card's own edge, out of the row's layout: every
+		// row keeps the same inset whether or not its setting is modified, so
+		// titles in one card line up.
+		ui.Show(modified, func() {
+			ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(t.Space(SpaceS)), s.Bottom(t.Space(SpaceS)), s.Width(3), s.Radius(2), s.Background(P.Info))
+		})
 		head := ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(0))
 		head.Children(func() {
 			Body(title)
@@ -158,10 +158,10 @@ func SettingsCardBlockWithReset[M ui.BoolValue](title, description string, modif
 	t := ui.Untrack(c.Theme)
 	block := ui.Column().Style(s.Width(s.Fill), s.Padding(CardRowPaddingY, CardPaddingX), s.Gap(t.Space(SpaceM)), s.BorderColor(s.Palette.
 		Border), s.BorderWidth(0, 0, 1, 0))
-	ui.Show(modified, func() {
-		ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(t.Space(SpaceS)), s.Bottom(t.Space(SpaceS)), s.Width(3), s.Radius(2), s.Background(P.Info))
-	})
 	block.Children(func() {
+		ui.Show(modified, func() {
+			ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(t.Space(SpaceS)), s.Bottom(t.Space(SpaceS)), s.Width(3), s.Radius(2), s.Background(P.Info))
+		})
 		ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceM))).Children(func() {
 			head := ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(0))
 			head.Children(func() {
