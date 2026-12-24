@@ -24,11 +24,15 @@ The packages are not code signed yet. Verify a download from the folder holding
 the files with `sha256sum -c --ignore-missing SHA256SUMS` (on macOS,
 `shasum -a 256 -c SHA256SUMS`).
 
-**macOS (Gatekeeper).** The first open is blocked with "cannot be opened
-because Apple cannot check it for malicious software". Open it once from Finder
-with right-click → **Open** → **Open**, or allow it in **System Settings →
-Privacy & Security → Open Anyway**. If macOS says the app is damaged, remove
-the quarantine flag:
+**macOS (Gatekeeper).** The app has no Developer ID signature or notarization.
+If macOS can't verify the developer, dismiss the warning. After verifying the
+download, go to **System Settings → Privacy & Security**, scroll to **Security**,
+click **Open Anyway** next to vscroxy and confirm **Open**. On macOS 15 and
+later, right-clicking **Open** in Finder no longer bypasses this check.
+
+If macOS reports damage, download the disk image again and check its SHA-256.
+Only for a verified copy from the official release, you can remove its
+quarantine flag:
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/vscroxy.app
