@@ -31,36 +31,22 @@ const (
 const activityMinBar = 5
 const activityMinBarWidth = 6
 
-// ActivityStrip is a 24-DIP row: its summary, the stacked bars and the latest
-// time at the end. Drag a new range anywhere except the two handles, which
-// resize it. Arrows move a range, Shift+arrows extend it, and Escape clears it.
-// buckets and last are followed as they change; selected is the range, which
-// the strip writes. changed runs after pointer, keyboard and Clear edits.
-func ActivityStrip[L ui.StringValue](buckets func() []ActivityBucket, selected *ui.Signal[ActivityRange], last L, changed func()) ui.Element {
-	return activityStrip(buckets, selected, String(last), changed, false, false)
-}
-
-// ActivityInline is the same plot without its own row: no border, padding or
-// fill, at the tab bar's height and the words "Last request HH:MM:SS" after
-// the bars. A capture toolbar folds the strip in beside its actions with it.
-func ActivityInline[L ui.StringValue](buckets func() []ActivityBucket, selected *ui.Signal[ActivityRange], last L, compact bool, changed func()) ui.Element {
-	return activityStrip(buckets, selected, String(last), changed, true, compact)
-}
-
-func activityStrip(buckets func() []ActivityBucket, selected *ui.Signal[ActivityRange], last func() string, changed func(), inline, compact bool) ui.Element {
+// ActivityInline is the request rate as stacked bars, at the tab bar's height,
+// with the words "Last request HH:MM:SS" after them; compact leaves the words
+// to a tip. A capture toolbar folds it in beside its actions. Drag a new range
+// anywhere except the two handles, which resize it. Arrows move a range,
+// Shift+arrows extend it, and Escape clears it. buckets and last are followed
+// as they change; selected is the range, which the plot writes. changed runs
+// after pointer, keyboard and Clear edits.
+func ActivityInline[L ui.StringValue](buckets func() []ActivityBucket, selected *ui.Signal[ActivityRange], latest L, compact bool, changed func()) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	strip := ui.Row().Style(s.Height(HeightStatus), s.NoShrink(true), s.Align(s.Center)).Label(locales.ActivityStrip())
-	if inline {
-		strip.Style(s.Height(HeightTabs), s.Gap(t.Space(SpaceS)), s.Grow(1))
-	} else {
-		strip.Style(s.Width(s.Fill), s.Padding(0, t.Space(SpaceL)), s.Gap(t.Space(SpaceM)),
-			s.BorderColor(s.Palette.Border), s.BorderWidth(0, 0, 1, 0))
-	}
+	last := String(latest)
+	strip := ui.Row().Style(s.Height(HeightTabs), s.NoShrink(true), s.Align(s.Center), s.Gap(t.Space(SpaceS)), s.Grow(1)).Label(locales.ActivityStrip())
 	strip.Children(func() {
 		plot := ui.Box().Key("plot").Style(s.Height(activityPlotHeight), s.Grow(1), s.MinWidth(activityPlotMinWidth)).Focusable().Role(ui.RoleGroup).Label(locales.ActivityTimeRange()).
 			Description(locales.ActivityDragHelp())
-		if inline && compact {
+		if compact {
 			// With no room for its words, the plot keeps the time on hover.
 			// Tip takes a fixed sentence; this one follows the latest time.
 			lastTip := func() string { return locales.LastRequest(last()) }
@@ -84,8 +70,7 @@ func activityStrip(buckets func() []ActivityBucket, selected *ui.Signal[Activity
 		})
 		// The way out of a range keeps its room whether or not one is
 		// chosen: a brush must never move the bars under the pointer that
-		// started it. The inline plot reserves it too, so its bars stay put
-		// beside the toolbar's actions.
+		// started it.
 		clearWidth := float32(activityRangeWidth)
 		clear := ui.Row().Style(s.Width(clearWidth), s.NoShrink(true), s.Align(s.Center))
 		clear.Children(func() {
@@ -246,9 +231,7 @@ func activityStrip(buckets func() []ActivityBucket, selected *ui.Signal[Activity
 				}
 			}
 		})
-		if !inline {
-			ui.Text(last).Style(s.Font(FontMono), s.FontSize(Scaled(TextMeta)), s.TextColor(s.Palette.TextMuted), s.NoWrap(true))
-		} else if !compact {
+		if !compact {
 			ui.Text(func() string { return locales.LastRequest(last()) }).Style(s.FontSize(Scaled(TextMeta)), s.FontFeatures("tnum"), s.TextColor(s.Palette.TextMuted), s.NoWrap(true))
 		}
 	})

@@ -76,27 +76,6 @@ func FormatTiming(d time.Duration, precise bool) string {
 	return fmt.Sprintf("%d ms", d/time.Millisecond)
 }
 
-// ResponseMeta is what a response reports in its pane header, at the end of
-// the row: how long it took, then its size and type. Narrow panes elide it,
-// with the full text on hover; the duration's hover card splits it into its
-// phases.
-func ResponseMeta(duration, detail string, timing Timing) ui.Element {
-	return ui.Row().Style(style.MinWidth(0), style.Shrink(1), style.Align(style.Center)).Label(locales.ResponseResult()).Children(func() {
-		d := Tip(Meta(duration).Style(style.FontFeatures("tnum"), style.FixedLineHeight(responseMetaLine), style.NoShrink(true)), duration)
-		if len(timing.Phases) > 0 {
-			d.Description(locales.TimingHoverHelp())
-			// MyGo places a tip by its anchor itself, flipping it to stay
-			// in the window; the card only sets its own face and width.
-			ui.TooltipBase(d, duration, func(tip ui.Element) {
-				timingCard(tip, duration, timing)
-			})
-		}
-		if detail != "" {
-			Tip(Meta(" · "+detail).Style(style.FontFeatures("tnum"), style.FixedLineHeight(responseMetaLine), style.SingleLine(true), style.Shrink(1), style.MinWidth(0)), detail)
-		}
-	})
-}
-
 // ResponseTime is the duration item of Postman's status row, with the timing
 // breakdown under it: DNS, the TCP and TLS handshakes, the upload, the wait
 // for the first byte and the download, as a staircase across the exchange.
@@ -354,20 +333,6 @@ func timeCard(panel ui.Element, total string, timing Timing) {
 		}
 		Small(locales.TimingInspect()).Style(style.MarginTop(ui.Untrack(ui.Current().Theme).Space(SpaceM)))
 	})
-}
-
-// timingCard is the time card for a caller that owns its tooltip, as the
-// response meta's duration does.
-func timingCard(card ui.Element, total string, timing Timing) {
-	c := ui.Current()
-	window := c.Size()
-	card = hoverPanel(card).Style(style.Width(func() float32 {
-		if width := window.Get().Width; width > 0 {
-			return max(1, min(timeCardWidth, width-2*WindowMargin))
-		}
-		return timeCardWidth
-	}), style.Padding(ui.Untrack(c.Theme).Space(SpaceL)))
-	timeCard(card, totalText(total, timing), timing)
 }
 
 // TimingWaterfall draws a timing's phases as Postman's waterfall: one row per
@@ -642,37 +607,4 @@ func ResponseStatus(status int, label, title, meaning string) ui.Element {
 		})
 	})
 	return pill
-}
-
-// Sparkline draws counts oldest first as a smooth line over a soft shade
-// that fades to the baseline, scaled to the largest, in a box the size of
-// a line of meta text; no counts draws it flat.
-func Sparkline(counts []int, ink style.Color) ui.Element {
-	peak := 1
-	for _, n := range counts {
-		peak = max(peak, n)
-	}
-	return ui.Box().Style(style.Width(sparklineWidth), style.Height(sparklineHeight), style.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
-		const stroke = 1.25
-		bottom, height := r.Y+r.H-stroke/2, r.H-stroke
-		if len(counts) < 2 {
-			p.Line(r.X, bottom, r.X+r.W, bottom, stroke, ink)
-			return
-		}
-		x := func(i int) float32 { return r.X + r.W*float32(i)/float32(len(counts)-1) }
-		y := func(i int) float32 { return bottom - height*float32(counts[i])/float32(peak) }
-		// Through the midpoints between samples, with each sample as the
-		// control point: a curve that never overshoots below zero.
-		var line ui.Path
-		line.MoveTo(x(0), y(0))
-		for i := 1; i < len(counts)-1; i++ {
-			line.QuadTo(x(i), y(i), (x(i)+x(i+1))/2, (y(i)+y(i+1))/2)
-		}
-		last := len(counts) - 1
-		line.LineTo(x(last), y(last))
-		shade := line
-		shade.LineTo(x(last), r.Y+r.H).LineTo(x(0), r.Y+r.H).Close()
-		p.FillPathGradient(&shade, ui.LinearGradient{From: ink.Alpha(0.45), To: ink.Alpha(0.04), Angle: 180})
-		p.StrokePath(&line, stroke, ink)
-	})
 }

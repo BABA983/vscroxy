@@ -17,7 +17,7 @@ import (
 // is the one exception: the Space names are multiples of the theme's grid,
 // read through t.Space, so a local theme can tighten a dense table.
 const (
-	// Sizes follow the text scale: 11/12/13/15/16/20 at the usual
+	// Sizes follow the text scale: 11/12/13/16/20 at the usual
 	// font size, with two weights (400 and 500). Monospace is only for wire
 	// data: paths, header values, numbers and bodies.
 	WeightMedium = 500
@@ -25,16 +25,14 @@ const (
 	TextData     = 12 // monospace data in rows and fields
 	TextSmall    = 12 // secondary interface text and popover descriptions
 	TextBody     = 13 // prose, labels and controls
-	TextMedium   = 15 // the scale's md step
 	TextTitle    = 16 // a dialog, a pane or the request an inspector shows
 	TextDisplay  = 20 // a first-run title or a command palette's heading
 	// Line heights are multiples of the font size, pinned to the text
-	// scale: 11/13.6, 12/16, 13/20, 15/20, 16/24 and 20/28. Prose uses
+	// scale: 11/13.6, 12/16, 13/20, 16/24 and 20/28. Prose uses
 	// the body's 20/13 leading.
 	LineMeta    = 13.6 / 11.0
 	LineSmall   = 16.0 / 12.0
 	LineBody    = 20.0 / 13.0
-	LineMedium  = 20.0 / 15.0
 	LineProse   = LineBody
 	LineTitle   = 24.0 / 16.0
 	LineDisplay = 28.0 / 20.0
@@ -196,10 +194,6 @@ type Shadow struct {
 }
 
 var (
-	ShadowSmall = Shadow{layers: []shadowLayer{
-		{0, 1, 3, 0, style.RGBA(0, 0, 0, 0.1), style.RGBA(0, 0, 0, 0.1)},
-		{0, 1, 2, -1, style.RGBA(0, 0, 0, 0.1), style.RGBA(0, 0, 0, 0.1)},
-	}}
 	ShadowKbd = Shadow{layers: []shadowLayer{
 		{0, 0, 0, HairlineWidth, style.RGBA(0, 0, 0, 0.1), style.RGBA(255, 255, 255, 0.1)},
 		{0, 1, 3, 0, style.RGBA(0, 0, 0, 0.1), style.RGBA(0, 0, 0, 0.1)},

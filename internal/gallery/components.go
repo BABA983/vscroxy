@@ -123,11 +123,11 @@ func (g *Gallery) components() *Group {
 	return &Group{ID: "components", Title: "Components", Entries: []*Entry{
 		{ID: "text", Title: "Text", Note: "Nine roles, including the error sentence and multi-line data; a text has no states", Height: 520, build: k.textPlate},
 		{ID: "buttons", Title: "Buttons", Note: "Primary, secondary, destructive and compact, with their faces", Height: 440, Hover: hoverButtons, Focus: focusButtons, build: k.buttonPlate},
-		{ID: "buttons-quiet", Title: "Quiet buttons", Note: "Toolbar, footer, icon, chip, row and swatch", Height: 560, Hover: hoverQuiet, Focus: focusQuiet, build: k.quietPlate},
+		{ID: "buttons-quiet", Title: "Quiet buttons", Note: "Toolbar, footer, icon, chip and row", Height: 560, Hover: hoverQuiet, Focus: focusQuiet, build: k.quietPlate},
 		{ID: "inputs", Title: "Inputs", Note: "Fields, focus, invalid, search and the two selects", Height: 680, Hover: hoverInputs, Focus: focusInputs, build: k.inputPlate},
 		{ID: "action-rows", Title: "Action rows", Note: "Edit either path. The two long examples share a value at different widths.", Width: 720, Height: 340, build: k.actionRowsPlate},
 		{ID: "tabs", Title: "Tabs", Note: "Tabs, counted tabs, sub-tabs and a scrolling strip", Height: 440, Hover: hoverTabs, Focus: focusTabs, build: k.tabPlate},
-		{ID: "segmented", Title: "Segmented", Note: "Small sidebar controls and the large settings-scope size", Height: 340, Hover: hoverSegmented, Focus: focusSegmented, build: k.segmentedPlate},
+		{ID: "segmented", Title: "Segmented", Note: "The 24-point mode switch and its states", Height: 340, Hover: hoverSegmented, Focus: focusSegmented, build: k.segmentedPlate},
 		{ID: "menus", Title: "Menus", Note: "A 28-point row, the menu shadow and keycaps", Height: 560, Hover: hoverMenus, Focus: focusMenus, Tip: true, build: k.menuPlate},
 		{ID: "checks", Title: "Checkbox and radio", Note: "Boxes wear a control face: rest, hover, checked, focus and disabled", Height: 420, Hover: hoverChecks, Focus: focusChecks, build: k.checkPlate},
 		{ID: "feedback", Title: "Feedback", Note: "Spinner, progress, callouts, badges and a primary button while it is busy", Height: 600, build: k.feedbackPlate},
@@ -139,16 +139,16 @@ func (g *Gallery) components() *Group {
 		{ID: "query-chip-options", Title: "Query chip options", Note: "Three ways to give the chips room at the field's start; the chosen one is the query chips plate", Height: 340, build: k.queryChipOptionsPlate},
 		{ID: "select-open", Title: "Open select", Note: "A select's popup open under its trigger, with the chosen option checked", Height: 400, Click: "Format", build: k.openSelectPlate},
 		{ID: "menu-select-open", Title: "Open menu select", Note: "A menu select's menu open under its trigger", Height: 400, Click: "Environment", build: k.openMenuSelectPlate},
-		{ID: "long-menu", Title: "Long menu", Note: "A menu taller than the window takes the 6-point overlay scroll bar, not the editor's 14-point block", Height: 400, Click: "Long menu", Hover: "Command 1", build: k.longMenuPlate},
-		{ID: "panes", Title: "Pane headers", Note: "A title, its tabs and what the pane reports", Height: 380, Hover: hoverPanes, Focus: focusPanes, Tip: true, build: k.panePlate},
+		{ID: "long-menu", Title: "Long menu", Note: "A menu taller than the window scrolls its items", Height: 400, Click: "Long menu", Hover: "Command 1", build: k.longMenuPlate},
+		{ID: "panes", Title: "Pane headers", Note: "The pane's tabs and what it reports", Height: 380, Hover: hoverPanes, Focus: focusPanes, Tip: true, build: k.panePlate},
 		{ID: "sidebar", Title: "Sidebar", Note: "Rows, headings, letters and the action row", Height: 600, Hover: hoverSidebar, build: k.sidebarPlate},
 		{ID: "activity", Title: "Activity strip", Note: "Rest and a brushed range; drag the plot to brush", Height: 300, Hover: hoverActivity, Focus: focusActivity, build: k.activityPlate},
-		{ID: "status", Title: "Status and methods", Note: "Pills, method inks, response meta, sparkline, chip", Height: 560, Hover: hoverStatus, Focus: focusStatus, build: k.statusPlate},
+		{ID: "status", Title: "Status and methods", Note: "Pills, method inks, response time, chips", Height: 560, Hover: hoverStatus, Focus: focusStatus, build: k.statusPlate},
 		{ID: "empty", Title: "Empty state", Note: "One icon, a title, a sentence and the actions", Height: 340, build: k.emptyPlate},
 		{ID: "panels", Title: "Panels and dialogs", Note: "Popover, 12/16-point panels and the dialog scrim", Height: 520, Hover: hoverPanels, Focus: focusPanels, build: k.panelPlate},
 		{ID: "dialog", Title: "Dialog", Note: "The modal open: title, scrim and the dialog shadow", Height: 520, Click: "Open dialog", build: k.dialogPlate},
 		{ID: "command-palette-loose", Title: "Command palette", Note: "720 wide, a 48-point input and 40-point result rows", Height: 620, build: k.commandPalettePlate},
-		{ID: "settings", Title: "Settings form", Note: "A page, its groups, SettingsRow and its multiline row", Height: 560, Hover: hoverSettings, Focus: focusSettings, build: k.settingsPlate},
+		{ID: "settings", Title: "Settings form", Note: "Groups, SettingsRow and its multiline row", Height: 560, Hover: hoverSettings, Focus: focusSettings, build: k.settingsPlate},
 		{ID: "settings-cards", Title: "Settings cards", Note: "The 760-wide card skeleton with 48-point rows", Height: 640, build: k.settingsCardPlate},
 		{ID: "toasts", Title: "Toasts", Note: "16-point corners, the popover shadow and a live action", Height: 320, Hover: hoverToasts, Focus: focusToasts, build: k.toastPlate},
 		{ID: "lists", Title: "List selection", Note: "Selected rows, the marker and a list's theme", Height: 440, Hover: hoverLists, build: k.listPlate},
@@ -261,7 +261,6 @@ func (k *components) quietPlate() {
 		ui.Column().Style(style.Width(280)).Children(func() {
 			uikit.RowButton("List projects").Style(style.Justify(style.Start)).Children(func() { uikit.Body("List projects") })
 		})
-		uikit.SwatchButton("Mark red", uikit.MarkColors[0].Color, false)
 	})
 	tipRoom()
 	stateRow("Hover", func() {
@@ -286,8 +285,6 @@ func (k *components) quietPlate() {
 		ui.Column().Style(style.Width(280)).Children(func() {
 			uikit.RowButton("List projects").Style(style.Justify(style.Start)).Children(func() { uikit.Body("List projects") })
 		})
-		uikit.SwatchButton("Mark red", uikit.MarkColors[0].Color, true)
-		uikit.SwatchButton("Mark green", uikit.MarkColors[3].Color, false)
 	})
 	stateRow("Disabled", func() {
 		ui.Row().Disabled(true).Style(style.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM))).Children(func() {
@@ -296,7 +293,7 @@ func (k *components) quietPlate() {
 			uikit.CompactButton("Copy")
 		})
 	})
-	caption("A row button has no face at rest or under the pointer, as a macOS list row: it only shows the press. The swatch shows a check when chosen and an outline under the pointer.")
+	caption("A row button has no face at rest or under the pointer, as a macOS list row: it only shows the press.")
 }
 
 func (k *components) actionRowsPlate() {
@@ -378,7 +375,7 @@ func (k *components) tabPlate() {
 		uikit.Tabs(k.tab, "Request", "Params", "Headers", "Body", "Auth")
 	})
 	stateRow("Counted", func() {
-		uikit.CountedTabs(k.counted, "Response", []string{"Body", "Headers", "Cookies", "Timing"}, []string{"", "5", "", ""})
+		uikit.CountedTabsWithDots(k.counted, "Response", []string{"Body", "Headers", "Cookies", "Timing"}, []string{"", "5", "", ""}, nil)
 	})
 	stateRow("Sub-tabs", func() {
 		uikit.SubTabs(k.sub, "Body", "Pretty", "Raw", "Preview")
@@ -399,7 +396,7 @@ func (k *components) tabPlate() {
 			}
 		}).Style(style.Width(320))
 	})
-	caption("Pane tabs are 24-point ink-washed chips: the chosen one takes a 9% ink wash, a 4-point inner corner and ink text, and the pointer lightens an unchosen one to 4%. A counted tab keeps the same face with a quiet number. A sub-tab is ink text with a rule only. The strip fades the edge that hides more tabs.")
+	caption("Pane tabs are 24-point ink-washed chips: the chosen one takes a 9% ink wash, a 4-point inner corner and ink text, and the pointer lightens an unchosen one to 4%. A counted tab keeps the same face with a quiet number. Sub-tabs are the same chips. The strip fades the edge that hides more tabs.")
 }
 
 func (k *components) segmentedPlate() {
@@ -410,10 +407,7 @@ func (k *components) segmentedPlate() {
 	stateRow("Hover", func() { labelled(uikit.Segmented(k.segment, "Apps", "Domains"), hoverSegmented) })
 	stateRow("Pressed", func() { uikit.Segmented(k.segment, "Apps", "Domains") })
 	stateRow("Focus", func() { labelled(uikit.Segmented(k.segment, "Apps", "Domains"), focusSegmented) })
-	stateRow("Large", func() {
-		uikit.SegmentedLarge(k.segment, "Personal Settings", "Workspace Settings")
-	})
-	caption("A segmented control chooses a mode; tabs switch what a pane shows. Small is the 24-point sidebar control, Large is the 38-point settings scope.")
+	caption("A segmented control chooses a mode; tabs switch what a pane shows. It is 24 points tall.")
 }
 
 func (k *components) menuPlate() {
@@ -455,19 +449,19 @@ func (k *components) menuPlate() {
 	stateRow("Tooltip", func() {
 		labelled(uikit.Tip(uikit.SecondaryButton("Hover for a tip"), "Copy as cURL · Ctrl+C").Style(style.Width(180)), hoverMenus)
 	})
-	caption("A menu is an 8-point canvas panel on the three-layer shadow-popover; its rows are 28 points with 4-point corners and a 7% ink highlight. The shortcut is a Kbd, not plain muted text. Tooltips keep their inverse face and wait for the pointer.")
+	caption("A menu is an 8-point canvas panel on the three-layer shadow-popover; its rows are 28 points with 4-point corners and a 7% ink highlight. The shortcut is a Kbd, not plain muted text. A tooltip waits for the pointer.")
 }
 
-// longMenuPlate opens a menu taller than its plate. Its panel is MyGo's own
-// scroll container, as every drawn menu is, so the plate shows the bar the kit
-// chooses for menus: the thin overlay thumb, not the editor's square block.
+// longMenuPlate opens a menu taller than its plate. MyGo draws the panel and
+// the kit holds only its style, so the bar is the theme's square 14-point one
+// and not the overlay thumb MenuPanel gives a menu the kit draws.
 func (k *components) longMenuPlate() {
 	uikit.MoreMenu("Long menu", func(m *ui.Menu) {
 		for i := 1; i <= 40; i++ {
 			m.Item(fmt.Sprintf("Command %d", i)).ID(fmt.Sprintf("command-%d", i))
 		}
 	})
-	caption("A menu that outgrows the window scrolls its items under a 6-point overlay thumb: no square track at the panel's edge, and the panel's corners stay round.")
+	caption("A menu that outgrows the window scrolls its items under the theme's 14-point scroll bar, and the panel's corners stay round.")
 }
 
 // menuRow is a drawn menu's row in the gallery: the real menus are MyGo's,
@@ -627,20 +621,17 @@ func (k *components) openMenuSelectPlate() {
 }
 
 func (k *components) panePlate() {
-	c := ui.Current()
 	stateRow("Pane header", func() {
 		ui.Column().Style(style.Width(680), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Radius(uikit.RadiusPanel)).Children(func() {
 			uikit.PaneHeader(func() {
-				uikit.PaneTitle("Request", "Request pane", style.Color{}, style.Palette.Text, nil)
-				uikit.CountedTabs(k.tab, "Request pane", []string{"Params", "Headers", "Body", "Auth"}, []string{"5"})
+				uikit.CountedSubTabsWithDotsAndLink(k.tab, "Request pane", []string{"Params", "Headers", "Body", "Auth"}, []string{"5"}, nil, -1)
 			}, func() {
 				uikit.TabMenu("More", "Request pane options", func(m *ui.Menu) { m.Item("Raw").ID("raw") })
 			})
 			uikit.PaneHeader(func() {
-				uikit.PaneTitle("500 Internal Server Error", "Response pane", uikit.StatusColor(500, c.Theme()), style.Palette.Danger, nil)
-				uikit.CountedTabs(k.counted, "Response pane", []string{"Body", "Headers", "Cookies", "Timing"}, nil)
+				uikit.CountedSubTabsWithDotsAndLink(k.counted, "Response pane", []string{"Body", "Headers", "Cookies", "Timing"}, nil, nil, -1)
 			}, func() {
-				uikit.ResponseMeta("1242 ms", "1.8 KB · JSON", uikit.Timing{Total: 1242 * time.Millisecond, Phases: []uikit.TimingPhase{
+				uikit.ResponseTime("1242 ms", uikit.Timing{Total: 1242 * time.Millisecond, Phases: []uikit.TimingPhase{
 					{Name: "DNS", Start: 0, Duration: 3 * time.Millisecond, Color: uikit.P.Info},
 					{Name: "Connect", Start: 3 * time.Millisecond, Duration: 41 * time.Millisecond, Color: uikit.P.Socket},
 					{Name: "Waiting", Start: 44 * time.Millisecond, Duration: 1180 * time.Millisecond, Color: uikit.P.Warning},
@@ -651,20 +642,12 @@ func (k *components) panePlate() {
 	})
 	tipRoom()
 	stateRow("Hover", func() {
-		labelled(ui.Column().Style(style.Width(680), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Radius(uikit.RadiusPanel)).Children(func() {
-			uikit.PaneHeader(func() {
-				uikit.PaneTitle("Request", "Request pane", style.Color{}, style.Palette.Text, func() {})
-			}, nil)
-		}), hoverPanes)
+		labelled(uikit.TabMenu("More", "Request pane options", func(m *ui.Menu) { m.Item("Raw").ID("raw") }), hoverPanes)
 	})
 	stateRow("Focus", func() {
-		labelled(ui.Column().Style(style.Width(680)).Children(func() {
-			uikit.PaneHeader(func() {
-				uikit.PaneTitle("Request", "Request pane", style.Color{}, style.Palette.Text, nil)
-			}, nil)
-		}), focusPanes)
+		labelled(uikit.TabMenu("More", "Request pane options", func(m *ui.Menu) { m.Item("Raw").ID("raw") }), focusPanes)
 	})
-	caption("One row per pane: a title, its tabs, then what it reports at the far end. Hover the title to see its quiet face; a click focuses the pane.")
+	caption("One row per pane: its tabs, then what it reports or the views that do not fit at the far end.")
 }
 
 func (k *components) sidebarPlate() {
@@ -685,7 +668,7 @@ func (k *components) sidebarPlate() {
 			})
 		})
 		ui.Column().Style(style.Grow(1), style.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM))).Children(func() {
-			caption("Hover a row to see it take the body color; the chosen row keeps the tint when the window is behind, and the neutral fill when it is not.")
+			caption("The pointer lays a 4% ink wash on a row and turns its text to the body color. The chosen row takes 9%, and 6% while the window is behind.")
 			stateRow("Chosen", func() {
 				ui.Column().Style(style.Width(220)).Children(func() {
 					uikit.SidebarItem("row", lucide.LayoutList(), "All requests", true, false).Children(func() { uikit.Meta("1,159") })
@@ -696,7 +679,7 @@ func (k *components) sidebarPlate() {
 					uikit.SidebarItem("row2", lucide.LayoutList(), "All requests", false, true)
 				}), hoverSidebar)
 			})
-			caption("The list moves with the arrows, Home, End and the first letters of a row; it scrolls with the region around it. No focus state: the list draws no ring, as in the sidebar, and the keyboard shows on the chosen row.")
+			caption("The list moves with the arrows, Home, End and the first letters of a row; it scrolls with the region around it. Reached with Tab, the chosen row draws the 1-point ring inside its edge.")
 		})
 	})
 }
@@ -718,24 +701,24 @@ func (k *components) activityPlate() {
 	stateRow("Rest", func() {
 		ui.Column().Style(style.Width(640)).Children(func() {
 			none := ui.NewSignal(uikit.ActivityRange{})
-			uikit.ActivityStrip(func() []uikit.ActivityBucket { return buckets }, none, "20:09:30", func() {})
+			uikit.ActivityInline(func() []uikit.ActivityBucket { return buckets }, none, "20:09:30", false, func() {})
 		})
 	})
 	stateRow("Brushed", func() {
 		ui.Column().Style(style.Width(640)).Children(func() {
-			uikit.ActivityStrip(func() []uikit.ActivityBucket { return buckets }, k.range_, "20:09:30", func() {})
+			uikit.ActivityInline(func() []uikit.ActivityBucket { return buckets }, k.range_, "20:09:30", false, func() {})
 		})
 	})
 	stateRow("Hover", func() {
 		labelled(ui.Column().Style(style.Width(640)).Children(func() {
 			none := ui.NewSignal(uikit.ActivityRange{})
-			uikit.ActivityStrip(func() []uikit.ActivityBucket { return buckets }, none, "20:09:30", func() {})
+			uikit.ActivityInline(func() []uikit.ActivityBucket { return buckets }, none, "20:09:30", false, func() {})
 		}), hoverActivity)
 	})
 	stateRow("Focus", func() {
 		labelled(ui.Column().Style(style.Width(640)).Children(func() {
 			none := ui.NewSignal(uikit.ActivityRange{})
-			uikit.ActivityStrip(func() []uikit.ActivityBucket { return buckets }, none, "20:09:30", func() {})
+			uikit.ActivityInline(func() []uikit.ActivityBucket { return buckets }, none, "20:09:30", false, func() {})
 		}), focusActivity)
 	})
 	caption("The axis is always the last five minutes. Drag the plot to brush a range, drag a handle to resize it, and press Escape to clear it. The bars stack normal, 3xx, 4xx, 5xx and slow.")
@@ -757,14 +740,7 @@ func (k *components) statusPlate() {
 			uikit.MethodLabel(m)
 		}
 	})
-	stateRow("Response meta", func() {
-		ui.Column().Style(style.Width(260)).Children(func() { uikit.ResponseMeta("1242 ms", "1.8 KB · JSON", uikit.Timing{}) })
-		ui.Column().Style(style.Width(uikit.WidthField)).Children(func() { uikit.ResponseMeta("47 ms", "83 B", uikit.Timing{}) })
-	})
-	stateRow("Sparkline", func() {
-		uikit.Sparkline([]int{2, 5, 3, 8, 4, 6, 9, 3, 7}, style.Palette.TextMuted)
-		uikit.Sparkline([]int{1, 2, 2, 3, 5, 8, 13, 21, 34}, style.Palette.Success)
-	})
+	stateRow("Response time", func() { uikit.ResponseTime("1242 ms", uikit.Timing{}) })
 	stateRow("Glyph", func() {
 		uikit.Glyph(lucide.Search())
 		uikit.Glyph(lucide.CircleAlert())
@@ -941,7 +917,7 @@ func (k *components) settingsCardPlate() {
 
 func (k *components) settingsPlate() {
 	c := ui.Current()
-	uikit.SettingsPage("Capture", "What the proxy keeps and what it drops.", func() {
+	ui.Form(func() {
 		uikit.SettingsGroup("Storage", func() {
 			uikit.SettingsRow("Flow limit", func() ui.Element {
 				return labelled(uikit.Input(k.flow).Placeholder("20000").Style(style.Width(uikit.WidthField)), hoverSettings)
@@ -961,8 +937,8 @@ func (k *components) settingsPlate() {
 				})
 			}, "One host per line; these connect directly.")
 		})
-	})
-	caption("A settings page keeps a reading width; its groups are headings and rules, not cards. A row lines its label up with the control, and a multiline row with the control's first line.")
+	}).Style(style.Width(style.Fill), style.MaxWidth(uikit.DialogMedium), style.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceXL)))
+	caption("A form in a dialog or beside a list: its groups are headings and rules, not cards. A row lines its label up with the control, and a multiline row with the control's first line.")
 }
 
 func (k *components) toastPlate() {

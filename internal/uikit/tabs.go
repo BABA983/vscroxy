@@ -15,31 +15,18 @@ func Tabs(selected *ui.Signal[int], prefix string, labels ...string) ui.Element 
 	return tabs(selected, prefix, labels, nil, nil, nil, -1, false)
 }
 
-// CountedTabs is Tabs with a quiet count after each label, as in "Headers 3".
-// A count is presentation, not part of the tab's accessible name; an empty
-// or zero count is left out.
-func CountedTabs(selected *ui.Signal[int], prefix string, labels, counts []string) ui.Element {
-	return tabs(selected, prefix, labels, counts, nil, nil, -1, false)
-}
-
 // TabDot marks content in a tab or in a collapsed group of tabs.
 func TabDot() {
 	ui.Box().Style(s.Width(DotSize), s.Height(DotSize), s.Radius(DotSize/2), s.Background(s.Palette.Success), s.NoShrink(true))
 }
 
-// CountedTabsWithDots is CountedTabs with a status dot after a label whose
-// view has content, as Postman marks Params and Scripts. A dot is a signal,
-// not a count, so a tab uses one or the other.
+// CountedTabsWithDots is Tabs with a quiet count after each label, as in
+// "Headers 3", and a status dot after a label whose view has content, as
+// Postman marks Params and Scripts. A dot is a signal, not a count, so a tab
+// uses one or the other. A count is presentation, not part of the tab's
+// accessible name; an empty or zero count is left out.
 func CountedTabsWithDots(selected *ui.Signal[int], prefix string, labels, counts []string, dots []bool) ui.Element {
 	return tabs(selected, prefix, labels, counts, dots, nil, -1, false)
-}
-
-// CountedTabsWithDotsAndLink is CountedTabsWithDots with one view left out of
-// the tab row while staying in its order, as Postman keeps Cookies beside its
-// request tabs: the screen draws that view as a link and can still select it
-// by index. link is -1 for none.
-func CountedTabsWithDotsAndLink(selected *ui.Signal[int], prefix string, labels, counts []string, dots []bool, link int) ui.Element {
-	return tabs(selected, prefix, labels, counts, dots, nil, link, false)
 }
 
 // SubTabs is a row of tabs inside what another tab row chose, or at the head
@@ -49,8 +36,11 @@ func SubTabs(selected *ui.Signal[int], prefix string, labels ...string) ui.Eleme
 	return tabs(selected, prefix, labels, nil, nil, nil, -1, true)
 }
 
-// CountedSubTabsWithDotsAndLink is SubTabs with CountedTabsWithDotsAndLink's
-// quiet counts, status dots and one linked view.
+// CountedSubTabsWithDotsAndLink is SubTabs with CountedTabsWithDots's quiet
+// counts and dots, and with one view left out of the tab row while staying in
+// its order, as Postman keeps Cookies beside its request tabs: the screen
+// draws that view as a link and can still select it by index. link is -1 for
+// none.
 func CountedSubTabsWithDotsAndLink(selected *ui.Signal[int], prefix string, labels, counts []string, dots []bool, link int) ui.Element {
 	return tabs(selected, prefix, labels, counts, dots, nil, link, true)
 }

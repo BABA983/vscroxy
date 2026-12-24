@@ -181,7 +181,7 @@ func (g *Gallery) View() {
 		uikit.SetTextScale(g.TextScale())
 		g.frame(k.choice, k.dark)
 	})
-	uikit.Toasts()
+	uikit.ToastsAbove(0)
 }
 
 // frame draws the shell around the chosen plate: the catalog beside it, or

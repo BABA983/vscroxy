@@ -58,7 +58,7 @@ func plateView(t *testing.T, e *Entry, dark bool) (view func(), settled func() b
 		})
 		// A component plate that adds toasts gets the kit's look, not MyGo's
 		// default inverse one, as the window does.
-		uikit.Toasts()
+		uikit.ToastsAbove(0)
 	}
 	return view, func() bool { return true }, func() {}
 }

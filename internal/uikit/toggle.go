@@ -6,10 +6,9 @@ import (
 )
 
 // Segmented chooses one of a few mutually exclusive modes, as AppKit draws
-// one: a recessed groove and a raised thumb, concentric with it. This is
-// the 24-point control; SegmentedLarge is the settings-scope size.
+// one: a recessed groove and a raised thumb, concentric with it.
 func Segmented(selected *ui.Signal[int], labels ...string) ui.Element {
-	return segmented(selected, HeightRow, SpaceHair, RadiusControl, RadiusInner, TextMeta, false, false, labels...)
+	return segmented(selected, HeightRow, SpaceHair, RadiusControl, RadiusInner, TextMeta, false, labels...)
 }
 
 // SegmentedFill is Segmented stretched across its row, each segment an equal
@@ -17,32 +16,18 @@ func Segmented(selected *ui.Signal[int], labels ...string) ui.Element {
 // the sidebar's Traffic and Collections are. Its type is one step smaller so
 // three words still read whole in a narrow sidebar.
 func SegmentedFill(selected *ui.Signal[int], labels ...string) ui.Element {
-	return segmented(selected, HeightControl, SpaceHair, RadiusControl, RadiusInner, TextMeta-1, false, true, labels...)
-}
-
-// SegmentedLarge is the settings scope tabs: a 38-point Muted track, a
-// 30-point raised canvas segment, 12-point medium text and shadow-sm.
-func SegmentedLarge(selected *ui.Signal[int], labels ...string) ui.Element {
-	return segmented(selected, 38, SpaceXS, RadiusPanel, RadiusInner, TextSmall, true, false, labels...)
+	return segmented(selected, HeightControl, SpaceHair, RadiusControl, RadiusInner, TextMeta-1, true, labels...)
 }
 
 // segmented draws the groove and its segments. The chosen segment is ink on
-// the canvas color, raised by shadow-sm or edged by a hairline; the others
-// are muted until the pointer is on them.
-func segmented(selected *ui.Signal[int], height, inset, trackRadius, segmentRadius, textSize float32, raised, fill bool, labels ...string) ui.Element {
+// the canvas color, edged by a hairline; the others are muted until the
+// pointer is on them.
+func segmented(selected *ui.Signal[int], height, inset, trackRadius, segmentRadius, textSize float32, fill bool, labels ...string) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	parts := ui.SegmentedBase(selected)
 	parts.Group.Style(style.Align(style.Stretch), style.Height(height), style.Padding(t.Space(inset)),
 		style.Radius(trackRadius), style.Background(P.Muted)).Children(func() {
-		padY := float32(0)
-		if raised {
-			padY = t.Space(SpaceS)
-		}
-		padX := t.Space(SpaceM)
-		if raised {
-			padX = t.Space(SpaceL)
-		}
 		for _, label := range labels {
 			seg := parts.Segment().Label(label).Style(style.Radius(segmentRadius), style.Align(style.Center),
 				style.FontSize(Scaled(textSize)), style.TextColor(style.Palette.TextMuted),
@@ -52,16 +37,11 @@ func segmented(selected *ui.Signal[int], height, inset, trackRadius, segmentRadi
 				// Room left over is shared out; a longer label keeps its width.
 				// A three-way switch in a narrow sidebar needs every point,
 				// so its segments carry no side padding of their own.
-				seg.Style(style.Grow(1), style.Justify(style.Center), style.Padding(padY, 0))
+				seg.Style(style.Grow(1), style.Justify(style.Center), style.Padding(0))
 			} else {
-				seg.Style(style.Padding(padY, padX))
+				seg.Style(style.Padding(0, t.Space(SpaceM)))
 			}
-			if raised {
-				seg.Style(style.FontWeight(style.Weight(WeightMedium)),
-					style.Checked(style.Background(P.Background), ShadowSmall.Attr()))
-			} else {
-				seg.Style(style.Checked(style.Background(P.Background), style.Shadow(style.BoxShadow{Spread: HairlineWidth, Color: P.Border, Inset: true})))
-			}
+			seg.Style(style.Checked(style.Background(P.Background), style.Shadow(style.BoxShadow{Spread: HairlineWidth, Color: P.Border, Inset: true})))
 			seg.Children(func() { ui.Text(label).Style(style.SingleLine(true)) })
 		}
 	})

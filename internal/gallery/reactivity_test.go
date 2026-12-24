@@ -31,7 +31,6 @@ var knownSites = map[string]struct{ file, function, fragment string }{
 	"certificate": {"app/workbench.go", "desktopContent", "a.certificateBanner(c.Theme())"},
 	"chips":       {"app/workbench.go", "protocolChipsWidth", "t := c.Theme()"},
 	"tabs":        {"gallery/components.go", "tabPlate", "uikit.Body(label).Style(style.Padding(0, c.Theme()"},
-	"panes":       {"gallery/components.go", "panePlate", "uikit.StatusColor(500, c.Theme())"},
 	"empty":       {"gallery/components.go", "emptyPlate", "ui.Row().Style(style.Gap(c.Theme()"},
 	"settings":    {"gallery/components.go", "settingsPlate", "return ui.Column().Style(style.Gap(c.Theme()"},
 	"editor":      {"ui/editor/mount.go", "track", "ed.changes.Get()"},
@@ -45,7 +44,7 @@ func plateReads(id string) string {
 	const inspector = capture + " detail"
 	const library = "drop tree"
 	switch id {
-	case "tabs", "panes", "empty", "settings":
+	case "tabs", "empty", "settings":
 		return id
 	case "capture-empty":
 		return capture

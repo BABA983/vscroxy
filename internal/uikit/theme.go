@@ -298,13 +298,11 @@ func EditorTheme(t *ui.Theme) *editor.Theme {
 }
 
 // Swatches are labels a person picks, not semantic roles: they keep one
-// saturated value in both themes and always carry SwatchText.
+// saturated value in both themes.
 type Swatch struct {
 	Name  string
 	Color s.Color
 }
-
-var SwatchText = s.Hex("#ffffff")
 
 // MarkColors are the colors a request can be marked with, in menu order.
 var MarkColors = []Swatch{

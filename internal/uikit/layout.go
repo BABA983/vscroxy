@@ -56,28 +56,6 @@ func PaneHeader(content, trailing func()) ui.Element {
 	})
 }
 
-// PaneTitle names a pane. dot lights it with a status color; ink colors the
-// name when it carries a signal, and it stays in the body color otherwise. A
-// click focuses the pane for the controls only one side owns at a time.
-func PaneTitle(title, name string, dot, ink s.Color, onClick func()) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	if ink.A == 0 {
-		ink = s.Palette.Text
-	}
-	b := Tip(ui.ButtonBase().Label(name), name).Style(s.Height(HeightControlSmall), s.Padding(0), s.Gap(t.Space(SpaceS)), s.Radius(RadiusControl), s.Align(s.Center), s.TextColor(ink))
-	b.Children(func() {
-		if dot.A > 0 {
-			ui.Box().Style(s.Width(DotSize), s.Height(DotSize), s.Radius(DotSize/2), s.Background(dot), s.NoShrink(true))
-		}
-		ui.Text(title).Style(s.FontSize(Scaled(TextBody)), s.FontWeight(s.Weight(WeightMedium)), s.SingleLine(true))
-	})
-	if onClick != nil {
-		b.OnClick(onClick)
-	}
-	return b
-}
-
 // Glyph is a quiet inline icon that marks rather than acts: a folder, a pin,
 // a note.
 func Glyph(icon *ui.SVG) ui.Element {

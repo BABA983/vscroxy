@@ -5,24 +5,6 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// SettingsPage is one category of a settings window, as in macOS's System
-// Settings: its title, a sentence on what it holds, and a form of
-// SettingsGroups, whose labels line up across the page. It keeps a reading
-// width however wide the window is.
-func SettingsPage(title, about string, groups func()) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	return ui.Column().Style(s.Width(s.Fill), s.MaxWidth(640), s.Gap(t.Space(SpaceXXL))).Children(func() {
-		ui.Column().Style(s.Gap(t.Space(SpaceXS))).Children(func() {
-			Heading(title)
-			if about != "" {
-				Hint(about)
-			}
-		})
-		ui.Form(groups).Style(s.Gap(t.Space(SpaceXL)))
-	})
-}
-
 // SettingsCardPage is the looser Settings skeleton: a page 760 points wide
 // and left-aligned, a title and one sentence, then groups of SettingsCards.
 // It is for the settings, first-run and wizard surfaces; the workspace keeps

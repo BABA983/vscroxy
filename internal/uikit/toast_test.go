@@ -18,7 +18,7 @@ func TestToastsSitAboveTheFooter(t *testing.T) {
 			ui.Spacer()
 			ui.Row().Style(s.Height(HeightFooter)).Label("Footer")
 		})
-		Toasts()
+		ToastsAbove(0)
 		c.AddToast(ui.Toast{ID: "copied", Title: "Copied as cURL"})
 	}, 800, 600)
 	tt.Frame()

@@ -242,20 +242,6 @@ func faced(build func() ui.Element) ui.Element {
 		s.Hover(s.Background(P.MutedPressed)), s.Pressed(s.Background(P.MutedPressed)))
 }
 
-// SwatchButton picks a color; the chosen one carries a check mark, and a hovered
-// one an outline, so the color itself stays unaltered.
-func SwatchButton[C ui.BoolValue](label string, color s.Color, chosen C) ui.Element {
-	b := Tip(ui.ButtonBase().Label(label), label).Checked(chosen).
-		Style(s.Width(HeightControl), s.Height(HeightControl), s.Radius(RadiusControl), s.Background(color),
-			s.Align(s.Center), s.Justify(s.Center),
-			s.Hover(s.BorderWidth(HairlineWidth), s.BorderColor(s.Palette.Text)))
-	return b.Children(func() {
-		ui.Show(chosen, func() {
-			ui.Text("✓").Style(s.FontSize(Scaled(TextBody)), s.FontWeight(s.Weight(WeightMedium)), s.TextColor(SwatchText))
-		})
-	})
-}
-
 // FilterChip is a small multi-select chip: a filled wash with ink text while
 // on, a hairline with muted text while off, and the hover wash either way.
 // The caller flips its own state in OnClick.

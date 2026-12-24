@@ -252,12 +252,6 @@ func FieldFace(field ui.Element) ui.Element {
 	return fieldFace(field, false)
 }
 
-// ChromeFieldFace is FieldFace for a field on chrome: the canvas face with
-// a hairline, so it stays lighter than the bar it sits in.
-func ChromeFieldFace(field ui.Element) ui.Element {
-	return fieldFace(field, false)
-}
-
 // SearchField is a one-line field that finds something in a list, with the
 // magnifier that says so. It is the canvas with a 15% edge, on chrome and on
 // the canvas alike.

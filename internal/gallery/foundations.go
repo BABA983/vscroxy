@@ -15,7 +15,7 @@ func (g *Gallery) foundations() *Group {
 	return &Group{ID: "foundations", Title: "Foundations", Entries: []*Entry{
 		{ID: "palette", Title: "Palette", Note: "Every Palette field, Light and Dark side by side", Height: 1120, build: palettePlate},
 		{ID: "type", Title: "Type", Note: "Five sizes, two weights; monospace is wire data only", Height: 620, build: typePlate},
-		{ID: "space", Title: "Space, corners and sizes", Note: "Named spacing, six radii, bar, control and row heights, and field widths", Height: 1000, build: spacePlate},
+		{ID: "space", Title: "Space, corners and sizes", Note: "Named spacing, seven radii, bar, control and row heights, and field widths", Height: 1000, build: spacePlate},
 		{ID: "insets", Title: "Insets", Note: "The padding each surface gives its content", Height: 560, build: insetPlate},
 		{ID: "elevation", Title: "Elevation", Note: "Three shadows and the dialog scrim, Light and Dark", Height: 520, build: elevationPlate},
 		{ID: "icons", Title: "Icons", Note: "16 inline with a label, 14 inline in text", Height: 420, build: iconPlate},

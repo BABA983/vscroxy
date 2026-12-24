@@ -156,7 +156,7 @@ func TestFloatingScaleTokens(t *testing.T) {
 	if TipPaddingX != 4 || TipPaddingY != 2 || TipMaxWidth != 450 {
 		t.Fatalf("tooltip metrics = %d/%d/%d, want 4/2/450", TipPaddingX, TipPaddingY, TipMaxWidth)
 	}
-	if TextMedium != 15 || LineMedium != 20.0/15.0 || LineMeta != 13.6/11.0 || LineProse != LineBody {
+	if LineMeta != 13.6/11.0 || LineProse != LineBody {
 		t.Fatal("typography scale differs from the text and prose scale")
 	}
 	if CardTipWidth != 320 || CardTipPaddingX != 12 || CardTipPaddingY != 12 || CardTipPaddingBottom != 12 || CardKeyWidth != 72 || cardTipDelay != 650*time.Millisecond {
@@ -211,7 +211,7 @@ func TestActivityStacksMeasureTotalWithoutRecoloringNormalTraffic(t *testing.T) 
 			c := ui.Current()
 			c.SetTheme(theme)
 			ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill), mygostyle.Background(theme.Background)).Children(func() {
-				ActivityStrip(func() []ActivityBucket { return []ActivityBucket{{6, 0, 0, 4, 0}, {0, 0, 0, 5, 0}} }, selected, "10:30:05", func() {})
+				ActivityInline(func() []ActivityBucket { return []ActivityBucket{{6, 0, 0, 4, 0}, {0, 0, 0, 5, 0}} }, selected, "10:30:05", false, func() {})
 			})
 		}, 400, 100)
 		plot, _ := tt.Find("Activity time range")

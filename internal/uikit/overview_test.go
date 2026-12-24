@@ -105,15 +105,12 @@ func (o *overview) view(dark bool) {
 		ui.ScrollView().Style(style.Grow(1), style.Padding(t.Space(Space2XL)), style.Gap(t.Space(Space2XL))).Children(func() {
 			ui.Text("vscroxy uikit").Style(style.FontSize(Scaled(TextTitle)), style.FontWeight(500))
 			section("Surfaces", func() {
-				// One control reads the same on chrome, canvas and well; a
-				// field is a well on the canvas and the canvas with a
-				// hairline on chrome.
+				// A control and a field read the same on all three.
 				row(func() {
 					for _, s := range []struct {
-						name   string
-						fill   style.Color
-						chrome bool
-					}{{"Window", Colors(t).Window, true}, {"Background", Colors(t).Background, false}, {"Input", Colors(t).Input, false}} {
+						name string
+						fill style.Color
+					}{{"Window", Colors(t).Window}, {"Background", Colors(t).Background}, {"Input", Colors(t).Input}} {
 						ui.Column().Style(style.Width(230), style.Padding(t.Space(SpaceL)), style.Gap(t.Space(SpaceM)), style.Radius(RadiusPanel), style.Background(s.fill)).Children(func() {
 							Label(s.name)
 							Body("Body · the draft was replayed")
@@ -123,11 +120,7 @@ func (o *overview) view(dark bool) {
 								PrimaryButton("Send")
 							})
 							field := ui.Row().Style(style.Height(HeightRow), style.Align(style.Center), style.Padding(0, t.Space(SpaceM)))
-							if s.chrome {
-								ChromeFieldFace(field)
-							} else {
-								FieldFace(field)
-							}
+							FieldFace(field)
 							field.Children(func() { Meta("Search") })
 						})
 					}
@@ -180,13 +173,8 @@ func (o *overview) view(dark bool) {
 				Meta("Meta · 12 毫秒 · 4.2 KB · 15:04:05")
 			})
 			section("Inputs and toggles", func() {
-				// The two kinds of field there are: a field on chrome is the
-				// canvas with a hairline, a field on the canvas is a well.
 				row(func() {
-					ui.Field("On chrome", func() {
-						SearchField(o.empty, "Search collections", "Search…")
-					}).Style(style.Width(240))
-					ui.Field("On the canvas", func() {
+					ui.Field("Search", func() {
 						SearchField(o.empty, "Search host or path", "Search…")
 					}).Style(style.Width(240))
 				})
@@ -203,14 +191,9 @@ func (o *overview) view(dark bool) {
 					Switch(o.off).Label("LAN devices")
 					Segmented(o.segment, "All", "HTTP", "HTTPS", "WS", "SSE", "JSON")
 				})
-				row(func() {
-					for i, m := range MarkColors {
-						SwatchButton("Mark "+m.Name, m.Color, i == 1)
-					}
-				})
 			})
 			section("Tabs", func() {
-				CountedTabs(o.tab, "Request", []string{"Params", "Headers", "Auth", "Body", "Scripts"}, []string{"", "2"})
+				CountedTabsWithDots(o.tab, "Request", []string{"Params", "Headers", "Auth", "Body", "Scripts"}, []string{"", "2"}, nil)
 				SubTabs(o.subtab, "Response", "Body", "Headers", "Cookies", "Timing")
 			})
 			section("Signals", func() {
@@ -245,23 +228,22 @@ func (o *overview) view(dark bool) {
 					}
 				}
 				ui.Column().Style(style.Width(620)).Children(func() {
-					ActivityStrip(func() []ActivityBucket { return buckets }, range_, "20:09:30", func() {})
+					ActivityInline(func() []ActivityBucket { return buckets }, range_, "20:09:30", false, func() {})
 				})
 			})
 			section("Pane headers", func() {
 				// One row per pane: a title, its tabs, and what it reports.
 				ui.Column().Style(style.Width(620), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Radius(RadiusPanel)).Children(func() {
 					PaneHeader(func() {
-						PaneTitle("Request", "Request pane", style.Color{}, style.Palette.Text, nil)
-						CountedTabs(o.reqTab, "Request pane", []string{"Params", "Headers", "Body", "Auth"}, []string{"5"})
+						CountedTabsWithDots(o.reqTab, "Request pane", []string{"Params", "Headers", "Body", "Auth"}, []string{"5"}, nil)
 					}, func() {
 						TabMenu("More", "Request pane options", func(*ui.Menu) {})
 					})
 					PaneHeader(func() {
-						PaneTitle("500 Internal Server Error", "Response pane", StatusColor(500, t), style.Palette.Danger, nil)
-						CountedTabs(o.resTab, "Response pane", []string{"Body", "Headers", "Cookies", "Timing"}, nil)
+						StatusPill("500 Internal Server Error", StatusColor(500, t))
+						CountedTabsWithDots(o.resTab, "Response pane", []string{"Body", "Headers", "Cookies", "Timing"}, nil, nil)
 					}, func() {
-						ResponseMeta("1242 ms", "1.8 KB", Timing{})
+						ResponseTime("1242 ms", Timing{})
 					})
 				})
 			})

@@ -6,13 +6,11 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// Toasts shows the window's toasts (c.AddToast) in the kit's look. Only the
-// look is ours: MyGo owns announcements, timeouts, pause-on-hover, the
-// three-toast limit, action dispatch and keyboard dismissal.
-func Toasts() { ToastsAbove(0) }
-
-// ToastsAbove is Toasts for a screen with actions of its own along the bottom,
-// such as an editor's Save bar: the toasts keep bottom points more clear.
+// ToastsAbove shows the window's toasts (c.AddToast) in the kit's look. Only
+// the look is ours: MyGo owns announcements, timeouts, pause-on-hover, the
+// three-toast limit, action dispatch and keyboard dismissal. A screen with
+// actions of its own along the bottom, such as an editor's Save bar, asks for
+// bottom points more clear.
 func ToastsAbove(bottom float32) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
