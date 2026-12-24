@@ -27,7 +27,7 @@ export details = frame {
   left: 0px,
   top: 0px,
   width: 1600px,
-  height: 1990px,
+  height: 1994px,
   fill: Colors.colors.background,
   overflow: .clip,
   children: [
@@ -134,8 +134,8 @@ export details = frame {
     c-seg-label,
     c-seg-about,
     c-seg,
-    s756-section,
-    s756-note,
+    s760-section,
+    s760-note,
     l-on-label,
     l-on-about,
     l-on,
@@ -154,8 +154,8 @@ export details = frame {
     l-s2-label,
     l-s2-about,
     l-s2,
-    s1086-section,
-    s1086-note,
+    s1090-section,
+    s1090-note,
     f-field-label,
     f-field-about,
     f-field,
@@ -209,8 +209,8 @@ export details = frame {
     d-region-label,
     d-region-about,
     d-region,
-    s1594-section,
-    s1594-note,
+    s1598-section,
+    s1598-note,
     e-pri-label,
     e-pri-about,
     e-pri,
@@ -235,8 +235,8 @@ export details = frame {
     e-pane-label,
     e-pane-about,
     e-pane,
-    s1760-section,
-    s1760-note,
+    s1764-section,
+    s1764-note,
     o-menu-label,
     o-menu-about,
     o-menu,
@@ -925,7 +925,7 @@ export details = frame {
   s594-note = text : Text.small {
     left: 40px,
     top: 622px,
-    contents: "一律 9%。底栏按钮只变文字，分段控件是画布色加边。",
+    contents: "列表和按钮一律 9%。打开的文档标签用页面的底色，和页面连成一片；底栏按钮只变文字；分段控件是画布色加边。",
     fill: Colors.colors.muted-foreground
   }
 
@@ -1046,7 +1046,7 @@ export details = frame {
   c-doc-about = text : Text.meta {
     left: 818px,
     top: 670px,
-    contents: "9%",
+    contents: "页面的底色，和页面相连",
     line-height: 0,
     height: 16px
   }
@@ -1057,7 +1057,7 @@ export details = frame {
   }
 
   c-foot-label = text : Text.meta {
-    left: 938px,
+    left: 998px,
     top: 654px,
     contents: "底栏按钮",
     line-height: 0,
@@ -1065,7 +1065,7 @@ export details = frame {
   }
 
   c-foot-about = text : Text.meta {
-    left: 938px,
+    left: 998px,
     top: 670px,
     contents: "只变文字",
     line-height: 0,
@@ -1073,12 +1073,12 @@ export details = frame {
   }
 
   c-foot = frame : QuietButton.footer-on {
-    left: 938px,
+    left: 998px,
     top: 692px
   }
 
   c-seg-label = text : Text.meta {
-    left: 1028px,
+    left: 1088px,
     top: 654px,
     contents: "分段控件",
     line-height: 0,
@@ -1086,7 +1086,7 @@ export details = frame {
   }
 
   c-seg-about = text : Text.meta {
-    left: 1028px,
+    left: 1088px,
     top: 670px,
     contents: "画布色加边",
     line-height: 0,
@@ -1094,26 +1094,26 @@ export details = frame {
   }
 
   c-seg = frame : Segmented.small {
-    left: 1028px,
+    left: 1088px,
     top: 692px
   }
 
-  s756-section = text : Text.heading {
+  s760-section = text : Text.heading {
     left: 40px,
-    top: 756px,
+    top: 760px,
     contents: "列表选中：有焦点和没有焦点"
   }
 
-  s756-note = text : Text.small {
+  s760-note = text : Text.small {
     left: 40px,
-    top: 784px,
+    top: 788px,
     contents: "列表失去键盘焦点后，底色从 9% 降到 6%，标记从主色变成弱标记色。抓包列表只有底色，没有标记。",
     fill: Colors.colors.muted-foreground
   }
 
   l-on-label = text : Text.meta {
     left: 40px,
-    top: 816px,
+    top: 820px,
     contents: "数据行，有焦点",
     line-height: 0,
     height: 16px
@@ -1121,7 +1121,7 @@ export details = frame {
 
   l-on-about = text : Text.meta {
     left: 40px,
-    top: 832px,
+    top: 836px,
     contents: "9% + 主色标记",
     line-height: 0,
     height: 16px
@@ -1129,13 +1129,13 @@ export details = frame {
 
   l-on = frame : DataRow.row-chosen {
     left: 40px,
-    top: 854px,
+    top: 858px,
     width: 420px
   }
 
   l-dim-label = text : Text.meta {
     left: 480px,
-    top: 816px,
+    top: 820px,
     contents: "数据行，没有焦点",
     line-height: 0,
     height: 16px
@@ -1143,7 +1143,7 @@ export details = frame {
 
   l-dim-about = text : Text.meta {
     left: 480px,
-    top: 832px,
+    top: 836px,
     contents: "6% + 弱标记",
     line-height: 0,
     height: 16px
@@ -1151,13 +1151,13 @@ export details = frame {
 
   l-dim = frame : DataRow.row-chosen-dim {
     left: 480px,
-    top: 854px,
+    top: 858px,
     width: 420px
   }
 
   l-cap-label = text : Text.meta {
     left: 40px,
-    top: 900px,
+    top: 904px,
     contents: "抓包列表",
     line-height: 0,
     height: 16px
@@ -1165,7 +1165,7 @@ export details = frame {
 
   l-cap-about = text : Text.meta {
     left: 40px,
-    top: 916px,
+    top: 920px,
     contents: "9%，没有标记",
     line-height: 0,
     height: 16px
@@ -1173,12 +1173,12 @@ export details = frame {
 
   l-cap = frame : CaptureTable.row-chosen {
     left: 40px,
-    top: 938px
+    top: 942px
   }
 
   l-cap-dim-label = text : Text.meta {
     left: 737px,
-    top: 900px,
+    top: 904px,
     contents: "抓包列表，没有焦点",
     line-height: 0,
     height: 16px
@@ -1186,7 +1186,7 @@ export details = frame {
 
   l-cap-dim-about = text : Text.meta {
     left: 737px,
-    top: 916px,
+    top: 920px,
     contents: "6%，没有标记",
     line-height: 0,
     height: 16px
@@ -1194,12 +1194,12 @@ export details = frame {
 
   l-cap-dim = frame : CaptureTable.row-chosen-dim {
     left: 737px,
-    top: 938px
+    top: 942px
   }
 
   l-s1-label = text : Text.meta {
     left: 40px,
-    top: 984px,
+    top: 988px,
     contents: "侧栏，窗口在前",
     line-height: 0,
     height: 16px
@@ -1207,7 +1207,7 @@ export details = frame {
 
   l-s1-about = text : Text.meta {
     left: 40px,
-    top: 1000px,
+    top: 1004px,
     contents: "9%",
     line-height: 0,
     height: 16px
@@ -1215,12 +1215,12 @@ export details = frame {
 
   l-s1 = frame : Sidebar.row-chosen {
     left: 40px,
-    top: 1022px
+    top: 1026px
   }
 
   l-s2-label = text : Text.meta {
     left: 268px,
-    top: 984px,
+    top: 988px,
     contents: "侧栏，窗口在后",
     line-height: 0,
     height: 16px
@@ -1228,7 +1228,7 @@ export details = frame {
 
   l-s2-about = text : Text.meta {
     left: 268px,
-    top: 1000px,
+    top: 1004px,
     contents: "6%",
     line-height: 0,
     height: 16px
@@ -1236,25 +1236,25 @@ export details = frame {
 
   l-s2 = frame : Sidebar.row-chosen-dim {
     left: 268px,
-    top: 1022px
+    top: 1026px
   }
 
-  s1086-section = text : Text.heading {
+  s1090-section = text : Text.heading {
     left: 40px,
-    top: 1086px,
+    top: 1090px,
     contents: "键盘焦点"
   }
 
-  s1086-note = text : Text.small {
+  s1090-note = text : Text.small {
     left: 40px,
-    top: 1114px,
+    top: 1118px,
     contents: "只画在控件自己的范围里，所以外面的滚动区和裁切都切不到它。有边线的，边线变成焦点色；没有边线的，在最外 1 宽画一圈；填满墨色的，往里 1，用文字的颜色。",
     fill: Colors.colors.muted-foreground
   }
 
   f-field-label = text : Text.meta {
     left: 40px,
-    top: 1146px,
+    top: 1150px,
     contents: "输入框",
     line-height: 0,
     height: 16px
@@ -1262,7 +1262,7 @@ export details = frame {
 
   f-field-about = text : Text.meta {
     left: 40px,
-    top: 1162px,
+    top: 1166px,
     contents: "边线变色",
     line-height: 0,
     height: 16px
@@ -1270,13 +1270,13 @@ export details = frame {
 
   f-field = frame : Field.field-focus {
     left: 40px,
-    top: 1184px,
+    top: 1188px,
     width: 200px
   }
 
   f-bad-label = text : Text.meta {
     left: 260px,
-    top: 1146px,
+    top: 1150px,
     contents: "输入框，出错",
     line-height: 0,
     height: 16px
@@ -1284,7 +1284,7 @@ export details = frame {
 
   f-bad-about = text : Text.meta {
     left: 260px,
-    top: 1162px,
+    top: 1166px,
     contents: "红色边线加到 2 宽",
     line-height: 0,
     height: 16px
@@ -1292,13 +1292,13 @@ export details = frame {
 
   f-bad = frame : Field.field-invalid-focus {
     left: 260px,
-    top: 1184px,
+    top: 1188px,
     width: 200px
   }
 
   f-area-label = text : Text.meta {
     left: 480px,
-    top: 1146px,
+    top: 1150px,
     contents: "多行输入",
     line-height: 0,
     height: 16px
@@ -1306,7 +1306,7 @@ export details = frame {
 
   f-area-about = text : Text.meta {
     left: 480px,
-    top: 1162px,
+    top: 1166px,
     contents: "边线变色",
     line-height: 0,
     height: 16px
@@ -1314,14 +1314,14 @@ export details = frame {
 
   f-area = frame : Field.area-focus {
     left: 480px,
-    top: 1184px,
+    top: 1188px,
     width: 200px,
     height: 60px
   }
 
   f-sec-label = text : Text.meta {
     left: 700px,
-    top: 1146px,
+    top: 1150px,
     contents: "次按钮",
     line-height: 0,
     height: 16px
@@ -1329,7 +1329,7 @@ export details = frame {
 
   f-sec-about = text : Text.meta {
     left: 700px,
-    top: 1162px,
+    top: 1166px,
     contents: "边线变色",
     line-height: 0,
     height: 16px
@@ -1337,12 +1337,12 @@ export details = frame {
 
   f-sec = frame : Button.secondary-focus {
     left: 700px,
-    top: 1184px
+    top: 1188px
   }
 
   f-tab-label = text : Text.meta {
     left: 810px,
-    top: 1146px,
+    top: 1150px,
     contents: "窗格标签",
     line-height: 0,
     height: 16px
@@ -1350,7 +1350,7 @@ export details = frame {
 
   f-tab-about = text : Text.meta {
     left: 810px,
-    top: 1162px,
+    top: 1166px,
     contents: "最外 1",
     line-height: 0,
     height: 16px
@@ -1358,12 +1358,12 @@ export details = frame {
 
   f-tab = frame : Tab.tab-focus {
     left: 810px,
-    top: 1184px
+    top: 1188px
   }
 
   f-menu-label = text : Text.meta {
     left: 900px,
-    top: 1146px,
+    top: 1150px,
     contents: "窗格更多",
     line-height: 0,
     height: 16px
@@ -1371,7 +1371,7 @@ export details = frame {
 
   f-menu-about = text : Text.meta {
     left: 900px,
-    top: 1162px,
+    top: 1166px,
     contents: "最外 1，圈 22 高的底",
     line-height: 0,
     height: 16px
@@ -1379,12 +1379,12 @@ export details = frame {
 
   f-menu = frame : PaneHeader.tab-menu-focus {
     left: 900px,
-    top: 1184px
+    top: 1188px
   }
 
   f-step-label = text : Text.meta {
     left: 1037.26px,
-    top: 1146px,
+    top: 1150px,
     contents: "下一步",
     line-height: 0,
     height: 16px
@@ -1392,7 +1392,7 @@ export details = frame {
 
   f-step-about = text : Text.meta {
     left: 1037.26px,
-    top: 1162px,
+    top: 1166px,
     contents: "最外 1",
     line-height: 0,
     height: 16px
@@ -1400,12 +1400,12 @@ export details = frame {
 
   f-step = frame : EmptyState.next-step-focus {
     left: 1037.26px,
-    top: 1184px
+    top: 1188px
   }
 
   f-side-label = text : Text.meta {
     left: 1297.26px,
-    top: 1146px,
+    top: 1150px,
     contents: "侧栏行",
     line-height: 0,
     height: 16px
@@ -1413,7 +1413,7 @@ export details = frame {
 
   f-side-about = text : Text.meta {
     left: 1297.26px,
-    top: 1162px,
+    top: 1166px,
     contents: "最外 1",
     line-height: 0,
     height: 16px
@@ -1421,12 +1421,12 @@ export details = frame {
 
   f-side = frame : Sidebar.row-focus {
     left: 1297.26px,
-    top: 1184px
+    top: 1188px
   }
 
   f-pri-label = text : Text.meta {
     left: 40px,
-    top: 1262px,
+    top: 1266px,
     contents: "主按钮",
     line-height: 0,
     height: 16px
@@ -1434,7 +1434,7 @@ export details = frame {
 
   f-pri-about = text : Text.meta {
     left: 40px,
-    top: 1278px,
+    top: 1282px,
     contents: "往里 1，文字色",
     line-height: 0,
     height: 16px
@@ -1442,12 +1442,12 @@ export details = frame {
 
   f-pri = frame : Button.primary-focus {
     left: 40px,
-    top: 1300px
+    top: 1304px
   }
 
   f-del-label = text : Text.meta {
     left: 150px,
-    top: 1262px,
+    top: 1266px,
     contents: "删除按钮",
     line-height: 0,
     height: 16px
@@ -1455,7 +1455,7 @@ export details = frame {
 
   f-del-about = text : Text.meta {
     left: 150px,
-    top: 1278px,
+    top: 1282px,
     contents: "往里 1，文字色",
     line-height: 0,
     height: 16px
@@ -1463,12 +1463,12 @@ export details = frame {
 
   f-del = frame : Button.destructive-focus {
     left: 150px,
-    top: 1300px
+    top: 1304px
   }
 
   f-check-label = text : Text.meta {
     left: 260px,
-    top: 1262px,
+    top: 1266px,
     contents: "勾选框，未选",
     line-height: 0,
     height: 16px
@@ -1476,7 +1476,7 @@ export details = frame {
 
   f-check-about = text : Text.meta {
     left: 260px,
-    top: 1278px,
+    top: 1282px,
     contents: "边线里 1",
     line-height: 0,
     height: 16px
@@ -1484,12 +1484,12 @@ export details = frame {
 
   f-check = frame : Toggle.check-focus {
     left: 260px,
-    top: 1300px
+    top: 1304px
   }
 
   f-radio-label = text : Text.meta {
     left: 380px,
-    top: 1262px,
+    top: 1266px,
     contents: "单选，已选",
     line-height: 0,
     height: 16px
@@ -1497,7 +1497,7 @@ export details = frame {
 
   f-radio-about = text : Text.meta {
     left: 380px,
-    top: 1278px,
+    top: 1282px,
     contents: "往里 1，文字色",
     line-height: 0,
     height: 16px
@@ -1505,12 +1505,12 @@ export details = frame {
 
   f-radio = frame : Toggle.radio-row-focus {
     left: 380px,
-    top: 1300px
+    top: 1304px
   }
 
   f-switch-label = text : Text.meta {
     left: 490px,
-    top: 1262px,
+    top: 1266px,
     contents: "开关，打开",
     line-height: 0,
     height: 16px
@@ -1518,7 +1518,7 @@ export details = frame {
 
   f-switch-about = text : Text.meta {
     left: 490px,
-    top: 1278px,
+    top: 1282px,
     contents: "往里 1，文字色",
     line-height: 0,
     height: 16px
@@ -1526,25 +1526,25 @@ export details = frame {
 
   f-switch = frame : Toggle.switch-focus {
     left: 490px,
-    top: 1300px
+    top: 1304px
   }
 
   split-section = text : Text.heading {
     left: 40px,
-    top: 1364px,
+    top: 1368px,
     contents: "拖动分隔线"
   }
 
   split-note = text : Text.small {
     left: 40px,
-    top: 1392px,
+    top: 1396px,
     contents: "平时是 1 宽的分隔线或空隙。鼠标放上去都是 2 宽、32%。",
     fill: Colors.colors.muted-foreground
   }
 
   d-rest-label = text : Text.meta {
     left: 40px,
-    top: 1424px,
+    top: 1428px,
     contents: "分栏，平时",
     line-height: 0,
     height: 16px
@@ -1552,7 +1552,7 @@ export details = frame {
 
   d-rest-about = text : Text.meta {
     left: 40px,
-    top: 1440px,
+    top: 1444px,
     contents: "1 宽，border",
     line-height: 0,
     height: 16px
@@ -1560,7 +1560,7 @@ export details = frame {
 
   d-rest = frame {
     left: 40px,
-    top: 1464px,
+    top: 1468px,
     width: 210px,
     height: 90px,
     fill: Colors.colors.background,
@@ -1579,7 +1579,7 @@ export details = frame {
 
   d-pane-label = text : Text.meta {
     left: 290px,
-    top: 1424px,
+    top: 1428px,
     contents: "分栏，悬停或拖动",
     line-height: 0,
     height: 16px
@@ -1587,7 +1587,7 @@ export details = frame {
 
   d-pane-about = text : Text.meta {
     left: 290px,
-    top: 1440px,
+    top: 1444px,
     contents: "2 宽，32%",
     line-height: 0,
     height: 16px
@@ -1595,7 +1595,7 @@ export details = frame {
 
   d-pane = frame {
     left: 290px,
-    top: 1464px,
+    top: 1468px,
     width: 210px,
     height: 90px,
     fill: Colors.colors.background,
@@ -1614,7 +1614,7 @@ export details = frame {
 
   d-side-label = text : Text.meta {
     left: 540px,
-    top: 1424px,
+    top: 1428px,
     contents: "侧栏右边，悬停或拖动",
     line-height: 0,
     height: 16px
@@ -1622,7 +1622,7 @@ export details = frame {
 
   d-side-about = text : Text.meta {
     left: 540px,
-    top: 1440px,
+    top: 1444px,
     contents: "2 宽，32%",
     line-height: 0,
     height: 16px
@@ -1630,7 +1630,7 @@ export details = frame {
 
   d-side = frame {
     left: 540px,
-    top: 1464px,
+    top: 1468px,
     width: 210px,
     height: 90px,
     fill: Colors.colors.background,
@@ -1657,7 +1657,7 @@ export details = frame {
 
   d-region-label = text : Text.meta {
     left: 790px,
-    top: 1424px,
+    top: 1428px,
     contents: "侧栏分区，悬停或拖动",
     line-height: 0,
     height: 16px
@@ -1665,7 +1665,7 @@ export details = frame {
 
   d-region-about = text : Text.meta {
     left: 790px,
-    top: 1440px,
+    top: 1444px,
     contents: "2 宽，32%",
     line-height: 0,
     height: 16px
@@ -1673,7 +1673,7 @@ export details = frame {
 
   d-region = frame {
     left: 790px,
-    top: 1464px,
+    top: 1468px,
     width: 220px,
     height: 90px,
     fill: Colors.colors.window,
@@ -1686,22 +1686,22 @@ export details = frame {
     }
   }
 
-  s1594-section = text : Text.heading {
+  s1598-section = text : Text.heading {
     left: 40px,
-    top: 1594px,
+    top: 1598px,
     contents: "边线和相邻高度"
   }
 
-  s1594-note = text : Text.small {
+  s1598-note = text : Text.small {
     left: 40px,
-    top: 1622px,
+    top: 1626px,
     contents: "主按钮、次按钮、输入框和选择框都是 28 高、圆角 6。22 高的小按钮圆角 4，只放在行内和工具条里。",
     fill: Colors.colors.muted-foreground
   }
 
   e-pri-label = text : Text.meta {
     left: 40px,
-    top: 1654px,
+    top: 1658px,
     contents: "主按钮",
     line-height: 0,
     height: 16px
@@ -1709,7 +1709,7 @@ export details = frame {
 
   e-pri-about = text : Text.meta {
     left: 40px,
-    top: 1670px,
+    top: 1674px,
     contents: "28 · 圆角 6",
     line-height: 0,
     height: 16px
@@ -1717,12 +1717,12 @@ export details = frame {
 
   e-pri = frame : Button.primary {
     left: 40px,
-    top: 1692px
+    top: 1696px
   }
 
   e-sec-label = text : Text.meta {
     left: 141.18px,
-    top: 1654px,
+    top: 1658px,
     contents: "次按钮",
     line-height: 0,
     height: 16px
@@ -1730,7 +1730,7 @@ export details = frame {
 
   e-sec-about = text : Text.meta {
     left: 141.18px,
-    top: 1670px,
+    top: 1674px,
     contents: "28 · 圆角 6",
     line-height: 0,
     height: 16px
@@ -1738,12 +1738,12 @@ export details = frame {
 
   e-sec = frame : Button.secondary {
     left: 141.18px,
-    top: 1692px
+    top: 1696px
   }
 
   e-comp-label = text : Text.meta {
     left: 251.18px,
-    top: 1654px,
+    top: 1658px,
     contents: "小按钮",
     line-height: 0,
     height: 16px
@@ -1751,7 +1751,7 @@ export details = frame {
 
   e-comp-about = text : Text.meta {
     left: 251.18px,
-    top: 1670px,
+    top: 1674px,
     contents: "22 · 圆角 4",
     line-height: 0,
     height: 16px
@@ -1759,12 +1759,12 @@ export details = frame {
 
   e-comp = frame : Button.compact {
     left: 251.18px,
-    top: 1692px
+    top: 1696px
   }
 
   e-cancel-label = text : Text.meta {
     left: 352.36px,
-    top: 1654px,
+    top: 1658px,
     contents: "弹窗取消，悬停",
     line-height: 0,
     height: 16px
@@ -1772,7 +1772,7 @@ export details = frame {
 
   e-cancel-about = text : Text.meta {
     left: 352.36px,
-    top: 1670px,
+    top: 1674px,
     contents: "28 · 圆角 6",
     line-height: 0,
     height: 16px
@@ -1780,12 +1780,12 @@ export details = frame {
 
   e-cancel = frame : Dialog.cancel-hover {
     left: 352.36px,
-    top: 1692px
+    top: 1696px
   }
 
   e-field-label = text : Text.meta {
     left: 453.54px,
-    top: 1654px,
+    top: 1658px,
     contents: "输入框",
     line-height: 0,
     height: 16px
@@ -1793,7 +1793,7 @@ export details = frame {
 
   e-field-about = text : Text.meta {
     left: 453.54px,
-    top: 1670px,
+    top: 1674px,
     contents: "圆角 6",
     line-height: 0,
     height: 16px
@@ -1801,13 +1801,13 @@ export details = frame {
 
   e-field = frame : Field.field {
     left: 453.54px,
-    top: 1692px,
+    top: 1696px,
     width: 160px
   }
 
   e-select-label = text : Text.meta {
     left: 633.54px,
-    top: 1654px,
+    top: 1658px,
     contents: "选择框",
     line-height: 0,
     height: 16px
@@ -1815,7 +1815,7 @@ export details = frame {
 
   e-select-about = text : Text.meta {
     left: 633.54px,
-    top: 1670px,
+    top: 1674px,
     contents: "圆角 6",
     line-height: 0,
     height: 16px
@@ -1823,12 +1823,12 @@ export details = frame {
 
   e-select = frame : Field.select {
     left: 633.54px,
-    top: 1692px
+    top: 1696px
   }
 
   e-search-label = text : Text.meta {
     left: 793.54px,
-    top: 1654px,
+    top: 1658px,
     contents: "搜索框",
     line-height: 0,
     height: 16px
@@ -1836,7 +1836,7 @@ export details = frame {
 
   e-search-about = text : Text.meta {
     left: 793.54px,
-    top: 1670px,
+    top: 1674px,
     contents: "32 高 · 圆角 6",
     line-height: 0,
     height: 16px
@@ -1844,13 +1844,13 @@ export details = frame {
 
   e-search = frame : Field.search {
     left: 793.54px,
-    top: 1692px,
+    top: 1696px,
     width: 200px
   }
 
   e-pane-label = text : Text.meta {
     left: 1013.54px,
-    top: 1654px,
+    top: 1658px,
     contents: "侧栏搜索",
     line-height: 0,
     height: 16px
@@ -1858,7 +1858,7 @@ export details = frame {
 
   e-pane-about = text : Text.meta {
     left: 1013.54px,
-    top: 1670px,
+    top: 1674px,
     contents: "28 高 · 圆角 6",
     line-height: 0,
     height: 16px
@@ -1866,26 +1866,26 @@ export details = frame {
 
   e-pane = frame : Field.pane-search {
     left: 1013.54px,
-    top: 1692px,
+    top: 1696px,
     width: 180px
   }
 
-  s1760-section = text : Text.heading {
+  s1764-section = text : Text.heading {
     left: 40px,
-    top: 1760px,
+    top: 1764px,
     contents: "浮层的边"
   }
 
-  s1760-note = text : Text.small {
+  s1764-note = text : Text.small {
     left: 40px,
-    top: 1788px,
+    top: 1792px,
     contents: "都只有一圈 1 宽的线。圆角三档：菜单和悬停卡片 8，浮层面板 12，弹窗和通知 16。提示是直角。",
     fill: Colors.colors.muted-foreground
   }
 
   o-menu-label = text : Text.meta {
     left: 40px,
-    top: 1820px,
+    top: 1824px,
     contents: "菜单",
     line-height: 0,
     height: 16px
@@ -1893,7 +1893,7 @@ export details = frame {
 
   o-menu-about = text : Text.meta {
     left: 40px,
-    top: 1836px,
+    top: 1840px,
     contents: "外 1 · 圆角 8",
     line-height: 0,
     height: 16px
@@ -1901,12 +1901,12 @@ export details = frame {
 
   o-menu = frame : Surface.menu {
     left: 40px,
-    top: 1858px
+    top: 1862px
   }
 
   o-tip-label = text : Text.meta {
     left: 220px,
-    top: 1820px,
+    top: 1824px,
     contents: "提示",
     line-height: 0,
     height: 16px
@@ -1914,7 +1914,7 @@ export details = frame {
 
   o-tip-about = text : Text.meta {
     left: 220px,
-    top: 1836px,
+    top: 1840px,
     contents: "外 1 · 直角",
     line-height: 0,
     height: 16px
@@ -1922,12 +1922,12 @@ export details = frame {
 
   o-tip = frame : Surface.tip {
     left: 220px,
-    top: 1858px
+    top: 1862px
   }
 
   o-card-label = text : Text.meta {
     left: 400px,
-    top: 1820px,
+    top: 1824px,
     contents: "悬停卡片",
     line-height: 0,
     height: 16px
@@ -1935,7 +1935,7 @@ export details = frame {
 
   o-card-about = text : Text.meta {
     left: 400px,
-    top: 1836px,
+    top: 1840px,
     contents: "外 1 · 圆角 8",
     line-height: 0,
     height: 16px
@@ -1943,12 +1943,12 @@ export details = frame {
 
   o-card = frame : Surface.card {
     left: 400px,
-    top: 1858px
+    top: 1862px
   }
 
   o-popover-label = text : Text.meta {
     left: 580px,
-    top: 1820px,
+    top: 1824px,
     contents: "浮层面板",
     line-height: 0,
     height: 16px
@@ -1956,7 +1956,7 @@ export details = frame {
 
   o-popover-about = text : Text.meta {
     left: 580px,
-    top: 1836px,
+    top: 1840px,
     contents: "外 1 · 圆角 12",
     line-height: 0,
     height: 16px
@@ -1964,12 +1964,12 @@ export details = frame {
 
   o-popover = frame : Surface.popover {
     left: 580px,
-    top: 1858px
+    top: 1862px
   }
 
   o-toast-label = text : Text.meta {
     left: 760px,
-    top: 1820px,
+    top: 1824px,
     contents: "通知",
     line-height: 0,
     height: 16px
@@ -1977,7 +1977,7 @@ export details = frame {
 
   o-toast-about = text : Text.meta {
     left: 760px,
-    top: 1836px,
+    top: 1840px,
     contents: "外 1 · 圆角 16",
     line-height: 0,
     height: 16px
@@ -1985,12 +1985,12 @@ export details = frame {
 
   o-toast = frame : Surface.toast {
     left: 760px,
-    top: 1858px
+    top: 1862px
   }
 
   o-pick-label = text : Text.meta {
     left: 940px,
-    top: 1820px,
+    top: 1824px,
     contents: "快速选择",
     line-height: 0,
     height: 16px
@@ -1998,7 +1998,7 @@ export details = frame {
 
   o-pick-about = text : Text.meta {
     left: 940px,
-    top: 1836px,
+    top: 1840px,
     contents: "外 1 · 圆角 12",
     line-height: 0,
     height: 16px
@@ -2006,12 +2006,12 @@ export details = frame {
 
   o-pick = frame : Surface.pick {
     left: 940px,
-    top: 1858px
+    top: 1862px
   }
 
   o-dialog-label = text : Text.meta {
     left: 1120px,
-    top: 1820px,
+    top: 1824px,
     contents: "弹窗",
     line-height: 0,
     height: 16px
@@ -2019,7 +2019,7 @@ export details = frame {
 
   o-dialog-about = text : Text.meta {
     left: 1120px,
-    top: 1836px,
+    top: 1840px,
     contents: "里 1 · 圆角 16",
     line-height: 0,
     height: 16px
@@ -2027,6 +2027,6 @@ export details = frame {
 
   o-dialog = frame : Surface.dialog {
     left: 1120px,
-    top: 1858px
+    top: 1862px
   }
 }

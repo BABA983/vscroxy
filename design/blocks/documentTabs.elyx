@@ -13,19 +13,88 @@ import "resources/icons/chevron-down.svg" as chevron-down-glyph
 import "resources/icons/eye.svg" as eye-glyph
 import "resources/icons/plus.svg" as plus-glyph
 import "resources/icons/x.svg" as x-glyph
+import "resources/marks/tab-foot-left.svg" as tab-foot-left-mark
+import "resources/marks/tab-foot-left-line.svg" as tab-foot-left-line-mark
+import "resources/marks/tab-foot-right.svg" as tab-foot-right-mark
+import "resources/marks/tab-foot-right-line.svg" as tab-foot-right-line-mark
 
-// A document tab: 24 high in the 32-point strip, 80 to 200 wide.
+// A document tab, 80 to 200 wide. The strip is 36 high and the open tab 32: it
+// takes the page's color, curves out into the page's top edge and shares its
+// outline. The others are quiet, with a 24-point face under the pointer. What
+// is seen starts 12 in, as the page's own rows do.
 @variants(tab-hover, tab-pressed, tab-active, tab-dirty, tab-focus, tab-fixed, tab-fixed-active)
 export tab = frame {
   left: 0px,
   top: 0px,
   min-width: 80px,
   max-width: 200px,
-  height: Sizes.heights.row,
-  layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
-  padding: [0px, Sizes.space.s],
-  corner-radius: Sizes.radii.control,
-  children: [method, glyph, label, end],
+  height: 32px,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+  padding: [0px, Sizes.space.m, 0px, Sizes.space.l],
+  children: [face, cover, foot-left, line-left, foot-right, line-right, method, glyph, label, air, end],
+
+  face = frame {
+    ignore-stack: .true,
+    left: 0px,
+    top: Sizes.space.xs,
+    width: 100%,
+    height: Sizes.heights.row,
+    corner-radius: Sizes.radii.control
+  }
+
+  cover = frame {
+    ignore-stack: .true,
+    display: .none,
+    left: 1px,
+    right: 1px,
+    bottom: 0px,
+    height: 1px,
+    fill: Colors.colors.background
+  }
+
+  foot-left = asset {
+    width: 8px,
+    height: 8px,
+    fill: Colors.colors.background,
+    contents: tab-foot-left-mark,
+    ignore-stack: .true,
+    display: .none,
+    left: -7px,
+    bottom: 0px
+  }
+
+  line-left = asset {
+    width: 8px,
+    height: 8px,
+    fill: Colors.colors.border,
+    contents: tab-foot-left-line-mark,
+    ignore-stack: .true,
+    display: .none,
+    left: -7px,
+    bottom: 0px
+  }
+
+  foot-right = asset {
+    width: 8px,
+    height: 8px,
+    fill: Colors.colors.background,
+    contents: tab-foot-right-mark,
+    ignore-stack: .true,
+    display: .none,
+    right: -7px,
+    bottom: 0px
+  }
+
+  line-right = asset {
+    width: 8px,
+    height: 8px,
+    fill: Colors.colors.border,
+    contents: tab-foot-right-line-mark,
+    ignore-stack: .true,
+    display: .none,
+    right: -7px,
+    bottom: 0px
+  }
 
   method = text : Text.mono {
     contents: "GET",
@@ -43,10 +112,15 @@ export tab = frame {
     display: .none
   }
 
-  label = text : Text.caption {
+  label = text : Text.small {
     contents: "项目列表",
     line-height: 0,
     fill: Colors.colors.muted-foreground
+  }
+
+  air = frame {
+    width: 0px,
+    height: 1px
   }
 
   end = frame {
@@ -57,8 +131,8 @@ export tab = frame {
     children: [cross, dirty],
 
     cross = asset {
-      width: Sizes.icons.inline,
-      height: Sizes.icons.inline,
+      width: Sizes.icons.mark,
+      height: Sizes.icons.mark,
       fill: Colors.colors.muted-foreground,
       contents: x-glyph,
       display: .none
@@ -76,7 +150,10 @@ export tab = frame {
 export tab-hover = frame : tab {
   left: 140px,
   top: 0px,
-  fill: Colors.colors.wash-hover,
+
+  face {
+    fill: Colors.colors.wash-hover
+  }
 
   label {
     fill: Colors.colors.foreground
@@ -93,7 +170,10 @@ export tab-hover = frame : tab {
 export tab-pressed = frame : tab {
   left: 280px,
   top: 0px,
-  fill: Colors.colors.muted-pressed,
+
+  face {
+    fill: Colors.colors.muted-pressed
+  }
 
   label {
     fill: Colors.colors.foreground
@@ -107,13 +187,48 @@ export tab-pressed = frame : tab {
   }
 }
 
+// The open tab always shows its close mark.
 export tab-active = frame : tab {
   left: 420px,
   top: 0px,
-  fill: Colors.colors.wash-chosen,
+
+  face {
+    top: 0px,
+    height: 100%,
+    corner-radius: [Sizes.radii.panel, Sizes.radii.panel, 0px, 0px],
+    fill: Colors.colors.background,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  cover {
+    display: .visible
+  }
+
+  foot-left {
+    display: .visible
+  }
+
+  line-left {
+    display: .visible
+  }
+
+  foot-right {
+    display: .visible
+  }
+
+  line-right {
+    display: .visible
+  }
 
   label {
     fill: Colors.colors.foreground
+  }
+
+  end {
+
+    cross {
+      display: .visible
+    }
   }
 }
 
@@ -121,7 +236,34 @@ export tab-active = frame : tab {
 export tab-dirty = frame : tab {
   left: 560px,
   top: 0px,
-  fill: Colors.colors.wash-chosen,
+
+  face {
+    top: 0px,
+    height: 100%,
+    corner-radius: [Sizes.radii.panel, Sizes.radii.panel, 0px, 0px],
+    fill: Colors.colors.background,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  cover {
+    display: .visible
+  }
+
+  foot-left {
+    display: .visible
+  }
+
+  line-left {
+    display: .visible
+  }
+
+  foot-right {
+    display: .visible
+  }
+
+  line-right {
+    display: .visible
+  }
 
   label {
     fill: Colors.colors.foreground
@@ -138,7 +280,10 @@ export tab-dirty = frame : tab {
 export tab-focus = frame : tab {
   left: 700px,
   top: 0px,
-  border: {color: Colors.colors.ring, width: Sizes.strokes.focus},
+
+  face {
+    border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
+  }
 
   end {
 
@@ -154,6 +299,7 @@ export tab-fixed = frame : tab {
   left: 840px,
   top: 0px,
   min-width: 0px,
+  padding: [0px, Sizes.space.l],
 
   method {
     display: .none
@@ -167,16 +313,42 @@ export tab-fixed = frame : tab {
     contents: "实时"
   }
 
+  air {
+    display: .none
+  }
+
   end {
     display: .none
   }
 }
 
+// Open and first: it stands on the page's left edge, so there is no left foot
+// and one straight line.
 export tab-fixed-active = frame : tab {
   left: 980px,
   top: 0px,
   min-width: 0px,
-  fill: Colors.colors.wash-chosen,
+  padding: [0px, Sizes.space.l],
+
+  face {
+    top: 0px,
+    height: 100%,
+    corner-radius: [Sizes.radii.panel, Sizes.radii.panel, 0px, 0px],
+    fill: Colors.colors.background,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  cover {
+    display: .visible
+  }
+
+  foot-right {
+    display: .visible
+  }
+
+  line-right {
+    display: .visible
+  }
 
   method {
     display: .none
@@ -192,6 +364,10 @@ export tab-fixed-active = frame : tab {
     fill: Colors.colors.foreground
   }
 
+  air {
+    display: .none
+  }
+
   end {
     display: .none
   }
@@ -200,7 +376,7 @@ export tab-fixed-active = frame : tab {
 @variants(new-hover)
 export new = frame {
   left: 0px,
-  top: 48px,
+  top: 56px,
   width: Sizes.heights.row,
   height: Sizes.heights.row,
   layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
@@ -217,7 +393,7 @@ export new = frame {
 
 export new-hover = frame : new {
   left: 48px,
-  top: 48px,
+  top: 56px,
   fill: Colors.colors.muted-hover,
 
   glyph {
@@ -229,7 +405,7 @@ export new-hover = frame : new {
 @variants(overflow-hover)
 export overflow = frame {
   left: 140px,
-  top: 48px,
+  top: 56px,
   height: Sizes.heights.control-small,
   layout: {stack: {align-items: .center, item-gap: Sizes.space.hair, justify-content: .center}},
   padding: [0px, Sizes.space.xs],
@@ -237,21 +413,22 @@ export overflow = frame {
   children: [glyph, count],
 
   glyph = asset {
-    width: Sizes.icons.large,
-    height: Sizes.icons.large,
+    width: Sizes.icons.inline,
+    height: Sizes.icons.inline,
     fill: Colors.colors.muted-foreground,
     contents: chevron-down-glyph
   }
 
-  count = text : Text.meta {
+  count = text : Text.small {
     contents: "14",
-    line-height: 0
+    line-height: 0,
+    fill: Colors.colors.muted-foreground
   }
 }
 
 export overflow-hover = frame : overflow {
   left: 204px,
-  top: 48px,
+  top: 56px,
   fill: Colors.colors.muted-hover,
 
   glyph {
@@ -263,15 +440,13 @@ export overflow-hover = frame : overflow {
   }
 }
 
-// DocumentTabs: the strip on chrome over a page.
+// DocumentTabs: the strip. It has no surface and no rule of its own.
 export strip = frame {
   left: 0px,
-  top: 96px,
+  top: 104px,
   width: 820px,
-  height: Sizes.heights.tabs,
-  layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
-  fill: Colors.colors.window,
-  border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+  height: Sizes.heights.document-tabs,
+  layout: {stack: {align-items: .end, item-gap: Sizes.space.hair}},
   children: [live, first, second, plus, gap, list, environment],
 
   live = frame : tab-fixed {}
@@ -290,41 +465,54 @@ export strip = frame {
 
   second = frame : tab {}
 
-  plus = frame : new {}
+  plus = frame {
+    height: 32px,
+    layout: {stack: {align-items: .center, item-gap: 0px}},
+    children: [new-tab],
+
+    new-tab = frame : new {}
+  }
 
   gap = frame {
     width: 100%,
     height: 1px
   }
 
-  list = frame : overflow {
+  list = frame {
+    height: 32px,
+    layout: {stack: {align-items: .center, item-gap: 0px}},
+    children: [tabs-open],
 
-    count {
-      contents: "2"
+    tabs-open = frame : overflow {
+
+      count {
+        contents: "2"
+      }
     }
   }
 
   environment = frame {
+    height: 32px,
     layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
-    padding: [0px, Sizes.space.m],
+    padding: [0px, Sizes.insets.page-icon, 0px, Sizes.space.m],
     children: [choice, look],
 
     choice = frame {
       height: Sizes.heights.control-small,
-      layout: {stack: {align-items: .center, item-gap: 3px}},
-      padding: [0px, Sizes.space.s, 0px, Sizes.space.compact],
+      layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+      padding: [0px, Sizes.space.s],
       corner-radius: Sizes.radii.inner,
       children: [label, open],
 
-      label = text : Text.caption {
+      label = text : Text.small {
         contents: "本地",
         line-height: 0,
         fill: Colors.colors.muted-foreground
       }
 
       open = asset {
-        width: Sizes.icons.large,
-        height: Sizes.icons.large,
+        width: Sizes.icons.inline,
+        height: Sizes.icons.inline,
         fill: Colors.colors.muted-foreground,
         contents: chevron-down-glyph
       }
@@ -347,15 +535,73 @@ export strip = frame {
   }
 }
 
+// On its page: the strip lies over the card's top line by 1 point.
+export on-page = frame {
+  left: 0px,
+  top: 156px,
+  width: 820px,
+  height: 72px,
+  overflow: .clip,
+  fill: Colors.colors.window,
+  children: [card, tabs],
+
+  card = frame {
+    left: 1px,
+    top: 35px,
+    width: 818px,
+    height: 60px,
+    corner-radius: [Sizes.radii.panel, Sizes.radii.panel, 0px, 0px],
+    fill: Colors.colors.background,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  tabs = frame : strip {
+    left: 1px,
+    top: 0px,
+    width: 818px
+  }
+}
+
+// With the first tab open.
+export on-page-first = frame {
+  left: 0px,
+  top: 244px,
+  width: 820px,
+  height: 72px,
+  overflow: .clip,
+  fill: Colors.colors.window,
+  children: [card, tabs],
+
+  card = frame {
+    left: 1px,
+    top: 35px,
+    width: 818px,
+    height: 60px,
+    corner-radius: [0px, Sizes.radii.panel, 0px, 0px],
+    fill: Colors.colors.background,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  tabs = frame : strip {
+    left: 1px,
+    top: 0px,
+    width: 818px,
+
+    @with-variant(tab-fixed-active)
+    live {}
+
+    @with-variant(tab)
+    first {}
+  }
+}
+
 // Too many tabs: the row scrolls and its cut edge fades over 24 points.
 export strip-full = frame {
   left: 0px,
-  top: 136px,
+  top: 332px,
   width: 820px,
-  height: Sizes.heights.tabs,
-  layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
-  fill: Colors.colors.window,
-  border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+  height: Sizes.heights.document-tabs,
+  layout: {stack: {align-items: .end, item-gap: Sizes.space.hair}},
   children: [live, scroller, list, environment],
 
   live = frame : tab-fixed {}
@@ -363,8 +609,9 @@ export strip-full = frame {
   scroller = frame {
     width: 100%,
     height: 100%,
-    layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+    layout: {stack: {align-items: .end, item-gap: Sizes.space.hair}},
     overflow: .clip,
+    padding: [0px, 0px, 0px, 7px],
     children: [tab-0, tab-1, tab-2, tab-3, tab-4, fade],
 
     tab-0 = frame : tab-active {
@@ -437,34 +684,46 @@ export strip-full = frame {
       right: 0px,
       top: 0px,
       width: Sizes.space.xl-2,
-      height: 31px,
+      height: 35px,
       fill: {linear-gradient: {angle: 90deg, stops: [stop(0%, opacity(Colors.colors.window, 0%)), stop(100%, Colors.colors.window)]}}
     }
   }
 
-  list = frame : overflow {}
+  list = frame {
+    height: 32px,
+    layout: {stack: {align-items: .center, item-gap: 0px}},
+    children: [tabs-open],
+
+    tabs-open = frame : overflow {
+
+      count {
+        contents: "14"
+      }
+    }
+  }
 
   environment = frame {
+    height: 32px,
     layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
-    padding: [0px, Sizes.space.m],
+    padding: [0px, Sizes.insets.page-icon, 0px, Sizes.space.m],
     children: [choice, look],
 
     choice = frame {
       height: Sizes.heights.control-small,
-      layout: {stack: {align-items: .center, item-gap: 3px}},
-      padding: [0px, Sizes.space.s, 0px, Sizes.space.compact],
+      layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+      padding: [0px, Sizes.space.s],
       corner-radius: Sizes.radii.inner,
       children: [label, open],
 
-      label = text : Text.caption {
+      label = text : Text.small {
         contents: "本地",
         line-height: 0,
         fill: Colors.colors.muted-foreground
       }
 
       open = asset {
-        width: Sizes.icons.large,
-        height: Sizes.icons.large,
+        width: Sizes.icons.inline,
+        height: Sizes.icons.inline,
         fill: Colors.colors.muted-foreground,
         contents: chevron-down-glyph
       }

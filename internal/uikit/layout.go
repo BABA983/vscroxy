@@ -29,10 +29,11 @@ func toastPanel(panel ui.Element) ui.Element {
 
 // edgeFade fades a row clipped by a scroll into the surface behind it: from
 // fades its leading edge, otherwise its trailing one. It only paints, so what
-// is half under it still takes its click.
+// is half under it still takes its click. It leaves the last point alone, where
+// the page's outline runs under the document tabs.
 func edgeFade(from bool, fill s.Color) ui.Element {
 	c := ui.Current()
-	edge := ui.Box().Style(s.Position(s.Absolute), s.Top(0), s.Bottom(0), s.Width(ui.Untrack(c.Theme).Space(Space2XL))).PassThrough(true)
+	edge := ui.Box().Style(s.Position(s.Absolute), s.Top(0), s.Bottom(HairlineWidth), s.Width(ui.Untrack(c.Theme).Space(Space2XL))).PassThrough(true)
 	if from {
 		return edge.Style(s.Left(0), ui.GradientFill(ui.LinearGradient{From: fill, To: fill.Alpha(0), Angle: 90}))
 	}
@@ -46,9 +47,11 @@ func edgeFade(from bool, fill s.Color) ui.Element {
 func PaneHeader(content, trailing func()) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
+	// A tab brings its own inset, so its word lies on the PanelPadding line, as
+	// the icon at the other end does.
 	// A pane header is a row, not a band: the regions around it are told
 	// apart by the split and by space, never by a rule of its own.
-	return ui.Row().Style(s.Width(s.Fill), s.Height(HeightTabs), s.Padding(0, PanelPadding), s.Gap(t.Space(SpaceM)), s.Align(s.Center)).Children(func() {
+	return ui.Row().Style(s.Width(s.Fill), s.Height(HeightPageRow), s.Padding(0, PageIconInset, 0, t.Space(SpaceS)), s.Gap(t.Space(SpaceM)), s.Align(s.Center)).Children(func() {
 		content()
 		if trailing != nil {
 			trailing()

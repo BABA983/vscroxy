@@ -16,7 +16,7 @@ import "resources/icons/arrow-right-left.svg" as arrow-right-left-glyph
 export rule = frame {
   left: 0px,
   top: 0px,
-  width: 1059px,
+  width: 844px,
   height: 32px,
   layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
   padding: [0px, Sizes.space.m, 0px, 28px],
@@ -74,13 +74,13 @@ export rule = frame {
 }
 
 export rule-hover = frame : rule {
-  left: 1100px,
+  left: 900px,
   top: 0px,
   fill: Colors.colors.wash-hover
 }
 
 export rule-chosen = frame : rule {
-  left: 2200px,
+  left: 1800px,
   top: 0px,
   fill: Colors.colors.wash-chosen,
 
@@ -90,7 +90,7 @@ export rule-chosen = frame : rule {
 }
 
 export rule-off = frame : rule {
-  left: 3300px,
+  left: 2700px,
   top: 0px,
 
   @with-variant(Toggle.box-off)

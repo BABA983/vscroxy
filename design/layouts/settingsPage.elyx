@@ -20,7 +20,7 @@ export settings = frame {
   children: [
     title,
     window,
-    gutter,
+    left,
     nav,
     page,
     control,
@@ -29,10 +29,15 @@ export settings = frame {
     title-row,
     card,
     between,
+    page-left,
+    page-top,
     card-left,
     card-right,
     search-left,
     search-right,
+    nav-left,
+    cut-search,
+    cut-nav,
     pin-1,
     pin-2,
     pin-3,
@@ -47,22 +52,31 @@ export settings = frame {
   }
 
   window = frame {
-    left: 129px,
-    top: 109px,
-    width: 1282px,
-    height: 802px,
-    padding: 1px,
-    border: {color: Colors.colors.border, width: 1px},
-    layout: {stack: {align-items: .center, item-gap: 0px}},
-    children: [picture],
+    left: 130px,
+    top: 110px,
+    width: 1280px,
+    height: 800px,
+    overflow: .clip,
+    children: [picture, edge],
 
-    picture = frame : SettingsScreen.general {}
+    picture = frame : SettingsScreen.general {
+      left: 0px,
+      top: 0px
+    }
+
+    edge = frame {
+      left: 0px,
+      top: 0px,
+      width: 100%,
+      height: 100%,
+      border: {color: Colors.colors.border, width: 1px}
+    }
   }
 
-  gutter = frame {
+  left = frame {
     left: 130px,
     top: 86px,
-    width: 8px,
+    width: 220px,
     height: 9px,
     children: [shaft, from, to, size],
 
@@ -91,8 +105,8 @@ export settings = frame {
     }
 
     size = text : Text.caption {
-      contents: "8",
-      left: -76.0px,
+      contents: "左栏不变",
+      left: 30.0px,
       top: -17px,
       fill: Colors.colors.info,
       line-height: 0,
@@ -105,9 +119,9 @@ export settings = frame {
   }
 
   nav = frame {
-    left: 152px,
+    left: 353px,
     top: 86px,
-    width: 160px,
+    width: 189px,
     height: 9px,
     children: [shaft, from, to, size],
 
@@ -136,8 +150,8 @@ export settings = frame {
     }
 
     size = text : Text.caption {
-      contents: "分类 160",
-      left: 0.0px,
+      contents: "分类 188 + 1 的线",
+      left: 14.5px,
       top: -17px,
       fill: Colors.colors.info,
       line-height: 0,
@@ -150,7 +164,7 @@ export settings = frame {
   }
 
   page = frame {
-    left: 350px,
+    left: 566px,
     top: 86px,
     width: 760px,
     height: 9px,
@@ -195,8 +209,8 @@ export settings = frame {
   }
 
   control = frame {
-    left: 933px,
-    top: 394px,
+    left: 1149px,
+    top: 410px,
     width: 160px,
     height: 9px,
     children: [shaft, from, to, size],
@@ -241,9 +255,9 @@ export settings = frame {
 
   search = frame {
     left: 112px,
-    top: 190px,
+    top: 186px,
     width: 9px,
-    height: 32px,
+    height: 40px,
     children: [shaft, from, to, size],
 
     shaft = frame {
@@ -271,9 +285,9 @@ export settings = frame {
     }
 
     size = text : Text.caption {
-      contents: "搜索 32",
+      contents: "搜索 40",
       left: -126px,
-      top: 8.0px,
+      top: 12.0px,
       fill: Colors.colors.info,
       line-height: 0,
       height: 16px,
@@ -286,7 +300,7 @@ export settings = frame {
 
   line = frame {
     left: 112px,
-    top: 265px,
+    top: 263px,
     width: 9px,
     height: 24px,
     children: [shaft, from, to, size],
@@ -331,7 +345,7 @@ export settings = frame {
 
   title-row = frame {
     left: 1420px,
-    top: 238px,
+    top: 242px,
     width: 9px,
     height: 28px,
     children: [shaft, from, to, size],
@@ -376,7 +390,7 @@ export settings = frame {
 
   card = frame {
     left: 1420px,
-    top: 327px,
+    top: 336px,
     width: 9px,
     height: 63px,
     children: [shaft, from, to, size],
@@ -421,7 +435,7 @@ export settings = frame {
 
   between = frame {
     left: 1420px,
-    top: 390px,
+    top: 400px,
     width: 9px,
     height: 16px,
     children: [shaft, from, to, size],
@@ -464,41 +478,81 @@ export settings = frame {
     }
   }
 
+  page-left = frame {
+    left: 542px,
+    top: 226px,
+    width: 24px,
+    height: 655px,
+    fill: opacity(Colors.colors.info, 24%)
+  }
+
+  page-top = frame {
+    left: 566px,
+    top: 226px,
+    width: 760px,
+    height: 16px,
+    fill: opacity(Colors.colors.info, 24%)
+  }
+
   card-left = frame {
-    left: 351px,
-    top: 328px,
+    left: 567px,
+    top: 337px,
     width: 16px,
     height: 61px,
     fill: opacity(Colors.colors.info, 24%)
   }
 
   card-right = frame {
-    left: 1093px,
-    top: 328px,
+    left: 1309px,
+    top: 337px,
     width: 16px,
     height: 61px,
     fill: opacity(Colors.colors.info, 24%)
   }
 
   search-left = frame {
-    left: 138px,
-    top: 190px,
-    width: 16px,
-    height: 32px,
+    left: 353px,
+    top: 186px,
+    width: 12px,
+    height: 40px,
     fill: opacity(Colors.colors.info, 24%)
   }
 
   search-right = frame {
-    left: 1394px,
-    top: 190px,
-    width: 16px,
-    height: 32px,
+    left: 1398px,
+    top: 186px,
+    width: 12px,
+    height: 40px,
     fill: opacity(Colors.colors.info, 24%)
   }
 
+  nav-left = frame {
+    left: 353px,
+    top: 263px,
+    width: 6px,
+    height: 24px,
+    fill: opacity(Colors.colors.info, 24%)
+  }
+
+  cut-search = frame {
+    left: 353px,
+    top: 225px,
+    width: 1057px,
+    height: 1px,
+    fill: Colors.colors.danger
+  }
+
+  cut-nav = frame {
+    left: 541px,
+    top: 226px,
+    width: 1px,
+    height: 655px,
+    fill: Colors.colors.danger
+  }
+
   pin-1 = frame {
-    left: 331px,
-    top: 349px,
+    left: 431px,
+    top: 159px,
     width: 18px,
     height: 18px,
     corner-radius: 9px,
@@ -514,8 +568,8 @@ export settings = frame {
   }
 
   pin-2 = frame {
-    left: 261px,
-    top: 268px,
+    left: 501px,
+    top: 266px,
     width: 18px,
     height: 18px,
     corner-radius: 9px,
@@ -531,8 +585,8 @@ export settings = frame {
   }
 
   pin-3 = frame {
-    left: 1101px,
-    top: 521px,
+    left: 551px,
+    top: 359px,
     width: 18px,
     height: 18px,
     corner-radius: 9px,
@@ -548,8 +602,8 @@ export settings = frame {
   }
 
   pin-4 = frame {
-    left: 1271px,
-    top: 401px,
+    left: 1351px,
+    top: 521px,
     width: 18px,
     height: 18px,
     corner-radius: 9px,
@@ -593,7 +647,7 @@ export settings = frame {
       }
 
       words = text : Text.small {
-        contents: "卡片圆角 12，左右内边距 16，上下 12；行与行之间是 1 的线。",
+        contents: "设置是一个普通标签：左栏保持打开前的样子，右栏只属于请求，所以这里没有。",
         width: 100%
       }
     }
@@ -620,7 +674,7 @@ export settings = frame {
       }
 
       words = text : Text.small {
-        contents: "分类的行一个挨一个，和侧栏一样。",
+        contents: "分类的行一个挨一个，离边 6，和左栏一样。标题和搜索框离边 12。",
         width: 100%
       }
     }
@@ -647,7 +701,7 @@ export settings = frame {
       }
 
       words = text : Text.small {
-        contents: "改过的设置在卡片左边画 3 宽的蓝条，行尾多一个 ⋯ 用来还原。",
+        contents: "卡片圆角 12，左右内边距 16，上下 12；行与行之间是 1 的线。改过的设置在左边画 3 宽的蓝条，行尾多一个 ⋯ 用来还原。",
         width: 100%
       }
     }
@@ -675,6 +729,186 @@ export settings = frame {
 
       words = text : Text.small {
         contents: "内容靠左，不居中；窗口再宽，右边只会空出来。",
+        width: 100%
+      }
+    }
+  }
+}
+
+export narrow = frame {
+  left: 0px,
+  top: 1190px,
+  width: 1260px,
+  height: 950px,
+  fill: Colors.colors.window,
+  overflow: .clip,
+  children: [title, window, nav, page, pin-1, legend],
+
+  title = text : Text.heading {
+    left: 40px,
+    top: 20px,
+    contents: "设置页 · 窄窗口 960 × 640"
+  }
+
+  window = frame {
+    left: 130px,
+    top: 110px,
+    width: 960px,
+    height: 640px,
+    overflow: .clip,
+    children: [picture, edge],
+
+    picture = frame : SettingsScreen.general-narrow {
+      left: 0px,
+      top: 0px
+    }
+
+    edge = frame {
+      left: 0px,
+      top: 0px,
+      width: 100%,
+      height: 100%,
+      border: {color: Colors.colors.border, width: 1px}
+    }
+  }
+
+  nav = frame {
+    left: 353px,
+    top: 86px,
+    width: 189px,
+    height: 9px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 0px,
+      top: 4px,
+      width: 100%,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 1px,
+      height: 9px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      right: 0px,
+      top: 0px,
+      width: 1px,
+      height: 9px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "分类不变",
+      left: 14.5px,
+      top: -17px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 160px,
+      align: .center,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  page = frame {
+    left: 566px,
+    top: 86px,
+    width: 500px,
+    height: 9px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 0px,
+      top: 4px,
+      width: 100%,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 1px,
+      height: 9px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      right: 0px,
+      top: 0px,
+      width: 1px,
+      height: 9px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "内容 500",
+      left: 170.0px,
+      top: -17px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 160px,
+      align: .center,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  pin-1 = frame {
+    left: 741px,
+    top: 381px,
+    width: 18px,
+    height: 18px,
+    corner-radius: 9px,
+    fill: Colors.colors.info,
+    layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+    children: [number],
+
+    number = text : Text.label {
+      contents: "1",
+      line-height: 0,
+      fill: Colors.colors.background
+    }
+  }
+
+  legend = frame {
+    left: 130px,
+    top: 780px,
+    width: 900px,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
+    children: [note-1],
+
+    note-1 = frame {
+      width: 100%,
+      layout: {stack: {align-items: .start, item-gap: Sizes.space.m}},
+      children: [mark, words],
+
+      mark = frame {
+        width: 18px,
+        min-width: 18px,
+        height: 18px,
+        corner-radius: 9px,
+        fill: Colors.colors.info,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+        children: [number],
+
+        number = text : Text.label {
+          contents: "1",
+          line-height: 0,
+          fill: Colors.colors.background
+        }
+      }
+
+      words = text : Text.small {
+        contents: "卡片变窄，说明折行，控件宽度不变。",
         width: 100%
       }
     }

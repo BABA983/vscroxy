@@ -9560,6 +9560,8 @@
   "openSearchResult": "Open result: {resource}",
   "searchHiddenResource": "Hidden secret",
   "bottomPanelName": "Bottom panel",
+  "resizeSidebar": "Resize sidebar",
+  "resizeRightSidebar": "Resize right sidebar",
   "resizeBottomPanel": "Resize bottom panel",
   "maximizeBottomPanel": "Maximize panel",
   "restoreBottomPanel": "Restore panel size",

@@ -72,11 +72,11 @@ type DocumentTabsOptions struct {
 // dirty tab shows a dot that becomes its close mark under the pointer. A
 // middle click closes a tab, as it does in a browser.
 //
-// The strip is chrome on the shell's surface. The chosen tab is a soft ink
-// wash in a rounded box, as Postman draws it, rather than a browser tab that
-// joins the page below; no rule separates one tab from the next. The new-tab
-// button follows the last tab, as it does in VS Code and Postman; the list of
-// open tabs and the optional document control keep the strip's end.
+// The strip lies on the shell and has no surface or rule of its own: the page
+// below it is a card with an outline (DocumentPage), and the open tab takes the
+// card's surface, breaks its top edge and carries its outline around itself.
+// The new-tab button follows the last tab, as it does in VS Code and Postman;
+// the list of open tabs and the optional document control keep the strip's end.
 func DocumentTabs(o DocumentTabsOptions) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
@@ -93,19 +93,16 @@ func DocumentTabs(o DocumentTabsOptions) ui.Element {
 		}
 	}
 	same := func(p placedTab) placedTab { return p }
-	return ui.Row().Style(s.NoShrink(true), s.Height(HeightTabs), s.Width(s.Fill), s.Background(P.Window), s.Align(s.Stretch), s.Gap(t.Space(SpaceXS))).Children(func() {
-		// The rule under the strip. Every tab sits above it, as in Postman;
-		// the chosen tab's pill does not join the page.
-		ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Bottom(0), s.Height(HairlineWidth), s.Background(P.Border)).PassThrough(true)
+	return ui.Row().Style(s.NoShrink(true), s.Height(HeightDocumentTabs), s.Width(s.Fill), s.Align(s.Stretch), s.Gap(t.Space(SpaceHair)), s.ZIndex(1)).Children(func() {
 		ui.For(placed(true), same, func(p placedTab) { documentTab(p.tab, p.index, o) })
 		tabStripOn(P.Window, func() {
-			ui.Row().Style(s.Height(HeightTabs), s.Align(s.Stretch), s.Gap(t.Space(SpaceXS))).Children(func() {
+			ui.Row().Style(s.Height(HeightDocumentTabs), s.Align(s.Stretch), s.Gap(t.Space(SpaceHair)), s.Padding(0, tabFoot)).Children(func() {
 				ui.For(placed(false), same, func(p placedTab) { documentTab(p.tab, p.index, o) })
 				if o.OnNew != nil {
 					newDocumentTab(o)
 				}
 			})
-		}).Style(s.Grow(1), s.Height(s.Fill))
+		}).Style(s.Grow(1), s.Height(s.Fill), s.Margin(0, 0, 0, -tabFoot)) // the strip clips, so it leaves the first tab's foot its room
 		if o.OnOverflow != nil {
 			ui.Show(func() bool {
 				return o.HasHistory != nil && o.HasHistory() || slices.ContainsFunc(o.Tabs(), func(tab DocumentTab) bool { return !tab.Fixed })
@@ -114,7 +111,7 @@ func DocumentTabs(o DocumentTabsOptions) ui.Element {
 			})
 		}
 		if o.Trailing != nil {
-			ui.Row().Style(s.Height(HeightTabs), s.NoShrink(true), s.Align(s.Center), s.Padding(0, t.Space(SpaceM))).Children(o.Trailing)
+			ui.Row().Style(s.Height(HeightDocumentTabs), s.NoShrink(true), s.Align(s.Center), s.Padding(t.Space(SpaceXS), PageIconInset, 0, t.Space(SpaceM))).Children(o.Trailing)
 		}
 	})
 }
@@ -137,20 +134,27 @@ func documentTab(item DocumentTab, index int, o DocumentTabsOptions) {
 		// Live is one short word with its icon: it takes what it needs.
 		minWidth = 0
 	}
-	face := s.Of(s.TextColor(s.Palette.TextMuted),
+	// A quiet tab's face is a row's height in the middle of the open tab's.
+	inset := t.Space(SpaceXS)
+	face := s.Of(s.Height(HeightRow), s.Margin(2*inset, 0, inset, 0), s.Radius(RadiusControl), s.TextColor(s.Palette.TextMuted),
 		s.Hover(s.Background(WashHover), s.TextColor(s.Palette.Text)),
 		s.Pressed(s.Background(P.MutedPressed), s.TextColor(s.Palette.Text)))
 	if item.Active {
-		face = s.Of(s.Background(WashChosen), s.TextColor(s.Palette.Text))
+		face = s.Of(s.Height(HeightDocumentTabs-inset), s.Margin(inset, 0, 0, 0), s.Radius(RadiusPanel, RadiusPanel, 0, 0), s.TextColor(s.Palette.Text))
+	}
+	// The icon starts on the page's own left line. A close mark brings its own
+	// room at the other end.
+	end := t.Space(SpaceL)
+	if item.Closable {
+		end = t.Space(SpaceM)
 	}
 	// The tab is a group, so its close mark shows under the pointer on the
 	// tab, not only on the mark.
-	tab := ui.ButtonBase().Label(item.Title).Group().Style(s.Height(HeightTabs-2*t.Space(SpaceXS)), s.Margin(t.Space(SpaceXS), 0, t.Space(SpaceXS), 0), s.MinWidth(minWidth), s.MaxWidth(200), s.NoShrink(true), s.Padding(0, t.Space(SpaceS)), s.Gap(t.Space(SpaceXS)), s.Align(s.Center), s.Radius(RadiusControl), s.BorderWidth(0), s.BorderColor(s.Transparent),
+	tab := ui.ButtonBase().Label(item.Title).Group().Style(s.MinWidth(minWidth), s.MaxWidth(WidthFieldWide), s.NoShrink(true), s.Padding(0, end, 0, t.Space(SpaceL)), s.Gap(t.Space(SpaceS)), s.Align(s.Center), s.BorderWidth(0), s.BorderColor(s.Transparent),
 		face, s.Italic(item.Preview))
-	if item.Reveal {
-		tab.ScrollIntoView(ui.ScrollIntoViewOptions{})
+	if item.Active {
+		tab.Draw(func(p *ui.Painter, r ui.Rect) { drawOpenTab(p, r, index == 0 && item.Fixed) })
 	}
-
 	// A movable tab takes a drop on either half: the pointer decides whether
 	// it goes before or after its target, and a 2-point accent line in the
 	// gap, drawn inside the target, says where. Live is fixed and takes none,
@@ -180,6 +184,13 @@ func documentTab(item DocumentTab, index int, o DocumentTabsOptions) {
 	}
 
 	tab.Children(func() {
+		if item.Reveal {
+			// What scrolls into view is the tab with its feet and the
+			// strip's fade on either side: flush with a cut edge, it would
+			// lose its outline under the fade.
+			beside := t.Space(Space2XL) + tabFoot
+			ui.Box().Style(s.Position(s.Absolute), s.Left(-beside), s.Right(-beside), s.Top(0), s.Bottom(0)).PassThrough(true).ScrollIntoView(ui.ScrollIntoViewOptions{})
+		}
 		if movable {
 			ui.Show(dropLine, func() {
 				ui.Box().Style(s.Position(s.Absolute), s.Top(t.Space(SpaceXS)), s.Bottom(t.Space(SpaceXS)), s.Width(2), s.Background(s.Palette.Accent),
@@ -199,7 +210,7 @@ func documentTab(item DocumentTab, index int, o DocumentTabsOptions) {
 		// The name takes its own width and gives way only at the ceiling:
 		// a short name leaves no empty space after it, and a long one ends in
 		// an ellipsis with the whole name in the tab's tip.
-		ui.Text(item.Title).Style(s.FontSize(Scaled(TextMeta)), s.LineHeight(LineSmall), s.SingleLine(true), s.MinWidth(0), s.Shrink(1), s.Italic(item.Preview))
+		ui.Text(item.Title).Style(s.FontSize(Scaled(TextSmall)), s.LineHeight(LineSmall), s.SingleLine(true), s.MinWidth(0), s.Shrink(1), s.Italic(item.Preview))
 		if item.Closable {
 			// The close mark keeps the tab's end, whatever the name's length:
 			// the spacer takes the room a short name leaves under the min
@@ -235,18 +246,18 @@ func documentTab(item DocumentTab, index int, o DocumentTabsOptions) {
 	}
 }
 
-// documentTabClose is a tab's close mark. Postman keeps it out of the strip
-// until the tab is under the pointer or keyboard; a dirty tab's dot stays
-// visible, and becomes the mark under the pointer.
+// documentTabClose is a tab's close mark. The open tab shows it; another
+// keeps it out of the strip until the tab is under the pointer or keyboard. A
+// dirty tab's dot stays visible, and becomes the mark under the pointer.
 func documentTabClose(item DocumentTab) ui.Element {
 	shown := s.Of(s.GroupHover(s.Opacity(1)), s.GroupFocusWithin(s.Opacity(1)))
 	close := ui.ButtonBase().Label(locales.CloseTabNamed(item.Title)).Style(s.Width(16), s.Height(16), s.NoShrink(true), s.Radius(RadiusInner), s.Align(s.Center), s.Justify(s.Center),
 		s.Hover(s.Background(P.MutedHover)))
-	if !item.Dirty {
+	if !item.Dirty && !item.Active {
 		close.Style(s.Opacity(0), shown)
 	}
 	close.Children(func() {
-		icon := ui.Icon(closeIcon).Style(s.Width(IconInline), s.Height(IconInline), s.TextColor(s.Palette.TextMuted))
+		icon := ui.Icon(closeIcon).Style(s.Width(IconMark), s.Height(IconMark), s.TextColor(s.Palette.TextMuted))
 		if item.Dirty {
 			icon.Style(s.Opacity(0), s.GroupHover(s.Opacity(1)))
 			ui.Box().Style(s.Position(s.Absolute), s.Left(4.5), s.Top(4.5), s.Width(7), s.Height(7), s.Radius(RadiusRound), s.Background(s.Palette.Text),
@@ -263,8 +274,7 @@ func newDocumentTab(o DocumentTabsOptions) {
 	if label == "" {
 		label = locales.NewRequest()
 	}
-	size := HeightTabs - 2*t.Space(SpaceXS)
-	button := ui.ButtonBase().Label(label).Style(s.Width(size), s.Height(size), s.Margin(t.Space(SpaceXS), 0, t.Space(SpaceXS), 0), s.Radius(RadiusControl), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.TextColor(s.Palette.TextMuted),
+	button := ui.ButtonBase().Label(label).Style(s.Width(HeightRow), s.Height(HeightRow), s.Margin(t.Space(SpaceM), 0, t.Space(SpaceXS), 0), s.Radius(RadiusControl), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.TextColor(s.Palette.TextMuted),
 		s.Hover(s.Background(P.MutedHover), s.TextColor(s.Palette.Text)), s.Pressed(s.Background(P.MutedPressed), s.TextColor(s.Palette.Text)))
 	button.Children(func() {
 		ui.Icon(lucide.Plus()).Style(s.Width(IconInline), s.Height(IconInline))
@@ -283,7 +293,7 @@ func overflowTabs(o DocumentTabsOptions) {
 		}
 		return locales.AllOpenTabsCount(len(o.Tabs()))
 	}
-	button := ui.ButtonBase().Label(tip).Style(s.Height(HeightControlSmall), s.MinWidth(HeightControlSmall), s.Margin((HeightTabs-HeightControlSmall)/2, 0),
+	button := ui.ButtonBase().Label(tip).Style(s.Height(HeightControlSmall), s.MinWidth(HeightControlSmall), s.Margin(t.Space(SpaceM)+1, 0, 0, 0),
 		s.Padding(0, t.Space(SpaceXS)), s.Gap(t.Space(SpaceHair)), s.Radius(RadiusControl), s.Shrink(0), s.Align(s.Center), s.Justify(s.Center), s.TextColor(s.Palette.TextMuted),
 		s.Hover(s.Background(P.MutedHover), s.TextColor(s.Palette.Text)), s.Pressed(s.Background(P.MutedPressed), s.TextColor(s.Palette.Text)))
 	button.Children(func() {
@@ -294,4 +304,67 @@ func overflowTabs(o DocumentTabsOptions) {
 	})
 	Tip(button, tip)
 	o.OnOverflow(button)
+}
+
+// tabFoot is how far an open tab's feet curve out over the page's top edge.
+const tabFoot = 7
+
+// drawOpenTab paints the open tab as part of the page: the card's surface up to
+// the tab's top and one outline that leaves the card's edge, goes around the
+// tab and comes back. The first tab shares the card's left edge, so that side
+// runs straight down into it.
+func drawOpenTab(p *ui.Painter, r ui.Rect, first bool) {
+	const half = HairlineWidth / 2.0
+	const round = RadiusPanel - half
+	const k = 0.4477 // a quarter circle as a cubic curve
+	l, e, y, b := r.X+half, r.X+r.W-half, r.Y+half, r.Y+r.H-half
+	outline := func() *ui.Path {
+		var o ui.Path
+		if first {
+			o.MoveTo(l, r.Y+r.H)
+		} else {
+			o.MoveTo(l-tabFoot, b).CubeTo(l-tabFoot*k, b, l, b-tabFoot*k, l, b-tabFoot)
+		}
+		return o.LineTo(l, y+round).CubeTo(l, y+round*k, l+round*k, y, l+round, y).
+			LineTo(e-round, y).CubeTo(e-round*k, y, e, y+round*k, e, y+round).
+			LineTo(e, b-tabFoot).CubeTo(e, b-tabFoot*k, e+tabFoot*k, b, e+tabFoot, b)
+	}
+	from := l - tabFoot
+	if first {
+		from = l
+	}
+	p.FillPath(outline().LineTo(e+tabFoot, r.Y+r.H).LineTo(from, r.Y+r.H).Close(), P.Background)
+	p.StrokePath(outline().Cap(ui.ButtCap), HairlineWidth, P.Border)
+}
+
+// DocumentPageOptions say what lies around the page, which decides its corners.
+type DocumentPageOptions struct {
+	// FirstOpen: the strip's first tab is open and shares the left edge.
+	FirstOpen func() bool
+	// ShellAtEnd: a column follows, so the page ends in round corners of its
+	// own instead of the window's edge.
+	ShellAtEnd func() bool
+	// PanelBelow: a panel continues the card under the page.
+	PanelBelow func() bool
+}
+
+// DocumentPage is the card the open tab of DocumentTabs belongs to. It goes
+// straight under the strip, and its top edge lies under the strip's last point,
+// where the open tab breaks it.
+func DocumentPage(o DocumentPageOptions, content func()) ui.Element {
+	return ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Margin(-HairlineWidth, 0, 0, 0), s.Background(P.Background), s.Overflow(s.Clip), s.BorderColor(P.Border),
+		s.Dynamic(func() s.Attr {
+			radii := [4]float32{RadiusPanel, 0, 0, RadiusPanel}
+			end, bottom := float32(0), float32(HairlineWidth)
+			if o.ShellAtEnd() {
+				radii[1], radii[2], end = RadiusPanel, RadiusPanel, HairlineWidth
+			}
+			if o.FirstOpen() {
+				radii[0] = 0
+			}
+			if o.PanelBelow() {
+				radii[2], radii[3], bottom = 0, 0, 0
+			}
+			return s.Of(s.Radius(radii[0], radii[1], radii[2], radii[3]), s.BorderWidth(HairlineWidth, end, bottom, HairlineWidth))
+		})).Children(content)
 }

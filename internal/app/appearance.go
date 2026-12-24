@@ -182,6 +182,10 @@ func (a *app) chooseSettingsCategory(id string) {
 // certificateSettingsTab is the Certificates category of Settings.
 const certificateSettingsTab = 6
 
+// settingsNavWidth is the categories beside every page of Settings: rows of
+// 176 with SpaceS around them, and the line that ends the column.
+const settingsNavWidth = 189
+
 // settingsShape is what the Settings surface shows beside its categories:
 // the search results, a tool's page, or one category's page. It is the key
 // the surface is made anew for.
@@ -237,7 +241,7 @@ func (a *app) settingsContent(t *ui.Theme, active func() bool, footer func(), se
 					// Two groups in one list: what the app is set to, then the
 					// debugging tools that change traffic, as VS Code keeps its
 					// settings and its editors behind one gear.
-					uikit.Label(locales.Settings()).Style(s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS)))
+					uikit.Label(locales.Settings()).Style(s.Padding(t.Space(uikit.SpaceXS), uikit.PanelPadding))
 					for _, item := range []struct {
 						id    string
 						icon  *ui.SVG
@@ -254,17 +258,16 @@ func (a *app) settingsContent(t *ui.Theme, active func() bool, footer func(), se
 					} {
 						uikit.SidebarItem(item.id, item.icon, item.label, observeValue(func() bool { return a.settingsChoice == item.id }).Get, active).Label(locales.SettingsCategory(item.label))
 					}
-					uikit.Label(locales.Tools()).Style(s.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceS), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS)))
+					uikit.Label(locales.Tools()).Style(s.Padding(t.Space(uikit.SpaceL), uikit.PanelPadding, t.Space(uikit.SpaceXS), uikit.PanelPadding))
 					for _, page := range toolPages() {
 						uikit.SidebarItem(page.id, page.icon, page.label, observeValue(func() bool {
 							return a.settingsChoice == page.id || page.id == "rules" && a.settingsChoice == "scripts"
 						}).Get, active).Label(locales.ToolsCategory(page.label))
 					}
-				}).Style(s.Width(188), s.Padding(t.Space(uikit.SpaceM)))
+				}).Style(s.Width(settingsNavWidth), s.Padding(uikit.PanelPadding, 0), s.BorderWidth(0, uikit.HairlineWidth, 0, 0), s.BorderColor(uikit.P.Border))
 				if shape.tools {
 					// A tool's page is a list beside its editor, each scrolling
 					// on its own: no page scroll or padding around it.
-					ui.Divider()
 					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0)).Children(func() {
 						ui.Row().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Stretch)).Children(func() {
 							a.toolsPageContent(t, ui.Untrack(active))
@@ -275,11 +278,7 @@ func (a *app) settingsContent(t *ui.Theme, active func() bool, footer func(), se
 					})
 					return
 				}
-				// The categories and the page are one surface: the chosen one's
-				// wash and the space between the two columns say where each is.
 				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0)).Children(func() {
-					// The search bar above replaces the page's old top inset.
-					top := float32(0)
 					bottom := t.Space(uikit.Space2XL)
 					if shape.tab == certificateSettingsTab {
 						// The certificates footer is fixed under the scroll: leave
@@ -287,7 +286,7 @@ func (a *app) settingsContent(t *ui.Theme, active func() bool, footer func(), se
 						// scroll clear of it.
 						bottom += 64
 					}
-					ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Padding(top, t.Space(uikit.Space2XL), bottom, t.Space(uikit.Space2XL))).Children(func() {
+					ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Padding(t.Space(uikit.SpaceXL), t.Space(uikit.Space2XL), bottom, t.Space(uikit.Space2XL))).Children(func() {
 						// Leaving the system proxy panel ends its visit, so
 						// coming back reads the OS again as it did when every
 						// frame asked.

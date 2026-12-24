@@ -230,7 +230,7 @@ func (a *app) initGit() {
 }
 
 // gitPage is Tools → Git.
-func (a *app) gitPage(t *ui.Theme, top float32, active bool) {
+func (a *app) gitPage(t *ui.Theme, active bool) {
 	ui.Show(observeValue(func() bool { return a.projectDir == "" }), func() {
 		uikit.EmptyState(locales.GitNoProjectFolder(), locales.GitNoProjectFolderHint(), func() {
 			uikit.SecondaryButton(locales.OpenSettings()).OnClick(act(func() {
@@ -238,13 +238,13 @@ func (a *app) gitPage(t *ui.Theme, top float32, active bool) {
 			}))
 		})
 	}, func() {
-		a.gitBody(t, top, active)
+		a.gitBody(t, active)
 	})
 }
 
 // gitBody is the page of a folder: the changes and their commit message, and
 // the chosen change's diff.
-func (a *app) gitBody(t *ui.Theme, top float32, active bool) {
+func (a *app) gitBody(t *ui.Theme, active bool) {
 	// The folder the page shows follows the project: a new one is read, as
 	// the page used to notice on its next frame.
 	ui.Watch(observeField(&a.projectDir).Get, func(dir, _ string) {
@@ -258,8 +258,8 @@ func (a *app) gitBody(t *ui.Theme, top float32, active bool) {
 	ui.Show(observeValue(func() bool { return a.git.problem == "missing-git" || a.git.problem == "not-a-repo" }), func() {
 		a.gitProblem(t)
 	}, func() {
-		ui.Column().Style(s.Width(330), s.MinHeight(0), s.Padding(top, t.Space(uikit.SpaceL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
-			ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
+		ui.Column().Style(s.Width(a.toolListWidth(330)), s.NoShrink(true), s.MinHeight(0), s.Padding(0, uikit.PanelPadding, uikit.PanelPadding, uikit.PanelPadding), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			ui.Row().Style(s.Height(uikit.HeightPageRow), s.NoShrink(true), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
 				uikit.Heading(locales.Git()).Style(s.TextColor(s.Palette.Text), s.Grow(1))
 				uikit.RowIconButton(locales.Refresh(), locales.Refresh(), lucide.RefreshCw()).
 					Disabled(observeValue(func() bool { return a.git.loading }).Get).
@@ -294,7 +294,7 @@ func (a *app) gitBody(t *ui.Theme, top float32, active bool) {
 			})
 		})
 		ui.Divider()
-		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0), s.Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0), s.Padding(0, uikit.PanelPadding, uikit.PanelPadding, uikit.PanelPadding), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 			ui.Show(derive(func() bool {
 				_, ok := a.gitChosenFile()
 				return !ok
@@ -304,7 +304,7 @@ func (a *app) gitBody(t *ui.Theme, top float32, active bool) {
 					uikit.EmptyState(locales.GitSelectAChangedFile(), locales.GitSelectAChangedFileHint(), func() {})
 				}, func() {
 					file, _ := a.gitChosenFile()
-					ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+					ui.Row().Style(s.Height(uikit.HeightPageRow), s.NoShrink(true), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 						uikit.Caption(gitStatusLabel(file.Code)).Style(s.TextColor(gitStatusColor(file.Code)))
 						uikit.DataBody(derive(func() string {
 							chosen, _ := a.gitChosenFile()

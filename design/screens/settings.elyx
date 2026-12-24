@@ -4,27 +4,37 @@ use "resources/fonts/Geist-SemiBold.ttf"
 use "resources/fonts/GeistMono-Regular.ttf"
 use "resources/fonts/GeistMono-Bold.ttf"
 
-import "controls/field.elyx" as Field
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
 import "blocks/sidebar.elyx" as Sidebar
 import "blocks/shell.elyx" as Shell
 import "blocks/settingsNav.elyx" as SettingsNav
 import "blocks/settingsGeneral.elyx" as SettingsGeneral
 
-// Settings, General. The page is 760 wide from x 220 and leaves the rest of
-// a wide window empty.
+// Settings, General. The page is 760 wide, 24 in from the categories, and
+// leaves the rest of a wide window empty.
 export general = frame {
   left: 0px,
   top: 0px,
   width: 1280px,
   height: 800px,
   overflow: .clip,
-  children: [shell, search, nav, page],
+  children: [shell, search, nav, cut, page],
 
-  shell = frame : Shell.window-bare {
+  shell = frame : Shell.window-settings {
     left: 0px,
     top: 0px,
     width: 100%,
     height: 100%,
+
+    side {
+
+      scopes {
+
+        @with-variant(Sidebar.row)
+        all {}
+      }
+    }
 
     foot {
 
@@ -34,35 +44,127 @@ export general = frame {
     }
   }
 
-  search = frame : Field.search {
-    left: 24px,
-    top: 80px,
-    width: 1240px,
-
-    value {
-      contents: "设置、工具、规则、脚本、主机方案或 @modified"
-    }
+  search = frame : SettingsNav.find {
+    left: 223px,
+    top: 76px,
+    width: 1057px,
+    corner-radius: [Sizes.radii.panel, 0px, 0px, 0px]
   }
 
   nav = frame : SettingsNav.nav {
-    left: 22px,
+    left: 229px,
     top: 128px,
 
     @with-variant(Sidebar.row-chosen)
     general {}
   }
 
+  cut = frame {
+    left: 411px,
+    top: 116px,
+    width: 1px,
+    height: 655px,
+    fill: Colors.colors.border
+  }
+
   page = frame {
-    left: 196px,
-    top: 120px,
-    width: 1084px,
-    height: 652px,
+    left: 412px,
+    top: 116px,
+    width: 868px,
+    height: 655px,
     overflow: .clip,
     children: [cards],
 
     cards = frame : SettingsGeneral.page {
       left: 24px,
-      top: 0px
+      top: 16px
+    }
+  }
+}
+
+// The smallest window: the cards narrow and their notes wrap.
+export general-narrow = frame {
+  left: 1340px,
+  top: 0px,
+  width: 960px,
+  height: 640px,
+  overflow: .clip,
+  children: [shell, search, nav, cut, page],
+
+  shell = frame : Shell.window-settings {
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%,
+
+    side {
+
+      sessions {
+        top: 351px
+      }
+
+      divide {
+        top: 375px
+      }
+
+      saved {
+        top: 376px
+      }
+
+      note {
+        top: 428px
+      }
+
+      scopes {
+
+        @with-variant(Sidebar.row)
+        all {}
+      }
+    }
+
+    foot {
+
+      scenario {
+        display: .none
+      }
+    }
+  }
+
+  search = frame : SettingsNav.find {
+    left: 223px,
+    top: 76px,
+    width: 737px,
+    corner-radius: [Sizes.radii.panel, 0px, 0px, 0px]
+  }
+
+  nav = frame : SettingsNav.nav {
+    left: 229px,
+    top: 128px,
+
+    @with-variant(Sidebar.row-chosen)
+    general {}
+  }
+
+  cut = frame {
+    left: 411px,
+    top: 116px,
+    width: 1px,
+    height: 495px,
+    fill: Colors.colors.border
+  }
+
+  page = frame {
+    left: 412px,
+    top: 116px,
+    width: 548px,
+    height: 495px,
+    overflow: .clip,
+    children: [cards],
+
+    cards = frame : SettingsGeneral.page {
+      left: 24px,
+      top: 16px,
+      width: 500px
     }
   }
 }

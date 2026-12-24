@@ -20,8 +20,8 @@ import "resources/icons/octagon-pause.svg" as octagon-pause-glyph
 export header = frame {
   left: 0px,
   top: 0px,
-  width: 1059px,
-  height: Sizes.heights.control,
+  width: 844px,
+  height: Sizes.heights.page-row,
   layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
   children: [title, test, more, add],
 
@@ -61,7 +61,7 @@ export header = frame {
 export rules = frame {
   left: 0px,
   top: 48px,
-  width: 1059px,
+  width: 844px,
   layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
   children: [demo, users, offline, rest, orders, analytics, pause, payments],
 
@@ -135,7 +135,7 @@ export rules = frame {
     words {
 
       scope {
-        contents: "*.example.com/v1/orders/* @Google Chrome* +2 个…"
+        contents: "*.example.com/v1/orders/* @Google Ch…"
       }
 
       outcome {
@@ -234,7 +234,7 @@ export rules = frame {
 export rules-narrow = frame {
   left: 0px,
   top: 378px,
-  width: 698px,
+  width: 483px,
   layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
   children: [demo, users, offline, rest, orders, analytics, pause, payments],
 
@@ -252,17 +252,17 @@ export rules-narrow = frame {
     words {
 
       scope {
-        contents: "GET api.example.com/v1/users/"
+        contents: "GET api.example.co…"
       }
 
       outcome {
 
         effect {
-          contents: "返回 /home/demo/.vscroxy/mocks/user.json"
+          contents: "返回 /home/demo/.vscroxy/moc…"
         }
 
         name {
-          contents: "Mock user profile"
+          contents: "Mo…"
         }
       }
     }
@@ -278,7 +278,7 @@ export rules-narrow = frame {
     words {
 
       scope {
-        contents: "api.example.com/v1/users"
+        contents: "api.example.com/v1…"
       }
 
       outcome {
@@ -308,17 +308,17 @@ export rules-narrow = frame {
     words {
 
       scope {
-        contents: "*.example.com/v1/orders/* @Go…"
+        contents: "*.example.com/v1/o…"
       }
 
       outcome {
 
         effect {
-          contents: "转发到 staging.example.com:8443/api/v1/"
+          contents: "转发到 staging.example.com:8…"
         }
 
         name {
-          contents: "Orders → staging"
+          contents: "Ord…"
         }
       }
     }
@@ -334,7 +334,7 @@ export rules-narrow = frame {
     words {
 
       scope {
-        contents: "analytics.example.com @Google…"
+        contents: "analytics.example.…"
       }
 
       outcome {

@@ -165,7 +165,7 @@ func settingsFind(a *app, input string) []settingsSearchHit {
 // field in its title bar instead, so Cmd/Ctrl+, can focus one field in either
 // shell.
 func (a *app) settingsSearchBar(t *ui.Theme, query *ui.Signal[string]) {
-	ui.Row().Key("settings-search").Style(s.Width(s.Fill), s.Height(uikit.HeightBar+t.Space(uikit.SpaceM)), s.Align(s.Center), s.Padding(0, t.Space(uikit.SpaceXL)), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
+	ui.Row().Key("settings-search").Style(s.Width(s.Fill), s.Height(uikit.HeightPageRow), s.NoShrink(true), s.Align(s.Center), s.Padding(0, uikit.PanelPadding), s.BorderWidth(0, 0, uikit.HairlineWidth, 0), s.BorderColor(uikit.P.Border), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
 		a.settingsSearchField(query)
 	})
 }
@@ -176,7 +176,7 @@ func (a *app) settingsSearchBar(t *ui.Theme, query *ui.Signal[string]) {
 func (a *app) settingsSearchField(query *ui.Signal[string]) {
 	// The field is the app's own search field, not a text field with a
 	// magnifier beside it: Settings is one more list to find something in.
-	field, input := uikit.SearchFieldInput(query, locales.SettingsSearchLabel(), locales.SettingsSearchPlaceholder())
+	field, input := uikit.PaneSearchFieldInput(query, locales.SettingsSearchLabel(), locales.SettingsSearchPlaceholder())
 	field.Style(s.Grow(1), s.MinWidth(240))
 	input.Ref(&a.settingsSearchHandle)
 	// Escape clears a query; on an empty field it is left to the window, so

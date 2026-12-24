@@ -196,11 +196,12 @@ func TestPanelLayoutSidebarJunctionLimits(t *testing.T) {
 	a.addDocument(a.requests[0], "")
 	a.rightSidebar.open = true
 	a.toggleConsole()
-	tt := newTester(t, a.view, 960, 700)
+	// Under 884 points the page is narrower than its minimum.
+	tt := newTester(t, a.view, 870, 700)
 	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
-	if grip, ok := tt.Find(locales.ResizeBottomPanel()); !ok || grip.W != 960 || a.bottom.wide.Peek() {
+	if grip, ok := tt.Find(locales.ResizeBottomPanel()); !ok || grip.W != 870 || a.bottom.wide.Peek() {
 		t.Fatalf("narrow panel %v, saved wide=%v", grip, a.bottom.wide.Peek())
 	}
 	tt.Resize(1560, 1000)

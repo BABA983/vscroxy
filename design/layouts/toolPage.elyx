@@ -24,6 +24,7 @@ export list-and-editor = frame {
     nav,
     list,
     editor,
+    head,
     line,
     actions,
     list-left,
@@ -46,22 +47,31 @@ export list-and-editor = frame {
   }
 
   window = frame {
-    left: 129px,
-    top: 109px,
-    width: 1282px,
-    height: 802px,
-    padding: 1px,
-    border: {color: Colors.colors.border, width: 1px},
-    layout: {stack: {align-items: .center, item-gap: 0px}},
-    children: [picture],
+    left: 130px,
+    top: 110px,
+    width: 1280px,
+    height: 800px,
+    overflow: .clip,
+    children: [picture, edge],
 
-    picture = frame : HostsScreen.hosts {}
+    picture = frame : HostsScreen.hosts {
+      left: 0px,
+      top: 0px
+    }
+
+    edge = frame {
+      left: 0px,
+      top: 0px,
+      width: 100%,
+      height: 100%,
+      border: {color: Colors.colors.border, width: 1px}
+    }
   }
 
   nav = frame {
-    left: 138px,
+    left: 353px,
     top: 86px,
-    width: 188px,
+    width: 189px,
     height: 9px,
     children: [shaft, from, to, size],
 
@@ -90,8 +100,8 @@ export list-and-editor = frame {
     }
 
     size = text : Text.caption {
-      contents: "分类 188",
-      left: 14.0px,
+      contents: "分类 189",
+      left: 14.5px,
       top: -17px,
       fill: Colors.colors.info,
       line-height: 0,
@@ -104,7 +114,7 @@ export list-and-editor = frame {
   }
 
   list = frame {
-    left: 327px,
+    left: 542px,
     top: 86px,
     width: 268px,
     height: 9px,
@@ -149,9 +159,9 @@ export list-and-editor = frame {
   }
 
   editor = frame {
-    left: 596px,
+    left: 811px,
     top: 86px,
-    width: 814px,
+    width: 599px,
     height: 9px,
     children: [shaft, from, to, size],
 
@@ -181,7 +191,7 @@ export list-and-editor = frame {
 
     size = text : Text.caption {
       contents: "编辑器占剩下的",
-      left: 327.0px,
+      left: 219.5px,
       top: -17px,
       fill: Colors.colors.info,
       line-height: 0,
@@ -193,11 +203,56 @@ export list-and-editor = frame {
     }
   }
 
+  head = frame {
+    left: 112px,
+    top: 226px,
+    width: 9px,
+    height: 40px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 4px,
+      top: 0px,
+      width: 1px,
+      height: 100%,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      left: 0px,
+      bottom: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "页头 40",
+      left: -126px,
+      top: 12.0px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 120px,
+      align: .right,
+      font-features: [.tabular-figures]
+    }
+  }
+
   line = frame {
     left: 112px,
-    top: 322px,
+    top: 331px,
     width: 9px,
-    height: 34px,
+    height: 32px,
     children: [shaft, from, to, size],
 
     shaft = frame {
@@ -227,7 +282,7 @@ export list-and-editor = frame {
     size = text : Text.caption {
       contents: "每行 32",
       left: -126px,
-      top: 9.0px,
+      top: 8.0px,
       fill: Colors.colors.info,
       line-height: 0,
       height: 16px,
@@ -240,7 +295,7 @@ export list-and-editor = frame {
 
   actions = frame {
     left: 1420px,
-    top: 842px,
+    top: 841px,
     width: 9px,
     height: 40px,
     children: [shaft, from, to, size],
@@ -284,56 +339,56 @@ export list-and-editor = frame {
   }
 
   list-left = frame {
-    left: 327px,
-    top: 230px,
+    left: 542px,
+    top: 226px,
     width: 12px,
-    height: 652px,
+    height: 655px,
     fill: opacity(Colors.colors.info, 24%)
   }
 
   list-right = frame {
-    left: 583px,
-    top: 230px,
+    left: 798px,
+    top: 226px,
     width: 12px,
-    height: 652px,
+    height: 655px,
     fill: opacity(Colors.colors.info, 24%)
   }
 
   editor-left = frame {
-    left: 596px,
-    top: 230px,
-    width: 16px,
-    height: 652px,
+    left: 811px,
+    top: 226px,
+    width: 12px,
+    height: 655px,
     fill: opacity(Colors.colors.info, 24%)
   }
 
   editor-right = frame {
-    left: 1394px,
-    top: 230px,
-    width: 16px,
-    height: 652px,
+    left: 1398px,
+    top: 226px,
+    width: 12px,
+    height: 655px,
     fill: opacity(Colors.colors.info, 24%)
   }
 
   cut-1 = frame {
-    left: 326px,
-    top: 230px,
+    left: 541px,
+    top: 226px,
     width: 1px,
-    height: 652px,
+    height: 655px,
     fill: Colors.colors.danger
   }
 
   cut-2 = frame {
-    left: 595px,
-    top: 230px,
+    left: 810px,
+    top: 226px,
     width: 1px,
-    height: 652px,
+    height: 655px,
     fill: Colors.colors.danger
   }
 
   pin-1 = frame {
-    left: 324px,
-    top: 601px,
+    left: 539px,
+    top: 661px,
     width: 18px,
     height: 18px,
     corner-radius: 9px,
@@ -349,7 +404,7 @@ export list-and-editor = frame {
   }
 
   pin-2 = frame {
-    left: 595px,
+    left: 808px,
     top: 661px,
     width: 18px,
     height: 18px,
@@ -366,7 +421,7 @@ export list-and-editor = frame {
   }
 
   pin-3 = frame {
-    left: 342px,
+    left: 557px,
     top: 823px,
     width: 18px,
     height: 18px,
@@ -384,7 +439,7 @@ export list-and-editor = frame {
 
   pin-4 = frame {
     left: 1191px,
-    top: 853px,
+    top: 846px,
     width: 18px,
     height: 18px,
     corner-radius: 9px,
@@ -455,7 +510,7 @@ export list-and-editor = frame {
       }
 
       words = text : Text.small {
-        contents: "编辑器左右内边距 16，两边之间是 1 的线。",
+        contents: "编辑器左右内边距也是 12，两边之间是 1 的线。",
         width: 100%
       }
     }
@@ -530,6 +585,7 @@ export list-with-detail = frame {
     nav,
     list,
     editor,
+    head,
     group-row,
     line,
     editor-left,
@@ -548,22 +604,31 @@ export list-with-detail = frame {
   }
 
   window = frame {
-    left: 129px,
-    top: 109px,
-    width: 1282px,
-    height: 802px,
-    padding: 1px,
-    border: {color: Colors.colors.border, width: 1px},
-    layout: {stack: {align-items: .center, item-gap: 0px}},
-    children: [picture],
+    left: 130px,
+    top: 110px,
+    width: 1280px,
+    height: 800px,
+    overflow: .clip,
+    children: [picture, edge],
 
-    picture = frame : RulesScreen.edit-forward {}
+    picture = frame : RulesScreen.edit-forward {
+      left: 0px,
+      top: 0px
+    }
+
+    edge = frame {
+      left: 0px,
+      top: 0px,
+      width: 100%,
+      height: 100%,
+      border: {color: Colors.colors.border, width: 1px}
+    }
   }
 
   nav = frame {
-    left: 138px,
+    left: 353px,
     top: 86px,
-    width: 188px,
+    width: 189px,
     height: 9px,
     children: [shaft, from, to, size],
 
@@ -592,8 +657,8 @@ export list-with-detail = frame {
     }
 
     size = text : Text.caption {
-      contents: "分类 188",
-      left: 14.0px,
+      contents: "分类 189",
+      left: 14.5px,
       top: -17px,
       fill: Colors.colors.info,
       line-height: 0,
@@ -606,9 +671,9 @@ export list-with-detail = frame {
   }
 
   list = frame {
-    left: 339px,
+    left: 554px,
     top: 86px,
-    width: 698px,
+    width: 483px,
     height: 9px,
     children: [shaft, from, to, size],
 
@@ -638,7 +703,7 @@ export list-with-detail = frame {
 
     size = text : Text.caption {
       contents: "列表让出宽度",
-      left: 269.0px,
+      left: 161.5px,
       top: -17px,
       fill: Colors.colors.info,
       line-height: 0,
@@ -695,9 +760,54 @@ export list-with-detail = frame {
     }
   }
 
+  head = frame {
+    left: 112px,
+    top: 226px,
+    width: 9px,
+    height: 40px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 4px,
+      top: 0px,
+      width: 1px,
+      height: 100%,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      left: 0px,
+      bottom: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "页头 40",
+      left: -126px,
+      top: 12.0px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 120px,
+      align: .right,
+      font-features: [.tabular-figures]
+    }
+  }
+
   group-row = frame {
     left: 112px,
-    top: 270px,
+    top: 274px,
     width: 9px,
     height: 40px,
     children: [shaft, from, to, size],
@@ -742,7 +852,7 @@ export list-with-detail = frame {
 
   line = frame {
     left: 112px,
-    top: 310px,
+    top: 314px,
     width: 9px,
     height: 32px,
     children: [shaft, from, to, size],
@@ -787,31 +897,31 @@ export list-with-detail = frame {
 
   editor-left = frame {
     left: 1050px,
-    top: 230px,
-    width: 16px,
-    height: 652px,
+    top: 226px,
+    width: 12px,
+    height: 655px,
     fill: opacity(Colors.colors.info, 24%)
   }
 
   editor-right = frame {
-    left: 1394px,
-    top: 230px,
-    width: 16px,
-    height: 652px,
+    left: 1398px,
+    top: 226px,
+    width: 12px,
+    height: 655px,
     fill: opacity(Colors.colors.info, 24%)
   }
 
   cut = frame {
     left: 1049px,
-    top: 230px,
+    top: 226px,
     width: 1px,
-    height: 652px,
+    height: 655px,
     fill: Colors.colors.danger
   }
 
   pin-1 = frame {
     left: 821px,
-    top: 421px,
+    top: 425px,
     width: 18px,
     height: 18px,
     corner-radius: 9px,
@@ -827,7 +937,7 @@ export list-with-detail = frame {
   }
 
   pin-2 = frame {
-    left: 1049px,
+    left: 1047px,
     top: 701px,
     width: 18px,
     height: 18px,
@@ -845,7 +955,7 @@ export list-with-detail = frame {
 
   pin-3 = frame {
     left: 1241px,
-    top: 853px,
+    top: 846px,
     width: 18px,
     height: 18px,
     corner-radius: 9px,
@@ -954,7 +1064,7 @@ export narrow = frame {
   left: 0px,
   top: 1170px,
   width: 1260px,
-  height: 980px,
+  height: 950px,
   fill: Colors.colors.window,
   overflow: .clip,
   children: [title, window, nav, list, editor, cut-1, cut-2, pin-1, pin-2, legend],
@@ -962,26 +1072,35 @@ export narrow = frame {
   title = text : Text.heading {
     left: 40px,
     top: 20px,
-    contents: "工具页 · 窄窗口 960 × 700"
+    contents: "工具页 · 窄窗口 960 × 640"
   }
 
   window = frame {
-    left: 129px,
-    top: 109px,
-    width: 962px,
-    height: 702px,
-    padding: 1px,
-    border: {color: Colors.colors.border, width: 1px},
-    layout: {stack: {align-items: .center, item-gap: 0px}},
-    children: [picture],
+    left: 130px,
+    top: 110px,
+    width: 960px,
+    height: 640px,
+    overflow: .clip,
+    children: [picture, edge],
 
-    picture = frame : HostsScreen.hosts-narrow {}
+    picture = frame : HostsScreen.hosts-narrow {
+      left: 0px,
+      top: 0px
+    }
+
+    edge = frame {
+      left: 0px,
+      top: 0px,
+      width: 100%,
+      height: 100%,
+      border: {color: Colors.colors.border, width: 1px}
+    }
   }
 
   nav = frame {
-    left: 138px,
+    left: 353px,
     top: 86px,
-    width: 188px,
+    width: 189px,
     height: 9px,
     children: [shaft, from, to, size],
 
@@ -1010,8 +1129,8 @@ export narrow = frame {
     }
 
     size = text : Text.caption {
-      contents: "分类 188 不变",
-      left: 14.0px,
+      contents: "分类不变",
+      left: 14.5px,
       top: -17px,
       fill: Colors.colors.info,
       line-height: 0,
@@ -1024,7 +1143,7 @@ export narrow = frame {
   }
 
   list = frame {
-    left: 327px,
+    left: 542px,
     top: 86px,
     width: 220px,
     height: 9px,
@@ -1069,9 +1188,9 @@ export narrow = frame {
   }
 
   editor = frame {
-    left: 548px,
+    left: 763px,
     top: 86px,
-    width: 542px,
+    width: 327px,
     height: 9px,
     children: [shaft, from, to, size],
 
@@ -1101,7 +1220,7 @@ export narrow = frame {
 
     size = text : Text.caption {
       contents: "编辑器",
-      left: 191.0px,
+      left: 83.5px,
       top: -17px,
       fill: Colors.colors.info,
       line-height: 0,
@@ -1114,24 +1233,24 @@ export narrow = frame {
   }
 
   cut-1 = frame {
-    left: 326px,
-    top: 230px,
+    left: 541px,
+    top: 226px,
     width: 1px,
-    height: 552px,
+    height: 495px,
     fill: Colors.colors.danger
   }
 
   cut-2 = frame {
-    left: 547px,
-    top: 230px,
+    left: 762px,
+    top: 226px,
     width: 1px,
-    height: 552px,
+    height: 495px,
     fill: Colors.colors.danger
   }
 
   pin-1 = frame {
-    left: 527px,
-    top: 307px,
+    left: 737px,
+    top: 313px,
     width: 18px,
     height: 18px,
     corner-radius: 9px,
@@ -1147,8 +1266,8 @@ export narrow = frame {
   }
 
   pin-2 = frame {
-    left: 421px,
-    top: 503px,
+    left: 669px,
+    top: 501px,
     width: 18px,
     height: 18px,
     corner-radius: 9px,
@@ -1165,7 +1284,7 @@ export narrow = frame {
 
   legend = frame {
     left: 130px,
-    top: 840px,
+    top: 780px,
     width: 900px,
     layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
     children: [note-1, note-2],
@@ -1192,7 +1311,7 @@ export narrow = frame {
       }
 
       words = text : Text.small {
-        contents: "列表从 268 收到 220，说明文字折成两行。",
+        contents: "工具区不到 800 时，列表从 268 收到 220，说明文字折成两行。",
         width: 100%
       }
     }
@@ -1220,6 +1339,186 @@ export narrow = frame {
 
       words = text : Text.small {
         contents: "放不下的说明从结尾省略。",
+        width: 100%
+      }
+    }
+  }
+}
+
+export narrow-detail = frame {
+  left: 1700px,
+  top: 1170px,
+  width: 1260px,
+  height: 950px,
+  fill: Colors.colors.window,
+  overflow: .clip,
+  children: [title, window, nav, editor, pin-1, legend],
+
+  title = text : Text.heading {
+    left: 40px,
+    top: 20px,
+    contents: "点开才有编辑器 · 窄窗口"
+  }
+
+  window = frame {
+    left: 130px,
+    top: 110px,
+    width: 960px,
+    height: 640px,
+    overflow: .clip,
+    children: [picture, edge],
+
+    picture = frame : RulesScreen.edit-narrow {
+      left: 0px,
+      top: 0px
+    }
+
+    edge = frame {
+      left: 0px,
+      top: 0px,
+      width: 100%,
+      height: 100%,
+      border: {color: Colors.colors.border, width: 1px}
+    }
+  }
+
+  nav = frame {
+    left: 353px,
+    top: 86px,
+    width: 189px,
+    height: 9px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 0px,
+      top: 4px,
+      width: 100%,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 1px,
+      height: 9px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      right: 0px,
+      top: 0px,
+      width: 1px,
+      height: 9px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "分类不变",
+      left: 14.5px,
+      top: -17px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 160px,
+      align: .center,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  editor = frame {
+    left: 542px,
+    top: 86px,
+    width: 548px,
+    height: 9px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 0px,
+      top: 4px,
+      width: 100%,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 1px,
+      height: 9px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      right: 0px,
+      top: 0px,
+      width: 1px,
+      height: 9px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "编辑器盖住列表",
+      left: 194.0px,
+      top: -17px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 160px,
+      align: .center,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  pin-1 = frame {
+    left: 1059px,
+    top: 219px,
+    width: 18px,
+    height: 18px,
+    corner-radius: 9px,
+    fill: Colors.colors.info,
+    layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+    children: [number],
+
+    number = text : Text.label {
+      contents: "1",
+      line-height: 0,
+      fill: Colors.colors.background
+    }
+  }
+
+  legend = frame {
+    left: 130px,
+    top: 780px,
+    width: 900px,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
+    children: [note-1],
+
+    note-1 = frame {
+      width: 100%,
+      layout: {stack: {align-items: .start, item-gap: Sizes.space.m}},
+      children: [mark, words],
+
+      mark = frame {
+        width: 18px,
+        min-width: 18px,
+        height: 18px,
+        corner-radius: 9px,
+        fill: Colors.colors.info,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+        children: [number],
+
+        number = text : Text.label {
+          contents: "1",
+          line-height: 0,
+          fill: Colors.colors.background
+        }
+      }
+
+      words = text : Text.small {
+        contents: "工具区不到 680 时，列表和编辑器放不下两栏，编辑器盖住列表。点 × 回到列表。",
         width: 100%
       }
     }

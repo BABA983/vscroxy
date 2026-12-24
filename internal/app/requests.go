@@ -961,14 +961,9 @@ func (a *app) documentHeader(t *ui.Theme) {
 		return a.requestDocument.id
 	}).Get, func(int) {
 		d := a.requestDocument
-		// The editor's first row is the panel's, as the capture screen's filter
-		// bar is: chrome only frames the window, never a line inside the panel.
-		// Every control in it is the Save button's height, so the crumb and the
-		// actions share one centre line. The row keeps a grid step above them,
-		// away from the tab strip's rule, and only a hair below: the URL bar's
-		// own top padding makes the gap down to it the same step.
-		top, bottom := t.Space(uikit.SpaceM), t.Space(uikit.SpaceHair)
-		ui.Row().Style(style.Height(uikit.HeightControl+top+bottom), style.Padding(top, t.Space(uikit.SpaceL), bottom, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center), style.Background(uikit.P.Background)).Children(func() {
+		// The page's first row: its icons lie on the lines the tab above and
+		// the address below start and end on.
+		ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, uikit.PageIconInset), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center), style.Background(uikit.P.Background)).Children(func() {
 			if d != nil {
 				uikit.RowIconButton(locales.RevealInSidebar(), locales.RevealInSidebar(), lucide.LocateFixed()).OnClick(act(func() { a.revealDocumentInSidebar(d) }))
 				// While the name is renamed in place, the collection prefix gives
@@ -996,16 +991,12 @@ func (a *app) documentHeader(t *ui.Theme) {
 							previous, d.composeTab = d.composeTab, composeTabPreview
 						}
 					})
-					ui.Show(derive(func() bool { return a.rightSidebar.open }), func() {
-						ui.DynamicOn(label.Get, func(name string) {
-							icon := lucide.Eye()
-							if d.composeTab == composeTabPreview {
-								icon = lucide.Pencil()
-							}
-							uikit.RowIconButton(name, name, icon).OnClick(toggle)
-						})
-					}, func() {
-						ui.DynamicOn(label.Get, func(name string) { uikit.SecondaryButton(name).OnClick(toggle) })
+					ui.DynamicOn(label.Get, func(name string) {
+						icon := lucide.Eye()
+						if d.composeTab == composeTabPreview {
+							icon = lucide.Pencil()
+						}
+						uikit.RowIconButton(name, name, icon).OnClick(toggle)
 					})
 				})
 				// The tab's own × closes the request; the header does not repeat it.
@@ -1045,7 +1036,7 @@ func (a *app) composeView(t *ui.Theme) {
 func (a *app) composeDocument(t *ui.Theme, d *requestDocument) {
 	c := ui.Current()
 	ui.Column().Key(d.id).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
-		a.requestBar(t, d, nil, true)
+		a.requestBar(t, d, nil)
 		a.requestVariablesPanel(t, d)
 		if d.requestPercent == 0 {
 			d.requestPercent = a.draftShare()
@@ -1732,16 +1723,9 @@ func (a *app) startFromMenu(t *ui.Theme, d *requestDocument) {
 	})
 }
 
-// requestBar is the method, URL and Send; more adds what follows Send. compact
-// draws it at the pane header's height for the request editor, whose crumb sits
-// directly above it; the capture inspector keeps its taller bar. It returns the
-// row, so a caller can set the rhythm it keeps with the rows around it.
-func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact bool) ui.Element {
-	height := float32(48)
-	if compact {
-		height = uikit.HeightBar
-	}
-	return ui.Row().Style(style.Height(height), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+// requestBar is the method, URL and Send; more adds what follows Send.
+func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func()) ui.Element {
+	return ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, uikit.PanelPadding), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 		send := d.observeSend()
 		urlText := d.observeURL()
 		// Connections still publish their progress through their protocol UIs.
@@ -2581,7 +2565,10 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 			ui.Row().Disabled(!query && !canFormat).Children(func() {
 				button := uikit.ToolbarButton(formatLabel, formatHelp, false).Children(func() {
 					ui.Icon(formatIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
-					uikit.Caption(locales.Format())
+					// The narrow row has no room for the word; the tip has it.
+					if radiosFit {
+						uikit.Caption(locales.Format())
+					}
 				})
 				button.OnClick(act(func() {
 					if query {
@@ -2613,7 +2600,12 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 		// 4 between the controls as a toolbar keeps.
 		ui.DynamicOn(observeValue(func() bodyToolsKey { return bodyToolsKey{mode: d.bodyMode, graphqlTab: d.graphqlTab} }).Get, func(key bodyToolsKey) {
 			mode := key.mode
-			ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightControl), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
+			// A select brings its own inset; a radio's mark is on the line itself.
+			start := t.Space(uikit.SpaceXS)
+			if radiosFit {
+				start = uikit.PanelPadding
+			}
+			ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightTabs), style.NoShrink(true), style.Padding(0, t.Space(uikit.SpaceXS), 0, start), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
 				typeRow()
 				if mode != "None" {
 					bodyFormat()
@@ -2701,7 +2693,7 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 			ui.DynamicOn(tab.Get, func(state editorTab) {
 				tab := state.index
 				if tab == composeTabBody && !state.webSocket {
-					ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() { bodyTools(width) })
+					bodyTools(width)
 				}
 				// Settings is one Scroll of its own: it keeps the pane's padding
 				// inside, so its scroll bar sits at the pane's edge as VS Code's

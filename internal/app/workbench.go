@@ -23,8 +23,7 @@ type desktopWorkbench struct {
 	layout        string
 	sidePercent   float32
 	resizing      *ui.Signal[bool]
-	leftSize      *uikit.DragSize
-	rightSize     *ui.Signal[float32]
+	columns       windowColumns
 	sidebarHidden bool
 	focused       bool
 	sideBySide    bool
@@ -67,6 +66,10 @@ func (w *desktopWorkbench) openPalette() {
 	w.paletteOpen, w.query, w.command = true, "", 0
 }
 
+// pageControlInset is what a page row leaves beside an IconButton at its end,
+// as uikit.PageIconInset does beside a RowIconButton.
+const pageControlInset = uikit.PanelPadding - (uikit.HeightControl-uikit.IconInline)/2
+
 // workspaceWidth is the room the main column has beside the sidebar, before
 // the request workspace's own right sidebar takes its share.
 func (a *app) workspaceWidth() float32 {
@@ -74,18 +77,16 @@ func (a *app) workspaceWidth() float32 {
 	if a.inspectorInWindow {
 		return width
 	}
-	if a.sidebarShown() {
-		width -= a.sidebarWidth + 6
-	}
-	return width
+	left, _ := a.columnWidths()
+	return width - leadingShell(left)
 }
 
 // contentWidth is the room the request editor itself has: the main column
 // less the right sidebar when it is open.
 func (a *app) contentWidth() float32 {
 	width := a.workspaceWidth()
-	if a.rightSidebarShown() {
-		width -= clampRightSidebar(cmp.Or(a.rightSidebar.width, 280)) + 1
+	if _, right := a.columnWidths(); right > 0 && !a.inspectorInWindow {
+		width -= right + columnGutter
 	}
 	return width
 }
@@ -100,11 +101,12 @@ const sidebarMinWidth = 860
 // sidebarShown: the sidebar stays beside every screen, except while it is
 // hidden, the inspector has the window, the run records (three columns of
 // their own, closed with their Close button) need it, or the window is too
-// narrow to hold it beside what it frames. Settings takes the window too:
-// its categories are its own navigation.
-func (a *app) sidebarShown() bool {
-	return !a.workbench.sidebarHidden && !(a.workbench.focused && a.page.capture()) &&
-		a.windowWidth >= sidebarMinWidth && a.page != pageRuns && a.page != pageRunReport && a.page != pageSettings
+// narrow to hold it beside what it frames.
+func (a *app) sidebarShown() bool { return !a.workbench.sidebarHidden && a.sidebarFits() }
+
+// sidebarFits: this screen in this window has room for the sidebar.
+func (a *app) sidebarFits() bool {
+	return !(a.workbench.focused && a.page.capture()) && a.windowWidth >= sidebarMinWidth && a.page != pageRuns && a.page != pageRunReport
 }
 
 // Keep discrete layout choices stable during a drag. Flex sizing still follows
@@ -292,7 +294,11 @@ func (a *app) desktopContent() {
 	}
 	content := func() {
 		a.tabBar(ui.Untrack(c.Theme))
-		ui.DynamicOn(key.Get, screen)
+		uikit.DocumentPage(uikit.DocumentPageOptions{
+			FirstOpen:  derive(func() bool { return a.tabsGroup().active().kind == pageLive }).Get,
+			ShellAtEnd: func() bool { return w.columns.widths.Get()[1] > 0 },
+			PanelBelow: func() bool { return a.bottom.tab.Get() != bottomClosed && a.panelJoined() },
+		}, func() { ui.DynamicOn(key.Get, screen) })
 	}
 	ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(content)
 }
@@ -463,15 +469,15 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 	// table, the toolbar ends at the table's edge.
 	rowWidth := width
 	if listWidth > 0 {
-		rowWidth = listWidth - 2*t.Space(uikit.SpaceL)
+		rowWidth = listWidth - 2*uikit.PanelPadding
 	}
 	// The initial estimate gives way to the actual pane after layout, including
 	// when a user drags either divider without remounting the search field.
-	bar := ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceL)), style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(t.Border))
+	bar := ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, pageControlInset, 0, uikit.PanelPadding), style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(t.Border))
 	size := a.workbench.layoutSize(bar.Size())
 	toolbarWidth := func() float32 {
 		if w := size.Get().Width; w > 0 {
-			return w - 2*t.Space(uikit.SpaceL)
+			return w - 2*uikit.PanelPadding
 		}
 		return rowWidth
 	}
@@ -654,7 +660,8 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 					if conditionsActive() && readQuery() == "" {
 						return uikit.HeightRowAction
 					}
-					return min(120, toolbarWidth()/6)
+					// The funnel at the field's end stays inside a narrow field.
+					return min(2*uikit.HeightRow, toolbarWidth()/6)
 				}).Get
 
 				problem := observeValue(func() string {
@@ -1476,8 +1483,8 @@ func (a *app) bottomPanelView() {
 	problems := func() bool { return tab.Get() == bottomProblems }
 	ui.Show(func() bool { return tab.Get() != bottomClosed }, func() {
 		t := ui.Untrack(c.Theme)
-		ui.Column().Key("bottom-panel").Style(style.Position(style.Absolute), style.Bottom(0), style.Left(a.panelLeft), style.Right(a.panelRight), style.Height(a.panelHeight), style.Background(uikit.P.Background), style.BorderWidth(uikit.HairlineWidth, 0, 0, 0), style.BorderColor(uikit.P.Border)).Children(func() {
-			ui.Row().Style(style.Height(uikit.HeightTabs+t.Space(uikit.SpaceXS)), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		ui.Column().Key("bottom-panel").Style(style.Position(style.Absolute), style.Bottom(0), style.Left(a.panelLeft), style.Right(a.panelRight), style.Height(a.panelHeight), style.Background(uikit.P.Background), style.Overflow(style.Clip), style.Dynamic(a.panelEdge), style.BorderColor(uikit.P.Border)).Children(func() {
+			ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, uikit.PageIconInset, 0, t.Space(uikit.SpaceS)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 				ui.DynamicOn(a.problemCount, func(count int) {
 					uikit.Tabs(tab, locales.BottomPanelName(),
 						uikit.Tab{Label: locales.Problems(), Count: strconv.Itoa(count)}, uikit.Tab{Label: locales.Console()}).Style(style.NoShrink(true))

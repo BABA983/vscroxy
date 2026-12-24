@@ -6,73 +6,101 @@ use "resources/fonts/GeistMono-Bold.ttf"
 
 import "tokens/colors.elyx" as Colors
 import "tokens/sizes.elyx" as Sizes
-import "blocks/documentTabs.elyx" as DocumentTabs
 import "blocks/shell.elyx" as Shell
 import "blocks/requestEditor.elyx" as RequestEditor
+import "resources/icons/columns-2.svg" as columns-2-glyph
 
-// The request editor: the draft at the left, its response at the right.
+// Three columns: the collections, the request with its response, and the
+// request's variables. The page keeps at least 480 points; the side columns
+// give way first.
 export request = frame {
   left: 0px,
   top: 0px,
   width: 1280px,
   height: 800px,
   overflow: .clip,
-  children: [shell, tree, page],
+  children: [shell, page],
 
-  shell = frame : Shell.window {
+  shell = frame : Shell.window-request {
     left: 0px,
     top: 0px,
     width: 100%,
-    height: 100%,
+    height: 100%
+  }
 
-    side {
-      display: .none
-    }
+  page = frame : RequestEditor.editor {
+    left: 223px,
+    top: 76px,
+    corner-radius: [Sizes.radii.panel, Sizes.radii.panel, Sizes.radii.panel, Sizes.radii.panel],
 
-    tabs {
+    halves {
 
-      strip {
+      response {
 
-        @with-variant(DocumentTabs.tab-fixed)
-        live {}
+        views {
 
-        first {
-          display: .visible,
-          min-width: 140px,
+          tabs {
 
-          label {
-            contents: "Create project",
-            width: 100%
-          }
-        }
+            tab-1 {
 
-        list {
-          display: .visible
-        }
-
-        environment {
-          display: .visible,
-
-          choice {
-
-            label {
-              contents: "Local"
+              count {
+                contents: "1/2",
+                fill: Colors.colors.danger
+              }
             }
           }
         }
       }
     }
   }
+}
 
-  tree = frame : Shell.sidebar-collections {
+// The smallest window with both side columns dragged to 520: they shrink to
+// 220 and 255 until the page has its 480 points.
+export request-narrow = frame {
+  left: 1340px,
+  top: 0px,
+  width: 960px,
+  height: 640px,
+  overflow: .clip,
+  children: [shell, page],
+
+  shell = frame : Shell.window-request {
     left: 0px,
-    top: 40px
+    top: 0px,
+    width: 100%,
+    height: 100%,
+
+    bar {
+
+      end {
+
+        arrange {
+
+          glyph {
+            contents: columns-2-glyph
+          }
+        }
+      }
+    }
+
+    card {
+      right: 257px
+    }
+
+    tabs {
+      right: 257px
+    }
+
+    column {
+      width: 255px
+    }
   }
 
-  page = frame : RequestEditor.editor {
-    left: 222px,
-    top: 72px,
-    corner-radius: [0px, 0px, 0px, Sizes.radii.panel],
+  page = frame : RequestEditor.editor-stacked {
+    left: 223px,
+    top: 76px,
+    corner-radius: [Sizes.radii.panel, Sizes.radii.panel, Sizes.radii.panel, Sizes.radii.panel],
 
     halves {
 

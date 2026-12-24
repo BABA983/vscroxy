@@ -7,50 +7,47 @@ use "resources/fonts/GeistMono-Bold.ttf"
 import "tokens/colors.elyx" as Colors
 import "tokens/sizes.elyx" as Sizes
 import "controls/text.elyx" as Text
-import "blocks/documentTabs.elyx" as DocumentTabs
-import "blocks/shell.elyx" as Shell
-import "blocks/captureTable.elyx" as CaptureTable
-import "blocks/inspector.elyx" as Inspector
 import "screens/capture.elyx" as CaptureScreen
+import "screens/request.elyx" as RequestScreen
 
 // The parts of the main window. Blue is a size or an inset, red a rule.
 export main = frame {
   left: 0px,
   top: 0px,
   width: 1620px,
-  height: 1150px,
+  height: 1190px,
   fill: Colors.colors.window,
   overflow: .clip,
   children: [
     title,
     window,
-    sidebar,
-    records,
-    detail,
+    left,
+    page,
+    right,
     bar,
     strip,
-    page,
+    rows,
+    address,
+    views,
+    kinds,
+    air,
     foot,
-    toolbar,
-    columns,
-    line,
-    request,
-    response,
+    modes,
+    open-tab,
+    gutter-left,
+    gutter-right,
     inset-sidebar,
-    inset-list,
-    inset-detail,
-    gutter,
-    cut-list,
-    cut-strip,
-    cut-response,
-    cut-sessions,
+    inset-page,
+    inset-pane,
+    inset-right,
+    cut-halves,
+    cut-row,
     pin-1,
     pin-2,
     pin-3,
     pin-4,
     pin-5,
     pin-6,
-    pin-7,
     legend,
     legend-more
   ],
@@ -62,19 +59,28 @@ export main = frame {
   }
 
   window = frame {
-    left: 129px,
-    top: 109px,
-    width: 1282px,
-    height: 802px,
-    padding: 1px,
-    border: {color: Colors.colors.border, width: 1px},
-    layout: {stack: {align-items: .center, item-gap: 0px}},
-    children: [picture],
+    left: 130px,
+    top: 110px,
+    width: 1280px,
+    height: 800px,
+    overflow: .clip,
+    children: [picture, edge],
 
-    picture = frame : CaptureScreen.capture {}
+    picture = frame : RequestScreen.request {
+      left: 0px,
+      top: 0px
+    }
+
+    edge = frame {
+      left: 0px,
+      top: 0px,
+      width: 100%,
+      height: 100%,
+      border: {color: Colors.colors.border, width: 1px}
+    }
   }
 
-  sidebar = frame {
+  left = frame {
     left: 130px,
     top: 86px,
     width: 220px,
@@ -106,7 +112,7 @@ export main = frame {
     }
 
     size = text : Text.caption {
-      contents: "侧栏 220（180–520）",
+      contents: "左栏 220（180–520）",
       left: 30.0px,
       top: -17px,
       fill: Colors.colors.info,
@@ -119,10 +125,10 @@ export main = frame {
     }
   }
 
-  records = frame {
+  page = frame {
     left: 352px,
     top: 86px,
-    width: 677px,
+    width: 776px,
     height: 9px,
     children: [shaft, from, to, size],
 
@@ -151,8 +157,8 @@ export main = frame {
     }
 
     size = text : Text.caption {
-      contents: "列表 64%，至少 320",
-      left: 258.5px,
+      contents: "页面占剩下的，至少 480",
+      left: 308.0px,
       top: -17px,
       fill: Colors.colors.info,
       line-height: 0,
@@ -164,10 +170,10 @@ export main = frame {
     }
   }
 
-  detail = frame {
-    left: 1029px,
+  right = frame {
+    left: 1130px,
     top: 86px,
-    width: 381px,
+    width: 280px,
     height: 9px,
     children: [shaft, from, to, size],
 
@@ -196,8 +202,8 @@ export main = frame {
     }
 
     size = text : Text.caption {
-      contents: "详情占剩下的",
-      left: 110.5px,
+      contents: "右栏 280（220–520）",
+      left: 60.0px,
       top: -17px,
       fill: Colors.colors.info,
       line-height: 0,
@@ -258,6 +264,186 @@ export main = frame {
     left: 112px,
     top: 150px,
     width: 9px,
+    height: 36px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 4px,
+      top: 0px,
+      width: 1px,
+      height: 100%,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      left: 0px,
+      bottom: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "标签栏 36",
+      left: -126px,
+      top: 10.0px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 120px,
+      align: .right,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  rows = frame {
+    left: 112px,
+    top: 186px,
+    width: 9px,
+    height: 40px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 4px,
+      top: 0px,
+      width: 1px,
+      height: 100%,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      left: 0px,
+      bottom: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "页面的行 40",
+      left: -126px,
+      top: 12.0px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 120px,
+      align: .right,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  address = frame {
+    left: 112px,
+    top: 226px,
+    width: 9px,
+    height: 40px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 4px,
+      top: 0px,
+      width: 1px,
+      height: 100%,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      left: 0px,
+      bottom: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "页面的行 40",
+      left: -126px,
+      top: 12.0px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 120px,
+      align: .right,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  views = frame {
+    left: 112px,
+    top: 267px,
+    width: 9px,
+    height: 40px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 4px,
+      top: 0px,
+      width: 1px,
+      height: 100%,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      left: 0px,
+      bottom: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "窗格标签 40",
+      left: -126px,
+      top: 12.0px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 120px,
+      align: .right,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  kinds = frame {
+    left: 112px,
+    top: 307px,
+    width: 9px,
     height: 32px,
     children: [shaft, from, to, size],
 
@@ -286,7 +472,7 @@ export main = frame {
     }
 
     size = text : Text.caption {
-      contents: "标签栏 32",
+      contents: "窗格里的行 32",
       left: -126px,
       top: 8.0px,
       fill: Colors.colors.info,
@@ -299,11 +485,11 @@ export main = frame {
     }
   }
 
-  page = frame {
+  air = frame {
     left: 112px,
-    top: 182px,
+    top: 339px,
     width: 9px,
-    height: 700px,
+    height: 8px,
     children: [shaft, from, to, size],
 
     shaft = frame {
@@ -331,9 +517,9 @@ export main = frame {
     }
 
     size = text : Text.caption {
-      contents: "内容",
+      contents: "空 8",
       left: -126px,
-      top: 342.0px,
+      top: -4.0px,
       fill: Colors.colors.info,
       line-height: 0,
       height: 16px,
@@ -389,9 +575,54 @@ export main = frame {
     }
   }
 
-  toolbar = frame {
+  modes = frame {
     left: 1420px,
-    top: 182px,
+    top: 150px,
+    width: 9px,
+    height: 40px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 4px,
+      top: 0px,
+      width: 1px,
+      height: 100%,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      left: 0px,
+      bottom: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "切换 40",
+      left: 14px,
+      top: 12.0px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 120px,
+      align: .left,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  open-tab = frame {
+    left: 1420px,
+    top: 194px,
     width: 9px,
     height: 32px,
     children: [shaft, from, to, size],
@@ -421,7 +652,7 @@ export main = frame {
     }
 
     size = text : Text.caption {
-      contents: "工具条 32",
+      contents: "打开的标签 32",
       left: 14px,
       top: 8.0px,
       fill: Colors.colors.info,
@@ -434,211 +665,7 @@ export main = frame {
     }
   }
 
-  columns = frame {
-    left: 1420px,
-    top: 214px,
-    width: 9px,
-    height: 24px,
-    children: [shaft, from, to, size],
-
-    shaft = frame {
-      left: 4px,
-      top: 0px,
-      width: 1px,
-      height: 100%,
-      fill: Colors.colors.info
-    }
-
-    from = frame {
-      left: 0px,
-      top: 0px,
-      width: 9px,
-      height: 1px,
-      fill: Colors.colors.info
-    }
-
-    to = frame {
-      left: 0px,
-      bottom: 0px,
-      width: 9px,
-      height: 1px,
-      fill: Colors.colors.info
-    }
-
-    size = text : Text.caption {
-      contents: "表头 24",
-      left: 14px,
-      top: 4.0px,
-      fill: Colors.colors.info,
-      line-height: 0,
-      height: 16px,
-      vertical-align: .center,
-      width: 120px,
-      align: .left,
-      font-features: [.tabular-figures]
-    }
-  }
-
-  line = frame {
-    left: 1420px,
-    top: 239px,
-    width: 9px,
-    height: 24px,
-    children: [shaft, from, to, size],
-
-    shaft = frame {
-      left: 4px,
-      top: 0px,
-      width: 1px,
-      height: 100%,
-      fill: Colors.colors.info
-    }
-
-    from = frame {
-      left: 0px,
-      top: 0px,
-      width: 9px,
-      height: 1px,
-      fill: Colors.colors.info
-    }
-
-    to = frame {
-      left: 0px,
-      bottom: 0px,
-      width: 9px,
-      height: 1px,
-      fill: Colors.colors.info
-    }
-
-    size = text : Text.caption {
-      contents: "每行 24",
-      left: 14px,
-      top: 4.0px,
-      fill: Colors.colors.info,
-      line-height: 0,
-      height: 16px,
-      vertical-align: .center,
-      width: 120px,
-      align: .left,
-      font-features: [.tabular-figures]
-    }
-  }
-
-  request = frame {
-    left: 1420px,
-    top: 266px,
-    width: 9px,
-    height: 277px,
-    children: [shaft, from, to, size],
-
-    shaft = frame {
-      left: 4px,
-      top: 0px,
-      width: 1px,
-      height: 100%,
-      fill: Colors.colors.info
-    }
-
-    from = frame {
-      left: 0px,
-      top: 0px,
-      width: 9px,
-      height: 1px,
-      fill: Colors.colors.info
-    }
-
-    to = frame {
-      left: 0px,
-      bottom: 0px,
-      width: 9px,
-      height: 1px,
-      fill: Colors.colors.info
-    }
-
-    size = text : Text.caption {
-      contents: "请求",
-      left: 14px,
-      top: 130.5px,
-      fill: Colors.colors.info,
-      line-height: 0,
-      height: 16px,
-      vertical-align: .center,
-      width: 120px,
-      align: .left,
-      font-features: [.tabular-figures]
-    }
-  }
-
-  response = frame {
-    left: 1420px,
-    top: 543px,
-    width: 9px,
-    height: 339px,
-    children: [shaft, from, to, size],
-
-    shaft = frame {
-      left: 4px,
-      top: 0px,
-      width: 1px,
-      height: 100%,
-      fill: Colors.colors.info
-    }
-
-    from = frame {
-      left: 0px,
-      top: 0px,
-      width: 9px,
-      height: 1px,
-      fill: Colors.colors.info
-    }
-
-    to = frame {
-      left: 0px,
-      bottom: 0px,
-      width: 9px,
-      height: 1px,
-      fill: Colors.colors.info
-    }
-
-    size = text : Text.caption {
-      contents: "响应",
-      left: 14px,
-      top: 161.5px,
-      fill: Colors.colors.info,
-      line-height: 0,
-      height: 16px,
-      vertical-align: .center,
-      width: 120px,
-      align: .left,
-      font-features: [.tabular-figures]
-    }
-  }
-
-  inset-sidebar = frame {
-    left: 130px,
-    top: 186px,
-    width: 6px,
-    height: 120px,
-    fill: opacity(Colors.colors.info, 24%)
-  }
-
-  inset-list = frame {
-    left: 352px,
-    top: 182px,
-    width: 12px,
-    height: 32px,
-    fill: opacity(Colors.colors.info, 24%)
-  }
-
-  inset-detail = frame {
-    left: 1029px,
-    top: 182px,
-    width: 12px,
-    height: 361px,
-    fill: opacity(Colors.colors.info, 24%)
-  }
-
-  gutter = frame {
+  gutter-left = frame {
     left: 350px,
     top: 150px,
     width: 2px,
@@ -646,40 +673,64 @@ export main = frame {
     fill: opacity(Colors.colors.info, 24%)
   }
 
-  cut-list = frame {
-    left: 1029px,
-    top: 182px,
-    width: 1px,
-    height: 700px,
-    fill: Colors.colors.danger
+  gutter-right = frame {
+    left: 1128px,
+    top: 150px,
+    width: 2px,
+    height: 732px,
+    fill: opacity(Colors.colors.info, 24%)
   }
 
-  cut-strip = frame {
-    left: 352px,
-    top: 181px,
-    width: 1058px,
-    height: 1px,
-    fill: Colors.colors.danger
-  }
-
-  cut-response = frame {
-    left: 1029px,
-    top: 543px,
-    width: 381px,
-    height: 1px,
-    fill: Colors.colors.danger
-  }
-
-  cut-sessions = frame {
+  inset-sidebar = frame {
     left: 130px,
-    top: 589px,
-    width: 220px,
+    top: 190px,
+    width: 12px,
+    height: 32px,
+    fill: opacity(Colors.colors.info, 24%)
+  }
+
+  inset-page = frame {
+    left: 353px,
+    top: 186px,
+    width: 12px,
+    height: 80px,
+    fill: opacity(Colors.colors.info, 24%)
+  }
+
+  inset-pane = frame {
+    left: 625px,
+    top: 267px,
+    width: 6px,
+    height: 40px,
+    fill: opacity(Colors.colors.info, 24%)
+  }
+
+  inset-right = frame {
+    left: 1130px,
+    top: 190px,
+    width: 12px,
+    height: 32px,
+    fill: opacity(Colors.colors.info, 24%)
+  }
+
+  cut-halves = frame {
+    left: 624px,
+    top: 267px,
+    width: 1px,
+    height: 614px,
+    fill: Colors.colors.danger
+  }
+
+  cut-row = frame {
+    left: 353px,
+    top: 266px,
+    width: 774px,
     height: 1px,
     fill: Colors.colors.danger
   }
 
   pin-1 = frame {
-    left: 351px,
+    left: 342px,
     top: 521px,
     width: 18px,
     height: 18px,
@@ -696,8 +747,8 @@ export main = frame {
   }
 
   pin-2 = frame {
-    left: 124px,
-    top: 300px,
+    left: 493px,
+    top: 159px,
     width: 18px,
     height: 18px,
     corner-radius: 9px,
@@ -713,8 +764,8 @@ export main = frame {
   }
 
   pin-3 = frame {
-    left: 357px,
-    top: 857px,
+    left: 350px,
+    top: 401px,
     width: 18px,
     height: 18px,
     corner-radius: 9px,
@@ -730,8 +781,8 @@ export main = frame {
   }
 
   pin-4 = frame {
-    left: 1020px,
-    top: 701px,
+    left: 615px,
+    top: 601px,
     width: 18px,
     height: 18px,
     corner-radius: 9px,
@@ -747,8 +798,8 @@ export main = frame {
   }
 
   pin-5 = frame {
-    left: 1211px,
-    top: 534px,
+    left: 1120px,
+    top: 521px,
     width: 18px,
     height: 18px,
     corner-radius: 9px,
@@ -764,8 +815,8 @@ export main = frame {
   }
 
   pin-6 = frame {
-    left: 231px,
-    top: 580px,
+    left: 761px,
+    top: 121px,
     width: 18px,
     height: 18px,
     corner-radius: 9px,
@@ -780,29 +831,12 @@ export main = frame {
     }
   }
 
-  pin-7 = frame {
-    left: 761px,
-    top: 121px,
-    width: 18px,
-    height: 18px,
-    corner-radius: 9px,
-    fill: Colors.colors.info,
-    layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
-    children: [number],
-
-    number = text : Text.label {
-      contents: "7",
-      line-height: 0,
-      fill: Colors.colors.background
-    }
-  }
-
   legend = frame {
     left: 130px,
     top: 940px,
     width: 620px,
     layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
-    children: [note-1, note-2, note-3, note-4],
+    children: [note-1, note-2, note-3],
 
     note-1 = frame {
       width: 100%,
@@ -826,7 +860,7 @@ export main = frame {
       }
 
       words = text : Text.small {
-        contents: "侧栏和内容之间留 2 的缝。拖动把手宽 8，从标签栏下面开始；鼠标放上去画 2 宽、32% 的线。",
+        contents: "左右两栏直接画在窗口底色上，中间只有页面是一张卡片，圆角 8、1 宽的边。栏和页面之间是 2 的缝，不画线；拖动把手宽 8，鼠标放上去画 2 宽、32% 的线。",
         width: 100%
       }
     }
@@ -853,7 +887,7 @@ export main = frame {
       }
 
       words = text : Text.small {
-        contents: "侧栏的行离边 6，区标题和工具条离边 12。",
+        contents: "打开的标签高 32，用页面的底色，两脚弯出去接到页面的上边，轮廓连成一条。别的标签没有底，鼠标放上去是 24 高的 4%。",
         width: 100%
       }
     }
@@ -880,10 +914,18 @@ export main = frame {
       }
 
       words = text : Text.small {
-        contents: "内容是一整张画布，左下角圆角 8，右边是直角。",
+        contents: "看得见的东西都从 12 开始：图标、文字、输入框的边。安静按钮和窗格标签自带内边距，所以往外让 6 或 9。",
         width: 100%
       }
     }
+  }
+
+  legend-more = frame {
+    left: 790px,
+    top: 940px,
+    width: 620px,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
+    children: [note-4, note-5, note-6],
 
     note-4 = frame {
       width: 100%,
@@ -907,18 +949,10 @@ export main = frame {
       }
 
       words = text : Text.small {
-        contents: "列表和详情之间是 1 的分隔线，两侧各 3 可以拖。",
+        contents: "请求和响应之间是 1 的分隔线，两侧各 3 可以拖。",
         width: 100%
       }
     }
-  }
-
-  legend-more = frame {
-    left: 790px,
-    top: 940px,
-    width: 620px,
-    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
-    children: [note-5, note-6, note-7],
 
     note-5 = frame {
       width: 100%,
@@ -942,7 +976,7 @@ export main = frame {
       }
 
       words = text : Text.small {
-        contents: "请求和响应上下分开，也是 1 的线，拖动时同样变成 2 宽。",
+        contents: "窗口变窄时先压左右两栏，页面保住 480。栏拖到最小宽度的一半以下就收起；左栏往回拖能拉出来，右栏用标题栏的按钮打开。只有请求页有右栏。",
         width: 100%
       }
     }
@@ -969,33 +1003,6 @@ export main = frame {
       }
 
       words = text : Text.small {
-        contents: "侧栏的分区平时没有线；拖动时和别处一样，2 宽、32%。",
-        width: 100%
-      }
-    }
-
-    note-7 = frame {
-      width: 100%,
-      layout: {stack: {align-items: .start, item-gap: Sizes.space.m}},
-      children: [mark, words],
-
-      mark = frame {
-        width: 18px,
-        min-width: 18px,
-        height: 18px,
-        corner-radius: 9px,
-        fill: Colors.colors.info,
-        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
-        children: [number],
-
-        number = text : Text.label {
-          contents: "7",
-          line-height: 0,
-          fill: Colors.colors.background
-        }
-      }
-
-      words = text : Text.small {
         contents: "搜索框 320 × 22，对准窗口正中，不看左右两组按钮。",
         width: 100%
       }
@@ -1003,46 +1010,68 @@ export main = frame {
   }
 }
 
-// What changes at the narrowest window.
-export narrow = frame {
-  left: 0px,
-  top: 1230px,
-  width: 1260px,
-  height: 1000px,
+// The capture page.
+export capture = frame {
+  left: 1700px,
+  top: 0px,
+  width: 1620px,
+  height: 1150px,
   fill: Colors.colors.window,
   overflow: .clip,
   children: [
     title,
     window,
     sidebar,
-    content,
     records,
     detail,
-    cut,
-    cut-halves,
+    strip,
+    toolbar,
+    columns,
+    line,
+    place,
+    address,
+    saved,
+    request,
+    response,
+    inset-list,
+    inset-detail,
+    cut-list,
+    cut-response,
+    cut-sessions,
     pin-1,
     pin-2,
     pin-3,
-    legend
+    pin-4,
+    legend,
+    legend-more
   ],
 
   title = text : Text.heading {
     left: 40px,
     top: 20px,
-    contents: "窄窗口 · 960 × 700"
+    contents: "抓包页"
   }
 
   window = frame {
-    left: 129px,
-    top: 109px,
-    width: 962px,
-    height: 702px,
-    padding: 1px,
-    border: {color: Colors.colors.border, width: 1px},
-    layout: {stack: {align-items: .center, item-gap: 0px}},
-    children: [picture],
+    left: 130px,
+    top: 110px,
+    width: 1280px,
+    height: 800px,
+    overflow: .clip,
+    children: [picture, edge],
 
-    picture = frame : CaptureScreen.capture-narrow {}
+    picture = frame : CaptureScreen.capture {
+      left: 0px,
+      top: 0px
+    }
+
+    edge = frame {
+      left: 0px,
+      top: 0px,
+      width: 100%,
+      height: 100%,
+      border: {color: Colors.colors.border, width: 1px}
+    }
   }
 
   sidebar = frame {
@@ -1077,7 +1106,1199 @@ export narrow = frame {
     }
 
     size = text : Text.caption {
-      contents: "侧栏 220",
+      contents: "左栏 220",
+      left: 30.0px,
+      top: -17px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 160px,
+      align: .center,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  records = frame {
+    left: 353px,
+    top: 86px,
+    width: 676px,
+    height: 9px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 0px,
+      top: 4px,
+      width: 100%,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 1px,
+      height: 9px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      right: 0px,
+      top: 0px,
+      width: 1px,
+      height: 9px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "列表 64%，至少 320",
+      left: 258.0px,
+      top: -17px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 160px,
+      align: .center,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  detail = frame {
+    left: 1030px,
+    top: 86px,
+    width: 380px,
+    height: 9px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 0px,
+      top: 4px,
+      width: 100%,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 1px,
+      height: 9px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      right: 0px,
+      top: 0px,
+      width: 1px,
+      height: 9px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "详情占剩下的",
+      left: 110.0px,
+      top: -17px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 160px,
+      align: .center,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  strip = frame {
+    left: 112px,
+    top: 150px,
+    width: 9px,
+    height: 36px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 4px,
+      top: 0px,
+      width: 1px,
+      height: 100%,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      left: 0px,
+      bottom: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "标签栏 36",
+      left: -126px,
+      top: 10.0px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 120px,
+      align: .right,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  toolbar = frame {
+    left: 112px,
+    top: 186px,
+    width: 9px,
+    height: 40px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 4px,
+      top: 0px,
+      width: 1px,
+      height: 100%,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      left: 0px,
+      bottom: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "工具条 40",
+      left: -126px,
+      top: 12.0px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 120px,
+      align: .right,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  columns = frame {
+    left: 112px,
+    top: 226px,
+    width: 9px,
+    height: 24px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 4px,
+      top: 0px,
+      width: 1px,
+      height: 100%,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      left: 0px,
+      bottom: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "表头 24",
+      left: -126px,
+      top: 4.0px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 120px,
+      align: .right,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  line = frame {
+    left: 112px,
+    top: 275px,
+    width: 9px,
+    height: 24px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 4px,
+      top: 0px,
+      width: 1px,
+      height: 100%,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      left: 0px,
+      bottom: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "每行 24",
+      left: -126px,
+      top: 4.0px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 120px,
+      align: .right,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  place = frame {
+    left: 1420px,
+    top: 186px,
+    width: 9px,
+    height: 40px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 4px,
+      top: 0px,
+      width: 1px,
+      height: 100%,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      left: 0px,
+      bottom: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "位置 40",
+      left: 14px,
+      top: 12.0px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 120px,
+      align: .left,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  address = frame {
+    left: 1420px,
+    top: 226px,
+    width: 9px,
+    height: 40px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 4px,
+      top: 0px,
+      width: 1px,
+      height: 100%,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      left: 0px,
+      bottom: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "地址 40",
+      left: 14px,
+      top: 12.0px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 120px,
+      align: .left,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  saved = frame {
+    left: 1420px,
+    top: 266px,
+    width: 9px,
+    height: 32px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 4px,
+      top: 0px,
+      width: 1px,
+      height: 100%,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      left: 0px,
+      bottom: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "已保存 32",
+      left: 14px,
+      top: 8.0px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 120px,
+      align: .left,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  request = frame {
+    left: 1420px,
+    top: 298px,
+    width: 9px,
+    height: 262px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 4px,
+      top: 0px,
+      width: 1px,
+      height: 100%,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      left: 0px,
+      bottom: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "请求",
+      left: 14px,
+      top: 123.0px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 120px,
+      align: .left,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  response = frame {
+    left: 1420px,
+    top: 561px,
+    width: 9px,
+    height: 320px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 4px,
+      top: 0px,
+      width: 1px,
+      height: 100%,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      left: 0px,
+      bottom: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "响应",
+      left: 14px,
+      top: 152.0px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 120px,
+      align: .left,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  inset-list = frame {
+    left: 353px,
+    top: 186px,
+    width: 12px,
+    height: 40px,
+    fill: opacity(Colors.colors.info, 24%)
+  }
+
+  inset-detail = frame {
+    left: 1031px,
+    top: 226px,
+    width: 12px,
+    height: 72px,
+    fill: opacity(Colors.colors.info, 24%)
+  }
+
+  cut-list = frame {
+    left: 1029px,
+    top: 186px,
+    width: 1px,
+    height: 695px,
+    fill: Colors.colors.danger
+  }
+
+  cut-response = frame {
+    left: 1030px,
+    top: 560px,
+    width: 380px,
+    height: 1px,
+    fill: Colors.colors.danger
+  }
+
+  cut-sessions = frame {
+    left: 130px,
+    top: 597px,
+    width: 220px,
+    height: 1px,
+    fill: Colors.colors.danger
+  }
+
+  pin-1 = frame {
+    left: 343px,
+    top: 161px,
+    width: 18px,
+    height: 18px,
+    corner-radius: 9px,
+    fill: Colors.colors.info,
+    layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+    children: [number],
+
+    number = text : Text.label {
+      contents: "1",
+      line-height: 0,
+      fill: Colors.colors.background
+    }
+  }
+
+  pin-2 = frame {
+    left: 231px,
+    top: 588px,
+    width: 18px,
+    height: 18px,
+    corner-radius: 9px,
+    fill: Colors.colors.info,
+    layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+    children: [number],
+
+    number = text : Text.label {
+      contents: "2",
+      line-height: 0,
+      fill: Colors.colors.background
+    }
+  }
+
+  pin-3 = frame {
+    left: 1020px,
+    top: 701px,
+    width: 18px,
+    height: 18px,
+    corner-radius: 9px,
+    fill: Colors.colors.info,
+    layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+    children: [number],
+
+    number = text : Text.label {
+      contents: "3",
+      line-height: 0,
+      fill: Colors.colors.background
+    }
+  }
+
+  pin-4 = frame {
+    left: 1211px,
+    top: 551px,
+    width: 18px,
+    height: 18px,
+    corner-radius: 9px,
+    fill: Colors.colors.info,
+    layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+    children: [number],
+
+    number = text : Text.label {
+      contents: "4",
+      line-height: 0,
+      fill: Colors.colors.background
+    }
+  }
+
+  legend = frame {
+    left: 130px,
+    top: 940px,
+    width: 620px,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
+    children: [note-1, note-2],
+
+    note-1 = frame {
+      width: 100%,
+      layout: {stack: {align-items: .start, item-gap: Sizes.space.m}},
+      children: [mark, words],
+
+      mark = frame {
+        width: 18px,
+        min-width: 18px,
+        height: 18px,
+        corner-radius: 9px,
+        fill: Colors.colors.info,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+        children: [number],
+
+        number = text : Text.label {
+          contents: "1",
+          line-height: 0,
+          fill: Colors.colors.background
+        }
+      }
+
+      words = text : Text.small {
+        contents: "第一个标签打开时，它的左边和页面的左边是一条直线，所以没有左脚，页面的左上角也是直角。",
+        width: 100%
+      }
+    }
+
+    note-2 = frame {
+      width: 100%,
+      layout: {stack: {align-items: .start, item-gap: Sizes.space.m}},
+      children: [mark, words],
+
+      mark = frame {
+        width: 18px,
+        min-width: 18px,
+        height: 18px,
+        corner-radius: 9px,
+        fill: Colors.colors.info,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+        children: [number],
+
+        number = text : Text.label {
+          contents: "2",
+          line-height: 0,
+          fill: Colors.colors.background
+        }
+      }
+
+      words = text : Text.small {
+        contents: "左栏的分区平时没有线；拖动时和别处一样，2 宽、32%。",
+        width: 100%
+      }
+    }
+  }
+
+  legend-more = frame {
+    left: 790px,
+    top: 940px,
+    width: 620px,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
+    children: [note-3, note-4],
+
+    note-3 = frame {
+      width: 100%,
+      layout: {stack: {align-items: .start, item-gap: Sizes.space.m}},
+      children: [mark, words],
+
+      mark = frame {
+        width: 18px,
+        min-width: 18px,
+        height: 18px,
+        corner-radius: 9px,
+        fill: Colors.colors.info,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+        children: [number],
+
+        number = text : Text.label {
+          contents: "3",
+          line-height: 0,
+          fill: Colors.colors.background
+        }
+      }
+
+      words = text : Text.small {
+        contents: "没有右栏时，页面一直铺到窗口右边，右边两个角是直角。列表和详情是同一张卡片里的两半。",
+        width: 100%
+      }
+    }
+
+    note-4 = frame {
+      width: 100%,
+      layout: {stack: {align-items: .start, item-gap: Sizes.space.m}},
+      children: [mark, words],
+
+      mark = frame {
+        width: 18px,
+        min-width: 18px,
+        height: 18px,
+        corner-radius: 9px,
+        fill: Colors.colors.info,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+        children: [number],
+
+        number = text : Text.label {
+          contents: "4",
+          line-height: 0,
+          fill: Colors.colors.background
+        }
+      }
+
+      words = text : Text.small {
+        contents: "请求和响应上下分开，拖动时线变成 2 宽。",
+        width: 100%
+      }
+    }
+  }
+}
+
+// A request in the smallest window, both side columns once dragged to 520.
+export narrow = frame {
+  left: 0px,
+  top: 1270px,
+  width: 1260px,
+  height: 980px,
+  fill: Colors.colors.window,
+  overflow: .clip,
+  children: [title, window, left, page, right, draft, answer, cut, pin-1, pin-2, legend],
+
+  title = text : Text.heading {
+    left: 40px,
+    top: 20px,
+    contents: "窄窗口 · 960 × 640"
+  }
+
+  window = frame {
+    left: 130px,
+    top: 110px,
+    width: 960px,
+    height: 640px,
+    overflow: .clip,
+    children: [picture, edge],
+
+    picture = frame : RequestScreen.request-narrow {
+      left: 0px,
+      top: 0px
+    }
+
+    edge = frame {
+      left: 0px,
+      top: 0px,
+      width: 100%,
+      height: 100%,
+      border: {color: Colors.colors.border, width: 1px}
+    }
+  }
+
+  left = frame {
+    left: 130px,
+    top: 86px,
+    width: 220px,
+    height: 9px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 0px,
+      top: 4px,
+      width: 100%,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 1px,
+      height: 9px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      right: 0px,
+      top: 0px,
+      width: 1px,
+      height: 9px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "左栏 220",
+      left: 30.0px,
+      top: -17px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 160px,
+      align: .center,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  page = frame {
+    left: 352px,
+    top: 86px,
+    width: 480px,
+    height: 9px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 0px,
+      top: 4px,
+      width: 100%,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 1px,
+      height: 9px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      right: 0px,
+      top: 0px,
+      width: 1px,
+      height: 9px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "页面 480",
+      left: 160.0px,
+      top: -17px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 160px,
+      align: .center,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  right = frame {
+    left: 835px,
+    top: 86px,
+    width: 255px,
+    height: 9px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 0px,
+      top: 4px,
+      width: 100%,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 1px,
+      height: 9px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      right: 0px,
+      top: 0px,
+      width: 1px,
+      height: 9px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "右栏 255",
+      left: 47.5px,
+      top: -17px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 160px,
+      align: .center,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  draft = frame {
+    left: 112px,
+    top: 267px,
+    width: 9px,
+    height: 159px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 4px,
+      top: 0px,
+      width: 1px,
+      height: 100%,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      left: 0px,
+      bottom: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "请求",
+      left: -126px,
+      top: 71.5px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 120px,
+      align: .right,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  answer = frame {
+    left: 112px,
+    top: 427px,
+    width: 9px,
+    height: 294px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 4px,
+      top: 0px,
+      width: 1px,
+      height: 100%,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      left: 0px,
+      bottom: 0px,
+      width: 9px,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "响应",
+      left: -126px,
+      top: 139.0px,
+      fill: Colors.colors.info,
+      line-height: 0,
+      height: 16px,
+      vertical-align: .center,
+      width: 120px,
+      align: .right,
+      font-features: [.tabular-figures]
+    }
+  }
+
+  cut = frame {
+    left: 353px,
+    top: 426px,
+    width: 478px,
+    height: 1px,
+    fill: Colors.colors.danger
+  }
+
+  pin-1 = frame {
+    left: 821px,
+    top: 161px,
+    width: 18px,
+    height: 18px,
+    corner-radius: 9px,
+    fill: Colors.colors.info,
+    layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+    children: [number],
+
+    number = text : Text.label {
+      contents: "1",
+      line-height: 0,
+      fill: Colors.colors.background
+    }
+  }
+
+  pin-2 = frame {
+    left: 581px,
+    top: 417px,
+    width: 18px,
+    height: 18px,
+    corner-radius: 9px,
+    fill: Colors.colors.info,
+    layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+    children: [number],
+
+    number = text : Text.label {
+      contents: "2",
+      line-height: 0,
+      fill: Colors.colors.background
+    }
+  }
+
+  legend = frame {
+    left: 130px,
+    top: 780px,
+    width: 900px,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
+    children: [note-1, note-2],
+
+    note-1 = frame {
+      width: 100%,
+      layout: {stack: {align-items: .start, item-gap: Sizes.space.m}},
+      children: [mark, words],
+
+      mark = frame {
+        width: 18px,
+        min-width: 18px,
+        height: 18px,
+        corner-radius: 9px,
+        fill: Colors.colors.info,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+        children: [number],
+
+        number = text : Text.label {
+          contents: "1",
+          line-height: 0,
+          fill: Colors.colors.background
+        }
+      }
+
+      words = text : Text.small {
+        contents: "左右两栏都拖到过 520。窗口放不下时它们先让，页面停在 480；窗口变宽以后回到原来的宽度。",
+        width: 100%
+      }
+    }
+
+    note-2 = frame {
+      width: 100%,
+      layout: {stack: {align-items: .start, item-gap: Sizes.space.m}},
+      children: [mark, words],
+
+      mark = frame {
+        width: 18px,
+        min-width: 18px,
+        height: 18px,
+        corner-radius: 9px,
+        fill: Colors.colors.info,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+        children: [number],
+
+        number = text : Text.label {
+          contents: "2",
+          line-height: 0,
+          fill: Colors.colors.background
+        }
+      }
+
+      words = text : Text.small {
+        contents: "页面窄时，响应移到请求下面。标题栏右边的按钮可以手动切换。",
+        width: 100%
+      }
+    }
+  }
+}
+
+// What changes at the smallest window.
+export narrow-capture = frame {
+  left: 1700px,
+  top: 1270px,
+  width: 1260px,
+  height: 980px,
+  fill: Colors.colors.window,
+  overflow: .clip,
+  children: [
+    title,
+    window,
+    sidebar,
+    content,
+    records,
+    detail,
+    cut,
+    cut-halves,
+    pin-1,
+    pin-2,
+    pin-3,
+    legend
+  ],
+
+  title = text : Text.heading {
+    left: 40px,
+    top: 20px,
+    contents: "窄窗口的抓包页 · 960 × 640"
+  }
+
+  window = frame {
+    left: 130px,
+    top: 110px,
+    width: 960px,
+    height: 640px,
+    overflow: .clip,
+    children: [picture, edge],
+
+    picture = frame : CaptureScreen.capture-narrow {
+      left: 0px,
+      top: 0px
+    }
+
+    edge = frame {
+      left: 0px,
+      top: 0px,
+      width: 100%,
+      height: 100%,
+      border: {color: Colors.colors.border, width: 1px}
+    }
+  }
+
+  sidebar = frame {
+    left: 130px,
+    top: 86px,
+    width: 220px,
+    height: 9px,
+    children: [shaft, from, to, size],
+
+    shaft = frame {
+      left: 0px,
+      top: 4px,
+      width: 100%,
+      height: 1px,
+      fill: Colors.colors.info
+    }
+
+    from = frame {
+      left: 0px,
+      top: 0px,
+      width: 1px,
+      height: 9px,
+      fill: Colors.colors.info
+    }
+
+    to = frame {
+      right: 0px,
+      top: 0px,
+      width: 1px,
+      height: 9px,
+      fill: Colors.colors.info
+    }
+
+    size = text : Text.caption {
+      contents: "左栏 220",
       left: 30.0px,
       top: -17px,
       fill: Colors.colors.info,
@@ -1137,9 +2358,9 @@ export narrow = frame {
 
   records = frame {
     left: 112px,
-    top: 182px,
+    top: 186px,
     width: 9px,
-    height: 350px,
+    height: 317px,
     children: [shaft, from, to, size],
 
     shaft = frame {
@@ -1167,9 +2388,9 @@ export narrow = frame {
     }
 
     size = text : Text.caption {
-      contents: "列表 56%",
+      contents: "列表",
       left: -126px,
-      top: 167.0px,
+      top: 150.5px,
       fill: Colors.colors.info,
       line-height: 0,
       height: 16px,
@@ -1182,9 +2403,9 @@ export narrow = frame {
 
   detail = frame {
     left: 112px,
-    top: 532px,
+    top: 504px,
     width: 9px,
-    height: 250px,
+    height: 217px,
     children: [shaft, from, to, size],
 
     shaft = frame {
@@ -1212,9 +2433,9 @@ export narrow = frame {
     }
 
     size = text : Text.caption {
-      contents: "详情 44%",
+      contents: "详情",
       left: -126px,
-      top: 117.0px,
+      top: 100.5px,
       fill: Colors.colors.info,
       line-height: 0,
       height: 16px,
@@ -1226,24 +2447,24 @@ export narrow = frame {
   }
 
   cut = frame {
-    left: 352px,
-    top: 531px,
-    width: 738px,
+    left: 353px,
+    top: 503px,
+    width: 737px,
     height: 1px,
     fill: Colors.colors.danger
   }
 
   cut-halves = frame {
     left: 684px,
-    top: 584px,
+    top: 576px,
     width: 1px,
-    height: 198px,
+    height: 145px,
     fill: Colors.colors.danger
   }
 
   pin-1 = frame {
     left: 711px,
-    top: 522px,
+    top: 494px,
     width: 18px,
     height: 18px,
     corner-radius: 9px,
@@ -1260,7 +2481,7 @@ export narrow = frame {
 
   pin-2 = frame {
     left: 675px,
-    top: 701px,
+    top: 661px,
     width: 18px,
     height: 18px,
     corner-radius: 9px,
@@ -1277,7 +2498,7 @@ export narrow = frame {
 
   pin-3 = frame {
     left: 531px,
-    top: 189px,
+    top: 197px,
     width: 18px,
     height: 18px,
     corner-radius: 9px,
@@ -1294,7 +2515,7 @@ export narrow = frame {
 
   legend = frame {
     left: 130px,
-    top: 840px,
+    top: 780px,
     width: 900px,
     layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
     children: [note-1, note-2, note-3],
@@ -1321,7 +2542,7 @@ export narrow = frame {
       }
 
       words = text : Text.small {
-        contents: "内容不到 1000 时，详情从右边移到列表下面，占 44% 的高。标题栏右边的按钮可以手动切换。",
+        contents: "内容不到 1000 时，详情从右边移到列表下面。",
         width: 100%
       }
     }
@@ -1382,12 +2603,12 @@ export narrow = frame {
   }
 }
 
-// With the sidebar closed.
-export hidden-sidebar = frame {
-  left: 1700px,
-  top: 1230px,
-  width: 1260px,
-  height: 1000px,
+// With the left column folded.
+export folded-sidebar = frame {
+  left: 0px,
+  top: 2330px,
+  width: 1620px,
+  height: 1060px,
   fill: Colors.colors.window,
   overflow: .clip,
   children: [title, window, content, gutter, pin-1, pin-2, legend],
@@ -1395,82 +2616,35 @@ export hidden-sidebar = frame {
   title = text : Text.heading {
     left: 40px,
     top: 20px,
-    contents: "收起侧栏"
+    contents: "收起左栏"
   }
 
   window = frame {
     left: 130px,
     top: 110px,
-    width: 960px,
-    height: 700px,
+    width: 1280px,
+    height: 800px,
     overflow: .clip,
-    border: {color: Colors.colors.border, width: 1px},
-    children: [picture, records, detail],
+    children: [picture, edge],
 
-    picture = frame : Shell.window-bare {
+    picture = frame : CaptureScreen.capture-folded {
+      left: 0px,
+      top: 0px
+    }
+
+    edge = frame {
       left: 0px,
       top: 0px,
-      width: 960px,
-      height: 700px,
-
-      tabs {
-
-        strip {
-
-          @with-variant(DocumentTabs.tab-fixed-active)
-          live {}
-
-          first {
-            display: .none
-          }
-
-          list {
-            display: .none
-          }
-        }
-      }
-
-      foot {
-
-        scenario {
-          display: .none
-        }
-
-        count {
-          display: .none
-        }
-      }
-    }
-
-    records = frame : CaptureTable.table {
-      left: 8px,
-      top: 72px,
-      width: 952px,
-      height: 350px,
-
-      bar {
-
-        find {
-          display: .none
-        }
-
-        find-wide {
-          display: .visible
-        }
-      }
-    }
-
-    detail = frame : Inspector.under {
-      left: 8px,
-      top: 422px,
-      width: 952px
+      width: 100%,
+      height: 100%,
+      border: {color: Colors.colors.border, width: 1px}
     }
   }
 
   content = frame {
     left: 138px,
     top: 86px,
-    width: 952px,
+    width: 1272px,
     height: 9px,
     children: [shaft, from, to, size],
 
@@ -1499,8 +2673,8 @@ export hidden-sidebar = frame {
     }
 
     size = text : Text.caption {
-      contents: "内容占满",
-      left: 396.0px,
+      contents: "页面占满",
+      left: 556.0px,
       top: -17px,
       fill: Colors.colors.info,
       line-height: 0,
@@ -1516,7 +2690,7 @@ export hidden-sidebar = frame {
     left: 130px,
     top: 150px,
     width: 8px,
-    height: 632px,
+    height: 732px,
     fill: opacity(Colors.colors.info, 24%)
   }
 
@@ -1538,7 +2712,7 @@ export hidden-sidebar = frame {
   }
 
   pin-2 = frame {
-    left: 171px,
+    left: 147px,
     top: 121px,
     width: 18px,
     height: 18px,
@@ -1556,7 +2730,7 @@ export hidden-sidebar = frame {
 
   legend = frame {
     left: 130px,
-    top: 840px,
+    top: 940px,
     width: 900px,
     layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
     children: [note-1, note-2],
@@ -1583,7 +2757,7 @@ export hidden-sidebar = frame {
       }
 
       words = text : Text.small {
-        contents: "侧栏收起后，左边留 8 的缝，画布的左下角圆角还在。",
+        contents: "左栏收起后，左边留 8 的缝，页面还是同一张卡片。",
         width: 100%
       }
     }
@@ -1610,7 +2784,7 @@ export hidden-sidebar = frame {
       }
 
       words = text : Text.small {
-        contents: "窗口不到 860 时侧栏自动收起，这个按钮变成禁用。应用自己的最小宽度是 960，用户拖不到这么窄。",
+        contents: "窗口不到 860 时左栏自动收起，这个按钮变成禁用。应用自己的最小宽度是 960，用户拖不到这么窄。",
         width: 100%
       }
     }
@@ -1619,13 +2793,13 @@ export hidden-sidebar = frame {
 
 // The console and the problems list.
 export bottom-panel = frame {
-  left: 0px,
-  top: 2310px,
+  left: 1700px,
+  top: 2330px,
   width: 1620px,
   height: 1090px,
   fill: Colors.colors.window,
   overflow: .clip,
-  children: [title, window, page, panel, head, cut, pin-1, pin-2, legend],
+  children: [title, window, page, panel, head, cut, pin-1, pin-2, pin-3, legend],
 
   title = text : Text.heading {
     left: 40px,
@@ -1634,23 +2808,32 @@ export bottom-panel = frame {
   }
 
   window = frame {
-    left: 129px,
-    top: 109px,
-    width: 1282px,
-    height: 802px,
-    padding: 1px,
-    border: {color: Colors.colors.border, width: 1px},
-    layout: {stack: {align-items: .center, item-gap: 0px}},
-    children: [picture],
+    left: 130px,
+    top: 110px,
+    width: 1280px,
+    height: 800px,
+    overflow: .clip,
+    children: [picture, edge],
 
-    picture = frame : CaptureScreen.capture-console {}
+    picture = frame : CaptureScreen.capture-console {
+      left: 0px,
+      top: 0px
+    }
+
+    edge = frame {
+      left: 0px,
+      top: 0px,
+      width: 100%,
+      height: 100%,
+      border: {color: Colors.colors.border, width: 1px}
+    }
   }
 
   page = frame {
     left: 112px,
-    top: 182px,
+    top: 186px,
     width: 9px,
-    height: 437px,
+    height: 433px,
     children: [shaft, from, to, size],
 
     shaft = frame {
@@ -1680,7 +2863,7 @@ export bottom-panel = frame {
     size = text : Text.caption {
       contents: "页面",
       left: -126px,
-      top: 210.5px,
+      top: 208.5px,
       fill: Colors.colors.info,
       line-height: 0,
       height: 16px,
@@ -1695,7 +2878,7 @@ export bottom-panel = frame {
     left: 112px,
     top: 619px,
     width: 9px,
-    height: 263px,
+    height: 262px,
     children: [shaft, from, to, size],
 
     shaft = frame {
@@ -1725,7 +2908,7 @@ export bottom-panel = frame {
     size = text : Text.caption {
       contents: "面板 36%",
       left: -126px,
-      top: 123.5px,
+      top: 123.0px,
       fill: Colors.colors.info,
       line-height: 0,
       height: 16px,
@@ -1738,9 +2921,9 @@ export bottom-panel = frame {
 
   head = frame {
     left: 1420px,
-    top: 619px,
+    top: 620px,
     width: 9px,
-    height: 32px,
+    height: 40px,
     children: [shaft, from, to, size],
 
     shaft = frame {
@@ -1768,9 +2951,9 @@ export bottom-panel = frame {
     }
 
     size = text : Text.caption {
-      contents: "面板头 36",
+      contents: "面板头 40",
       left: 14px,
-      top: 8.0px,
+      top: 12.0px,
       fill: Colors.colors.info,
       line-height: 0,
       height: 16px,
@@ -1782,16 +2965,16 @@ export bottom-panel = frame {
   }
 
   cut = frame {
-    left: 352px,
-    top: 618px,
-    width: 1058px,
+    left: 353px,
+    top: 619px,
+    width: 1057px,
     height: 1px,
     fill: Colors.colors.danger
   }
 
   pin-1 = frame {
     left: 881px,
-    top: 609px,
+    top: 610px,
     width: 18px,
     height: 18px,
     corner-radius: 9px,
@@ -1808,7 +2991,7 @@ export bottom-panel = frame {
 
   pin-2 = frame {
     left: 1121px,
-    top: 626px,
+    top: 631px,
     width: 18px,
     height: 18px,
     corner-radius: 9px,
@@ -1823,12 +3006,29 @@ export bottom-panel = frame {
     }
   }
 
+  pin-3 = frame {
+    left: 1211px,
+    top: 309px,
+    width: 18px,
+    height: 18px,
+    corner-radius: 9px,
+    fill: Colors.colors.info,
+    layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+    children: [number],
+
+    number = text : Text.label {
+      contents: "3",
+      line-height: 0,
+      fill: Colors.colors.background
+    }
+  }
+
   legend = frame {
     left: 130px,
     top: 940px,
     width: 900px,
     layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
-    children: [note-1, note-2],
+    children: [note-1, note-2, note-3],
 
     note-1 = frame {
       width: 100%,
@@ -1880,6 +3080,33 @@ export bottom-panel = frame {
 
       words = text : Text.small {
         contents: "内容不到 480 宽时，面板自动占满整个窗口；也可以用按钮切换。",
+        width: 100%
+      }
+    }
+
+    note-3 = frame {
+      width: 100%,
+      layout: {stack: {align-items: .start, item-gap: Sizes.space.m}},
+      children: [mark, words],
+
+      mark = frame {
+        width: 18px,
+        min-width: 18px,
+        height: 18px,
+        corner-radius: 9px,
+        fill: Colors.colors.info,
+        layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+        children: [number],
+
+        number = text : Text.label {
+          contents: "3",
+          line-height: 0,
+          fill: Colors.colors.background
+        }
+      }
+
+      words = text : Text.small {
+        contents: "详情变矮，放不下两半时，一次只看请求或响应。",
         width: 100%
       }
     }

@@ -178,7 +178,7 @@ func (a *app) capturedRequestLink(t *ui.Theme, f flow, d *requestDocument) bool 
 			}
 			card := savedRequestCard(f, matches)
 			open := bindField(&a.matchUI.open)
-			ui.Row().Style(s.Height(uikit.HeightRowAction), s.Width(s.Fill), s.Justify(s.Start), s.Padding(0, t.Space(uikit.SpaceL))).
+			ui.Row().Style(s.Height(uikit.HeightTabs), s.NoShrink(true), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Start), s.Padding(0, t.Space(uikit.SpaceL))).
 				Ref(&a.capturedRowHandlesFor(d).savedRow).Children(func() {
 				// The link is its own control: the card is the one hover surface, so
 				// no plain tip repeats the label. A long saved name gives up its room

@@ -169,7 +169,7 @@ func spacePlate() {
 		for _, h := range []struct {
 			name   string
 			height float32
-		}{{"HeightBar", uikit.HeightBar}, {"HeightTabs", uikit.HeightTabs}, {"HeightStatus", uikit.HeightStatus}, {"HeightFooter", uikit.HeightFooter}, {"HeightControl", uikit.HeightControl}, {"HeightControlSmall", uikit.HeightControlSmall}, {"HeightRow", uikit.HeightRow}} {
+		}{{"HeightBar", uikit.HeightBar}, {"HeightPageRow", uikit.HeightPageRow}, {"HeightDocumentTabs", uikit.HeightDocumentTabs}, {"HeightTabs", uikit.HeightTabs}, {"HeightStatus", uikit.HeightStatus}, {"HeightFooter", uikit.HeightFooter}, {"HeightControl", uikit.HeightControl}, {"HeightControlSmall", uikit.HeightControlSmall}, {"HeightRow", uikit.HeightRow}} {
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
 				uikit.Meta(h.name).Style(style.Width(uikit.WidthNarrow))
 				ui.Box().Style(style.Height(h.height), style.Width(uikit.WidthField), style.Radius(uikit.RadiusTight), style.Background(uikit.P.Muted))

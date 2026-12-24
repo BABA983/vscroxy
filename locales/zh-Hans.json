@@ -5102,6 +5102,8 @@
   "openSearchResult": "打开结果：{resource}",
   "searchHiddenResource": "已隐藏的密钥",
   "bottomPanelName": "底部面板",
+  "resizeSidebar": "调整侧栏宽度",
+  "resizeRightSidebar": "调整右侧栏宽度",
   "resizeBottomPanel": "调整底部面板大小",
   "maximizeBottomPanel": "最大化面板",
   "restoreBottomPanel": "还原面板大小",

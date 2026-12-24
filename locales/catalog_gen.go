@@ -57742,6 +57742,30 @@ func (msgs Messages) BottomPanelName() string {
 	return Catalog.Format(msgs.locale, "bottomPanelName", nil)
 }
 
+// ResizeSidebar says "Resize sidebar"
+// in the language the app shows.
+func ResizeSidebar() string {
+	return Catalog.Say("resizeSidebar", nil)
+}
+
+// ResizeSidebar says "Resize sidebar"
+// in the language of msgs.
+func (msgs Messages) ResizeSidebar() string {
+	return Catalog.Format(msgs.locale, "resizeSidebar", nil)
+}
+
+// ResizeRightSidebar says "Resize right sidebar"
+// in the language the app shows.
+func ResizeRightSidebar() string {
+	return Catalog.Say("resizeRightSidebar", nil)
+}
+
+// ResizeRightSidebar says "Resize right sidebar"
+// in the language of msgs.
+func (msgs Messages) ResizeRightSidebar() string {
+	return Catalog.Format(msgs.locale, "resizeRightSidebar", nil)
+}
+
 // ResizeBottomPanel says "Resize bottom panel"
 // in the language the app shows.
 func ResizeBottomPanel() string {

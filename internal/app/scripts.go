@@ -627,7 +627,7 @@ func snippetMenu(st *editor.State, kind string) {
 }
 
 // scriptsPage shows rule scripts or addons beside the chosen editor.
-func (a *app) scriptsPage(t *ui.Theme, top float32, active bool) {
+func (a *app) scriptsPage(t *ui.Theme, active bool) {
 	// The store the page shows: the rule scripts or the addons. Switching
 	// them shows the other store's choice and editors.
 	ui.DynamicOn(observeField(&a.addonsShown).Get, func(addon bool) {
@@ -638,7 +638,7 @@ func (a *app) scriptsPage(t *ui.Theme, top float32, active bool) {
 				s.choice = s.names[0]
 			}
 		}
-		a.scriptLeftColumn(t, top, s)
+		a.scriptLeftColumn(t, s)
 		deleting := bindField(&s.deleting)
 		message := locales.DeleteScriptMessage()
 		deleteTitle := locales.DeleteScript()
@@ -669,7 +669,7 @@ func (a *app) scriptsPage(t *ui.Theme, top float32, active bool) {
 		return "r\x00" + a.scripts.choice
 	}).Get, func(string) {
 		s := a.shownScripts()
-		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceS), uikit.PanelPadding, uikit.PanelPadding, uikit.PanelPadding), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 			if s.choice == "" {
 				title, hint, newLabel := locales.NoScripts(), locales.ScriptsEmptyHint(), locales.NewScript()
 				base := "Untitled"
@@ -689,15 +689,15 @@ func (a *app) scriptsPage(t *ui.Theme, top float32, active bool) {
 // scriptLeftColumn is the scripts' list beside their editors: the heading,
 // the choice between scripts and addons, the store's read problem and the
 // list itself.
-func (a *app) scriptLeftColumn(t *ui.Theme, top float32, s *scriptStore) {
+func (a *app) scriptLeftColumn(t *ui.Theme, s *scriptStore) {
 	base, about := "Untitled", locales.ScriptRulesAbout()
 	newLabel := locales.NewScript()
 	if s.addon {
 		base, about = "helpers", locales.ScriptModulesAbout()
 		newLabel = locales.NewAddon()
 	}
-	ui.Column().Style(style.Width(268), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-		ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
+	ui.Column().Style(style.Width(a.toolListWidth(268)), style.NoShrink(true), style.MinHeight(0), style.Padding(0, uikit.PanelPadding, uikit.PanelPadding, uikit.PanelPadding), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
 			uikit.Heading(locales.Scripts()).Style(style.Grow(1))
 			uikit.RowIconButton(newLabel, newLabel, plusIcon).OnClick(act(func() { a.newScript(s, base, newScriptText) }))
 		})

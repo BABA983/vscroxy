@@ -300,7 +300,7 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument, bar captur
 	// saved request that matches is a link of its own on the row below: the
 	// source keeps its whole title whatever the saved request is called.
 	ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Align(s.Start)).Children(func() {
-		titleHeight := float32(uikit.HeightTabs)
+		titleHeight := float32(uikit.HeightPageRow)
 		if !a.workbench.sideBySide && !bar.inline {
 			// Below the list, there is no table toolbar beside this row to
 			// line up with, and the request table below needs the room. A
@@ -308,10 +308,15 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument, bar captur
 			// response, but the toolbar is still beside it.
 			titleHeight = uikit.HeightControlSmall
 		}
+		// The stepper is icons; the title without it is words.
+		start := float32(uikit.PanelPadding)
+		if d == nil && len(a.visible) > 1 {
+			start = uikit.PageIconInset
+		}
 		// The row fills the pane: the icons after the spacer end at the
-		// pane's own 12-point padding, on the response pane's ⋯. Within the
+		// pane's own 12-point line, on the response pane's ⋯. Within the
 		// group they keep 4 apart, and the group starts 8 after the source.
-		ui.Row().Style(s.Height(titleHeight), s.Width(s.Fill), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Ref(&a.capturedRowHandlesFor(d).headRow).Children(func() {
+		ui.Row().Style(s.Height(titleHeight), s.Width(s.Fill), s.Padding(0, uikit.PageIconInset, 0, start), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Ref(&a.capturedRowHandlesFor(d).headRow).Children(func() {
 			if d == nil {
 				a.captureStepper(t)
 			}
@@ -438,7 +443,7 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument, bar captur
 		})
 		if f.kind == "" && a.inspect.pane == inspectorSplit && d == nil {
 			ui.Show(func() bool { return !inline() }, func() {
-				ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center), s.Background(uikit.P.Muted)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightPageRow), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center), s.Background(uikit.P.Muted)).Children(func() {
 					if f.reqFile != "" && draft == nil {
 						uikit.Hint(locales.LargeRequestBodyKeptOn()).Style(s.Grow(1))
 						uikit.Tip(uikit.SecondaryButton(locales.EditRequest()), locales.ReadTheBodyFromDisk()).OnClick(act(func() { a.editCapture(f) }))
@@ -524,16 +529,6 @@ func (a *app) capturedHeaderSearch(t *ui.Theme, f flow, open *ui.Signal[bool]) {
 // request bar, the request's parts with the capture's own reader beside
 // them, and the captured response until the document is sent.
 func (a *app) capturedDocument(t *ui.Theme, f flow, d *requestDocument) {
-	// The URL line is the mock's 40-point row: the saved request above it
-	// already takes a row, and the request table below needs the room. The
-	// row starts 8 under the Saved link, or 4 under the header when there is
-	// no match, so the saved name never crowds the URL.
-	ui.Box().Style(s.Height(derive(func() float32 {
-		if a.matchUI.shown {
-			return t.Space(uikit.SpaceM)
-		}
-		return t.Space(uikit.SpaceXS)
-	}).Get), s.NoShrink(true))
 	a.requestBar(t, d, func() {
 		// A narrow inspector keeps its width for the URL.
 		ui.DynamicOn(derive(func() bool { return a.inspectorWidth() < 600 }).Get, func(narrow bool) {
@@ -549,15 +544,12 @@ func (a *app) capturedDocument(t *ui.Theme, f flow, d *requestDocument) {
 				a.renameOpen, a.saveAfterRename = true, true
 			}))
 		})
-	}, true).Ref(&a.capturedRowHandlesFor(d).urlRow)
+	}).Ref(&a.capturedRowHandlesFor(d).urlRow)
 	// A comparison takes the whole document, as in a request tab; the rest
 	// is the capture's own reader beside the request's.
 	ui.Show(observeField(&d.comparing), func() {
 		ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() { a.requestResponse(t, d) })
 	}, func() {
-		// The tab row under the URL starts 8 below it, as the response pane's
-		// tabs do beside it.
-		ui.Box().Style(s.Height(t.Space(uikit.SpaceM)), s.NoShrink(true))
 		if a.inspect.percent == 0 {
 			a.inspect.percent = splitShare
 		}

@@ -62,38 +62,6 @@ func (a *app) rightSidebarShown() bool {
 	return a.rightSidebar.open && a.page == pageRequest && a.requestDocument != nil
 }
 
-// clampRightSidebar keeps the column readable and leaves the request most of
-// the window.
-func clampRightSidebar(w float32) float32 {
-	return min(max(w, 220), 520)
-}
-
-// rightSidebarSplit lays the request beside the third column. The split's
-// size is the sidebar's own width, so the request pane takes or gives the
-// room when the window changes; a drag moves the sidebar itself and updates
-// the width settings carries.
-func (a *app) rightSidebarSplit(main func()) {
-	s := &a.rightSidebar
-	s.width = clampRightSidebar(cmp.Or(s.width, 280))
-	width := bindField(&s.width)
-	sp := uikit.Split(width, main, func() { a.rightSidebarView() })
-	sp.OnDragChange = a.workbench.resizing.Set
-	// The panel outlives the split. Follow this split only while mounted.
-	ui.Watch(sp.Live.Get, func(width, _ float32) { a.workbench.rightSize.Set(width) })
-	sp.Second().Reset(280)
-	sp.Limits(ui.SplitLimits{SecondMin: 220, SecondMax: 520}).Element.
-		Style(style.Grow(1), style.Height(style.Fill))
-	a.bottom.join(&panelSeam{
-		size:     sp.DragSize,
-		position: sp.SecondPane.Bounds,
-		start: func() func(float32) {
-			initial := width.Peek()
-			return func(dx float32) { sp.Live.Set(clampRightSidebar(initial - dx)) }
-		},
-		reset: func() { width.Set(280) },
-	})
-}
-
 // defaultRightSidebarPanel picks the panel before the person chooses one:
 // a saved request opens Runs, while drafts and captured flows keep Variables.
 func (a *app) defaultRightSidebarPanel() {
@@ -144,8 +112,8 @@ func (a *app) rightSidebarView() {
 		{Icon: sendHistoryIcon, Label: locales.RequestHistory()},
 		{Icon: exampleIcon, Label: locales.Examples()},
 	}
-	ui.Column().Style(style.Height(style.Fill), style.Overflow(style.Clip), style.Background(uikit.P.Window), style.BorderColor(uikit.P.Border), style.BorderWidth(0, 0, 0, 1)).Children(func() {
-		ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+	ui.Column().Style(style.Height(style.Fill), style.Overflow(style.Clip), style.Background(uikit.P.Window)).Children(func() {
+		ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, uikit.PanelPadding), style.Align(style.Center)).Children(func() {
 			tab := bindField(&s.tab)
 			uikit.ModeSwitch(tab, items...)
 			// A panel the person picked stays, overriding the document's
@@ -163,7 +131,7 @@ func (a *app) rightSidebarView() {
 			case rightInfo:
 				a.rightSidebarInfo(t)
 			case rightRuns, rightExamples:
-				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceM))).Children(func() {
+				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceS), uikit.PanelPadding)).Children(func() {
 					ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 						if key.tab == rightRuns {
 							a.rightSidebarRuns(t)
@@ -178,7 +146,7 @@ func (a *app) rightSidebarView() {
 				}
 				variables := a.observeDocumentVariables(key.doc)
 				content := derive(func() string { return a.rightSidebarVariablesKey(key.doc, variables()) })
-				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceM))).Children(func() {
+				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceS), uikit.PanelPadding)).Children(func() {
 					ui.DynamicOn(content.Get, func(string) {
 						ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 							a.rightSidebarVariables(t)
@@ -524,7 +492,7 @@ func (a *app) rightSidebarCode(t *ui.Theme) {
 		return sidebarSnippet{display: display, copy: copyText, problem: problem}
 	})
 
-	ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+	ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceS), uikit.PanelPadding), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
 		ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
 			uikit.Select(bindField(&s.codeFormat), codeLanguages).Label(locales.CodeLanguage()).Style(style.Grow(1), style.MinWidth(0))
 			copy := uikit.ToolbarButton(locales.Copy(), locales.Copy(), false).
@@ -776,7 +744,7 @@ func (a *app) rightSidebarInfo(t *ui.Theme) {
 		return
 	}
 	r := d.value()
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceM))).Children(func() {
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceS), uikit.PanelPadding)).Children(func() {
 		ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 			uikit.BodyStrong(locales.Details())
 			ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceS))).Children(func() {

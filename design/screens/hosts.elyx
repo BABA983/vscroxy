@@ -6,27 +6,35 @@ use "resources/fonts/GeistMono-Bold.ttf"
 
 import "tokens/colors.elyx" as Colors
 import "tokens/sizes.elyx" as Sizes
-import "controls/field.elyx" as Field
 import "blocks/sidebar.elyx" as Sidebar
 import "blocks/shell.elyx" as Shell
 import "blocks/settingsNav.elyx" as SettingsNav
 import "blocks/hostProfiles.elyx" as HostProfiles
 import "resources/icons/globe.svg" as globe-glyph
 
-// A tool with a list and an editor: 188, 268 and the rest.
+// A tool with a list and an editor: 189, 268 and the rest.
 export hosts = frame {
   left: 0px,
   top: 0px,
   width: 1280px,
   height: 800px,
   overflow: .clip,
-  children: [shell, search, nav, cut-1, profiles, cut-2, profile],
+  children: [shell, search, nav, cut, profiles, cut-2, profile],
 
-  shell = frame : Shell.window-bare {
+  shell = frame : Shell.window-settings {
     left: 0px,
     top: 0px,
     width: 100%,
     height: 100%,
+
+    side {
+
+      scopes {
+
+        @with-variant(Sidebar.row)
+        all {}
+      }
+    }
 
     foot {
 
@@ -46,65 +54,87 @@ export hosts = frame {
     }
   }
 
-  search = frame : Field.search {
-    left: 24px,
-    top: 80px,
-    width: 1240px,
-
-    value {
-      contents: "设置、工具、规则、脚本、主机方案或 @modified"
-    }
+  search = frame : SettingsNav.find {
+    left: 223px,
+    top: 76px,
+    width: 1057px,
+    corner-radius: [Sizes.radii.panel, 0px, 0px, 0px]
   }
 
   nav = frame : SettingsNav.nav {
-    left: 22px,
+    left: 229px,
     top: 128px,
 
     @with-variant(Sidebar.row-chosen)
     hosts {}
   }
 
-  cut-1 = frame {
-    left: 196px,
-    top: 120px,
+  cut = frame {
+    left: 411px,
+    top: 116px,
     width: 1px,
-    height: 652px,
+    height: 655px,
     fill: Colors.colors.border
   }
 
   profiles = frame : HostProfiles.profiles {
-    left: 209px,
-    top: 120px
+    left: 424px,
+    top: 116px
   }
 
   cut-2 = frame {
-    left: 465px,
-    top: 120px,
+    left: 680px,
+    top: 116px,
     width: 1px,
-    height: 652px,
+    height: 655px,
     fill: Colors.colors.border
   }
 
   profile = frame : HostProfiles.profile {
-    left: 482px,
-    top: 120px
+    left: 693px,
+    top: 116px
   }
 }
 
-// The narrowest window: the list gives up 48 points and its note wraps.
+// The smallest window: the list gives up 48 points and its note wraps.
 export hosts-narrow = frame {
   left: 1340px,
   top: 0px,
   width: 960px,
-  height: 700px,
+  height: 640px,
   overflow: .clip,
-  children: [shell, search, nav, cut-1, profiles, cut-2, profile],
+  children: [shell, search, nav, cut, profiles, cut-2, profile],
 
-  shell = frame : Shell.window-bare {
+  shell = frame : Shell.window-settings {
     left: 0px,
     top: 0px,
     width: 100%,
     height: 100%,
+
+    side {
+
+      sessions {
+        top: 351px
+      }
+
+      divide {
+        top: 375px
+      }
+
+      saved {
+        top: 376px
+      }
+
+      note {
+        top: 428px
+      }
+
+      scopes {
+
+        @with-variant(Sidebar.row)
+        all {}
+      }
+    }
 
     foot {
 
@@ -124,37 +154,34 @@ export hosts-narrow = frame {
     }
   }
 
-  search = frame : Field.search {
-    left: 24px,
-    top: 80px,
-    width: 920px,
-
-    value {
-      contents: "设置、工具、规则、脚本、主机方案或 @modified"
-    }
+  search = frame : SettingsNav.find {
+    left: 223px,
+    top: 76px,
+    width: 737px,
+    corner-radius: [Sizes.radii.panel, 0px, 0px, 0px]
   }
 
   nav = frame : SettingsNav.nav {
-    left: 22px,
+    left: 229px,
     top: 128px,
 
     @with-variant(Sidebar.row-chosen)
     hosts {}
   }
 
-  cut-1 = frame {
-    left: 196px,
-    top: 120px,
+  cut = frame {
+    left: 411px,
+    top: 116px,
     width: 1px,
-    height: 552px,
+    height: 495px,
     fill: Colors.colors.border
   }
 
   profiles = frame : HostProfiles.profiles {
-    left: 209px,
-    top: 120px,
+    left: 424px,
+    top: 116px,
     width: 196px,
-    height: 552px,
+    height: 495px,
 
     head {
       width: 200px
@@ -178,7 +205,7 @@ export hosts-narrow = frame {
           overflow: .clip,
 
           about {
-            contents: "已更新 · 40 d…"
+            contents: "已更新 · 42…"
           }
         }
       }
@@ -186,17 +213,27 @@ export hosts-narrow = frame {
   }
 
   cut-2 = frame {
-    left: 417px,
-    top: 120px,
+    left: 632px,
+    top: 116px,
     width: 1px,
-    height: 552px,
+    height: 495px,
     fill: Colors.colors.border
   }
 
   profile = frame : HostProfiles.profile {
-    left: 434px,
-    top: 120px,
-    width: 510px,
-    height: 552px
+    left: 645px,
+    top: 116px,
+    width: 303px,
+    height: 495px,
+
+    name {
+
+      line {
+
+        field {
+          width: 259px
+        }
+      }
+    }
   }
 }

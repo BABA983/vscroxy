@@ -21,23 +21,23 @@ import "resources/marks/chevron-up.svg" as chevron-up-mark
 export toolbar = frame {
   left: 0px,
   top: 0px,
-  width: 677px,
-  height: Sizes.heights.tabs,
+  width: 676.5px,
+  height: Sizes.heights.page-row,
   layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-  padding: [0px, Sizes.space.l],
+  padding: [0px, 5px, 0px, Sizes.space.l],
   border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
   children: [find, find-wide, kinds, follow, clear, pause, more],
 
   find = frame {
-    width: 176px,
-    min-width: 176px,
+    width: 182.5px,
+    min-width: 182.5px,
     height: Sizes.heights.control,
     layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
     padding: [0px, Sizes.space.m],
     corner-radius: Sizes.radii.control,
     fill: Colors.colors.background,
     border: {color: Colors.colors.edge-field, width: Sizes.strokes.hairline},
-    children: [mode, placeholder],
+    children: [mode, placeholder, conditions],
 
     mode = frame : QuietButton.toolbar-select {
 
@@ -47,16 +47,23 @@ export toolbar = frame {
     }
 
     placeholder = text : Text.body {
-      contents: "搜索抓包记录",
+      contents: "搜索…",
       width: 100%,
       line-height: 0,
       fill: Colors.colors.muted-foreground
     }
+
+    conditions = frame : QuietButton.row-icon-button {
+
+      glyph {
+        contents: funnel-glyph
+      }
+    }
   }
 
   find-wide = frame {
-    width: 237px,
-    min-width: 237px,
+    width: 243px,
+    min-width: 243px,
     height: Sizes.heights.control,
     layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
     padding: [0px, Sizes.space.m],
@@ -246,16 +253,16 @@ export toolbar = frame {
 export toolbar-wide = frame {
   left: 0px,
   top: 64px,
-  width: 1058px,
-  height: Sizes.heights.tabs,
+  width: 1057px,
+  height: Sizes.heights.page-row,
   layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-  padding: [0px, Sizes.space.l],
+  padding: [0px, 5px, 0px, Sizes.space.l],
   border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
   children: [find, kinds, quick, cut, follow, clear, pause, more],
 
   find = frame {
-    width: 274px,
-    min-width: 274px,
+    width: 280px,
+    min-width: 280px,
     height: Sizes.heights.control,
     layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
     padding: [0px, Sizes.space.m],
@@ -560,7 +567,7 @@ export toolbar-wide = frame {
 export head = frame {
   left: 0px,
   top: 112px,
-  width: 677px,
+  width: 676.5px,
   height: Sizes.heights.row,
   layout: {stack: {align-items: .center, item-gap: 0px}},
   padding: [0px, 14px, 0px, 0px],
@@ -568,8 +575,8 @@ export head = frame {
   children: [number, status, method, host, path, client, duration, rest],
 
   number = frame {
-    width: 48px,
-    min-width: 48px,
+    width: 52px,
+    min-width: 52px,
     height: 100%,
     layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
     padding: [0px, 9.5px],
@@ -686,8 +693,8 @@ export head = frame {
   }
 
   rest = frame {
-    width: 16px,
-    min-width: 16px,
+    width: 14px,
+    min-width: 14px,
     height: 100%
   }
 }
@@ -700,15 +707,15 @@ export row = frame {
   width: 677px,
   height: Sizes.heights.row,
   layout: {stack: {align-items: .center, item-gap: 0px}},
-  padding: [0px, 30px, 0px, 0px],
+  padding: [0px, 28px, 0px, 0px],
   children: [number, status, method, host, path, client, duration],
 
   number = frame {
-    width: 48px,
-    min-width: 48px,
+    width: 52px,
+    min-width: 52px,
     height: 100%,
     layout: {stack: {align-items: .center, item-gap: 0px}},
-    padding: [0px, 7.5px],
+    padding: [0px, 7.5px, 0px, 11.5px],
     children: [label],
 
     label = text : Text.mono {
@@ -722,7 +729,7 @@ export row = frame {
     min-width: 64px,
     height: 100%,
     layout: {stack: {align-items: .center, item-gap: 0px}},
-    padding: [0px, 7.5px],
+    padding: [0px, 7.5px, 0px, 7.5px],
     children: [label],
 
     label = frame : Mark.badge {
@@ -741,7 +748,7 @@ export row = frame {
     min-width: 72px,
     height: 100%,
     layout: {stack: {align-items: .center, item-gap: 0px}},
-    padding: [0px, 7.5px],
+    padding: [0px, 7.5px, 0px, 7.5px],
     children: [label],
 
     label = text : Text.small {
@@ -755,7 +762,7 @@ export row = frame {
     min-width: 116px,
     height: 100%,
     layout: {stack: {align-items: .center, item-gap: 0px}},
-    padding: [0px, 7.5px],
+    padding: [0px, 7.5px, 0px, 7.5px],
     children: [label],
 
     label = text : Text.small {
@@ -769,7 +776,7 @@ export row = frame {
     width: 100%,
     height: 100%,
     layout: {stack: {align-items: .center, item-gap: 0px}},
-    padding: [0px, 7.5px],
+    padding: [0px, 7.5px, 0px, 7.5px],
     children: [label],
 
     label = text : Text.small {
@@ -783,7 +790,7 @@ export row = frame {
     min-width: 92px,
     height: 100%,
     layout: {stack: {align-items: .center, item-gap: 11px}},
-    padding: [0px, 7.5px],
+    padding: [0px, 7.5px, 0px, 7.5px],
     children: [mark, label],
 
     mark = frame : Mark.letter {
@@ -808,7 +815,7 @@ export row = frame {
     min-width: 80px,
     height: 100%,
     layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .end}},
-    padding: [0px, 7.5px],
+    padding: [0px, 7.5px, 0px, 7.5px],
     children: [label],
 
     label = text : Text.mono {
@@ -842,8 +849,8 @@ export row-chosen-dim = frame : row {
 export table = frame {
   left: 0px,
   top: 208px,
-  width: 677px,
-  height: 700px,
+  width: 676.5px,
+  height: 695px,
   layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
   fill: Colors.colors.background,
   overflow: .clip,
@@ -867,16 +874,16 @@ export table = frame {
       width: 100%,
       height: Sizes.heights.row,
       layout: {stack: {align-items: .center, item-gap: 0px}},
-      padding: [0px, 30px, 0px, 0px],
+      padding: [0px, 28px, 0px, 0px],
       fill: Colors.colors.wash-chosen,
       children: [number, status, method, host, path, client, duration],
 
       number = frame {
-        width: 48px,
-        min-width: 48px,
+        width: 52px,
+        min-width: 52px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 11.5px],
         children: [label],
 
         label = text : Text.mono {
@@ -890,7 +897,7 @@ export table = frame {
         min-width: 64px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = frame : Mark.badge {
@@ -909,7 +916,7 @@ export table = frame {
         min-width: 72px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.small {
@@ -923,7 +930,7 @@ export table = frame {
         min-width: 116px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.small {
@@ -937,7 +944,7 @@ export table = frame {
         width: 100%,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.small {
@@ -951,7 +958,7 @@ export table = frame {
         min-width: 92px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 11px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [mark, label],
 
         mark = frame : Mark.letter {
@@ -976,7 +983,7 @@ export table = frame {
         min-width: 80px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .end}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.mono {
@@ -990,15 +997,15 @@ export table = frame {
       width: 100%,
       height: Sizes.heights.row,
       layout: {stack: {align-items: .center, item-gap: 0px}},
-      padding: [0px, 30px, 0px, 0px],
+      padding: [0px, 28px, 0px, 0px],
       children: [number, status, method, host, path, client, duration],
 
       number = frame {
-        width: 48px,
-        min-width: 48px,
+        width: 52px,
+        min-width: 52px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 11.5px],
         children: [label],
 
         label = text : Text.mono {
@@ -1012,7 +1019,7 @@ export table = frame {
         min-width: 64px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = frame : Mark.badge-warning {
@@ -1030,7 +1037,7 @@ export table = frame {
         min-width: 72px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.small {
@@ -1044,7 +1051,7 @@ export table = frame {
         min-width: 116px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.small {
@@ -1058,7 +1065,7 @@ export table = frame {
         width: 100%,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.small {
@@ -1072,7 +1079,7 @@ export table = frame {
         min-width: 92px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 11px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [mark, label],
 
         mark = frame : Mark.letter {
@@ -1097,7 +1104,7 @@ export table = frame {
         min-width: 80px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .end}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.mono {
@@ -1111,15 +1118,15 @@ export table = frame {
       width: 100%,
       height: Sizes.heights.row,
       layout: {stack: {align-items: .center, item-gap: 0px}},
-      padding: [0px, 30px, 0px, 0px],
+      padding: [0px, 28px, 0px, 0px],
       children: [number, status, method, host, path, client, duration],
 
       number = frame {
-        width: 48px,
-        min-width: 48px,
+        width: 52px,
+        min-width: 52px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 11.5px],
         children: [label],
 
         label = text : Text.mono {
@@ -1133,7 +1140,7 @@ export table = frame {
         min-width: 64px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = frame : Mark.badge {
@@ -1152,7 +1159,7 @@ export table = frame {
         min-width: 72px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.small {
@@ -1166,7 +1173,7 @@ export table = frame {
         min-width: 116px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.small {
@@ -1180,7 +1187,7 @@ export table = frame {
         width: 100%,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.small {
@@ -1194,7 +1201,7 @@ export table = frame {
         min-width: 92px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 11px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [mark, label],
 
         mark = frame : Mark.letter {
@@ -1219,7 +1226,7 @@ export table = frame {
         min-width: 80px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .end}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.mono {
@@ -1233,15 +1240,15 @@ export table = frame {
       width: 100%,
       height: Sizes.heights.row,
       layout: {stack: {align-items: .center, item-gap: 0px}},
-      padding: [0px, 30px, 0px, 0px],
+      padding: [0px, 28px, 0px, 0px],
       children: [number, status, method, host, path, client, duration],
 
       number = frame {
-        width: 48px,
-        min-width: 48px,
+        width: 52px,
+        min-width: 52px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 11.5px],
         children: [label],
 
         label = text : Text.mono {
@@ -1255,7 +1262,7 @@ export table = frame {
         min-width: 64px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = frame : Mark.badge {
@@ -1274,7 +1281,7 @@ export table = frame {
         min-width: 72px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.small {
@@ -1288,7 +1295,7 @@ export table = frame {
         min-width: 116px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.small {
@@ -1302,7 +1309,7 @@ export table = frame {
         width: 100%,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.small {
@@ -1316,7 +1323,7 @@ export table = frame {
         min-width: 92px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 11px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [mark, label],
 
         mark = frame : Mark.letter {
@@ -1341,7 +1348,7 @@ export table = frame {
         min-width: 80px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .end}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.mono {
@@ -1355,15 +1362,15 @@ export table = frame {
       width: 100%,
       height: Sizes.heights.row,
       layout: {stack: {align-items: .center, item-gap: 0px}},
-      padding: [0px, 30px, 0px, 0px],
+      padding: [0px, 28px, 0px, 0px],
       children: [number, status, method, host, path, client, duration],
 
       number = frame {
-        width: 48px,
-        min-width: 48px,
+        width: 52px,
+        min-width: 52px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 11.5px],
         children: [label],
 
         label = text : Text.mono {
@@ -1377,7 +1384,7 @@ export table = frame {
         min-width: 64px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = frame : Mark.badge {
@@ -1396,7 +1403,7 @@ export table = frame {
         min-width: 72px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.small {
@@ -1410,7 +1417,7 @@ export table = frame {
         min-width: 116px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.small {
@@ -1424,7 +1431,7 @@ export table = frame {
         width: 100%,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.small {
@@ -1438,7 +1445,7 @@ export table = frame {
         min-width: 92px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 11px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [mark, label],
 
         mark = frame : Mark.letter {
@@ -1463,7 +1470,7 @@ export table = frame {
         min-width: 80px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .end}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.mono {
@@ -1477,15 +1484,15 @@ export table = frame {
       width: 100%,
       height: Sizes.heights.row,
       layout: {stack: {align-items: .center, item-gap: 0px}},
-      padding: [0px, 30px, 0px, 0px],
+      padding: [0px, 28px, 0px, 0px],
       children: [number, status, method, host, path, client, duration],
 
       number = frame {
-        width: 48px,
-        min-width: 48px,
+        width: 52px,
+        min-width: 52px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 11.5px],
         children: [label],
 
         label = text : Text.mono {
@@ -1499,7 +1506,7 @@ export table = frame {
         min-width: 64px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = frame : Mark.badge-danger {
@@ -1517,7 +1524,7 @@ export table = frame {
         min-width: 72px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.small {
@@ -1531,7 +1538,7 @@ export table = frame {
         min-width: 116px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.small {
@@ -1545,7 +1552,7 @@ export table = frame {
         width: 100%,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.small {
@@ -1559,7 +1566,7 @@ export table = frame {
         min-width: 92px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 11px}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [mark, label],
 
         mark = frame : Mark.letter {
@@ -1584,7 +1591,7 @@ export table = frame {
         min-width: 80px,
         height: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .end}},
-        padding: [0px, 7.5px],
+        padding: [0px, 7.5px, 0px, 7.5px],
         children: [label],
 
         label = text : Text.mono {

@@ -219,7 +219,7 @@ func TestGRPCDocumentImportReflectionCallsAndPersistence(t *testing.T) {
 	}, "Local"
 	d := a.requestDocument
 	t.Cleanup(func() { d.grpcState().stop() })
-	tt := newTester(t, a.view, 1100, 800)
+	tt := newTester(t, a.view, 1090, 800)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {

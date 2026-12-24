@@ -18,7 +18,7 @@ import "resources/icons/ellipsis.svg" as ellipsis-glyph
 export scenario = frame {
   left: 0px,
   top: 0px,
-  width: 1059px,
+  width: 844px,
   height: 40px,
   layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
   padding: [0px, Sizes.space.m, 0px, Sizes.space.s],
@@ -58,7 +58,7 @@ export scenario = frame {
 }
 
 export scenario-folded = frame : scenario {
-  left: 1100px,
+  left: 900px,
   top: 0px,
 
   arrow {
@@ -71,7 +71,7 @@ export scenario-folded = frame : scenario {
 
 // Rules outside any scenario have no switch.
 export always = frame : scenario {
-  left: 2200px,
+  left: 1800px,
   top: 0px,
 
   label {

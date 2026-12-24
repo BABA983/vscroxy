@@ -4901,7 +4901,7 @@ export navigation = frame {
   left: 0px,
   top: 9884.75px,
   width: 1600px,
-  height: 2706px,
+  height: 2965px,
   fill: Colors.colors.window,
   overflow: .clip,
   children: [
@@ -5006,6 +5006,10 @@ export navigation = frame {
     documentTabs-strip,
     documentTabs-strip-full-state,
     documentTabs-strip-full,
+    documentTabs-on-page-state,
+    documentTabs-on-page,
+    documentTabs-on-page-first-state,
+    documentTabs-on-page-first,
     paneHeader-section,
     paneHeader-tab-menu-name,
     paneHeader-tab-menu-state,
@@ -5024,7 +5028,9 @@ export navigation = frame {
     paneHeader-strip,
     settingsNav-section,
     settingsNav-nav-state,
-    settingsNav-nav
+    settingsNav-nav,
+    settingsNav-find-state,
+    settingsNav-find
   ],
 
   board-title = text : Text.display {
@@ -5128,13 +5134,13 @@ export navigation = frame {
 
   sidebar-section = text : Text.heading {
     left: 40px,
-    top: 759.0px,
+    top: 758.0px,
     contents: "侧栏 SidebarItem · SidebarPath · SidebarItemImage"
   }
 
   sidebar-row-name = text : Text.meta {
     left: 40px,
-    top: 799.0px,
+    top: 798.0px,
     contents: "row",
     line-height: 0,
     height: 16px,
@@ -5143,7 +5149,7 @@ export navigation = frame {
 
   sidebar-row-state = text : Text.meta {
     left: 160px,
-    top: 799.0px,
+    top: 798.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -5151,12 +5157,12 @@ export navigation = frame {
 
   sidebar-row = frame : Sidebar.row {
     left: 160px,
-    top: 821px
+    top: 820px
   }
 
   sidebar-row-hover-state = text : Text.meta {
     left: 400.0px,
-    top: 799.0px,
+    top: 798.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -5164,12 +5170,12 @@ export navigation = frame {
 
   sidebar-row-hover = frame : Sidebar.row-hover {
     left: 400px,
-    top: 821px
+    top: 820px
   }
 
   sidebar-row-chosen-state = text : Text.meta {
     left: 640.0px,
-    top: 799.0px,
+    top: 798.0px,
     contents: "选中",
     line-height: 0,
     height: 16px
@@ -5177,12 +5183,12 @@ export navigation = frame {
 
   sidebar-row-chosen = frame : Sidebar.row-chosen {
     left: 640px,
-    top: 821px
+    top: 820px
   }
 
   sidebar-row-chosen-dim-state = text : Text.meta {
     left: 880.0px,
-    top: 799.0px,
+    top: 798.0px,
     contents: "选中，失去焦点",
     line-height: 0,
     height: 16px
@@ -5190,12 +5196,12 @@ export navigation = frame {
 
   sidebar-row-chosen-dim = frame : Sidebar.row-chosen-dim {
     left: 880px,
-    top: 821px
+    top: 820px
   }
 
   sidebar-row-focus-state = text : Text.meta {
     left: 1120.0px,
-    top: 799.0px,
+    top: 798.0px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
@@ -5203,12 +5209,12 @@ export navigation = frame {
 
   sidebar-row-focus = frame : Sidebar.row-focus {
     left: 1120px,
-    top: 821px
+    top: 820px
   }
 
   sidebar-action-name = text : Text.meta {
     left: 40px,
-    top: 869.0px,
+    top: 868.0px,
     contents: "action",
     line-height: 0,
     height: 16px,
@@ -5217,7 +5223,7 @@ export navigation = frame {
 
   sidebar-action-state = text : Text.meta {
     left: 160px,
-    top: 869.0px,
+    top: 868.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -5225,12 +5231,12 @@ export navigation = frame {
 
   sidebar-action = frame : Sidebar.action {
     left: 160px,
-    top: 891px
+    top: 890px
   }
 
   sidebar-action-hover-state = text : Text.meta {
     left: 400.0px,
-    top: 869.0px,
+    top: 868.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -5238,12 +5244,12 @@ export navigation = frame {
 
   sidebar-action-hover = frame : Sidebar.action-hover {
     left: 400px,
-    top: 891px
+    top: 890px
   }
 
   sidebar-action-pressed-state = text : Text.meta {
     left: 640.0px,
-    top: 869.0px,
+    top: 868.0px,
     contents: "按下",
     line-height: 0,
     height: 16px
@@ -5251,12 +5257,12 @@ export navigation = frame {
 
   sidebar-action-pressed = frame : Sidebar.action-pressed {
     left: 640px,
-    top: 891px
+    top: 890px
   }
 
   sidebar-action-focus-state = text : Text.meta {
     left: 880.0px,
-    top: 869.0px,
+    top: 868.0px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
@@ -5264,12 +5270,12 @@ export navigation = frame {
 
   sidebar-action-focus = frame : Sidebar.action-focus {
     left: 880px,
-    top: 891px
+    top: 890px
   }
 
   sidebar-heading-name = text : Text.meta {
     left: 40px,
-    top: 939.0px,
+    top: 938.0px,
     contents: "heading",
     line-height: 0,
     height: 16px,
@@ -5278,7 +5284,7 @@ export navigation = frame {
 
   sidebar-heading-state = text : Text.meta {
     left: 160px,
-    top: 939.0px,
+    top: 938.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -5286,12 +5292,12 @@ export navigation = frame {
 
   sidebar-heading = frame : Sidebar.heading {
     left: 160px,
-    top: 961px
+    top: 960px
   }
 
   sidebar-heading-hover-state = text : Text.meta {
     left: 412.0px,
-    top: 939.0px,
+    top: 938.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -5299,12 +5305,12 @@ export navigation = frame {
 
   sidebar-heading-hover = frame : Sidebar.heading-hover {
     left: 412px,
-    top: 961px
+    top: 960px
   }
 
   sidebar-heading-folded-state = text : Text.meta {
     left: 664.0px,
-    top: 939.0px,
+    top: 938.0px,
     contents: "收起",
     line-height: 0,
     height: 16px
@@ -5312,12 +5318,12 @@ export navigation = frame {
 
   sidebar-heading-folded = frame : Sidebar.heading-folded {
     left: 664px,
-    top: 961px
+    top: 960px
   }
 
   sidebar-request-name = text : Text.meta {
     left: 40px,
-    top: 1009.0px,
+    top: 1008.0px,
     contents: "request",
     line-height: 0,
     height: 16px,
@@ -5326,7 +5332,7 @@ export navigation = frame {
 
   sidebar-request-state = text : Text.meta {
     left: 160px,
-    top: 1009.0px,
+    top: 1008.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -5334,12 +5340,12 @@ export navigation = frame {
 
   sidebar-request = frame : Sidebar.request {
     left: 160px,
-    top: 1031px
+    top: 1030px
   }
 
   sidebar-request-chosen-state = text : Text.meta {
     left: 400.0px,
-    top: 1009.0px,
+    top: 1008.0px,
     contents: "选中",
     line-height: 0,
     height: 16px
@@ -5347,12 +5353,12 @@ export navigation = frame {
 
   sidebar-request-chosen = frame : Sidebar.request-chosen {
     left: 400px,
-    top: 1031px
+    top: 1030px
   }
 
   sidebar-request-dirty-state = text : Text.meta {
     left: 640.0px,
-    top: 1009.0px,
+    top: 1008.0px,
     contents: "有改动",
     line-height: 0,
     height: 16px
@@ -5360,12 +5366,12 @@ export navigation = frame {
 
   sidebar-request-dirty = frame : Sidebar.request-dirty {
     left: 640px,
-    top: 1031px
+    top: 1030px
   }
 
   sidebar-divider-name = text : Text.meta {
     left: 40px,
-    top: 1079.0px,
+    top: 1078.0px,
     contents: "divider",
     line-height: 0,
     height: 16px,
@@ -5374,7 +5380,7 @@ export navigation = frame {
 
   sidebar-divider-state = text : Text.meta {
     left: 160px,
-    top: 1079.0px,
+    top: 1078.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -5382,12 +5388,12 @@ export navigation = frame {
 
   sidebar-divider = frame : Sidebar.divider {
     left: 160px,
-    top: 1101px
+    top: 1100px
   }
 
   sidebar-divider-hover-state = text : Text.meta {
     left: 412.0px,
-    top: 1079.0px,
+    top: 1078.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -5395,12 +5401,12 @@ export navigation = frame {
 
   sidebar-divider-hover = frame : Sidebar.divider-hover {
     left: 412px,
-    top: 1101px
+    top: 1100px
   }
 
   sidebar-path-name = text : Text.meta {
     left: 40px,
-    top: 1132.0px,
+    top: 1131.0px,
     contents: "path",
     line-height: 0,
     height: 16px,
@@ -5409,7 +5415,7 @@ export navigation = frame {
 
   sidebar-path-state = text : Text.meta {
     left: 160px,
-    top: 1132.0px,
+    top: 1131.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -5417,12 +5423,12 @@ export navigation = frame {
 
   sidebar-path = frame : Sidebar.path {
     left: 160px,
-    top: 1154px
+    top: 1153px
   }
 
   sidebar-path-hover-state = text : Text.meta {
     left: 400.0px,
-    top: 1132.0px,
+    top: 1131.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -5430,12 +5436,12 @@ export navigation = frame {
 
   sidebar-path-hover = frame : Sidebar.path-hover {
     left: 400px,
-    top: 1154px
+    top: 1153px
   }
 
   sidebar-path-chosen-state = text : Text.meta {
     left: 640.0px,
-    top: 1132.0px,
+    top: 1131.0px,
     contents: "选中",
     line-height: 0,
     height: 16px
@@ -5443,12 +5449,12 @@ export navigation = frame {
 
   sidebar-path-chosen = frame : Sidebar.path-chosen {
     left: 640px,
-    top: 1154px
+    top: 1153px
   }
 
   sidebar-folder-state = text : Text.meta {
     left: 40px,
-    top: 1202.0px,
+    top: 1201.0px,
     contents: "folder",
     line-height: 0,
     height: 16px
@@ -5456,12 +5462,12 @@ export navigation = frame {
 
   sidebar-folder = frame : Sidebar.folder {
     left: 40px,
-    top: 1224px
+    top: 1223px
   }
 
   sidebar-app-state = text : Text.meta {
     left: 280.0px,
-    top: 1202.0px,
+    top: 1201.0px,
     contents: "app",
     line-height: 0,
     height: 16px
@@ -5469,12 +5475,12 @@ export navigation = frame {
 
   sidebar-app = frame : Sidebar.app {
     left: 280px,
-    top: 1224px
+    top: 1223px
   }
 
   sidebar-region-state = text : Text.meta {
     left: 520.0px,
-    top: 1202.0px,
+    top: 1201.0px,
     contents: "region",
     line-height: 0,
     height: 16px
@@ -5482,18 +5488,18 @@ export navigation = frame {
 
   sidebar-region = frame : Sidebar.region {
     left: 520px,
-    top: 1224px
+    top: 1223px
   }
 
   documentTabs-section = text : Text.heading {
     left: 40px,
-    top: 1568.0px,
+    top: 1567.0px,
     contents: "文档标签 DocumentTabs"
   }
 
   documentTabs-tab-name = text : Text.meta {
     left: 40px,
-    top: 1608.0px,
+    top: 1607.0px,
     contents: "tab",
     line-height: 0,
     height: 16px,
@@ -5502,7 +5508,7 @@ export navigation = frame {
 
   documentTabs-tab-state = text : Text.meta {
     left: 160px,
-    top: 1608.0px,
+    top: 1607.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -5510,103 +5516,103 @@ export navigation = frame {
 
   documentTabs-tab = frame : DocumentTabs.tab {
     left: 160px,
-    top: 1630px
+    top: 1629px
   }
 
   documentTabs-tab-hover-state = text : Text.meta {
-    left: 293.0px,
-    top: 1608.0px,
+    left: 315.0px,
+    top: 1607.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
   }
 
   documentTabs-tab-hover = frame : DocumentTabs.tab-hover {
-    left: 293px,
-    top: 1630px
+    left: 315px,
+    top: 1629px
   }
 
   documentTabs-tab-pressed-state = text : Text.meta {
-    left: 426.0px,
-    top: 1608.0px,
+    left: 470.0px,
+    top: 1607.0px,
     contents: "按下",
     line-height: 0,
     height: 16px
   }
 
   documentTabs-tab-pressed = frame : DocumentTabs.tab-pressed {
-    left: 426px,
-    top: 1630px
+    left: 470px,
+    top: 1629px
   }
 
   documentTabs-tab-active-state = text : Text.meta {
-    left: 559.0px,
-    top: 1608.0px,
+    left: 625.0px,
+    top: 1607.0px,
     contents: "当前",
     line-height: 0,
     height: 16px
   }
 
   documentTabs-tab-active = frame : DocumentTabs.tab-active {
-    left: 559px,
-    top: 1630px
+    left: 625px,
+    top: 1629px
   }
 
   documentTabs-tab-dirty-state = text : Text.meta {
-    left: 692.0px,
-    top: 1608.0px,
+    left: 780.0px,
+    top: 1607.0px,
     contents: "有改动",
     line-height: 0,
     height: 16px
   }
 
   documentTabs-tab-dirty = frame : DocumentTabs.tab-dirty {
-    left: 692px,
-    top: 1630px
+    left: 780px,
+    top: 1629px
   }
 
   documentTabs-tab-focus-state = text : Text.meta {
-    left: 825.0px,
-    top: 1608.0px,
+    left: 935.0px,
+    top: 1607.0px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
   }
 
   documentTabs-tab-focus = frame : DocumentTabs.tab-focus {
-    left: 825px,
-    top: 1630px
+    left: 935px,
+    top: 1629px
   }
 
   documentTabs-tab-fixed-state = text : Text.meta {
-    left: 958.0px,
-    top: 1608.0px,
+    left: 1090.0px,
+    top: 1607.0px,
     contents: "固定",
     line-height: 0,
     height: 16px
   }
 
   documentTabs-tab-fixed = frame : DocumentTabs.tab-fixed {
-    left: 958px,
-    top: 1630px
+    left: 1090px,
+    top: 1629px
   }
 
   documentTabs-tab-fixed-active-state = text : Text.meta {
-    left: 1042.0px,
-    top: 1608.0px,
+    left: 1190.0px,
+    top: 1607.0px,
     contents: "固定，当前",
     line-height: 0,
     height: 16px
   }
 
   documentTabs-tab-fixed-active = frame : DocumentTabs.tab-fixed-active {
-    left: 1042px,
-    top: 1630px
+    left: 1190px,
+    top: 1629px
   }
 
   documentTabs-new-name = text : Text.meta {
     left: 40px,
-    top: 1678.0px,
+    top: 1685.0px,
     contents: "new",
     line-height: 0,
     height: 16px,
@@ -5615,7 +5621,7 @@ export navigation = frame {
 
   documentTabs-new-state = text : Text.meta {
     left: 160px,
-    top: 1678.0px,
+    top: 1685.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -5623,12 +5629,12 @@ export navigation = frame {
 
   documentTabs-new = frame : DocumentTabs.new {
     left: 160px,
-    top: 1700px
+    top: 1707px
   }
 
   documentTabs-new-hover-state = text : Text.meta {
     left: 216.0px,
-    top: 1678.0px,
+    top: 1685.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -5636,12 +5642,12 @@ export navigation = frame {
 
   documentTabs-new-hover = frame : DocumentTabs.new-hover {
     left: 216px,
-    top: 1700px
+    top: 1707px
   }
 
   documentTabs-overflow-name = text : Text.meta {
     left: 40px,
-    top: 1748.0px,
+    top: 1755.0px,
     contents: "overflow",
     line-height: 0,
     height: 16px,
@@ -5650,7 +5656,7 @@ export navigation = frame {
 
   documentTabs-overflow-state = text : Text.meta {
     left: 160px,
-    top: 1748.0px,
+    top: 1755.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -5658,25 +5664,25 @@ export navigation = frame {
 
   documentTabs-overflow = frame : DocumentTabs.overflow {
     left: 160px,
-    top: 1770px
+    top: 1777px
   }
 
   documentTabs-overflow-hover-state = text : Text.meta {
-    left: 232.0px,
-    top: 1748.0px,
+    left: 228.0px,
+    top: 1755.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
   }
 
   documentTabs-overflow-hover = frame : DocumentTabs.overflow-hover {
-    left: 232px,
-    top: 1770px
+    left: 228px,
+    top: 1777px
   }
 
   documentTabs-strip-name = text : Text.meta {
     left: 40px,
-    top: 1816.0px,
+    top: 1823.0px,
     contents: "strip",
     line-height: 0,
     height: 16px,
@@ -5685,7 +5691,7 @@ export navigation = frame {
 
   documentTabs-strip-state = text : Text.meta {
     left: 160px,
-    top: 1816.0px,
+    top: 1823.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -5693,12 +5699,12 @@ export navigation = frame {
 
   documentTabs-strip = frame : DocumentTabs.strip {
     left: 160px,
-    top: 1838px
+    top: 1845px
   }
 
   documentTabs-strip-full-state = text : Text.meta {
     left: 160px,
-    top: 1894.0px,
+    top: 1905.0px,
     contents: "满",
     line-height: 0,
     height: 16px
@@ -5706,18 +5712,44 @@ export navigation = frame {
 
   documentTabs-strip-full = frame : DocumentTabs.strip-full {
     left: 160px,
-    top: 1916px
+    top: 1927px
+  }
+
+  documentTabs-on-page-state = text : Text.meta {
+    left: 40px,
+    top: 1987.0px,
+    contents: "on-page",
+    line-height: 0,
+    height: 16px
+  }
+
+  documentTabs-on-page = frame : DocumentTabs.on-page {
+    left: 40px,
+    top: 2009px
+  }
+
+  documentTabs-on-page-first-state = text : Text.meta {
+    left: 40px,
+    top: 2105.0px,
+    contents: "on-page-first",
+    line-height: 0,
+    height: 16px
+  }
+
+  documentTabs-on-page-first = frame : DocumentTabs.on-page-first {
+    left: 40px,
+    top: 2127px
   }
 
   paneHeader-section = text : Text.heading {
     left: 40px,
-    top: 1992.0px,
+    top: 2243.0px,
     contents: "窗格头 PaneHeader · TabMenu"
   }
 
   paneHeader-tab-menu-name = text : Text.meta {
     left: 40px,
-    top: 2032.0px,
+    top: 2283.0px,
     contents: "tab-menu",
     line-height: 0,
     height: 16px,
@@ -5726,7 +5758,7 @@ export navigation = frame {
 
   paneHeader-tab-menu-state = text : Text.meta {
     left: 160px,
-    top: 2032.0px,
+    top: 2283.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -5734,12 +5766,12 @@ export navigation = frame {
 
   paneHeader-tab-menu = frame : PaneHeader.tab-menu {
     left: 160px,
-    top: 2054px
+    top: 2305px
   }
 
   paneHeader-tab-menu-hover-state = text : Text.meta {
     left: 234.0px,
-    top: 2032.0px,
+    top: 2283.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -5747,12 +5779,12 @@ export navigation = frame {
 
   paneHeader-tab-menu-hover = frame : PaneHeader.tab-menu-hover {
     left: 234px,
-    top: 2054px
+    top: 2305px
   }
 
   paneHeader-tab-menu-pressed-state = text : Text.meta {
     left: 310.0px,
-    top: 2032.0px,
+    top: 2283.0px,
     contents: "按下",
     line-height: 0,
     height: 16px
@@ -5760,12 +5792,12 @@ export navigation = frame {
 
   paneHeader-tab-menu-pressed = frame : PaneHeader.tab-menu-pressed {
     left: 310px,
-    top: 2054px
+    top: 2305px
   }
 
   paneHeader-tab-menu-focus-state = text : Text.meta {
     left: 384.0px,
-    top: 2032.0px,
+    top: 2283.0px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
@@ -5773,12 +5805,12 @@ export navigation = frame {
 
   paneHeader-tab-menu-focus = frame : PaneHeader.tab-menu-focus {
     left: 384px,
-    top: 2054px
+    top: 2305px
   }
 
   paneHeader-request-state = text : Text.meta {
     left: 40px,
-    top: 2110.0px,
+    top: 2361.0px,
     contents: "request",
     line-height: 0,
     height: 16px
@@ -5786,12 +5818,12 @@ export navigation = frame {
 
   paneHeader-request = frame : PaneHeader.request {
     left: 40px,
-    top: 2132px
+    top: 2383px
   }
 
   paneHeader-response-state = text : Text.meta {
     left: 750.0px,
-    top: 2110.0px,
+    top: 2361.0px,
     contents: "response",
     line-height: 0,
     height: 16px
@@ -5799,12 +5831,12 @@ export navigation = frame {
 
   paneHeader-response = frame : PaneHeader.response {
     left: 750px,
-    top: 2132px
+    top: 2383px
   }
 
   paneHeader-strip-state = text : Text.meta {
     left: 40px,
-    top: 2188.0px,
+    top: 2447.0px,
     contents: "strip",
     line-height: 0,
     height: 16px
@@ -5812,18 +5844,18 @@ export navigation = frame {
 
   paneHeader-strip = frame : PaneHeader.strip {
     left: 40px,
-    top: 2210px
+    top: 2469px
   }
 
   settingsNav-section = text : Text.heading {
     left: 40px,
-    top: 2278.0px,
+    top: 2537.0px,
     contents: "设置分类"
   }
 
   settingsNav-nav-state = text : Text.meta {
     left: 40px,
-    top: 2318.0px,
+    top: 2577.0px,
     contents: "nav",
     line-height: 0,
     height: 16px
@@ -5831,15 +5863,28 @@ export navigation = frame {
 
   settingsNav-nav = frame : SettingsNav.nav {
     left: 40px,
-    top: 2340px
+    top: 2599px
+  }
+
+  settingsNav-find-state = text : Text.meta {
+    left: 248.0px,
+    top: 2577.0px,
+    contents: "find",
+    line-height: 0,
+    height: 16px
+  }
+
+  settingsNav-find = frame : SettingsNav.find {
+    left: 248px,
+    top: 2599px
   }
 }
 
 export rows = frame {
   left: 0px,
-  top: 12670.75px,
+  top: 12929.75px,
   width: 1600px,
-  height: 3800px,
+  height: 3816px,
   fill: Colors.colors.background,
   overflow: .clip,
   children: [
@@ -6114,7 +6159,7 @@ export rows = frame {
 
   captureTable-toolbar-wide-state = text : Text.meta {
     left: 40px,
-    top: 617.0px,
+    top: 625.0px,
     contents: "toolbar-wide",
     line-height: 0,
     height: 16px
@@ -6122,12 +6167,12 @@ export rows = frame {
 
   captureTable-toolbar-wide = frame : CaptureTable.toolbar-wide {
     left: 40px,
-    top: 639px
+    top: 647px
   }
 
   captureTable-head-state = text : Text.meta {
     left: 40px,
-    top: 695.0px,
+    top: 711.0px,
     contents: "head",
     line-height: 0,
     height: 16px
@@ -6135,18 +6180,18 @@ export rows = frame {
 
   captureTable-head = frame : CaptureTable.head {
     left: 40px,
-    top: 717px
+    top: 733px
   }
 
   ruleRow-section = text : Text.heading {
     left: 40px,
-    top: 785.0px,
+    top: 801.0px,
     contents: "规则行"
   }
 
   ruleRow-rule-name = text : Text.meta {
     left: 40px,
-    top: 825.0px,
+    top: 841.0px,
     contents: "rule",
     line-height: 0,
     height: 16px,
@@ -6155,7 +6200,7 @@ export rows = frame {
 
   ruleRow-rule-state = text : Text.meta {
     left: 160px,
-    top: 825.0px,
+    top: 841.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -6163,12 +6208,12 @@ export rows = frame {
 
   ruleRow-rule = frame : RuleRow.rule {
     left: 160px,
-    top: 847px
+    top: 863px
   }
 
   ruleRow-rule-hover-state = text : Text.meta {
     left: 160px,
-    top: 903.0px,
+    top: 919.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -6176,12 +6221,12 @@ export rows = frame {
 
   ruleRow-rule-hover = frame : RuleRow.rule-hover {
     left: 160px,
-    top: 925px
+    top: 941px
   }
 
   ruleRow-rule-chosen-state = text : Text.meta {
     left: 160px,
-    top: 981.0px,
+    top: 997.0px,
     contents: "选中",
     line-height: 0,
     height: 16px
@@ -6189,12 +6234,12 @@ export rows = frame {
 
   ruleRow-rule-chosen = frame : RuleRow.rule-chosen {
     left: 160px,
-    top: 1003px
+    top: 1019px
   }
 
   ruleRow-rule-off-state = text : Text.meta {
     left: 160px,
-    top: 1059.0px,
+    top: 1075.0px,
     contents: "未选",
     line-height: 0,
     height: 16px
@@ -6202,18 +6247,18 @@ export rows = frame {
 
   ruleRow-rule-off = frame : RuleRow.rule-off {
     left: 160px,
-    top: 1081px
+    top: 1097px
   }
 
   groupHeader-section = text : Text.heading {
     left: 40px,
-    top: 1157.0px,
+    top: 1173.0px,
     contents: "场景行"
   }
 
   groupHeader-scenario-name = text : Text.meta {
     left: 40px,
-    top: 1197.0px,
+    top: 1213.0px,
     contents: "scenario",
     line-height: 0,
     height: 16px,
@@ -6222,7 +6267,7 @@ export rows = frame {
 
   groupHeader-scenario-state = text : Text.meta {
     left: 160px,
-    top: 1197.0px,
+    top: 1213.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -6230,12 +6275,12 @@ export rows = frame {
 
   groupHeader-scenario = frame : GroupHeader.scenario {
     left: 160px,
-    top: 1219px
+    top: 1235px
   }
 
   groupHeader-scenario-folded-state = text : Text.meta {
     left: 160px,
-    top: 1283.0px,
+    top: 1299.0px,
     contents: "收起",
     line-height: 0,
     height: 16px
@@ -6243,12 +6288,12 @@ export rows = frame {
 
   groupHeader-scenario-folded = frame : GroupHeader.scenario-folded {
     left: 160px,
-    top: 1305px
+    top: 1321px
   }
 
   groupHeader-always-state = text : Text.meta {
     left: 40px,
-    top: 1369.0px,
+    top: 1385.0px,
     contents: "always",
     line-height: 0,
     height: 16px
@@ -6256,18 +6301,18 @@ export rows = frame {
 
   groupHeader-always = frame : GroupHeader.always {
     left: 40px,
-    top: 1391px
+    top: 1407px
   }
 
   keyValueTable-section = text : Text.heading {
     left: 40px,
-    top: 1475.0px,
+    top: 1491.0px,
     contents: "键值表 KeyValueTable · GridInput"
   }
 
   keyValueTable-cell-name = text : Text.meta {
     left: 40px,
-    top: 1515.0px,
+    top: 1531.0px,
     contents: "cell",
     line-height: 0,
     height: 16px,
@@ -6276,7 +6321,7 @@ export rows = frame {
 
   keyValueTable-cell-state = text : Text.meta {
     left: 160px,
-    top: 1515.0px,
+    top: 1531.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -6284,12 +6329,12 @@ export rows = frame {
 
   keyValueTable-cell = frame : KeyValueTable.cell {
     left: 160px,
-    top: 1537px
+    top: 1553px
   }
 
   keyValueTable-cell-placeholder-state = text : Text.meta {
     left: 496.0px,
-    top: 1515.0px,
+    top: 1531.0px,
     contents: "空",
     line-height: 0,
     height: 16px
@@ -6297,12 +6342,12 @@ export rows = frame {
 
   keyValueTable-cell-placeholder = frame : KeyValueTable.cell-placeholder {
     left: 496px,
-    top: 1537px
+    top: 1553px
   }
 
   keyValueTable-cell-focus-state = text : Text.meta {
     left: 832.0px,
-    top: 1515.0px,
+    top: 1531.0px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
@@ -6310,12 +6355,12 @@ export rows = frame {
 
   keyValueTable-cell-focus = frame : KeyValueTable.cell-focus {
     left: 832px,
-    top: 1537px
+    top: 1553px
   }
 
   keyValueTable-cell-masked-state = text : Text.meta {
     left: 1168.0px,
-    top: 1515.0px,
+    top: 1531.0px,
     contents: "密文",
     line-height: 0,
     height: 16px
@@ -6323,12 +6368,12 @@ export rows = frame {
 
   keyValueTable-cell-masked = frame : KeyValueTable.cell-masked {
     left: 1168px,
-    top: 1537px
+    top: 1553px
   }
 
   keyValueTable-cell-revealed-state = text : Text.meta {
     left: 160px,
-    top: 1586.0px,
+    top: 1602.0px,
     contents: "密文已显示",
     line-height: 0,
     height: 16px
@@ -6336,12 +6381,12 @@ export rows = frame {
 
   keyValueTable-cell-revealed = frame : KeyValueTable.cell-revealed {
     left: 160px,
-    top: 1608px
+    top: 1624px
   }
 
   keyValueTable-cell-cut-state = text : Text.meta {
     left: 496.0px,
-    top: 1586.0px,
+    top: 1602.0px,
     contents: "放不下",
     line-height: 0,
     height: 16px
@@ -6349,12 +6394,12 @@ export rows = frame {
 
   keyValueTable-cell-cut = frame : KeyValueTable.cell-cut {
     left: 496px,
-    top: 1608px
+    top: 1624px
   }
 
   keyValueTable-table-state = text : Text.meta {
     left: 40px,
-    top: 1657.0px,
+    top: 1673.0px,
     contents: "table",
     line-height: 0,
     height: 16px
@@ -6362,12 +6407,12 @@ export rows = frame {
 
   keyValueTable-table = frame : KeyValueTable.table {
     left: 40px,
-    top: 1679px
+    top: 1695px
   }
 
   keyValueTable-read-only-state = text : Text.meta {
     left: 524.0px,
-    top: 1657.0px,
+    top: 1673.0px,
     contents: "read-only",
     line-height: 0,
     height: 16px
@@ -6375,18 +6420,18 @@ export rows = frame {
 
   keyValueTable-read-only = frame : KeyValueTable.read-only {
     left: 524px,
-    top: 1679px
+    top: 1695px
   }
 
   codeBlock-section = text : Text.heading {
     left: 40px,
-    top: 1828.0px,
+    top: 1844.0px,
     contents: "代码块 CodeBlock"
   }
 
   codeBlock-block-name = text : Text.meta {
     left: 40px,
-    top: 1868.0px,
+    top: 1884.0px,
     contents: "block",
     line-height: 0,
     height: 16px,
@@ -6395,7 +6440,7 @@ export rows = frame {
 
   codeBlock-block-state = text : Text.meta {
     left: 160px,
-    top: 1868.0px,
+    top: 1884.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -6403,12 +6448,12 @@ export rows = frame {
 
   codeBlock-block = frame : CodeBlock.block {
     left: 160px,
-    top: 1890px
+    top: 1906px
   }
 
   codeBlock-block-copied-state = text : Text.meta {
     left: 632.0px,
-    top: 1868.0px,
+    top: 1884.0px,
     contents: "已复制",
     line-height: 0,
     height: 16px
@@ -6416,18 +6461,18 @@ export rows = frame {
 
   codeBlock-block-copied = frame : CodeBlock.block-copied {
     left: 632px,
-    top: 1890px
+    top: 1906px
   }
 
   codeView-section = text : Text.heading {
     left: 40px,
-    top: 1994.0px,
+    top: 2010.0px,
     contents: "代码编辑器"
   }
 
   codeView-projects-state = text : Text.meta {
     left: 40px,
-    top: 2034.0px,
+    top: 2050.0px,
     contents: "projects",
     line-height: 0,
     height: 16px
@@ -6435,12 +6480,12 @@ export rows = frame {
 
   codeView-projects = frame : CodeView.projects {
     left: 40px,
-    top: 2056px
+    top: 2072px
   }
 
   codeView-hosts-state = text : Text.meta {
     left: 452.0px,
-    top: 2034.0px,
+    top: 2050.0px,
     contents: "hosts",
     line-height: 0,
     height: 16px
@@ -6448,18 +6493,18 @@ export rows = frame {
 
   codeView-hosts = frame : CodeView.hosts {
     left: 452px,
-    top: 2056px
+    top: 2072px
   }
 
   settingsCard-section = text : Text.heading {
     left: 40px,
-    top: 2295.0px,
+    top: 2311.0px,
     contents: "设置卡片 SettingsCard · SettingsCardRow · SettingsCardBlock"
   }
 
   settingsCard-row-name = text : Text.meta {
     left: 40px,
-    top: 2335.0px,
+    top: 2351.0px,
     contents: "row",
     line-height: 0,
     height: 16px,
@@ -6468,7 +6513,7 @@ export rows = frame {
 
   settingsCard-row-state = text : Text.meta {
     left: 160px,
-    top: 2335.0px,
+    top: 2351.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -6476,12 +6521,12 @@ export rows = frame {
 
   settingsCard-row = frame : SettingsCard.row {
     left: 160px,
-    top: 2357px
+    top: 2373px
   }
 
   settingsCard-row-modified-state = text : Text.meta {
     left: 160px,
-    top: 2443.0px,
+    top: 2459.0px,
     contents: "改过",
     line-height: 0,
     height: 16px
@@ -6489,12 +6534,12 @@ export rows = frame {
 
   settingsCard-row-modified = frame : SettingsCard.row-modified {
     left: 160px,
-    top: 2465px
+    top: 2481px
   }
 
   settingsCard-block-name = text : Text.meta {
     left: 40px,
-    top: 2551.0px,
+    top: 2567.0px,
     contents: "block",
     line-height: 0,
     height: 16px,
@@ -6503,7 +6548,7 @@ export rows = frame {
 
   settingsCard-block-state = text : Text.meta {
     left: 160px,
-    top: 2551.0px,
+    top: 2567.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -6511,12 +6556,12 @@ export rows = frame {
 
   settingsCard-block = frame : SettingsCard.block {
     left: 160px,
-    top: 2573px
+    top: 2589px
   }
 
   settingsCard-block-modified-state = text : Text.meta {
     left: 160px,
-    top: 2747.0px,
+    top: 2763.0px,
     contents: "改过",
     line-height: 0,
     height: 16px
@@ -6524,12 +6569,12 @@ export rows = frame {
 
   settingsCard-block-modified = frame : SettingsCard.block-modified {
     left: 160px,
-    top: 2769px
+    top: 2785px
   }
 
   settingsCard-page-state = text : Text.meta {
     left: 40px,
-    top: 2943.0px,
+    top: 2959.0px,
     contents: "page",
     line-height: 0,
     height: 16px
@@ -6537,18 +6582,18 @@ export rows = frame {
 
   settingsCard-page = frame : SettingsCard.page {
     left: 40px,
-    top: 2965px
+    top: 2981px
   }
 
   propertyRow-section = text : Text.heading {
     left: 40px,
-    top: 3396.0px,
+    top: 3412.0px,
     contents: "属性行 PropertyRow"
   }
 
   propertyRow-row-name = text : Text.meta {
     left: 40px,
-    top: 3436.0px,
+    top: 3452.0px,
     contents: "row",
     line-height: 0,
     height: 16px,
@@ -6557,7 +6602,7 @@ export rows = frame {
 
   propertyRow-row-state = text : Text.meta {
     left: 160px,
-    top: 3436.0px,
+    top: 3452.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -6565,12 +6610,12 @@ export rows = frame {
 
   propertyRow-row = frame : PropertyRow.row {
     left: 160px,
-    top: 3458px
+    top: 3474px
   }
 
   propertyRow-row-overridden-state = text : Text.meta {
     left: 832.0px,
-    top: 3436.0px,
+    top: 3452.0px,
     contents: "改过",
     line-height: 0,
     height: 16px
@@ -6578,12 +6623,12 @@ export rows = frame {
 
   propertyRow-row-overridden = frame : PropertyRow.row-overridden {
     left: 832px,
-    top: 3458px
+    top: 3474px
   }
 
   propertyRow-row-multiline-state = text : Text.meta {
     left: 160px,
-    top: 3522.0px,
+    top: 3538.0px,
     contents: "多行",
     line-height: 0,
     height: 16px
@@ -6591,12 +6636,12 @@ export rows = frame {
 
   propertyRow-row-multiline = frame : PropertyRow.row-multiline {
     left: 160px,
-    top: 3544px
+    top: 3560px
   }
 
   propertyRow-row-stacked-state = text : Text.meta {
     left: 832.0px,
-    top: 3522.0px,
+    top: 3538.0px,
     contents: "窄窗格",
     line-height: 0,
     height: 16px
@@ -6604,12 +6649,12 @@ export rows = frame {
 
   propertyRow-row-stacked = frame : PropertyRow.row-stacked {
     left: 832px,
-    top: 3544px
+    top: 3560px
   }
 
   propertyRow-row-short-state = text : Text.meta {
     left: 40px,
-    top: 3694.0px,
+    top: 3710.0px,
     contents: "row-short",
     line-height: 0,
     height: 16px
@@ -6617,6 +6662,6 @@ export rows = frame {
 
   propertyRow-row-short = frame : PropertyRow.row-short {
     left: 40px,
-    top: 3716px
+    top: 3732px
   }
 }

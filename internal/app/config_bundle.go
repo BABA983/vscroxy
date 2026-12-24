@@ -526,7 +526,7 @@ func (a *app) applySettingsPrepared(s settings, prepared *upstream.Config) error
 	}
 	a.rightSidebar.open = s.RightSidebar
 	if s.RightSidebarWidth > 0 {
-		a.rightSidebar.width = clampRightSidebar(s.RightSidebarWidth)
+		a.rightSidebar.width = rightColumn.clamp(s.RightSidebarWidth)
 	}
 	if s.TablePercent > 0 {
 		a.tablePercent = s.TablePercent

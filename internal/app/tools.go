@@ -75,43 +75,51 @@ func (a *app) toolsPageContent(t *ui.Theme, active bool) {
 		}
 	}
 	a.toolsMenuAction = ""
-	// The search bar above takes the place of the window's title inset.
-	top := t.Space(uikit.SpaceXS)
 	switch a.toolsPage {
 	case "rules", "scripts":
 		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0)).Children(func() {
 			if a.toolsPage != "rules" {
-				uikit.LinkButton("‹ " + locales.Rules()).OnClick(act(a.openRules))
+				// The way back is a row inside the page, its word on the page's
+				// left line.
+				ui.Row().Style(style.Height(uikit.HeightTabs), style.NoShrink(true), style.Align(style.Center), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+					uikit.LinkButton("‹ " + locales.Rules()).OnClick(act(a.openRules))
+				})
 			}
 			ui.Row().Style(style.Grow(1), style.MinHeight(0), style.Align(style.Stretch)).Children(func() {
 				if a.toolsPage == "scripts" {
-					a.scriptsPage(t, top, active)
+					a.scriptsPage(t, active)
 				} else {
-					a.rulesPage(t, top)
+					a.rulesPage(t)
 				}
 			})
 		})
 	case "git":
-		a.gitPage(t, top, active)
+		a.gitPage(t, active)
 	default:
-		a.hostProfilesPage(t, top)
+		a.hostProfilesPage(t)
 	}
+}
+
+// toolRoom is the width Settings has for a tool's page, beside its categories.
+func (a *app) toolRoom() float32 { return a.contentWidth() - settingsNavWidth }
+
+// toolListWidth is the width of a tool's list beside its editor: the usual one,
+// or 220 while the page has no room for both.
+func (a *app) toolListWidth(usual float32) func() float32 {
+	return derive(func() float32 {
+		if a.toolRoom() < 800 {
+			return 220
+		}
+		return usual
+	}).Get
 }
 
 // hostProfilesPage is the profiles in priority order beside the chosen one's
 // hosts file.
-func (a *app) hostProfilesPage(t *ui.Theme, top float32) {
-	c := ui.Current()
-	size := c.Size()
+func (a *app) hostProfilesPage(t *ui.Theme) {
 	h := &a.profiles
-	listWidth := func() float32 {
-		if size.Get().Width < 1000 {
-			return 220
-		}
-		return 268
-	}
-	ui.Column().Style(style.Width(listWidth), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-		ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
+	ui.Column().Style(style.Width(a.toolListWidth(268)), style.NoShrink(true), style.MinHeight(0), style.Padding(0, uikit.PanelPadding, uikit.PanelPadding, uikit.PanelPadding), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
 			uikit.Heading(locales.HostProfiles()).Style(style.TextColor(t.Text), style.Grow(1))
 			uikit.RowIconButton(locales.NewProfile(), locales.NewProfile(), plusIcon).OnClick(act(func() {
 				if a.newProfile("Untitled", "", "") {
@@ -147,7 +155,7 @@ func (a *app) hostProfilesPage(t *ui.Theme, top float32) {
 		})
 	})
 	ui.Divider()
-	ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+	ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceS), uikit.PanelPadding, uikit.PanelPadding, uikit.PanelPadding), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 		ui.DynamicOn(derive(func() int {
 			i, ok := h.chosen()
 			if ok {

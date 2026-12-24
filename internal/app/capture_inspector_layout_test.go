@@ -43,7 +43,7 @@ func TestCaptureDividerKeepsColumnsUntilRelease(t *testing.T) {
 	if !ok {
 		t.Fatal("missing traffic table")
 	}
-	p := ui.Point{X: table.X + table.W + 1, Y: 400}
+	p := ui.Point{X: table.X + table.W, Y: 400}
 	rows := a.captureTable
 	path, ok := tt.Find("api.example.com/projects")
 	if !ok {
@@ -52,7 +52,7 @@ func TestCaptureDividerKeepsColumnsUntilRelease(t *testing.T) {
 	tt.Press(p, 0)
 	rev := a.builds
 	for _, dx := range []float32{-100, -212, 92, -215} {
-		p.X = table.X + table.W + 1 + dx
+		p.X = table.X + table.W + dx
 		tt.MoveTo(p)
 		tt.Frame()
 		current, found := tt.Find("api.example.com/projects")
@@ -119,7 +119,7 @@ func TestCaptureReadingRoom(t *testing.T) {
 				bodies = append(bodies, info.Bounds)
 			}
 		}
-		if len(bodies) != 2 || bodies[0].X >= bodies[1].X || bodies[0].H < 220 || bodies[1].H < 200 {
+		if len(bodies) != 2 || bodies[0].X >= bodies[1].X || bodies[0].H < 200 || bodies[1].H < 170 {
 			t.Fatalf("%v: expected two readable bodies, got %+v", width, bodies)
 		}
 		strip, format := find(locales.ResponsePaneName()), find(locales.ResponseBodyFormatLabel())
@@ -127,7 +127,7 @@ func TestCaptureReadingRoom(t *testing.T) {
 			if bodies[0].Y != bodies[1].Y || format.Y >= strip.Y+strip.H || format.X < strip.X+strip.W {
 				t.Fatalf("tools should follow the tabs: %+v %+v %+v", strip, format, bodies)
 			}
-		} else if format.Y < strip.Y+strip.H || bodies[1].Y-bodies[0].Y > uikit.HeightControl+1 {
+		} else if format.Y < strip.Y+strip.H || bodies[1].Y-bodies[0].Y > uikit.HeightTabs+1 {
 			t.Fatalf("tools should take one row: %+v %+v %+v", strip, format, bodies)
 		}
 		for _, name := range []string{locales.JsonTreeView(), locales.WrapBodyLines(), locales.QueryJson(), locales.FindInText(), locales.CopyShownBody(), locales.SaveBody()} {
@@ -292,7 +292,7 @@ func TestSettingsScrollReachesItsLastRow(t *testing.T) {
 
 // A capture with no rows has no inspector to show, so nothing may keep a
 // split's second pane beside the table: the table fills the window and its
-// toolbar's last icon ends 12 points from the edge.
+// toolbar's last icon ends 12 points from the edge, 7 inside its button.
 func TestEmptyCaptureFillsTheWindow(t *testing.T) {
 	a := workspaceApp()
 	a.flows = nil
@@ -308,11 +308,11 @@ func TestEmptyCaptureFillsTheWindow(t *testing.T) {
 	if !ok || more.W == 0 {
 		t.Fatalf("the toolbar's last button is not drawn: %v", tt.Texts())
 	}
-	if right := more.X + more.W; right != width-12 {
-		t.Fatalf("the toolbar ends at %.1f, want %.1f: %+v", right, float32(width-12), more)
+	if right := more.X + more.W - 7; right != width-12 {
+		t.Fatalf("the toolbar's last icon ends at %.1f, want %.1f: %+v", right, float32(width-12), more)
 	}
 	for _, info := range tt.AccessAll() {
-		if info.Role == ui.RoleSplitter {
+		if info.Role == ui.RoleSplitter && info.Name != locales.ResizeSidebar() {
 			t.Fatalf("a splitter keeps an empty column beside the table: %+v", info.Bounds)
 		}
 	}

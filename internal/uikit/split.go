@@ -64,6 +64,9 @@ func NewDragSize(saved *ui.Signal[float32]) *DragSize {
 
 func (d *DragSize) Begin() { d.held = true }
 
+// Held reports whether a drag is under way.
+func (d *DragSize) Held() bool { return d.held }
+
 func (d *DragSize) Commit() {
 	d.held = false
 	d.saved.Set(d.Live.Peek())

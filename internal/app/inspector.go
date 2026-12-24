@@ -49,7 +49,7 @@ const requestPaneMinHeight = 2*uikit.HeightTabs + uikit.HeightBar + 2*uikit.Heig
 
 // responsePaneMinHeight is the least the response keeps when stacked: its tab
 // row and one row of the table or body beneath it.
-const responsePaneMinHeight = uikit.HeightTabs + uikit.HeightRow
+const responsePaneMinHeight = uikit.HeightPageRow + uikit.HeightRow
 
 const (
 	inspectorSplit = iota
@@ -246,7 +246,7 @@ func (a *app) connectDetail(t *ui.Theme, f flow) {
 	// One row, as every other pane header: the tunnel's name, its views, and
 	// what the exchange says on the right. Nothing here is the page's main
 	// action, so nothing wears the primary button.
-	bar := ui.Row().Style(s.Height(uikit.HeightTabs), s.NoShrink(true), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center))
+	bar := ui.Row().Style(s.Height(uikit.HeightPageRow), s.NoShrink(true), s.Padding(0, uikit.PageIconInset), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center))
 	size := a.workbench.layoutSize(bar.Size())
 	bar.Children(func() {
 		ui.Show(func() bool { return size.Get().Width >= uikit.Scaled(300) }, func() { a.captureStepper(t) })
@@ -408,7 +408,6 @@ func (a *app) splitInspector(f flow, bar *ui.Memo[captureBar]) {
 // Measure the space left after the URL, saved link and capture tools. A short
 // inspector shows one side at a time without writing back a cramped split.
 func (a *app) exchangePanes(key string, percent *float32, reset float32, request, response func(), editing bool) {
-	t := ui.Untrack(ui.Current().Theme)
 	area := ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill))
 	size := a.workbench.layoutSize(area.Size())
 	area.Children(func() {
@@ -434,7 +433,7 @@ func (a *app) exchangePanes(key string, percent *float32, reset float32, request
 					initial = 0
 				}
 				side := ui.NewSignal(initial)
-				ui.Row().Style(s.Height(uikit.HeightTabs), s.Align(s.Center), s.Padding(0, t.Space(uikit.SpaceL)), s.NoShrink(true)).Children(func() {
+				ui.Row().Style(s.Height(uikit.HeightPageRow), s.Align(s.Center), s.Padding(0, uikit.PanelPadding), s.NoShrink(true)).Children(func() {
 					uikit.Segmented(side, locales.Request(), locales.Response()).Label(locales.RequestAndResponse())
 					ui.Spacer()
 					if !a.workbench.focused && !a.inspectorDetached {
@@ -820,7 +819,7 @@ func capturePaneLabel(t *ui.Theme, title string, icon *ui.SVG, spare float32) {
 	if spare < uikit.IconInline+gap+paneTitleWidth(title, false)+t.Space(uikit.SpaceM) {
 		return
 	}
-	ui.Row().Style(s.Align(s.Center), s.Gap(gap), s.NoShrink(true)).Children(func() {
+	ui.Row().Style(s.Align(s.Center), s.Gap(gap), s.NoShrink(true), s.MarginStart(t.Space(uikit.SpaceS))).Children(func() {
 		uikit.Glyph(icon)
 		uikit.BodyStrong(title).Style(s.SingleLine(true))
 	})
@@ -998,7 +997,11 @@ func protocolTabRow(selected *int, prefix string, labels []string, width float32
 	t := ui.Untrack(c.Theme)
 	fit := width <= 0 || paneTabsWidth(labels, nil, nil, true)+2*t.Space(uikit.SpaceL) <= width
 	tab := bindField(selected)
-	ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	start := t.Space(uikit.SpaceS)
+	if !fit {
+		start = t.Space(uikit.SpaceXS)
+	}
+	ui.Row().Style(s.Height(uikit.HeightPageRow), s.NoShrink(true), s.Padding(0, uikit.PanelPadding, 0, start), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 		if fit {
 			uikit.Tabs(tab, prefix, labels...).Style(s.Grow(1))
 			return
@@ -1038,7 +1041,7 @@ func (a *app) collapsedRequestTabs(t *ui.Theme, selected *int, views []paneView,
 			break
 		}
 	}
-	ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightPageRow), s.Padding(0, uikit.PageIconInset, 0, t.Space(uikit.SpaceXS)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 		uikit.ToolbarSelect(current, func(m *ui.Menu) {
 			for _, v := range views {
 				m.Item(paneMenuLabel(v)).Checked(v.view == *selected).OnClick(func() {
@@ -1781,14 +1784,12 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 	})
 	// The body's tools belong to the body view alone.
 	if !inline && before == resViewBody && (tools.view != nil || tools.body != nil) {
-		// The editor aligns with the request form; a capture aligns with the header table.
-		top, bottom := t.Space(uikit.SpaceM), t.Space(uikit.SpaceXL)
+		// The code starts level with the request's beside it.
+		bottom := t.Space(uikit.SpaceM)
 		if tools.reading {
-			top, bottom = 0, 0
-		} else if captured {
-			top, bottom = t.Space(uikit.SpaceHair), t.Space(uikit.SpaceXS)
+			bottom = 0
 		}
-		ui.Row().Style(s.Height(uikit.HeightRow+t.Space(uikit.SpaceXS)), s.NoShrink(true), s.Width(s.Fill), s.Margin(top, 0, bottom, 0), s.Padding(0, t.Space(uikit.SpaceL), 0, t.Space(uikit.SpaceS)), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Height(uikit.HeightTabs), s.NoShrink(true), s.Width(s.Fill), s.Margin(0, 0, bottom, 0), s.Padding(0, t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceS)), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center)).Children(func() {
 			if tools.view != nil {
 				tools.view(compactView)
 			}
@@ -2155,7 +2156,7 @@ func bodyFormatLabel(side int) string {
 
 // inspectorPaneBar names an exchange-wide view and gives the way back.
 func (a *app) inspectorPaneBar(t *ui.Theme, title, note string) {
-	ui.Row().Style(s.Height(uikit.HeightControl), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Height(uikit.HeightTabs), s.NoShrink(true), s.Padding(0, uikit.PanelPadding, 0, pageControlInset), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 		uikit.IconButton(locales.BackToRequestAndResponse(), locales.RequestAndResponse(), backIcon).OnClick(act(func() {
 			a.inspect.pane = inspectorSplit
 		}))

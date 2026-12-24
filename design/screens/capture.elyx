@@ -8,6 +8,7 @@ import "tokens/colors.elyx" as Colors
 import "tokens/sizes.elyx" as Sizes
 import "controls/button.elyx" as Button
 import "controls/text.elyx" as Text
+import "controls/segmented.elyx" as Segmented
 import "controls/quietButton.elyx" as QuietButton
 import "blocks/emptyState.elyx" as EmptyState
 import "blocks/shell.elyx" as Shell
@@ -32,25 +33,26 @@ export capture = frame {
   }
 
   records = frame : CaptureTable.table {
-    left: 222px,
-    top: 72px,
+    left: 223px,
+    top: 76px,
     corner-radius: [0px, 0px, 0px, Sizes.radii.panel]
   }
 
   detail = frame : Inspector.side {
-    left: 899px,
-    top: 72px
+    left: 899.5px,
+    top: 76px
   }
 }
 
-// The bottom panel lies over the lower end of the page.
+// The bottom panel lies over the lower end of the page. The inspector is then
+// too low for two halves, so it shows one at a time.
 export capture-console = frame {
   left: 1340px,
   top: 0px,
   width: 1280px,
   height: 800px,
   overflow: .clip,
-  children: [shell, records, detail, panel],
+  children: [shell, records, detail, which, focus, panel],
 
   shell = frame : Shell.window {
     left: 0px,
@@ -66,10 +68,10 @@ export capture-console = frame {
   }
 
   records = frame : CaptureTable.table {
-    left: 222px,
-    top: 72px,
-    height: 437px,
-    corner-radius: [0px, 0px, 0px, Sizes.radii.panel],
+    left: 223px,
+    top: 76px,
+    height: 433px,
+    corner-radius: 0px,
 
     rows {
 
@@ -80,33 +82,85 @@ export capture-console = frame {
   }
 
   detail = frame : Inspector.side {
-    left: 899px,
-    top: 72px,
-    height: 437px,
+    left: 899.5px,
+    top: 76px,
+    height: 433px,
 
     request {
-      height: 224px
+      height: 40px,
+
+      headers {
+        display: .none
+      }
+
+      views {
+
+        views {
+          display: .none
+        }
+
+        cookies {
+          display: .none
+        }
+      }
     }
 
     response {
-      height: 129px,
+      height: 281px,
+      border: {color: Colors.colors.background, width: 0px},
+      padding: 0px,
       overflow: .clip
     }
   }
 
+  which = frame : Segmented.small {
+    left: 912.5px,
+    top: 196px,
+
+    @with-variant(Segmented.segment)
+    on {
+
+      label {
+        contents: "请求"
+      }
+    }
+
+    @with-variant(Segmented.segment-on)
+    off {
+
+      label {
+        contents: "响应"
+      }
+    }
+  }
+
+  focus = frame {
+    right: 12px,
+    top: 194px,
+    layout: {stack: {align-items: .center, item-gap: 0px}},
+    children: [only],
+
+    only = frame : Button.secondary {
+
+      label {
+        contents: "聚焦检查器"
+      }
+    }
+  }
+
   panel = frame : Shell.bottom-panel {
-    left: 222px,
+    left: 223px,
     top: 509px
   }
 }
 
-// The narrowest window. Below 1000 points of content the inspector moves
-// under the list and keeps 44% of the height.
+// The smallest window. Below 1000 points of content the inspector moves under
+// the list.
 export capture-narrow = frame {
   left: 0px,
   top: 860px,
   width: 960px,
-  height: 700px,
+  height: 640px,
   overflow: .clip,
   children: [shell, records, detail],
 
@@ -114,14 +168,34 @@ export capture-narrow = frame {
     left: 0px,
     top: 0px,
     width: 100%,
-    height: 100%
+    height: 100%,
+
+    side {
+
+      sessions {
+        top: 351px
+      }
+
+      divide {
+        top: 375px
+      }
+
+      saved {
+        top: 376px
+      }
+
+      note {
+        top: 428px
+      }
+    }
   }
 
   records = frame : CaptureTable.table {
-    left: 222px,
-    top: 72px,
-    width: 738px,
-    height: 350px,
+    left: 223px,
+    top: 76px,
+    width: 737px,
+    height: 317px,
+    corner-radius: 0px,
 
     bar {
 
@@ -136,9 +210,8 @@ export capture-narrow = frame {
   }
 
   detail = frame : Inspector.under {
-    left: 222px,
-    top: 422px,
-    width: 738px,
+    left: 223px,
+    top: 393px,
     corner-radius: [0px, 0px, 0px, Sizes.radii.panel]
   }
 }
@@ -205,35 +278,35 @@ export capture-empty = frame {
   }
 
   bar = frame : CaptureTable.toolbar-wide {
-    left: 222px,
-    top: 72px
+    left: 223px,
+    top: 76px
   }
 
   sources-hint = text : Text.small {
     left: 20px,
-    top: 305px,
+    top: 313px,
     contents: "App 和域名会随流量到达显示在这里。",
     width: 180px,
     fill: Colors.colors.muted-foreground
   }
 
   nothing = frame : EmptyState.empty {
-    left: 222px,
-    top: 104px,
-    width: 1058px,
-    height: 668px,
+    left: 223px,
+    top: 116px,
+    width: 1057px,
+    height: 655px,
 
     mark {
+      display: .none
+    }
+
+    hint {
       display: .none
     }
 
     title {
       contents: "抓包已停止",
       height: 28px
-    }
-
-    hint {
-      display: .none
     }
 
     actions {
@@ -253,5 +326,224 @@ export capture-empty = frame {
         }
       }
     }
+  }
+}
+
+// The sidebar folded: the page takes its room.
+export capture-folded = frame {
+  left: 0px,
+  top: 1720px,
+  width: 1280px,
+  height: 800px,
+  overflow: .clip,
+  children: [shell, records, detail],
+
+  shell = frame : Shell.window-folded {
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  records = frame : CaptureTable.table {
+    left: 9px,
+    top: 76px,
+    width: 813.5px,
+    corner-radius: [0px, 0px, 0px, Sizes.radii.panel],
+
+    bar {
+
+      find {
+        display: .none
+      }
+
+      find-wide {
+        display: .visible,
+        width: 202px,
+        min-width: 202px
+      }
+
+      kinds {
+        width: 100%
+      }
+
+      follow {
+        width: 28px,
+        padding: [0px, 7px],
+
+        label {
+          display: .none
+        }
+      }
+    }
+
+    heads {
+
+      status {
+        width: 72px,
+        min-width: 72px
+      }
+
+      method {
+        width: 80px,
+        min-width: 80px
+      }
+
+      host {
+        width: 160px,
+        min-width: 160px
+      }
+
+      client {
+        width: 132px,
+        min-width: 132px
+      }
+    }
+
+    rows {
+
+      row-1 {
+
+        status {
+          width: 72px,
+          min-width: 72px
+        }
+
+        method {
+          width: 80px,
+          min-width: 80px
+        }
+
+        host {
+          width: 160px,
+          min-width: 160px
+        }
+
+        client {
+          width: 132px,
+          min-width: 132px
+        }
+      }
+
+      row-2 {
+
+        status {
+          width: 72px,
+          min-width: 72px
+        }
+
+        method {
+          width: 80px,
+          min-width: 80px
+        }
+
+        host {
+          width: 160px,
+          min-width: 160px
+        }
+
+        client {
+          width: 132px,
+          min-width: 132px
+        }
+      }
+
+      row-3 {
+
+        status {
+          width: 72px,
+          min-width: 72px
+        }
+
+        method {
+          width: 80px,
+          min-width: 80px
+        }
+
+        host {
+          width: 160px,
+          min-width: 160px
+        }
+
+        client {
+          width: 132px,
+          min-width: 132px
+        }
+      }
+
+      row-4 {
+
+        status {
+          width: 72px,
+          min-width: 72px
+        }
+
+        method {
+          width: 80px,
+          min-width: 80px
+        }
+
+        host {
+          width: 160px,
+          min-width: 160px
+        }
+
+        client {
+          width: 132px,
+          min-width: 132px
+        }
+      }
+
+      row-5 {
+
+        status {
+          width: 72px,
+          min-width: 72px
+        }
+
+        method {
+          width: 80px,
+          min-width: 80px
+        }
+
+        host {
+          width: 160px,
+          min-width: 160px
+        }
+
+        client {
+          width: 132px,
+          min-width: 132px
+        }
+      }
+
+      row-6 {
+
+        status {
+          width: 72px,
+          min-width: 72px
+        }
+
+        method {
+          width: 80px,
+          min-width: 80px
+        }
+
+        host {
+          width: 160px,
+          min-width: 160px
+        }
+
+        client {
+          width: 132px,
+          min-width: 132px
+        }
+      }
+    }
+  }
+
+  detail = frame : Inspector.side-wide {
+    left: 822.5px,
+    top: 76px
   }
 }

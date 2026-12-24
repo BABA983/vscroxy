@@ -63,6 +63,7 @@ export insets = tokens {
   control: 12px,
   control-small: 8px,
   panel: 12px,
+  page-icon: 9px,
   popover: 16px,
   dialog: 24px,
   tip-x: 4px,
@@ -79,6 +80,8 @@ export insets = tokens {
 export heights = tokens {
   bar: 40px,
   tabs: 32px,
+  document-tabs: 36px,
+  page-row: 40px,
   status: 24px,
   footer: 28px,
   control: 28px,

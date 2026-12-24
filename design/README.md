@@ -73,6 +73,7 @@ elyx render screens/capture.elyx --ref capture --no-annotations --scale 2 --cont
 ## 画的时候要知道
 
 - 英文同一段字，Elyx 和应用的宽度会差 0–4 点，中文一致。这是字形取整造成的，不用调字距。
+- 标签里的中文，Elyx 比应用低半点，英文高半点。图标和文字齐不齐，以应用为准。
 - Elyx 会把一行中文多算 1 点，13 号中文用 `line-heights.body-chinese`，算出来才是应用的 20。
 - Elyx 的阴影模糊值是 `tokens.go` 里的一半。
 - 深色里的透明底色要在 `colors.dark.elyx` 里重写一遍，不会自动跟着正文色变。

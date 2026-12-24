@@ -601,7 +601,7 @@ func (a *app) mcpResponse(t *ui.Theme, d *requestDocument) {
 	u := d.mcpState()
 	tab := bindField(&u.responseTab)
 	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-		ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, uikit.PanelPadding, 0, t.Space(uikit.SpaceS)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 			uikit.Tabs(tab, "MCP response", locales.Timeline(), locales.Result(), locales.CatalogTab(), locales.Session()).Style(style.Grow(1))
 			ui.Show(derive(func() bool { return u.session != nil && u.session.snapshot().busy }).Get, func() {
 				a.actionButton("request.mcp-cancel", locales.CancelRequest())

@@ -211,11 +211,10 @@ func TestCapturedExampleRefusesIncompleteBinaryAndConflictingWrites(t *testing.T
 	}
 }
 
-// The captured header keeps the rhythm the mock fixes: the Saved link's row
-// is 20 points directly under the header row, the URL row starts 8 below it
-// (4 below the header when nothing matched), and the request tab row starts 8
-// below the URL row. The row that holds the icons fills the pane, so the last
-// one ends at its 12-point padding.
+// The captured header is page rows, one right under the other: the header, the
+// Saved link's own 32-point row when there is a match, the URL, the tabs. The
+// row that holds the icons fills the pane, so the last one ends on its
+// 12-point line.
 func TestCapturedHeaderRhythm(t *testing.T) {
 	near := func(a, b float32) bool { return math.Abs(float64(a-b)) < 0.01 }
 	for _, width := range []int{1280, 960, 880} {
@@ -245,24 +244,24 @@ func TestCapturedHeaderRhythm(t *testing.T) {
 				}
 				if matched {
 					saved := rows.savedRow.Bounds()
-					if !near(saved.H, 20) {
-						t.Errorf("Saved row height = %v, want 20", saved.H)
+					if !near(saved.H, 32) {
+						t.Errorf("Saved row height = %v, want 32", saved.H)
 					}
 					if !near(saved.Y, head.Y+head.H) {
 						t.Errorf("Saved row starts %.1f below the header, want 0", saved.Y-(head.Y+head.H))
 					}
-					if !near(urlRow.Y, saved.Y+saved.H+8) {
-						t.Errorf("URL row starts %.1f below the Saved row, want 8", urlRow.Y-(saved.Y+saved.H))
+					if !near(urlRow.Y, saved.Y+saved.H) {
+						t.Errorf("URL row starts %.1f below the Saved row, want 0", urlRow.Y-(saved.Y+saved.H))
 					}
-				} else if !near(urlRow.Y, head.Y+head.H+4) {
-					t.Errorf("URL row starts %.1f below the header, want 4", urlRow.Y-(head.Y+head.H))
+				} else if !near(urlRow.Y, head.Y+head.H) {
+					t.Errorf("URL row starts %.1f below the header, want 0", urlRow.Y-(head.Y+head.H))
 				}
 				label := locales.RequestPaneName()
-				gap := float32(8)
+				gap := float32(0)
 				if width == 880 {
 					// The compact inspector centers its side switch in the tab row.
 					label = locales.RequestAndResponse()
-					gap += 4
+					gap = 8
 				}
 				tab, ok := tt.Find(label)
 				if !ok {

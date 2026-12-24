@@ -409,7 +409,11 @@ func grpcTabRow(selected *ui.Signal[int], prefix string, labels []string, width 
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	fit := width <= 0 || paneTabsWidth(labels, nil, nil, true)+2*t.Space(uikit.SpaceL) <= width
-	ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	start := t.Space(uikit.SpaceS)
+	if !fit {
+		start = t.Space(uikit.SpaceXS)
+	}
+	ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, uikit.PanelPadding, 0, start), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 		if fit {
 			uikit.Tabs(selected, prefix, labels...).Style(style.Grow(1))
 			return
@@ -476,7 +480,7 @@ func (a *app) grpcResponse(t *ui.Theme, d *requestDocument) {
 	g := d.grpcState()
 	tab := bindField(&g.responseTab)
 	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-		ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, uikit.PanelPadding, 0, t.Space(uikit.SpaceS)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 			// The tabs scroll rather than clip when the pane is narrow: the
 			// response pane's own row does the same.
 			uikit.TabStrip(func() {

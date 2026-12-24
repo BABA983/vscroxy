@@ -244,7 +244,7 @@ func (a *app) socketIOResponse(t *ui.Theme, d *requestDocument) {
 		return out
 	})
 	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-		ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, uikit.PanelPadding), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 			uikit.Body(locales.SocketIoMessages()).Style(style.Grow(1))
 			ui.Show(observeValue(func() bool { return u.session != nil }).Get, func() {
 				uikit.Meta(derive(func() string { return stateLabel(snapshot().state) }).Get).Style(style.SingleLine(true))

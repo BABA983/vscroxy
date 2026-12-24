@@ -63,9 +63,15 @@ const (
 	// Bar heights, as in Proxyman and Xcode: the title bar, a pane header or
 	// filter bar, and the one-row strip that holds a sidebar heading or the
 	// activity line.
-	HeightBar    = 40
-	HeightTabs   = 32
-	HeightStatus = 24 // the activity strip's one row and a sidebar section heading
+	HeightBar  = 40
+	HeightTabs = 32
+	// HeightDocumentTabs is the strip over the page: SpaceXS of shell, then an
+	// open tab of 32 that stands on the page's top edge. HeightPageRow is a row
+	// across the page or a column beside it: the breadcrumb, the address, a
+	// toolbar, a pane's tabs. A row inside a pane is HeightTabs.
+	HeightDocumentTabs = 36
+	HeightPageRow      = 40
+	HeightStatus       = 24 // the activity strip's one row and a sidebar section heading
 	// HeightFooter is the footer bar under the window: its actions, counts and
 	// the tools that are on.
 	HeightFooter = 28
@@ -99,6 +105,9 @@ const (
 	ControlPaddingX      = 12 // a default control, left and right
 	ControlPaddingXSmall = 8  // a small control, a chip, a row's sides
 	PanelPadding         = 12 // a panel's content and a pane header's sides
+	// PageIconInset is what a row leaves before or after a RowIconButton so
+	// the glyph, not its button, lies on the PanelPadding line.
+	PageIconInset        = PanelPadding - (HeightRowAction-IconInline)/2
 	TipPaddingX          = 4
 	TipPaddingY          = 2
 	ToastPaddingX        = 16

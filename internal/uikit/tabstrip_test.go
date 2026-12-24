@@ -113,3 +113,40 @@ func TestTabStripWheelMovesSideways(t *testing.T) {
 		t.Fatalf("the wheel moved the strip %.0f, want 120", got)
 	}
 }
+
+// A tab opened at a cut edge of the strip comes in whole: its feet and outline
+// clear the fade that says more tabs follow.
+func TestOpenTabClearsTheFade(t *testing.T) {
+	const width, clear = 600, 24 + tabFoot // the fade, then a foot
+	active := ui.NewSignal(1)
+	tt := ui.NewTester(func() {
+		DocumentTabs(DocumentTabsOptions{Tabs: func() []DocumentTab {
+			tabs := []DocumentTab{{Title: "Live", Fixed: true}}
+			for i := 1; i <= 8; i++ {
+				open := active.Get() == i
+				tabs = append(tabs, DocumentTab{Title: fmt.Sprintf("Request number %d", i), Closable: true, Active: open, Reveal: open})
+			}
+			return tabs
+		}})
+	}, width, 36)
+	tt.Frame()
+	live, _ := tt.Find("Live")
+	start := live.X + live.W + 2 - tabFoot // the strip leaves the first tab's foot its room
+	for _, i := range []int{1, 5, 7, 8, 6, 3, 2, 1} {
+		active.Set(i)
+		tt.Frame()
+		tt.Frame()
+		tab, ok := tt.Find(fmt.Sprintf("Request number %d", i))
+		if !ok {
+			t.Fatalf("no tab %d", i)
+		}
+		left, right := tab.X-start, width-tab.X-tab.W
+		// At either end of the strip there is no fade, only the foot.
+		if i == 1 && left != tabFoot || i == 8 && right != tabFoot {
+			t.Errorf("tab %d has %g before it and %g after, want %d at the strip's end", i, left, right, tabFoot)
+		}
+		if i > 1 && left < clear || i < 8 && right < clear {
+			t.Errorf("tab %d has %g before it and %g after, want %d", i, left, right, clear)
+		}
+	}
+}

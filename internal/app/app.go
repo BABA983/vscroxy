@@ -1311,7 +1311,7 @@ func newApp() *app {
 		a.workbench.sidebarHidden = saved.SidebarHidden
 		a.rightSidebar.open = saved.RightSidebar
 		if saved.RightSidebarWidth > 0 {
-			a.rightSidebar.width = clampRightSidebar(saved.RightSidebarWidth)
+			a.rightSidebar.width = rightColumn.clamp(saved.RightSidebarWidth)
 		}
 		a.showJSONPath = saved.ShowJSONPath
 		a.regions, a.shutRegions = nil, slices.Clone(saved.SidebarClosed)
@@ -2554,25 +2554,6 @@ func (a *app) windowContent() {
 	// raised canvas panel. The root paints chrome itself: a clear root let
 	// the desktop's wallpaper through the title bar and the gutters between
 	// the cards.
-	main := func() {
-		ui.Column().Disabled(a.bottomPanel().maximized.Get).DimDisabled(false).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-			a.mainColumn(t)
-			a.panelSpace(false)
-		})
-	}
-	// The third column belongs to a request tab, as VS Code's secondary side
-	// bar belongs to its editor.
-	content := func() {
-		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Height(style.Fill)).Children(func() {
-			ui.Show(derive(func() bool { return a.rightSidebarShown() }), func() {
-				a.rightSidebarSplit(main)
-			}, main)
-		})
-	}
-	// The sidebar stays beside every screen until the window is too narrow
-	// or a screen takes the window; the choice is followed, so a resize or a
-	// hidden sidebar moves it without remaking the content.
-	sidebarShown := derive(a.sidebarShown)
 	windowColumn := ui.Column().Ref(&a.workbench.content).Focusable().Role(ui.RoleMain).Label(locales.MainWindow()).Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(uikit.P.Window))
 	// LIVE with traffic gives the keys to its list: the tick that runs with
 	// the first frame asks for it, and an AutoFocus here would take them back
@@ -2586,14 +2567,24 @@ func (a *app) windowContent() {
 		// Postman have: macOS's traffic lights sit at its start.
 		a.shell(t)
 		a.panelHost(func() {
-			// Only the sidebar's own part comes and goes: the content keeps
-			// its widgets, and the focus in them, as the sidebar toggles.
-			ui.Show(sidebarShown, func() {
-				ui.Column().Style(style.Width(a.workbench.leftSize.Live.Get), style.NoShrink(true), style.Height(style.Fill)).Children(func() { a.sidebar() })
-				a.sidebarGutter()
+			// The side columns come and go: the page keeps its widgets, and
+			// the focus in them.
+			cols := &a.workbench.columns
+			left, right := func() float32 { return cols.widths.Get()[0] }, func() float32 { return cols.widths.Get()[1] }
+			side := func(width func() float32, content func()) {
+				ui.Show(func() bool { return width() > 0 }, func() {
+					ui.Column().Style(style.Width(width), style.NoShrink(true), style.Height(style.Fill)).Children(content)
+				})
+			}
+			side(left, a.sidebar)
+			ui.Column().Disabled(a.bottomPanel().maximized.Get).DimDisabled(false).Style(style.Grow(1), style.MinWidth(0), style.Height(style.Fill),
+				style.MarginLeft(func() float32 { return leadingShell(left()) - left() }), style.MarginRight(func() float32 { return min(right(), columnGutter) })).Children(func() {
+				a.panel(t)
+				a.panelSpace(false)
 			})
-			content()
-			ui.Show(sidebarShown, func() { a.sidebarGrip(t) })
+			side(right, a.rightSidebarView)
+			ui.Show(derive(a.sidebarFits), func() { a.columnDivider(&cols.left, locales.ResizeSidebar()) })
+			ui.Show(derive(a.rightSidebarShown), func() { a.columnDivider(&cols.right, locales.ResizeRightSidebar()) })
 		})
 		a.footer(t)
 	})
@@ -2940,156 +2931,27 @@ func (a *app) checkpointWorkspace() {
 	a.saveRequestFrame()
 }
 
-// mainColumn is everything beside the sidebar: the content panel.
-func (a *app) mainColumn(t *ui.Theme) {
-	a.panel(t)
-}
-
-// sidebarGutter is the space between the sidebar card and the content card:
-// the shell shows through it, and the pointer drags its divider to resize the
-// sidebar.
-const (
-	sidebarGutter float32 = 2
-	sidebarGrip   float32 = 8
-)
-
-func (a *app) sidebarGutter() {
-	// The gutter is the shell's own surface: on macOS the window's root is
-	// clear, so a gap that paints nothing shows the desktop instead.
-	ui.Box().Style(style.Width(sidebarGutter), style.NoShrink(true), style.Height(style.Fill), style.Background(uikit.P.Window))
-}
-
-// sidebarGrip is the handle that resizes the sidebar, and the line that shows
-// where the gutter is. The handle spans 8 DIPs over both cards, so the pointer
-// finds it without aiming at the 2 DIPs of gutter; the line is invisible at
-// rest and the text color at 32% while the pointer is over the handle or drags
-// it. It comes after the content in the row so it takes the pointer over it.
-func (a *app) sidebarGrip(t *ui.Theme) {
-	hovered, held := ui.NewSignal(false), ui.NewSignal(false)
-	size := a.workbench.leftSize
-	var fromX, fromWidth float32
-	handle := ui.Box().Style(style.Position(style.Absolute), style.Left(func() float32 { return size.Live.Get() - sidebarGrip/2 }),
-		style.Width(sidebarGrip), style.Top(0), style.Bottom(0), style.Cursor(style.CursorResizeEW))
-	a.bottom.join(&panelSeam{
-		size:     size,
-		position: func() ui.Rect { r := handle.Bounds(); r.X = size.Live.Peek() + sidebarGutter/2; return r },
-		start: func() func(float32) {
-			initial := a.sidebarWidth
-			return func(dx float32) { size.Live.Set(clampSidebar(initial + dx)) }
-		},
-		reset: func() { a.sidebarWidth = 220 },
-	})
-	finish := func(end func()) {
-		if held.Peek() {
-			held.Set(false)
-			end()
-			a.workbench.resizing.Set(false)
-		}
-	}
-	ui.OnCleanup(func() { finish(size.Cancel) })
-	handle.KeepFocus().OnHover(hovered.Set)
-	handle.OnPointer(func(ev ui.PointerEvent) {
-		switch ev.Kind {
-		case ui.PointerPress:
-			if ev.Button != 0 {
-				return
-			}
-			if ev.Clicks == 2 {
-				// A double click puts the sidebar back to its usual width.
-				a.sidebarWidth = 220
-				held.Set(false)
-				changed()
-				return
-			}
-			fromX, fromWidth = ev.Window.X, a.sidebarWidth
-			size.Begin()
-			a.workbench.resizing.Set(true)
-			held.Set(true)
-		case ui.PointerMove:
-			if !held.Peek() {
-				return
-			}
-			size.Live.Set(clampSidebar(fromWidth + ev.Window.X - fromX))
-		case ui.PointerRelease:
-			finish(size.Commit)
-		case ui.PointerCancel:
-			finish(size.Cancel)
-		}
-	})
-	handle.Children(func() {
-		// The line lights at once under the pointer or while dragged, and
-		// goes out at once: the attribute is switched, not painted over, so
-		// nothing of the last frame is left in place. It starts below the
-		// document tab strip: lit through that band it looked like a stray
-		// tick crossing the tabs, while the handle itself still takes the
-		// pointer over the whole height.
-		ui.Box().Style(style.Position(style.Absolute), style.Left((sidebarGrip-sidebarGutter)/2), style.Width(sidebarGutter), style.Top(uikit.HeightTabs), style.Bottom(0),
-			style.When(func() bool { return held.Get() || hovered.Get() }, style.Background(uikit.WashDivider)))
-	})
-}
-
-// clampSidebar keeps the sidebar between a size it can be read at and one that
-// leaves the content most of the window.
-func clampSidebar(w float32) float32 {
-	return min(max(w, 180), 520)
-}
-
-// panel is the raised content surface: every screen floats on it as one
-// canvas panel, rounded and edged, inset from the window's chrome on the
-// right, and on the left too while the sidebar is away. It runs flush under
-// the title bar and above the footer, so the shell reads as one frame.
+// panel is the page's column: what is wrong with the app, if anything, then the
+// document strip and the card its open tab belongs to.
 func (a *app) panel(t *ui.Theme) {
-	size := ui.Current().Size()
-	// A row of three: the gutter, the panel, and the gutter at the window's
-	// right edge. Padding on the panel itself would join its own size and
-	// push it past the edge.
-	// The content is a card on the shell: no edge and no shadow, told apart
-	// by its surface alone, as the sidebar beside it is.
-	ui.Row().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
-		// The shell runs down the panel's left side only while the sidebar
-		// is away, which a narrow window makes it.
-		ui.Box().Style(style.Width(derive(func() float32 {
-			size.Get()
-			if a.sidebarShown() {
-				return 0
-			}
-			return t.Space(uikit.SpaceM)
-		}).Get), style.NoShrink(true), style.Height(style.Fill))
-		// The content card meets the window's right edge, so only the corners
-		// that face the shell are round: the left ones once the sidebar is
-		// gone, and the right ones while the third column is beside it.
-		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Height(style.Fill), style.Background(uikit.P.Background), style.Overflow(style.Clip),
-			style.Dynamic(derive(func() style.Attr {
-				size.Get()
-				radii := [4]float32{uikit.RadiusPanel, 0, 0, uikit.RadiusPanel}
-				if !a.sidebarShown() {
-					radii[0], radii[3] = uikit.RadiusPanel, uikit.RadiusPanel
-				}
-				if a.rightSidebarShown() {
-					radii[1], radii[2] = uikit.RadiusPanel, uikit.RadiusPanel
-				}
-				return style.Radius(radii[0], radii[1], radii[2], radii[3])
-			}).Get)).Children(func() {
-			ui.Show(observeValue(func() bool { return a.srv == nil && a.errText != "" }), func() {
-				uikit.Callout(uikit.CalloutDanger, locales.ProxyUnavailable(a.errText), nil).Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)))
-			})
-			ui.Show(observeValue(func() bool { return a.requestsProblem != "" || a.envsProblem != "" }), func() {
-				ui.Column().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-					uikit.Callout(uikit.CalloutDanger, locales.LocalAssetsProtectedSavingDisabled(), func() {
-						uikit.SecondaryButton(locales.ReloadLocalAssets()).OnClick(act(a.loadRequestAssets))
-					})
-					for _, problem := range []string{a.requestsProblem, a.envsProblem} {
-						if problem != "" {
-							uikit.ErrorText(problem)
-						}
-					}
-					uikit.Meta(locales.OriginalFilesLeftUntouchedRepair())
-				})
-			})
-			// The content follows its own page, so the column around it
-			// stays while a screen changes inside it.
-			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0)).Children(func() { a.desktopContent() })
+	ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinWidth(0), style.MinHeight(0)).Children(func() {
+		ui.Show(observeValue(func() bool { return a.srv == nil && a.errText != "" }), func() {
+			uikit.Callout(uikit.CalloutDanger, locales.ProxyUnavailable(a.errText), nil).Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)))
 		})
+		ui.Show(observeValue(func() bool { return a.requestsProblem != "" || a.envsProblem != "" }), func() {
+			ui.Column().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+				uikit.Callout(uikit.CalloutDanger, locales.LocalAssetsProtectedSavingDisabled(), func() {
+					uikit.SecondaryButton(locales.ReloadLocalAssets()).OnClick(act(a.loadRequestAssets))
+				})
+				for _, problem := range []string{a.requestsProblem, a.envsProblem} {
+					if problem != "" {
+						uikit.ErrorText(problem)
+					}
+				}
+				uikit.Meta(locales.OriginalFilesLeftUntouchedRepair())
+			})
+		})
+		a.desktopContent()
 	})
 }
 
@@ -3555,9 +3417,9 @@ func (a *app) followActiveTab() {
 // with the half's own actions beside it, so no heading below repeats the
 // switch. It only changes the list; the open tabs stay.
 func (a *app) sidebarModeSwitch(t *ui.Theme) {
-	// The row is as tall as the tab strip beside it, so the switch and the
-	// tabs share one line across the window.
-	ui.Row().Style(style.NoShrink(true), style.Height(uikit.HeightTabs), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center), style.Padding(0, t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceL))).Children(func() {
+	// The open tab stands SpaceXS below the strip's top; this row's middle is
+	// that tab's, so the switch and the tabs share one line across the window.
+	ui.Row().Style(style.NoShrink(true), style.Height(uikit.HeightPageRow), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center), style.Padding(0, uikit.PanelPadding)).Children(func() {
 		// Icons, as Postman's sidebar and VS Code's activity bar switch
 		// places: three words would fill a narrow sidebar on their own. Each
 		// tip names the place and the shortcut that goes there.
@@ -3689,10 +3551,9 @@ func (a *app) sessionsPane(t *ui.Theme) {
 	}).Style(style.Grow(1), style.MinHeight(0))
 }
 
-// collectionsHeadingActions keeps import next to the new request action.
+// collectionsHeadingActions leave the search the row: only the new request has
+// a button of its own.
 func (a *app) collectionsHeadingActions() {
-	uikit.RowIconButton(locales.ImportCenter(), locales.ImportCenter(), lucide.FileUp()).OnClick(act(a.openImportCenter))
-	uikit.RowIconButton(locales.ExportCenter(), locales.ExportCenter(), lucide.FileDown()).OnClick(act(func() { a.exportCenterOpen = true }))
 	uikit.MoreMenu(locales.CollectionOptions(), a.collectionsMenu)
 	// With nothing saved yet the tree's own row is the way to a request:
 	// one entry rather than two.
@@ -3710,7 +3571,7 @@ func (a *app) collectionsPane(t *ui.Theme) {
 		// The search and the tree's own actions share one row above the
 		// tree, so a three-way sidebar switch keeps its whole labels and
 		// what is typed still is not scrolled away with the rows.
-		ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS)), style.Margin(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
+		ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS)), style.Margin(t.Space(uikit.SpaceHair), uikit.PageIconInset, t.Space(uikit.SpaceCompact), uikit.PanelPadding)).Children(func() {
 			query := bindField(&a.requestQuery)
 			field, input := uikit.PaneSearchFieldInput(query, locales.SearchCollections(), locales.Search())
 			field.Style(style.Grow(1), style.MinWidth(0))
@@ -3729,17 +3590,6 @@ func (a *app) collectionsPane(t *ui.Theme) {
 			})
 			ui.Show(func() bool { return query.Get() != "" }, func() {
 				uikit.RowIconButton(locales.ClearFilters(), locales.ClearFilters(), closeIcon).OnClick(clearQuery)
-			}, func() {
-				ui.Show(observeValue(func() bool { return len(a.requests)+len(a.folders)+len(a.documents) > 0 }), func() {
-					uikit.RowIconButton(locales.CollapseAll(), locales.CollapseAll(), lucide.ChevronsDownUp()).OnClick(act(func() {
-						for _, open := range a.collectionOpen {
-							open.Set(false)
-						}
-						for _, open := range a.exampleOpen {
-							open.Set(false)
-						}
-					}))
-				})
 			})
 			a.collectionsHeadingActions()
 		})
@@ -4317,6 +4167,14 @@ func (a *app) collectionsMenu(m *ui.Menu) { actionMenu(m, a.collectionsActions()
 // run requests, API contracts, and the stores requests draw on.
 func (a *app) collectionsActions() []action {
 	return []action{
+		do("collection.collapse-all", locales.CollapseAll(), func() {
+			for _, open := range a.collectionOpen {
+				open.Set(false)
+			}
+			for _, open := range a.exampleOpen {
+				open.Set(false)
+			}
+		}).when(len(a.requests)+len(a.folders)+len(a.documents) > 0, locales.NoSavedRequestsYet()).in("tree"),
 		do("collection.import", locales.ImportText(), a.openImportCenter),
 		do("collection.export", locales.ExportCenter(), func() { a.exportCenterOpen = true }),
 		do("collection.record", locales.RecordIntoCollection(), func() { a.openCollectionRecording("", "", "") }).in("run"),
@@ -4554,9 +4412,7 @@ func (a *app) trafficTableFor(t *ui.Theme, view *captureView, region ui.Reader[u
 	room := func(w float32) float32 {
 		// The sidebar steps aside in a narrow window, as sidebarShown says:
 		// subtracting it anyway measured room the list never had.
-		if a.sidebarShown() {
-			w -= a.sidebarWidth + 6
-		}
+		w -= a.windowWidth - a.workspaceWidth()
 		if a.workbench.sideBySide {
 			w = w * a.workbench.sidePercent / 100
 		}
@@ -4629,7 +4485,7 @@ func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 	cols := []ui.TableColumn{
 		// The number names the row, so it keeps the left edge: the marker
 		// for a chosen row sits on it and no column can take its place.
-		{ID: "id", Title: "#", Width: 48, Fixed: true, Sortable: true},
+		{ID: "id", Title: "#", Width: 52, Fixed: true, Sortable: true},
 		{ID: "ssl", Title: locales.Ssl(), Width: 40},
 		{ID: "status", Title: locales.Status(), Width: 72, Sortable: true},
 		{ID: "method", Title: locales.Method(), Width: 80, Sortable: true},
@@ -4933,7 +4789,8 @@ func (a *app) captureCell(t *ui.Theme, view *captureView, cols []ui.TableColumn,
 		}
 		switch cols[col].ID {
 		case "id":
-			quiet(strconv.Itoa(f.id))
+			// On the page's own left line, under the header's mark.
+			quiet(strconv.Itoa(f.id)).Style(style.PaddingLeft(uikit.SpaceXS * uikit.SpaceGrid))
 		case "ssl":
 			if !f.secure() {
 				quiet("—")

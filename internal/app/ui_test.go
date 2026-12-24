@@ -5006,7 +5006,10 @@ func TestCurlImportAndCopyKeepExistingDrafts(t *testing.T) {
 	if read("URL") != "https://api.example.com/projects" {
 		t.Fatal("failed import replaced the existing draft")
 	}
-	click("Import center")
+	click("Collection options")
+	if err := chooseMenu(tt, "Import…"); err != nil {
+		t.Fatal(err)
+	}
 	click("Import center: Import cURL")
 	paste(`curl --location --request POST 'https://example.test/api?x=7' -H 'X-Count: 19' --json '{"name":"it'\''s","count":7}'`)
 	if a.requestDocument.composeMethod != "POST" || read("URL") != "https://example.test/api?x=7" {
@@ -7109,8 +7112,8 @@ func TestSplitDoubleClickRestoresSidebarWidth(t *testing.T) {
 // pointer finds its handle without aiming at it: a press a few DIPs into the
 // content resizes the sidebar, where a divider one DIP thick would miss.
 func TestSidebarDividerIsAGutterWithAWideHandle(t *testing.T) {
-	if sidebarGutter != 2 {
-		t.Fatalf("sidebar gutter = %v, want 2", sidebarGutter)
+	if columnGutter != 2 {
+		t.Fatalf("sidebar gutter = %v, want 2", columnGutter)
 	}
 	a := workspaceApp()
 	tt := newTester(t, a.view, 1440, 860)
@@ -7144,7 +7147,7 @@ func TestSplitDoubleClickRestoresInspectorSplitters(t *testing.T) {
 
 	// Side by side: the table takes 64% of the content beside the inspector.
 	table, _ := tt.Find("Captured requests")
-	x := table.X + table.W + 1
+	x := table.X + table.W
 	tt.Press(ui.Point{X: x, Y: 400}, 0)
 	tt.MoveTo(ui.Point{X: x + 100, Y: 400})
 	tt.Release(ui.Point{X: x + 100, Y: 400})
@@ -9479,7 +9482,10 @@ func TestCollectionSearchAndReveal(t *testing.T) {
 		}
 		tt.Frame()
 	}
-	click(locales.CollapseAll())
+	click(locales.CollectionOptions())
+	if err := chooseMenu(tt, locales.CollapseAll()); err != nil {
+		t.Fatal(err)
+	}
 	click(locales.SearchCollections())
 	tt.Type("zzzzzz")
 	tt.Frame()

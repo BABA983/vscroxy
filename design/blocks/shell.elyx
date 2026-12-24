@@ -12,26 +12,31 @@ import "controls/segmented.elyx" as Segmented
 import "controls/quietButton.elyx" as QuietButton
 import "controls/tab.elyx" as Tab
 import "controls/field.elyx" as Field
+import "controls/mark.elyx" as Mark
 import "blocks/sidebar.elyx" as Sidebar
 import "blocks/documentTabs.elyx" as DocumentTabs
 import "resources/icons/activity.svg" as activity-glyph
 import "resources/icons/bell.svg" as bell-glyph
+import "resources/icons/bookmark-plus.svg" as bookmark-plus-glyph
+import "resources/icons/braces.svg" as braces-glyph
 import "resources/icons/chart-column.svg" as chart-column-glyph
 import "resources/icons/chevron-down.svg" as chevron-down-glyph
 import "resources/icons/chevron-right.svg" as chevron-right-glyph
-import "resources/icons/chevrons-down-up.svg" as chevrons-down-up-glyph
 import "resources/icons/circle-alert.svg" as circle-alert-glyph
 import "resources/icons/clock.svg" as clock-glyph
+import "resources/icons/code.svg" as code-glyph
 import "resources/icons/copy.svg" as copy-glyph
 import "resources/icons/ellipsis.svg" as ellipsis-glyph
-import "resources/icons/file-down.svg" as file-down-glyph
-import "resources/icons/file-up.svg" as file-up-glyph
 import "resources/icons/globe.svg" as globe-glyph
+import "resources/icons/history.svg" as history-glyph
+import "resources/icons/info.svg" as info-glyph
 import "resources/icons/layers.svg" as layers-glyph
 import "resources/icons/layout-list.svg" as layout-list-glyph
 import "resources/icons/library.svg" as library-glyph
 import "resources/icons/maximize-2.svg" as maximize-2-glyph
 import "resources/icons/panel-left-close.svg" as panel-left-close-glyph
+import "resources/icons/panel-left-open.svg" as panel-left-open-glyph
+import "resources/icons/panel-right-close.svg" as panel-right-close-glyph
 import "resources/icons/panel-right-open.svg" as panel-right-open-glyph
 import "resources/icons/pin.svg" as pin-glyph
 import "resources/icons/plus.svg" as plus-glyph
@@ -132,9 +137,9 @@ export modes = frame {
   left: 0px,
   top: 64px,
   width: 220px,
-  height: Sizes.heights.tabs,
+  height: Sizes.heights.page-row,
   layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
-  padding: [Sizes.space.hair, Sizes.space.l],
+  padding: [0px, Sizes.space.l],
   children: [traffic, collections, find],
 
   traffic = frame : QuietButton.mode-on {
@@ -385,7 +390,7 @@ export sidebar-traffic = frame {
 
   scopes = frame {
     left: 0px,
-    top: 36px,
+    top: 44px,
     width: 100%,
     layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
     padding: [0px, Sizes.space.s],
@@ -474,7 +479,7 @@ export sidebar-traffic = frame {
 
   views = frame {
     left: 0px,
-    top: 164px,
+    top: 172px,
     width: 100%,
     height: Sizes.heights.status,
     layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
@@ -497,7 +502,7 @@ export sidebar-traffic = frame {
 
   sources = frame {
     left: 0px,
-    top: 200px,
+    top: 208px,
     width: 100%,
     height: Sizes.heights.status,
     layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
@@ -537,7 +542,7 @@ export sidebar-traffic = frame {
 
   find = frame {
     left: 0px,
-    top: 228px,
+    top: 236px,
     width: 100%,
     padding: [0px, Sizes.space.l],
     layout: {stack: {align-items: .center, item-gap: 0px}},
@@ -554,7 +559,7 @@ export sidebar-traffic = frame {
 
   hosts = frame {
     left: 0px,
-    top: 260px,
+    top: 268px,
     width: 100%,
     layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
     children: [api, cdn, img],
@@ -712,7 +717,7 @@ export sidebar-traffic = frame {
 
   sessions = frame {
     left: 0px,
-    top: 415px,
+    top: 423px,
     width: 100%,
     height: Sizes.heights.status,
     layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
@@ -728,7 +733,7 @@ export sidebar-traffic = frame {
 
   divide = frame {
     left: 0px,
-    top: 439px,
+    top: 447px,
     width: 100%,
     height: Sizes.strokes.hairline,
     fill: Colors.colors.border
@@ -736,7 +741,7 @@ export sidebar-traffic = frame {
 
   saved = frame {
     left: 0px,
-    top: 440px,
+    top: 448px,
     width: 100%,
     layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
     padding: [0px, Sizes.space.s],
@@ -771,12 +776,13 @@ export sidebar-traffic = frame {
 
   note = text : Text.meta {
     left: 12px,
-    top: 492px,
+    top: 500px,
     contents: "本地副本可能包含凭据和正文。"
   }
 }
 
-// The collections sidebar: folders step in by 8 points.
+// The collections sidebar: folders step in by 8 points. Folding every folder,
+// import and export are in the … menu.
 export sidebar-collections = frame {
   left: 260px,
   top: 264px,
@@ -799,39 +805,17 @@ export sidebar-collections = frame {
 
   tools = frame {
     left: 0px,
-    top: 36px,
+    top: 42px,
     width: 100%,
     layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
-    padding: [0px, Sizes.space.l],
-    children: [field, collapse, incoming, outgoing, more, add],
+    padding: [0px, Sizes.insets.page-icon, 0px, Sizes.space.l],
+    children: [field, more, add],
 
     field = frame : Field.pane-search {
-      width: 76px,
-      min-width: 76px,
+      width: 100%,
 
       value {
         contents: "搜索…"
-      }
-    }
-
-    collapse = frame : QuietButton.row-icon-button {
-
-      glyph {
-        contents: chevrons-down-up-glyph
-      }
-    }
-
-    incoming = frame : QuietButton.row-icon-button {
-
-      glyph {
-        contents: file-up-glyph
-      }
-    }
-
-    outgoing = frame : QuietButton.row-icon-button {
-
-      glyph {
-        contents: file-down-glyph
       }
     }
 
@@ -852,7 +836,7 @@ export sidebar-collections = frame {
 
   tree = frame {
     left: 0px,
-    top: 72px,
+    top: 80px,
     width: 100%,
     layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
     padding: [0px, Sizes.space.s],
@@ -1130,8 +1114,149 @@ export sidebar-collections = frame {
   }
 }
 
-// The window every screen starts from: chrome around one card of canvas. The
-// card keeps its rounded corner at the left, beside the sidebar's 2-point gutter.
+// The right column, 280 wide at first. Only a request has it.
+export right-column = frame {
+  left: 520px,
+  top: 264px,
+  width: 280px,
+  height: 732px,
+  overflow: .clip,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+  fill: Colors.colors.window,
+  children: [modes, used, none, every, local],
+
+  modes = frame {
+    width: 100%,
+    height: Sizes.heights.page-row,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+    padding: [0px, Sizes.space.l],
+    children: [variables, code, info, runs, examples],
+
+    variables = frame : QuietButton.mode-on {
+
+      glyph {
+        contents: braces-glyph
+      }
+    }
+
+    code = frame : QuietButton.mode {
+
+      glyph {
+        contents: code-glyph
+      }
+    }
+
+    info = frame : QuietButton.mode {
+
+      glyph {
+        contents: info-glyph
+      }
+    }
+
+    runs = frame : QuietButton.mode {
+
+      glyph {
+        contents: history-glyph
+      }
+    }
+
+    examples = frame : QuietButton.mode {
+
+      glyph {
+        contents: bookmark-plus-glyph
+      }
+    }
+  }
+
+  used = frame {
+    width: 100%,
+    height: 32px,
+    layout: {stack: {align-items: .center, item-gap: 0px}},
+    padding: [0px, Sizes.space.l],
+    children: [label],
+
+    label = text : Text.body {
+      contents: "请求中的变量",
+      line-height: 0
+    }
+  }
+
+  none = frame {
+    width: 100%,
+    height: 22px,
+    layout: {stack: {align-items: .center, item-gap: 0px}},
+    padding: [0px, Sizes.space.l],
+    children: [label],
+
+    label = text : Text.small {
+      contents: "此快照中没有引用的变量",
+      fill: Colors.colors.muted-foreground,
+      line-height: 0
+    }
+  }
+
+  every = frame {
+    width: 100%,
+    height: 34px,
+    layout: {stack: {align-items: .center, item-gap: 0px}},
+    padding: [1px, Sizes.space.l, 0px, Sizes.space.l],
+    children: [label],
+
+    label = text : Text.body {
+      contents: "所有变量",
+      line-height: 0
+    }
+  }
+
+  local = frame {
+    width: 100%,
+    height: 25px,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+    padding: [0px, 23px, 0px, 16px],
+    children: [turn, mark, label, count, space, edit],
+
+    turn = asset {
+      width: Sizes.icons.inline,
+      height: Sizes.icons.inline,
+      fill: Colors.colors.muted-foreground,
+      contents: chevron-right-glyph
+    }
+
+    mark = frame : Mark.letter {
+      width: 14px,
+      height: 14px,
+      corner-radius: Sizes.radii.tight,
+
+      label {
+        contents: "E"
+      }
+    }
+
+    label = text : Text.small {
+      contents: "环境 · Local",
+      width: 100%,
+      line-height: 0
+    }
+
+    count = text : Text.meta {
+      contents: "1",
+      line-height: 0
+    }
+
+    space = frame {
+      width: 3px,
+      height: 1px
+    }
+
+    edit = text : Text.meta {
+      contents: "编辑",
+      line-height: 0
+    }
+  }
+}
+
+// The window every screen starts from: the sidebar on chrome, a 2-point gutter,
+// and the page as one card. The card runs to the window's right edge.
 export window = frame {
   left: 0px,
   top: 1400px,
@@ -1154,18 +1279,19 @@ export window = frame {
 
   card = frame {
     left: 222px,
-    top: 40px,
-    right: 0px,
+    top: 75px,
+    right: -2px,
     bottom: 28px,
     corner-radius: [0px, 0px, 0px, Sizes.radii.panel],
-    fill: Colors.colors.background
+    fill: Colors.colors.background,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
   }
 
   tabs = frame {
     left: 222px,
     top: 40px,
     right: 0px,
-    height: 32px,
+    height: Sizes.heights.document-tabs,
     children: [strip],
 
     strip = frame : DocumentTabs.strip {
@@ -1201,8 +1327,8 @@ export window = frame {
   }
 }
 
-// The window without a sidebar: Settings, runs and a run's report.
-export window-bare = frame {
+// The sidebar folded: the card moves left and keeps 8 points of chrome.
+export window-folded = frame {
   left: 1340px,
   top: 1400px,
   width: 1280px,
@@ -1214,30 +1340,210 @@ export window-bare = frame {
   bar = frame : title-bar {
     left: 0px,
     top: 0px,
-    width: 100%
+    width: 100%,
+
+    start {
+
+      sidebar {
+
+        glyph {
+          contents: panel-left-open-glyph
+        }
+      }
+    }
   }
 
   card = frame {
     left: 8px,
-    top: 40px,
-    right: 0px,
+    top: 75px,
+    right: -2px,
     bottom: 28px,
     corner-radius: [0px, 0px, 0px, Sizes.radii.panel],
-    fill: Colors.colors.background
+    fill: Colors.colors.background,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
   }
 
   tabs = frame {
     left: 8px,
     top: 40px,
     right: 0px,
-    height: 32px,
+    height: Sizes.heights.document-tabs,
     children: [strip],
 
     strip = frame : DocumentTabs.strip {
       left: 0px,
       top: 0px,
       width: 100%,
-      padding: [0px, 20px, 0px, 0px],
+
+      @with-variant(DocumentTabs.tab-fixed-active)
+      live {}
+
+      first {
+        display: .none
+      }
+
+      second {
+        display: .none
+      }
+
+      list {
+        display: .none
+      }
+
+      environment {
+        display: .none
+      }
+    }
+  }
+
+  foot = frame : footer {
+    left: 0px,
+    bottom: 0px,
+    width: 100%
+  }
+}
+
+// A request has a right column. With one on either side the page is a card
+// with four round corners.
+export window-request = frame {
+  left: 0px,
+  top: 2280px,
+  width: 1280px,
+  height: 800px,
+  fill: Colors.colors.window,
+  overflow: .clip,
+  children: [bar, side, card, tabs, column, foot],
+
+  bar = frame : title-bar {
+    left: 0px,
+    top: 0px,
+    width: 100%,
+
+    end {
+
+      side {
+
+        glyph {
+          contents: panel-right-close-glyph
+        }
+      }
+    }
+  }
+
+  side = frame : sidebar-collections {
+    left: 0px,
+    top: 40px
+  }
+
+  card = frame {
+    left: 222px,
+    top: 75px,
+    right: 282px,
+    bottom: 28px,
+    corner-radius: [Sizes.radii.panel, Sizes.radii.panel, Sizes.radii.panel, Sizes.radii.panel],
+    fill: Colors.colors.background,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  tabs = frame {
+    left: 222px,
+    top: 40px,
+    right: 282px,
+    height: Sizes.heights.document-tabs,
+    children: [strip],
+
+    strip = frame : DocumentTabs.strip {
+      left: 0px,
+      top: 0px,
+      width: 100%,
+
+      first {
+
+        label {
+          contents: "Create project"
+        }
+      }
+
+      second {
+        display: .none
+      }
+
+      environment {
+
+        choice {
+
+          label {
+            contents: "Local"
+          }
+        }
+      }
+    }
+  }
+
+  column = frame {
+    right: 0px,
+    top: 40px,
+    width: 280px,
+    bottom: 28px,
+    overflow: .clip,
+    children: [pane],
+
+    pane = frame : right-column {
+      left: 0px,
+      top: 0px,
+      width: 100%
+    }
+  }
+
+  foot = frame : footer {
+    left: 0px,
+    bottom: 0px,
+    width: 100%
+  }
+}
+
+// Settings is one more tab. The left column stays as it was.
+export window-settings = frame {
+  left: 1340px,
+  top: 2280px,
+  width: 1280px,
+  height: 800px,
+  fill: Colors.colors.window,
+  overflow: .clip,
+  children: [bar, side, card, tabs, foot],
+
+  bar = frame : title-bar {
+    left: 0px,
+    top: 0px,
+    width: 100%
+  }
+
+  side = frame : sidebar-traffic {
+    left: 0px,
+    top: 40px
+  }
+
+  card = frame {
+    left: 222px,
+    top: 75px,
+    right: -2px,
+    bottom: 28px,
+    corner-radius: [Sizes.radii.panel, 0px, 0px, Sizes.radii.panel],
+    fill: Colors.colors.background,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  tabs = frame {
+    left: 222px,
+    top: 40px,
+    right: 0px,
+    height: Sizes.heights.document-tabs,
+    children: [strip],
+
+    strip = frame : DocumentTabs.strip {
+      left: 0px,
+      top: 0px,
+      width: 100%,
 
       @with-variant(DocumentTabs.tab-active)
       first {
@@ -1262,7 +1568,15 @@ export window-bare = frame {
       }
 
       environment {
-        display: .none
+        width: 7px,
+
+        choice {
+          display: .none
+        }
+
+        look {
+          display: .none
+        }
       }
     }
   }
@@ -1277,19 +1591,18 @@ export window-bare = frame {
 // The bottom panel: 36% of the height, 190 to 300 points at first.
 export bottom-panel = frame {
   left: 0px,
-  top: 2280px,
-  width: 1058px,
-  height: 263px,
+  top: 3160px,
+  width: 1057px,
+  height: 262px,
   layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
-  fill: Colors.colors.background,
   border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.top]},
   children: [head, words],
 
   head = frame {
     width: 100%,
-    height: 36px,
+    height: Sizes.heights.page-row,
     layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-    padding: [1px, Sizes.space.m, 0px, Sizes.space.m],
+    padding: [0px, Sizes.insets.page-icon, 0px, Sizes.space.s],
     children: [tabs, gap, level, clear, copy, full, grow-up, close],
 
     tabs = frame {

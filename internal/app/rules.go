@@ -636,7 +636,7 @@ func (a *app) previewRulesSnapshot() []capture.Rule {
 // rulesPage is every rule in one list, grouped by scenario in the order they
 // are tried, with the one being edited beside it. Testing a request numbers
 // the rules that act on it in the order they act, and fades the others.
-func (a *app) rulesPage(t *ui.Theme, top float32) {
+func (a *app) rulesPage(t *ui.Theme) {
 	e := &a.ruleUI
 	if e.index >= len(a.rules) { // the rules were reloaded from disk
 		a.closeRule()
@@ -682,8 +682,11 @@ func (a *app) rulesPage(t *ui.Theme, top float32) {
 	}, slices.Equal)
 
 	testVisible := ui.NewSignal(e.test != "")
-	ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+	// The editor stands beside the list, or over it where the list would be too
+	// narrow to read; its × goes back.
+	covered := derive(func() bool { return e.open && a.toolRoom() < ruleListMinWidth+ruleEditorWidth }).Get
+	ui.Column().Hidden(covered).Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(0, uikit.PanelPadding, uikit.PanelPadding, uikit.PanelPadding), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Row().Style(style.Height(uikit.HeightPageRow), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 			uikit.Heading(locales.Rules()).Style(style.Grow(1), style.SingleLine(true))
 			ui.DynamicOn(testVisible.Get, func(shown bool) {
 				label := locales.TestARequest()
@@ -792,8 +795,12 @@ func (a *app) rulesPage(t *ui.Theme, top float32) {
 		if !e.open {
 			return
 		}
-		ui.Divider()
-		ui.Column().Style(style.Width(ruleEditorWidth), style.NoShrink(true), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+		ui.Column().Style(style.Dynamic(func() style.Attr {
+			if covered() {
+				return style.Of(style.Grow(1), style.BorderWidth(0))
+			}
+			return style.Of(style.Width(ruleEditorWidth+uikit.HairlineWidth), style.NoShrink(true), style.BorderWidth(0, 0, 0, uikit.HairlineWidth))
+		}), style.BorderColor(uikit.P.Border), style.MinWidth(0), style.MinHeight(0), style.Padding(0, uikit.PanelPadding, uikit.PanelPadding, uikit.PanelPadding), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 			a.ruleDetail(t)
 		})
 	})
@@ -841,8 +848,10 @@ func (a *app) rulesPage(t *ui.Theme, top float32) {
 const (
 	// manyRules is how many rules the list holds before it offers a filter.
 	manyRules = 10
-	// ruleEditorWidth is the rule editor beside the list.
-	ruleEditorWidth = 360
+	// ruleEditorWidth is the rule editor beside the list, and ruleListMinWidth
+	// the least the list keeps there.
+	ruleEditorWidth  = 360
+	ruleListMinWidth = 320
 )
 
 // newRuleMenu offers the kinds of rule by what they are for.
@@ -1170,7 +1179,7 @@ func (a *app) optional(id string, draw func()) {
 func (a *app) ruleDetail(t *ui.Theme) {
 	e := &a.ruleUI
 	k := ruleKindOf(e.draft.Type)
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Height(uikit.HeightControl), style.NoShrink(true)).Children(func() {
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Height(uikit.HeightPageRow), style.NoShrink(true)).Children(func() {
 		uikit.Glyph(k.icon).Style(style.TextColor(style.Palette.Text))
 		uikit.BodyStrong(k.title()).Style(style.Grow(1), style.SingleLine(true))
 		uikit.MoreMenu(locales.RuleActions(), func(m *ui.Menu) {

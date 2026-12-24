@@ -281,6 +281,10 @@ export tokens = frame {
     height-section,
     height-bar,
     height-bar-name,
+    height-page-row,
+    height-page-row-name,
+    height-document-tabs,
+    height-document-tabs-name,
     height-tabs,
     height-tabs-name,
     height-control,
@@ -2566,8 +2570,42 @@ export tokens = frame {
     height: 16px
   }
 
-  height-tabs = frame {
+  height-page-row = frame {
     left: 142px,
+    top: 1446px,
+    width: 60px,
+    height: Sizes.heights.page-row,
+    fill: opacity(Colors.colors.info, 24%),
+    border: {color: Colors.colors.info, width: 1px}
+  }
+
+  height-page-row-name = text : Text.meta {
+    left: 142px,
+    top: 1496px,
+    contents: "页面的行 40",
+    line-height: 0,
+    height: 16px
+  }
+
+  height-document-tabs = frame {
+    left: 244px,
+    top: 1446px,
+    width: 60px,
+    height: Sizes.heights.document-tabs,
+    fill: opacity(Colors.colors.info, 24%),
+    border: {color: Colors.colors.info, width: 1px}
+  }
+
+  height-document-tabs-name = text : Text.meta {
+    left: 244px,
+    top: 1496px,
+    contents: "标签栏 36",
+    line-height: 0,
+    height: 16px
+  }
+
+  height-tabs = frame {
+    left: 346px,
     top: 1446px,
     width: 60px,
     height: Sizes.heights.tabs,
@@ -2576,15 +2614,15 @@ export tokens = frame {
   }
 
   height-tabs-name = text : Text.meta {
-    left: 142px,
+    left: 346px,
     top: 1496px,
-    contents: "标签栏 32",
+    contents: "窗格里的行 32",
     line-height: 0,
     height: 16px
   }
 
   height-control = frame {
-    left: 244px,
+    left: 448px,
     top: 1446px,
     width: 60px,
     height: Sizes.heights.control,
@@ -2593,7 +2631,7 @@ export tokens = frame {
   }
 
   height-control-name = text : Text.meta {
-    left: 244px,
+    left: 448px,
     top: 1496px,
     contents: "控件 28",
     line-height: 0,
@@ -2601,7 +2639,7 @@ export tokens = frame {
   }
 
   height-menu-row = frame {
-    left: 346px,
+    left: 550px,
     top: 1446px,
     width: 60px,
     height: Sizes.heights.menu-row,
@@ -2610,7 +2648,7 @@ export tokens = frame {
   }
 
   height-menu-row-name = text : Text.meta {
-    left: 346px,
+    left: 550px,
     top: 1496px,
     contents: "菜单和选择列表行 28",
     line-height: 0,
@@ -2618,7 +2656,7 @@ export tokens = frame {
   }
 
   height-footer = frame {
-    left: 448px,
+    left: 652px,
     top: 1446px,
     width: 60px,
     height: Sizes.heights.footer,
@@ -2627,7 +2665,7 @@ export tokens = frame {
   }
 
   height-footer-name = text : Text.meta {
-    left: 448px,
+    left: 652px,
     top: 1496px,
     contents: "底栏 28",
     line-height: 0,
@@ -2635,7 +2673,7 @@ export tokens = frame {
   }
 
   height-grid-row = frame {
-    left: 550px,
+    left: 754px,
     top: 1446px,
     width: 60px,
     height: Sizes.heights.grid-row,
@@ -2644,7 +2682,7 @@ export tokens = frame {
   }
 
   height-grid-row-name = text : Text.meta {
-    left: 550px,
+    left: 754px,
     top: 1496px,
     contents: "表格行 26",
     line-height: 0,
@@ -2652,7 +2690,7 @@ export tokens = frame {
   }
 
   height-row = frame {
-    left: 652px,
+    left: 856px,
     top: 1446px,
     width: 60px,
     height: Sizes.heights.row,
@@ -2661,7 +2699,7 @@ export tokens = frame {
   }
 
   height-row-name = text : Text.meta {
-    left: 652px,
+    left: 856px,
     top: 1496px,
     contents: "列表行 24",
     line-height: 0,
@@ -2669,7 +2707,7 @@ export tokens = frame {
   }
 
   height-control-small = frame {
-    left: 754px,
+    left: 958px,
     top: 1446px,
     width: 60px,
     height: Sizes.heights.control-small,
@@ -2678,7 +2716,7 @@ export tokens = frame {
   }
 
   height-control-small-name = text : Text.meta {
-    left: 754px,
+    left: 958px,
     top: 1496px,
     contents: "小控件 22",
     line-height: 0,
@@ -2686,7 +2724,7 @@ export tokens = frame {
   }
 
   height-switch = frame {
-    left: 856px,
+    left: 1060px,
     top: 1446px,
     width: 60px,
     height: Sizes.heights.switch,
@@ -2695,7 +2733,7 @@ export tokens = frame {
   }
 
   height-switch-name = text : Text.meta {
-    left: 856px,
+    left: 1060px,
     top: 1496px,
     contents: "开关 20",
     line-height: 0,
@@ -2703,7 +2741,7 @@ export tokens = frame {
   }
 
   height-row-action = frame {
-    left: 958px,
+    left: 1162px,
     top: 1446px,
     width: 60px,
     height: Sizes.heights.row-action,
@@ -2712,7 +2750,7 @@ export tokens = frame {
   }
 
   height-row-action-name = text : Text.meta {
-    left: 958px,
+    left: 1162px,
     top: 1496px,
     contents: "行内图标按钮 20",
     line-height: 0,
@@ -2720,7 +2758,7 @@ export tokens = frame {
   }
 
   height-kbd = frame {
-    left: 1060px,
+    left: 1264px,
     top: 1446px,
     width: 60px,
     height: Sizes.heights.kbd,
@@ -2729,7 +2767,7 @@ export tokens = frame {
   }
 
   height-kbd-name = text : Text.meta {
-    left: 1060px,
+    left: 1264px,
     top: 1496px,
     contents: "键帽 19",
     line-height: 0,
@@ -2737,7 +2775,7 @@ export tokens = frame {
   }
 
   height-badge = frame {
-    left: 1162px,
+    left: 1366px,
     top: 1446px,
     width: 60px,
     height: Sizes.heights.badge,
@@ -2746,7 +2784,7 @@ export tokens = frame {
   }
 
   height-badge-name = text : Text.meta {
-    left: 1162px,
+    left: 1366px,
     top: 1496px,
     contents: "徽标 18",
     line-height: 0,
@@ -2754,7 +2792,7 @@ export tokens = frame {
   }
 
   height-chip = frame {
-    left: 1264px,
+    left: 1468px,
     top: 1446px,
     width: 60px,
     height: Sizes.heights.chip,
@@ -2763,7 +2801,7 @@ export tokens = frame {
   }
 
   height-chip-name = text : Text.meta {
-    left: 1264px,
+    left: 1468px,
     top: 1496px,
     contents: "条件标签 18",
     line-height: 0,

@@ -8,6 +8,113 @@ import "tokens/colors.elyx" as Colors
 import "controls/text.elyx" as Text
 import "resources/marks/wave.svg" as wave-mark
 
+// A long line wraps, and its second row has no number.
+export draft-wrapped = frame {
+  left: 1140px,
+  top: 0px,
+  width: 247px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+  fill: Colors.colors.background,
+  overflow: .clip,
+  children: [line-1, line-2],
+
+  line-1 = frame {
+    width: 100%,
+    height: 19.5px,
+    children: [number, part-0, part-1, part-2, part-3],
+
+    number = text : Text.data-body {
+      contents: "1",
+      left: 0px,
+      top: 0px,
+      width: 33px,
+      height: 100%,
+      vertical-align: .center,
+      align: .right,
+      line-height: 0,
+      fill: opacity(Colors.colors.muted-foreground, 74%)
+    }
+
+    part-0 = text : Text.data-body {
+      contents: "{",
+      left: 60px,
+      top: 0px,
+      height: 100%,
+      vertical-align: .center,
+      line-height: 0,
+      fill: Colors.colors.editor-foreground
+    }
+
+    part-1 = text : Text.data-body {
+      contents: "\"name\"",
+      left: 68px,
+      top: 0px,
+      height: 100%,
+      vertical-align: .center,
+      line-height: 0,
+      fill: Colors.colors.editor-constant
+    }
+
+    part-2 = text : Text.data-body {
+      contents: ":",
+      left: 116px,
+      top: 0px,
+      height: 100%,
+      vertical-align: .center,
+      line-height: 0,
+      fill: Colors.colors.editor-keyword
+    }
+
+    part-3 = text : Text.data-body {
+      contents: "\"Demo ",
+      left: 124px,
+      top: 0px,
+      height: 100%,
+      vertical-align: .center,
+      line-height: 0,
+      fill: Colors.colors.editor-string
+    }
+  }
+
+  line-2 = frame {
+    width: 100%,
+    height: 19.5px,
+    children: [number, part-0, part-1],
+
+    number = text : Text.data-body {
+      contents: "",
+      left: 0px,
+      top: 0px,
+      width: 33px,
+      height: 100%,
+      vertical-align: .center,
+      align: .right,
+      line-height: 0,
+      fill: opacity(Colors.colors.muted-foreground, 74%)
+    }
+
+    part-0 = text : Text.data-body {
+      contents: "project\"",
+      left: 60px,
+      top: 0px,
+      height: 100%,
+      vertical-align: .center,
+      line-height: 0,
+      fill: Colors.colors.editor-string
+    }
+
+    part-1 = text : Text.data-body {
+      contents: "}",
+      left: 124px,
+      top: 0px,
+      height: 100%,
+      vertical-align: .center,
+      line-height: 0,
+      fill: Colors.colors.editor-foreground
+    }
+  }
+}
+
 // The code editor's lines: 13-point monospace, 19.5 a line, a 56-point
 // gutter. Its syntax colors are the editor's own, not the palette's.
 export draft = frame {

@@ -5,8 +5,8 @@ use "resources/fonts/GeistMono-Regular.ttf"
 use "resources/fonts/GeistMono-Bold.ttf"
 
 import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
 import "controls/button.elyx" as Button
-import "controls/field.elyx" as Field
 import "blocks/sidebar.elyx" as Sidebar
 import "blocks/emptyState.elyx" as EmptyState
 import "blocks/shell.elyx" as Shell
@@ -26,25 +26,31 @@ export list = frame {
   overflow: .clip,
   children: [shell, search, nav, cut, head, listing],
 
-  shell = frame : Shell.window-bare {
+  shell = frame : Shell.window-settings {
     left: 0px,
     top: 0px,
     width: 100%,
-    height: 100%
-  }
+    height: 100%,
 
-  search = frame : Field.search {
-    left: 24px,
-    top: 80px,
-    width: 1240px,
+    side {
 
-    value {
-      contents: "设置、工具、规则、脚本、主机方案或 @modified"
+      scopes {
+
+        @with-variant(Sidebar.row)
+        all {}
+      }
     }
   }
 
+  search = frame : SettingsNav.find {
+    left: 223px,
+    top: 76px,
+    width: 1057px,
+    corner-radius: [Sizes.radii.panel, 0px, 0px, 0px]
+  }
+
   nav = frame : SettingsNav.nav {
-    left: 22px,
+    left: 229px,
     top: 128px,
 
     @with-variant(Sidebar.row-chosen)
@@ -52,22 +58,22 @@ export list = frame {
   }
 
   cut = frame {
-    left: 196px,
-    top: 120px,
+    left: 411px,
+    top: 116px,
     width: 1px,
-    height: 652px,
+    height: 655px,
     fill: Colors.colors.border
   }
 
   head = frame : RuleList.header {
-    left: 209px,
-    top: 124px,
-    width: 1059px
+    left: 424px,
+    top: 116px,
+    width: 844px
   }
 
   listing = frame : RuleList.rules {
-    left: 209px,
-    top: 160px
+    left: 424px,
+    top: 164px
   }
 }
 
@@ -80,25 +86,31 @@ export add-menu = frame {
   overflow: .clip,
   children: [shell, search, nav, cut, head, listing, menu],
 
-  shell = frame : Shell.window-bare {
+  shell = frame : Shell.window-settings {
     left: 0px,
     top: 0px,
     width: 100%,
-    height: 100%
-  }
+    height: 100%,
 
-  search = frame : Field.search {
-    left: 24px,
-    top: 80px,
-    width: 1240px,
+    side {
 
-    value {
-      contents: "设置、工具、规则、脚本、主机方案或 @modified"
+      scopes {
+
+        @with-variant(Sidebar.row)
+        all {}
+      }
     }
   }
 
+  search = frame : SettingsNav.find {
+    left: 223px,
+    top: 76px,
+    width: 1057px,
+    corner-radius: [Sizes.radii.panel, 0px, 0px, 0px]
+  }
+
   nav = frame : SettingsNav.nav {
-    left: 22px,
+    left: 229px,
     top: 128px,
 
     @with-variant(Sidebar.row-chosen)
@@ -106,29 +118,30 @@ export add-menu = frame {
   }
 
   cut = frame {
-    left: 196px,
-    top: 120px,
+    left: 411px,
+    top: 116px,
     width: 1px,
-    height: 652px,
+    height: 655px,
     fill: Colors.colors.border
   }
 
   head = frame : RuleList.header {
-    left: 209px,
-    top: 124px,
+    left: 424px,
+    top: 116px,
+    width: 844px,
 
     @with-variant(Button.primary-hover)
     add {}
   }
 
   listing = frame : RuleList.rules {
-    left: 209px,
-    top: 160px
+    left: 424px,
+    top: 164px
   }
 
   menu = frame : AddMenu.menu {
     left: 1009px,
-    top: 156px
+    top: 154px
   }
 }
 
@@ -141,25 +154,31 @@ export edit-forward = frame {
   overflow: .clip,
   children: [shell, search, nav, cut, head, listing, detail],
 
-  shell = frame : Shell.window-bare {
+  shell = frame : Shell.window-settings {
     left: 0px,
     top: 0px,
     width: 100%,
-    height: 100%
-  }
+    height: 100%,
 
-  search = frame : Field.search {
-    left: 24px,
-    top: 80px,
-    width: 1240px,
+    side {
 
-    value {
-      contents: "设置、工具、规则、脚本、主机方案或 @modified"
+      scopes {
+
+        @with-variant(Sidebar.row)
+        all {}
+      }
     }
   }
 
+  search = frame : SettingsNav.find {
+    left: 223px,
+    top: 76px,
+    width: 1057px,
+    corner-radius: [Sizes.radii.panel, 0px, 0px, 0px]
+  }
+
   nav = frame : SettingsNav.nav {
-    left: 22px,
+    left: 229px,
     top: 128px,
 
     @with-variant(Sidebar.row-chosen)
@@ -167,27 +186,27 @@ export edit-forward = frame {
   }
 
   cut = frame {
-    left: 196px,
-    top: 120px,
+    left: 411px,
+    top: 116px,
     width: 1px,
-    height: 652px,
+    height: 655px,
     fill: Colors.colors.border
   }
 
   head = frame : RuleList.header {
-    left: 209px,
-    top: 124px,
-    width: 698px
+    left: 424px,
+    top: 116px,
+    width: 483px
   }
 
   listing = frame : RuleList.rules-narrow {
-    left: 209px,
-    top: 160px
+    left: 424px,
+    top: 164px
   }
 
   detail = frame : RuleDetail.forward {
     left: 919px,
-    top: 120px
+    top: 116px
   }
 }
 
@@ -200,25 +219,31 @@ export edit-content = frame {
   overflow: .clip,
   children: [shell, search, nav, cut, head, listing, detail],
 
-  shell = frame : Shell.window-bare {
+  shell = frame : Shell.window-settings {
     left: 0px,
     top: 0px,
     width: 100%,
-    height: 100%
-  }
+    height: 100%,
 
-  search = frame : Field.search {
-    left: 24px,
-    top: 80px,
-    width: 1240px,
+    side {
 
-    value {
-      contents: "设置、工具、规则、脚本、主机方案或 @modified"
+      scopes {
+
+        @with-variant(Sidebar.row)
+        all {}
+      }
     }
   }
 
+  search = frame : SettingsNav.find {
+    left: 223px,
+    top: 76px,
+    width: 1057px,
+    corner-radius: [Sizes.radii.panel, 0px, 0px, 0px]
+  }
+
   nav = frame : SettingsNav.nav {
-    left: 22px,
+    left: 229px,
     top: 128px,
 
     @with-variant(Sidebar.row-chosen)
@@ -226,22 +251,22 @@ export edit-content = frame {
   }
 
   cut = frame {
-    left: 196px,
-    top: 120px,
+    left: 411px,
+    top: 116px,
     width: 1px,
-    height: 652px,
+    height: 655px,
     fill: Colors.colors.border
   }
 
   head = frame : RuleList.header {
-    left: 209px,
-    top: 124px,
-    width: 698px
+    left: 424px,
+    top: 116px,
+    width: 483px
   }
 
   listing = frame : RuleList.rules-narrow {
-    left: 209px,
-    top: 160px,
+    left: 424px,
+    top: 164px,
 
     @with-variant(RuleRow.rule)
     orders {}
@@ -249,7 +274,7 @@ export edit-content = frame {
 
   detail = frame : RuleDetail.content {
     left: 919px,
-    top: 120px
+    top: 116px
   }
 }
 
@@ -262,11 +287,20 @@ export empty = frame {
   overflow: .clip,
   children: [shell, search, nav, cut, head, nothing],
 
-  shell = frame : Shell.window-bare {
+  shell = frame : Shell.window-settings {
     left: 0px,
     top: 0px,
     width: 100%,
     height: 100%,
+
+    side {
+
+      scopes {
+
+        @with-variant(Sidebar.row)
+        all {}
+      }
+    }
 
     foot {
 
@@ -276,18 +310,15 @@ export empty = frame {
     }
   }
 
-  search = frame : Field.search {
-    left: 24px,
-    top: 80px,
-    width: 1240px,
-
-    value {
-      contents: "设置、工具、规则、脚本、主机方案或 @modified"
-    }
+  search = frame : SettingsNav.find {
+    left: 223px,
+    top: 76px,
+    width: 1057px,
+    corner-radius: [Sizes.radii.panel, 0px, 0px, 0px]
   }
 
   nav = frame : SettingsNav.nav {
-    left: 22px,
+    left: 229px,
     top: 128px,
 
     @with-variant(Sidebar.row-chosen)
@@ -295,24 +326,24 @@ export empty = frame {
   }
 
   cut = frame {
-    left: 196px,
-    top: 120px,
+    left: 411px,
+    top: 116px,
     width: 1px,
-    height: 652px,
+    height: 655px,
     fill: Colors.colors.border
   }
 
   head = frame : RuleList.header {
-    left: 209px,
-    top: 124px,
-    width: 1059px
+    left: 424px,
+    top: 116px,
+    width: 844px
   }
 
   nothing = frame : EmptyState.empty {
-    left: 209px,
-    top: 160px,
-    width: 1059px,
-    height: 612px,
+    left: 424px,
+    top: 164px,
+    width: 844px,
+    height: 607px,
 
     mark {
       display: .none
@@ -337,6 +368,113 @@ export empty = frame {
 
       secondary {
         display: .none
+      }
+    }
+  }
+}
+
+// The smallest window: the editor covers the list, and × goes back to it.
+export edit-narrow = frame {
+  left: 1340px,
+  top: 1720px,
+  width: 960px,
+  height: 640px,
+  overflow: .clip,
+  children: [shell, search, nav, cut, detail],
+
+  shell = frame : Shell.window-settings {
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%,
+
+    side {
+
+      sessions {
+        top: 351px
+      }
+
+      divide {
+        top: 375px
+      }
+
+      saved {
+        top: 376px
+      }
+
+      note {
+        top: 428px
+      }
+
+      scopes {
+
+        @with-variant(Sidebar.row)
+        all {}
+      }
+    }
+  }
+
+  search = frame : SettingsNav.find {
+    left: 223px,
+    top: 76px,
+    width: 737px,
+    corner-radius: [Sizes.radii.panel, 0px, 0px, 0px]
+  }
+
+  nav = frame : SettingsNav.nav {
+    left: 229px,
+    top: 128px,
+
+    @with-variant(Sidebar.row-chosen)
+    rules {}
+  }
+
+  cut = frame {
+    left: 411px,
+    top: 116px,
+    width: 1px,
+    height: 495px,
+    fill: Colors.colors.border
+  }
+
+  detail = frame : RuleDetail.forward {
+    left: 412px,
+    top: 116px,
+    width: 548px,
+    height: 495px,
+    border: {color: Colors.colors.background, width: 0px},
+    padding: [0px, Sizes.space.l],
+    overflow: .clip,
+
+    form {
+      overflow: .clip,
+
+      requests {
+
+        headers {
+
+          header-1 {
+
+            key {
+              width: 170px
+            }
+
+            value {
+              width: 170px
+            }
+          }
+
+          header-2 {
+
+            key {
+              width: 182px,
+
+              value {
+                contents: "Authorization"
+              }
+            }
+          }
+        }
       }
     }
   }

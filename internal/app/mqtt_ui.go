@@ -750,7 +750,7 @@ func (a *app) mqttResponse(t *ui.Theme, d *requestDocument) {
 	column.Children(func() {
 		// A row centres the title in the pane header: text given the height
 		// alone is drawn from the top of its box.
-		ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, uikit.PanelPadding), style.Align(style.Center)).Children(func() {
 			uikit.Body(locales.MqttMessages()).Style(style.SingleLine(true))
 		})
 		ui.Show(observeValue(func() bool { return u.session != nil }), func() {

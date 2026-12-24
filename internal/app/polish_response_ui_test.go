@@ -137,9 +137,9 @@ func TestDocumentHeaderKeepsItsActionsAtTheNarrowestRequestPane(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 
-	// The right sidebar takes the last 520 points; the request column must
-	// end before it.
-	rightStart := float32(960 - 520)
+	// The request column must end before the right one, which gives way here.
+	_, right := a.columnWidths()
+	rightStart := 960 - right
 	assertActions := func(stage string) {
 		t.Helper()
 		save, ok := tt.Find(locales.Save())

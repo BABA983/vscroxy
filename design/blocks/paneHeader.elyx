@@ -71,14 +71,15 @@ export tab-menu-focus = frame : tab-menu {
   }
 }
 
-// PaneHeader: its tabs, then what it reports. No rule of its own.
+// PaneHeader: 40 high, its tabs, then what it reports. No rule of its own. The
+// tabs start 6 in, so their words stand on the page's 12-point line.
 export request = frame {
   left: 0px,
-  top: 48px,
+  top: 56px,
   width: 678px,
-  height: Sizes.heights.tabs,
+  height: Sizes.heights.page-row,
   layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-  padding: [0px, Sizes.insets.panel],
+  padding: [0px, Sizes.insets.page-icon, 0px, Sizes.space.s],
   children: [tabs, more],
 
   tabs = frame {
@@ -124,11 +125,11 @@ export request = frame {
 
 export response = frame {
   left: 0px,
-  top: 88px,
+  top: 96px,
   width: 678px,
-  height: Sizes.heights.tabs,
+  height: Sizes.heights.page-row,
   layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-  padding: [0px, Sizes.insets.panel],
+  padding: [0px, Sizes.insets.panel, 0px, Sizes.space.s],
   children: [tabs, facts],
 
   tabs = frame {
@@ -174,7 +175,7 @@ export response = frame {
 // over 24 points.
 export strip = frame {
   left: 0px,
-  top: 128px,
+  top: 136px,
   width: 280px,
   height: Sizes.heights.row,
   layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},

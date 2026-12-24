@@ -39,9 +39,9 @@ export empty = frame {
   }
 
   area = frame {
-    left: 339px,
-    top: 300px,
-    width: 1059px,
+    left: 554px,
+    top: 304px,
+    width: 844px,
     height: 9px,
     children: [shaft, from, to, size],
 
@@ -71,7 +71,7 @@ export empty = frame {
 
     size = text : Text.caption {
       contents: "在自己的区域里居中",
-      left: 449.5px,
+      left: 342.0px,
       top: -17px,
       fill: Colors.colors.info,
       line-height: 0,
@@ -84,8 +84,8 @@ export empty = frame {
   }
 
   pin-1 = frame {
-    left: 741px,
-    top: 531px,
+    left: 849px,
+    top: 533px,
     width: 18px,
     height: 18px,
     corner-radius: 9px,
@@ -101,8 +101,8 @@ export empty = frame {
   }
 
   pin-2 = frame {
-    left: 641px,
-    top: 563px,
+    left: 749px,
+    top: 565px,
     width: 18px,
     height: 18px,
     corner-radius: 9px,
@@ -118,7 +118,7 @@ export empty = frame {
   }
 
   pin-3 = frame {
-    left: 811px,
+    left: 911px,
     top: 601px,
     width: 18px,
     height: 18px,

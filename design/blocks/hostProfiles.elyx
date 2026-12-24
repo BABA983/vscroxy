@@ -25,13 +25,13 @@ export profiles = frame {
   left: 0px,
   top: 0px,
   width: 244px,
-  height: 652px,
+  height: 655px,
   layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
   children: [head, gap, how, about, list, room, ways],
 
   head = frame {
     width: 248px,
-    height: 32px,
+    height: Sizes.heights.page-row,
     layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .space-between}},
     children: [title, add],
 
@@ -50,7 +50,7 @@ export profiles = frame {
 
   gap = frame {
     width: 100%,
-    height: 4px
+    height: 8px
   }
 
   how = frame : Segmented.small {
@@ -310,15 +310,15 @@ export profiles = frame {
 export profile = frame {
   left: 280px,
   top: 0px,
-  width: 782px,
-  height: 652px,
+  width: 575px,
+  height: 655px,
   layout: {stack: {direction: .column, align-items: .start, item-gap: 12px}},
   children: [name, address, code, problems, room, actions],
 
   name = frame {
     width: 100%,
     layout: {stack: {direction: .column, align-items: .start, item-gap: 5px}},
-    padding: [4px, 0px, 0px, 0px],
+    padding: [6px, 0px, 0px, 0px],
     children: [label, line],
 
     label = text : Text.body {

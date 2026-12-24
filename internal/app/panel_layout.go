@@ -24,17 +24,16 @@ func (a *app) restorePanelLayout(v settings) {
 
 // Only the discrete layout choices come from the workspace. Both dividers
 // and the panel follow live drag sizes directly, including a remounted split.
-type panelSpace struct{ narrow, left, right bool }
+type panelSpace struct{ narrow, sides bool }
 
 // Keep one panel mounted across alignment changes. Only the column reserving
 // its space changes, so neither the editor nor the log list loses its place.
 func (a *app) panelHost(workspace func()) {
 	b := a.bottomPanel()
 	b.space = observeValue(func() panelSpace {
-		return panelSpace{a.contentWidth() < 2*uikit.WidthWide, a.sidebarShown(), a.rightSidebarShown()}
+		return panelSpace{a.contentWidth() < contentMinWidth, a.sidebarShown() || a.rightSidebarShown()}
 	})
-	a.workbench.rightSize = ui.NewSignal(float32(0))
-	a.workbench.leftSize = uikit.NewDragSize(bindField(&a.sidebarWidth))
+	a.mountColumns()
 	b.panelSize = uikit.NewDragSize(bindField(&b.height))
 	host := ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Overflow(s.Clip))
 	size := host.Size()
@@ -72,18 +71,36 @@ func (a *app) panelSpace(wide bool) {
 	}))
 }
 
+// panelJoined: the panel keeps to the page's column and continues its card.
+func (a *app) panelJoined() bool {
+	return !a.panelWide() || !a.bottom.space.Get().sides
+}
+
 func (a *app) panelLeft() float32 {
-	if a.panelWide() || !a.bottom.space.Get().left {
+	if !a.panelJoined() {
 		return 0
 	}
-	return a.workbench.leftSize.Live.Get() + sidebarGutter
+	return leadingShell(a.workbench.columns.widths.Get()[0])
 }
 
 func (a *app) panelRight() float32 {
-	if a.panelWide() || !a.bottom.space.Get().right {
-		return 0
+	if right := a.workbench.columns.widths.Get()[1]; right > 0 && a.panelJoined() {
+		return right + columnGutter
 	}
-	return a.workbench.rightSize.Get()
+	return 0
+}
+
+// panelEdge is the panel's outline: the page's card goes on around it, except
+// where the panel runs under the side columns.
+func (a *app) panelEdge() s.Attr {
+	const line, round = uikit.HairlineWidth, uikit.RadiusPanel
+	if !a.panelJoined() {
+		return s.Of(s.BorderWidth(line, 0, 0, 0), s.Radius(0))
+	}
+	if a.workbench.columns.widths.Get()[1] > 0 {
+		return s.Of(s.BorderWidth(line, line, line, line), s.Radius(0, 0, round, round))
+	}
+	return s.Of(s.BorderWidth(line, 0, line, line), s.Radius(0, 0, 0, round))
 }
 
 func limitPanel(height, room float32) float32 {
@@ -115,7 +132,7 @@ func (a *app) panelLayoutActions() {
 		}
 		uikit.RowIconButton(name, name, icon).KeepFocus().Hidden(func() bool {
 			space := a.bottom.space.Get()
-			return space.narrow || !space.left && !space.right
+			return space.narrow || !space.sides
 		}).OnClick(act(func() { a.bottom.wide.Set(!wide) }))
 	})
 	ui.DynamicOn(a.bottom.maximized.Get, func(full bool) {
@@ -130,9 +147,8 @@ func (a *app) panelLayoutActions() {
 // A seam lives only as long as the split it joins. Freeze the drag origin
 // at press time: each move may reflow either pane or replace the split.
 type panelSeam struct {
-	size     *uikit.DragSize
 	position func() ui.Rect // left edge of the pane to the right
-	start    func() func(dx float32)
+	start    func() (move func(dx float32), end func(keep bool))
 	reset    func()
 }
 
@@ -159,12 +175,12 @@ func (a *app) panelSplit(value *ui.Signal[float32], reset float32, first, second
 		sp.Second()
 	}
 	a.bottom.join(&panelSeam{
-		size:     sp.DragSize,
 		position: sp.SecondPane.Bounds,
-		start: func() func(float32) {
+		start: func() (func(float32), func(bool)) {
+			sp.Begin()
 			box := sp.Bounds()
 			initial := sp.SecondPane.Bounds().X - box.X
-			return func(dx float32) {
+			move := func(dx float32) {
 				const minPane = 40 // MyGo's splitMinPane, in DIPs.
 				if box.W <= 2*minPane {
 					return
@@ -174,6 +190,13 @@ func (a *app) panelSplit(value *ui.Signal[float32], reset float32, first, second
 					n = 100 - n
 				}
 				sp.Live.Set(n)
+			}
+			return move, func(keep bool) {
+				if keep {
+					sp.Commit()
+				} else {
+					sp.Cancel()
+				}
 			}
 		}, reset: func() { value.Set(reset) },
 	})
@@ -187,33 +210,37 @@ func (a *app) panelGrip() {
 	var height float32
 	var move func(float32)
 	grip := ui.Box().Key("panel-grip").Focusable().KeepFocus().Role(ui.RoleSplitter).Label(locales.ResizeBottomPanel()).Style(
-		s.Position(s.Absolute), s.Left(func() float32 { return max(0, a.panelLeft()-sidebarGrip/2) }), s.Right(func() float32 { return max(0, a.panelRight()-sidebarGrip/2) }), s.Bottom(func() float32 { return a.panelHeight() - sidebarGrip/2 }),
-		s.Height(sidebarGrip), s.Cursor(s.CursorResizeNS), s.When(func() bool { return b.active.Get() != nil }, s.Cursor(s.CursorMove)))
+		s.Position(s.Absolute), s.Left(func() float32 { return max(0, a.panelLeft()-columnGrip/2) }), s.Right(func() float32 { return max(0, a.panelRight()-columnGrip/2) }), s.Bottom(func() float32 { return a.panelHeight() - columnGrip/2 }),
+		s.Height(columnGrip), s.Cursor(s.CursorResizeNS), s.When(func() bool { return b.active.Get() != nil }, s.Cursor(s.CursorMove)))
 	pick := func(x float32) {
 		for _, seam := range b.seams {
 			r := seam.position()
 			y := grip.Bounds().Y
-			if r.W > 0 && r.Y < y && r.Y+r.H >= y && x >= r.X-sidebarGrip && x <= r.X+sidebarGrip {
+			if r.W > 0 && r.Y < y && r.Y+r.H >= y && x >= r.X-columnGrip && x <= r.X+columnGrip {
 				b.active.Set(seam)
 				return
 			}
 		}
 		b.active.Set(nil)
 	}
-	var joint *uikit.DragSize
-	finish := func(end func(*uikit.DragSize)) {
+	var end func(bool)
+	finish := func(keep bool) {
 		if held.Peek() {
 			held.Set(false)
-			end(b.panelSize)
-			if joint != nil {
-				end(joint)
-				joint, move = nil, nil
+			if keep {
+				b.panelSize.Commit()
+			} else {
+				b.panelSize.Cancel()
+			}
+			if end != nil {
+				end(keep)
+				move, end = nil, nil
 			}
 			a.workbench.resizing.Set(false)
 		}
 		b.active.Set(nil)
 	}
-	ui.OnCleanup(func() { finish((*uikit.DragSize).Cancel) })
+	ui.OnCleanup(func() { finish(false) })
 	grip.OnHover(func(in bool) {
 		hot.Set(in)
 		if !in && !held.Peek() {
@@ -247,9 +274,7 @@ func (a *app) panelGrip() {
 			a.workbench.resizing.Set(true)
 			b.panelSize.Begin()
 			if seam != nil {
-				joint = seam.size
-				joint.Begin()
-				move = seam.start()
+				move, end = seam.start()
 			}
 		case ui.PointerMove:
 			if !held.Peek() {
@@ -260,9 +285,9 @@ func (a *app) panelGrip() {
 			}
 			b.panelSize.Live.Set(limitPanel(height+origin.Y-e.Window.Y, b.room()))
 		case ui.PointerRelease:
-			finish((*uikit.DragSize).Commit)
+			finish(true)
 		case ui.PointerCancel:
-			finish((*uikit.DragSize).Cancel)
+			finish(false)
 		}
 	})
 	grip.OnKey(func(e ui.KeyEvent) bool {
@@ -280,6 +305,6 @@ func (a *app) panelGrip() {
 		return true
 	})
 	grip.Children(func() {
-		ui.Box().Style(s.Position(s.Absolute), s.Top((sidebarGrip-uikit.DividerWidth)/2), s.Width(s.Fill), s.Height(uikit.DividerWidth), s.When(func() bool { return hot.Get() || held.Get() }, s.Background(uikit.WashDivider))).PassThrough(true)
+		ui.Box().Style(s.Position(s.Absolute), s.Top((columnGrip-uikit.DividerWidth)/2), s.Width(s.Fill), s.Height(uikit.DividerWidth), s.When(func() bool { return hot.Get() || held.Get() }, s.Background(uikit.WashDivider))).PassThrough(true)
 	})
 }

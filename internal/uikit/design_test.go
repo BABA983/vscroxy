@@ -186,12 +186,12 @@ func TestDesignSizesMatchTheKit(t *testing.T) {
 			"l": SpaceL * grid, "xl": SpaceXL * grid, "xxl": SpaceXXL * grid, "xl-2": Space2XL * grid, "xl-3": Space3XL * grid,
 		},
 		"insets": {
-			"control": ControlPaddingX, "control-small": ControlPaddingXSmall, "panel": PanelPadding, "popover": PopoverPadding,
+			"control": ControlPaddingX, "control-small": ControlPaddingXSmall, "panel": PanelPadding, "page-icon": PageIconInset, "popover": PopoverPadding,
 			"dialog": DialogPadding, "tip-x": TipPaddingX, "tip-y": TipPaddingY, "toast-x": ToastPaddingX, "toast-y": ToastPaddingY,
 			"card-tip": CardTipPaddingX, "card-x": CardPaddingX, "card-row-y": CardRowPaddingY, "row-action": RowActionInset, "window-margin": WindowMargin,
 		},
 		"heights": {
-			"bar": HeightBar, "tabs": HeightTabs, "status": HeightStatus, "footer": HeightFooter, "control": HeightControl,
+			"bar": HeightBar, "tabs": HeightTabs, "document-tabs": HeightDocumentTabs, "page-row": HeightPageRow, "status": HeightStatus, "footer": HeightFooter, "control": HeightControl,
 			"control-small": HeightControlSmall, "badge": HeightBadge, "chip": HeightChip, "row": HeightRow, "grid-row": HeightGridRow,
 			"row-action": HeightRowAction, "search-field": HeightSearchField, "menu-row": MenuRowHeight, "settings-row": SettingsRowHeight,
 			"switch": switchHeight, "kbd": HeightInlineKbd, "palette-input": CommandPaletteInputRow, "palette-row": CommandPaletteRow, "progress": progressHeight,

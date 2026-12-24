@@ -27,7 +27,7 @@ func (a *app) searchView(t *ui.Theme) {
 		a.syncSearchQuery()
 		changed()
 	})
-	ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+	ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceHair), t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
 		a.searchInputs(t)
 		a.searchScopeChips(t)
 		ui.Show(observeValue(func() bool { return s.problem != "" }), func() {

@@ -37,7 +37,7 @@ export english = frame {
   left: 0px,
   top: 0px,
   width: 1600px,
-  height: 1256px,
+  height: 1264px,
   fill: Colors.colors.background,
   overflow: .clip,
   children: [
@@ -748,7 +748,7 @@ export english = frame {
     width: 200px,
 
     label {
-      contents: "List organization mem…"
+      contents: "List organization…"
     }
   }
 
@@ -775,7 +775,7 @@ export english = frame {
 
   rule-name = text : Text.meta {
     left: 40px,
-    top: 940px,
+    top: 948px,
     contents: "规则行",
     line-height: 0,
     height: 16px
@@ -783,7 +783,7 @@ export english = frame {
 
   rule = frame : RuleRow.rule {
     left: 40px,
-    top: 960px,
+    top: 968px,
 
     words {
 
@@ -806,7 +806,7 @@ export english = frame {
 
   card-name = text : Text.meta {
     left: 40px,
-    top: 1016px,
+    top: 1024px,
     contents: "设置卡片，说明折行",
     line-height: 0,
     height: 16px
@@ -814,7 +814,7 @@ export english = frame {
 
   card = frame : SettingsCard.row {
     left: 40px,
-    top: 1036px,
+    top: 1044px,
 
     words {
 
@@ -838,7 +838,7 @@ export english = frame {
 
   table-name = text : Text.meta {
     left: 880px,
-    top: 1016px,
+    top: 1024px,
     contents: "键值表，值折行",
     line-height: 0,
     height: 16px
@@ -846,7 +846,7 @@ export english = frame {
 
   table = frame : KeyValueTable.read-only {
     left: 880px,
-    top: 1036px,
+    top: 1044px,
     width: 460px,
 
     header {
@@ -879,7 +879,7 @@ export english = frame {
 
   command-name = text : Text.meta {
     left: 40px,
-    top: 1172px,
+    top: 1180px,
     contents: "命令面板的行",
     line-height: 0,
     height: 16px
@@ -887,7 +887,7 @@ export english = frame {
 
   command = frame : Palette.command-chosen {
     left: 40px,
-    top: 1192px,
+    top: 1200px,
 
     words {
 
