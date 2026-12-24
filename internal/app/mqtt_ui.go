@@ -368,7 +368,9 @@ func (a *app) mqttConnectionTab(t *ui.Theme, d *requestDocument, u *mqttDocument
 					})
 				})
 				uikit.FormRow(locales.Session(), "", "", func() {
-					ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
+					// A narrow pane puts the second box under the first, and a
+					// box wider than the pane wraps its words.
+					ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.GapY(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
 						clean := ui.NewSignal(u.cleanStart)
 						settingWatch(clean, func(value bool) {
 							u.cleanStart = value
@@ -376,7 +378,7 @@ func (a *app) mqttConnectionTab(t *ui.Theme, d *requestDocument, u *mqttDocument
 							c1.CleanStart = &cleanStart
 							changed()
 						})
-						uikit.Checkbox(clean, locales.CleanStartSession())
+						uikit.Checkbox(clean, locales.CleanStartSession()).Style(style.MaxWidth(style.Fill))
 						reconnect := ui.NewSignal(u.autoReconnect)
 						settingWatch(reconnect, func(value bool) {
 							u.autoReconnect = value
@@ -384,7 +386,7 @@ func (a *app) mqttConnectionTab(t *ui.Theme, d *requestDocument, u *mqttDocument
 							c1.AutoReconnect = &autoReconnect
 							changed()
 						})
-						sw := uikit.Checkbox(reconnect, locales.ReconnectAfterDrop())
+						sw := uikit.Checkbox(reconnect, locales.ReconnectAfterDrop()).Style(style.MaxWidth(style.Fill))
 						uikit.Tip(sw, locales.AReconnectReAppliesThe())
 					})
 				})
