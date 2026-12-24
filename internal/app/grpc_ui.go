@@ -513,7 +513,7 @@ func (a *app) grpcResponse(t *ui.Theme, d *requestDocument) {
 							}
 							uikit.DataBody(stateLabel(s.state) + "\n" + s.problem + "\n\n" + s.details)
 							if g.session.budget > 0 {
-								uikit.Body(fmt.Sprintf("%s · Deadline %d s", g.session.methodKind, g.session.budget))
+								uikit.Body(fmt.Sprintf("%s · %s %d s", g.session.methodKind, locales.Deadline(), g.session.budget))
 								uikit.Hint(locales.RpcBudget())
 								uikit.Hint(locales.RpcShape())
 								uikit.Hint(locales.RpcSessionSizes())

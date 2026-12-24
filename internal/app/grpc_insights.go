@@ -71,7 +71,7 @@ func (p *protoInspector) grpcInsights(f flow, response bool) {
 			uikit.Hint(locales.RpcMetadata())
 			uikit.Meta(locales.Request() + " · " + grpcFields(f.reqHeader) + "\n" + locales.Response() + " · " + grpcFields(f.respHeader) + "\nTrailer · " + grpcFields(f.resTrailer))
 			ui.Divider()
-			uikit.Body("Deadline · " + grpcBudget(f.reqHeader.Get("Grpc-Timeout")))
+			uikit.Body(locales.Deadline() + " · " + grpcBudget(f.reqHeader.Get("Grpc-Timeout")))
 			uikit.Hint(locales.RpcBudget())
 			uikit.Body(fmt.Sprintf("%s · %s · %s %d", shape, side, locales.RpcObserved(), len(p.result.messages)))
 			uikit.Hint(locales.RpcShape())

@@ -151,3 +151,34 @@ application/xml
 2s
 YAML
 api.example.com/v1/users
+s
+ms
+B
+null
+JSON
+HTTP
+HIT
+FWD
+TTL
+U
+q
+DEL
+OPT
+SIO
+WS
+Access-Control
+Location
+Retry-After
+Server-Timing
+Set-Cookie
+Trailer
+Vary
+grpc-encoding
+grpc-status
+%.3g/s · Δ %s
+%d–%d B · %.1f%%
+%d B − %d B = %d B
+#%d · gzip %d → %d B
+# The name a network rule keeps in rules.json, and a table's element key.
+Rule
+cookies

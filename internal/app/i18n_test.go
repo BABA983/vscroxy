@@ -12,6 +12,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -107,6 +108,7 @@ func readCatalog(t *testing.T, path string) map[string]string {
 // shows text, and fails on each one that is not a catalog message.
 func TestUIScreensUseTheCatalog(t *testing.T) {
 	allowed := readAllowed(t, filepath.Join("..", "..", "locales", "untranslated.txt"))
+	positions := textPositions(t)
 	var problems []string
 	for _, dir := range []string{".", filepath.Join("..", "uikit")} {
 		files, err := filepath.Glob(filepath.Join(dir, "*.go"))
@@ -124,8 +126,12 @@ func TestUIScreensUseTheCatalog(t *testing.T) {
 			if filepath.Base(path) == "gallery.go" {
 				continue
 			}
-			for _, text := range screenStrings(t, path) {
-				if allowed[text] {
+			for _, text := range screenStrings(t, path, positions) {
+				// What a format prints is checked where it is made; what
+				// is left of it may be a unit or a name between symbols.
+				words := verb.ReplaceAllString(text, "")
+				core := strings.TrimFunc(words, func(r rune) bool { return !unicode.IsLetter(r) })
+				if core == "" || allowed[text] || allowed[core] {
 					continue
 				}
 				problems = append(problems, path+": "+strconv.Quote(text))
@@ -137,32 +143,136 @@ func TestUIScreensUseTheCatalog(t *testing.T) {
 	}
 }
 
+// verb is a fmt verb, such as %d or %.1f.
+var verb = regexp.MustCompile(`%[-+# 0-9.]*[a-zA-Z%]`)
+
+// textArgs are the arguments of a function that a screen shows as text: those
+// at the positions in at, and, when rest is not zero, every one from rest on.
+type textArgs struct {
+	at   []int
+	rest int
+}
+
+// textPositions maps the functions that show text to where they take it. The
+// kit's are read from its signatures, so a parameter added or moved there is
+// followed here; only MyGo's own and this package's are listed by hand.
+func textPositions(t *testing.T) map[string]textArgs {
+	t.Helper()
+	first := textArgs{at: []int{0}}
+	positions := map[string]textArgs{
+		// MyGo's elements, and the methods of an element, a field or a menu.
+		"Text": first, "Button": first, "Field": first, "Fieldset": first,
+		"Label": first, "Description": first, "Error": first, "Tooltip": first, "Placeholder": first,
+		"Item": first, "Submenu": first,
+		// Actions and notices.
+		"do": {at: []int{1}}, "note": first, "submenu": first,
+		"inform": first, "done": first, "warn": first, "fail": first,
+	}
+	// Strings the kit takes that are not prose: identifiers, keys, the prefix
+	// that only tells two tab rows apart, and a code block's code.
+	unseen := map[string]bool{"id": true, "key": true, "keys": true, "prefix": true, "code": true}
+	files, err := filepath.Glob(filepath.Join("..", "uikit", "*.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range files {
+		if strings.HasSuffix(path, "_test.go") {
+			continue
+		}
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, decl := range file.Decls {
+			d, ok := decl.(*ast.FuncDecl)
+			if !ok || d.Recv != nil || !d.Name.IsExported() {
+				continue
+			}
+			// A type parameter that takes a string: ui.StringValue, or a
+			// union with string in it.
+			text := map[string]bool{"string": true}
+			if d.Type.TypeParams != nil {
+				for _, param := range d.Type.TypeParams.List {
+					takes := false
+					ast.Inspect(param.Type, func(n ast.Node) bool {
+						id, ok := n.(*ast.Ident)
+						takes = takes || ok && (id.Name == "StringValue" || id.Name == "string")
+						return true
+					})
+					for _, name := range param.Names {
+						text[name.Name] = takes
+					}
+				}
+			}
+			var pos textArgs
+			i := 0
+			for _, param := range d.Type.Params.List {
+				kind, rest := param.Type, false
+				if e, ok := kind.(*ast.Ellipsis); ok {
+					kind, rest = e.Elt, true
+				}
+				id, ok := kind.(*ast.Ident)
+				for _, name := range param.Names {
+					if ok && text[id.Name] && !unseen[name.Name] {
+						if rest {
+							pos.rest = i
+						} else {
+							pos.at = append(pos.at, i)
+						}
+					}
+					i++
+				}
+			}
+			if len(pos.at) > 0 || pos.rest > 0 {
+				positions[d.Name.Name] = pos
+			}
+		}
+	}
+	return positions
+}
+
+// The check above passes when it looks in the wrong places, so this one gives
+// it a screen with English at each kind of position and expects all of it back.
+func TestScreenStringsFindsEnglish(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "screen.go")
+	source := `package app
+func screen() {
+	title := "a variable"
+	ui.Text(title)
+	uikit.Body("a paragraph").Tooltip("a tooltip")
+	uikit.Tip(uikit.PrimaryButton("a button"), "a tip")
+	uikit.SidebarItem("not-shown", icon, "a sidebar row", chosen, active)
+	uikit.Checkbox(on, "a check box")
+	uikit.FormRow("a label", "a description", "an error", control)
+	uikit.SettingsCardRow("a setting", "its hint", control)
+	uikit.Tabs(tab, "not-shown", "a tab", "another tab")
+	uikit.Tabs(tab, "not-shown", uikit.Tab{Label: "a counted tab", Count: "3"})
+	do("not-shown", "an action", run)
+}`
+	if err := os.WriteFile(path, []byte(source), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got := screenStrings(t, path, textPositions(t))
+	slices.Sort(got)
+	want := []string{
+		"a button", "a check box", "a counted tab", "a description", "a label", "a paragraph", "a setting",
+		"a sidebar row", "a tab", "a tip", "a tooltip", "a variable", "an action", "an error", "another tab", "its hint",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("found %q\nwant  %q", got, want)
+	}
+}
+
 // screenStrings are the strings a file passes where a screen shows text. A
 // string counts when a UI position takes it as written, or takes it through a
 // variable, a concatenation, a struct field or a function that returns it.
-func screenStrings(t *testing.T, path string) []string {
+func screenStrings(t *testing.T, path string, positions map[string]textArgs) []string {
 	t.Helper()
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, path, nil, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	// args are the argument positions of UI constructors; variadic labels
-	// start at first and run to the last argument.
-	args := map[string]int{
-		"Text": 1, "Button": 1, "Field": 1, "Alert": 1, "Tip": 2,
-		"Heading": 1, "Body": 1, "Prose": 1, "Hint": 1, "Meta": 1, "Mono": 1,
-		"PrimaryButton": 1, "SecondaryButton": 1, "CompactButton": 1, "DestructiveButton": 1,
-		"RowButton": 1, "ToolbarButton": 1, "IconButton": 1, "StatusPill": 1,
-		"Checkbox": 2, "Radio": 3, "Callout": 2, "Badge": 1, "ErrorText": 1, "Code": 1, "PrimaryButtonBusy": 1,
-		"DialogTitle": 1, "FormGroup": 0, "FormRow": 0, "MoreMenu": 1,
-		"SidebarItem": 3, "SidebarSection": 1,
-		"Description": 0, "Error": 0, "Tooltip": 0, "Placeholder": 0,
-		"do": 1, "note": 0, "submenu": 0, "command": 1, "MenuSelect": 1,
-		"inform": 0, "done": 0, "warn": 0, "fail": 0,
-		"Item": 0, "Submenu": 0,
-	}
-	variadic := map[string]int{"Segmented": 2, "Tabs": 2, "EmptyState": 1}
 	fields := map[string]bool{
 		"Label": true, "Title": true, "Description": true, "Placeholder": true,
 		"Tooltip": true, "Empty": true, "Action": true, "Detail": true,
@@ -190,25 +300,10 @@ func screenStrings(t *testing.T, path string) []string {
 				case *ast.Ident:
 					name = fn.Name
 				}
-				if name == "Label" {
-					// uikit.Label(c, text) and Element.Label(text).
-					i := 0
-					if len(x.Args) >= 2 {
-						if id, ok := x.Args[0].(*ast.Ident); ok && id.Name == "c" {
-							i = 1
-						}
-					}
-					if i < len(x.Args) {
-						add(s, x.Args[i])
-					}
-					return true
-				}
-				if i, ok := args[name]; ok && i < len(x.Args) {
-					add(s, x.Args[i])
-				}
-				if start, ok := variadic[name]; ok {
-					for i := start; i < len(x.Args); i++ {
-						add(s, x.Args[i])
+				pos := positions[name]
+				for i, arg := range x.Args {
+					if slices.Contains(pos.at, i) || pos.rest > 0 && i >= pos.rest {
+						add(s, arg)
 					}
 				}
 			case *ast.CompositeLit:

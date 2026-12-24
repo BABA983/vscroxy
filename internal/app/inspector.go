@@ -1031,7 +1031,7 @@ func paneMenuLabel(v paneView) string {
 // naming the view on screen, with every view, its count and its content marker
 // in the menu. It replaces the partial More that used to cut the row.
 func (a *app) collapsedRequestTabs(t *ui.Theme, selected *int, views []paneView, extra []action, format int) {
-	current := "Request"
+	current := locales.Request()
 	for _, v := range views {
 		if v.view == *selected {
 			current = paneMenuLabel(v)
