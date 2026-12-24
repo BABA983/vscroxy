@@ -25,18 +25,22 @@ the files with `sha256sum -c --ignore-missing SHA256SUMS` (on macOS,
 `shasum -a 256 -c SHA256SUMS`).
 
 **macOS (Gatekeeper).** The app has no Developer ID signature or notarization.
-If macOS can't verify the developer, dismiss the warning. After verifying the
-download, go to **System Settings → Privacy & Security**, scroll to **Security**,
-click **Open Anyway** next to vscroxy and confirm **Open**. On macOS 15 and
-later, right-clicking **Open** in Finder no longer bypasses this check.
+Check the SHA-256 of the disk image from the official release as above, drag
+vscroxy to Applications, then allow it in one of two ways:
 
-If macOS reports damage, download the disk image again and check its SHA-256.
-Only for a verified copy from the official release, you can remove its
-quarantine flag:
+- In Terminal, remove the quarantine flag macOS puts on downloads:
 
-```sh
-xattr -dr com.apple.quarantine /Applications/vscroxy.app
-```
+  ```sh
+  xattr -dr com.apple.quarantine /Applications/vscroxy.app
+  ```
+
+- Or open vscroxy once and dismiss the warning. Go to **System Settings →
+  Privacy & Security**, scroll to **Security**, click **Open Anyway** next to
+  vscroxy and confirm **Open**. On macOS 15 and later, right-clicking **Open**
+  in Finder no longer bypasses this check.
+
+If macOS reports damage, download the disk image again and check its SHA-256
+before you remove the flag.
 
 **Windows (SmartScreen).** The first run shows "Windows protected your PC".
 Choose **More info** → **Run anyway**. A downloaded `.exe` can also be blocked
