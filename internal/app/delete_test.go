@@ -67,3 +67,22 @@ func TestDeletingAFolderRemovesItsTreeOnly(t *testing.T) {
 		t.Fatalf("tabs after delete: %d, edited = %q/%q", len(a.documents), edited.savedKey, edited.assetID)
 	}
 }
+
+// Undo puts a deleted request back where it was, not at the end of its folder.
+func TestUndoPutsADeletedRequestBackInPlace(t *testing.T) {
+	a := libraryApp(t)
+	if err := a.writeLibrary([]savedRequest{{ID: "a", Name: "a"}, {ID: "b", Name: "b"}, {ID: "c", Name: "c"}}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.deleteAssets(deletion{key: a.requests[1].key(), name: "b"}); err != nil {
+		t.Fatal(err)
+	}
+	a.undo()
+	var got string
+	for _, r := range a.requests {
+		got += r.Name
+	}
+	if got != "abc" {
+		t.Fatalf("after Undo the requests are in the order %q", got)
+	}
+}

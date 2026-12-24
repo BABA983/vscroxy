@@ -175,6 +175,9 @@ func (s undoState) apply(a *app, counterpart *undoState) error {
 				return err
 			}
 			order := cloneFolderOrder(a.library.folderOrder)
+			if order == nil {
+				order = map[string][]string{}
+			}
 			for parent, names := range s.folderOrder {
 				if !reflect.DeepEqual(names, other.folderOrder[parent]) {
 					order[parent] = slices.Clone(names)
@@ -419,12 +422,22 @@ func overlayRequests(current, wanted, other []savedRequest) []savedRequest {
 		}
 		out = append(out, r)
 	}
-	for key, r := range want {
-		if !slices.ContainsFunc(out, func(x savedRequest) bool { return x.key() == key }) {
-			out = append(out, r)
+	return restoreMissing(out, wanted, savedRequest.key)
+}
+
+// restoreMissing puts what wanted has and list lacks back into list, each one
+// after the item it followed.
+func restoreMissing[T any](list, wanted []T, key func(T) string) []T {
+	at := 0
+	for _, w := range wanted {
+		if i := slices.IndexFunc(list, func(x T) bool { return key(x) == key(w) }); i >= 0 {
+			at = i + 1
+			continue
 		}
+		list = slices.Insert(list, at, w)
+		at++
 	}
-	return out
+	return list
 }
 
 func overlayFolders(current, wanted, other []request.Folder) []request.Folder {
@@ -451,12 +464,7 @@ func overlayFolders(current, wanted, other []request.Folder) []request.Folder {
 		}
 		out = append(out, f)
 	}
-	for path, f := range want {
-		if !slices.ContainsFunc(out, func(x request.Folder) bool { return x.Path == path }) {
-			out = append(out, f)
-		}
-	}
-	return out
+	return restoreMissing(out, wanted, func(f request.Folder) string { return f.Path })
 }
 
 func overlayEnvs(current, wanted, other []environment) []environment {
@@ -483,12 +491,7 @@ func overlayEnvs(current, wanted, other []environment) []environment {
 		}
 		out = append(out, e)
 	}
-	for name, e := range want {
-		if !slices.ContainsFunc(out, func(x environment) bool { return x.Name == name }) {
-			out = append(out, e)
-		}
-	}
-	return out
+	return restoreMissing(out, wanted, func(e environment) string { return e.Name })
 }
 
 func overlayValues(current, wanted, other map[string]string) map[string]string {
