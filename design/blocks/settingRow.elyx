@@ -1,0 +1,104 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/text.elyx" as Text
+import "controls/toggle.elyx" as Toggle
+import "controls/field.elyx" as Field
+
+// SettingRow: a request's or a folder's own setting. No card and no rule; the
+// controls share one 160-point column, and rows sit 12 apart.
+export row = frame {
+  left: 0px,
+  top: 0px,
+  width: 640px,
+  layout: {stack: {align-items: .start, item-gap: Sizes.space.xl}},
+  children: [words, actions],
+
+  words = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xs}},
+    children: [title, about],
+
+    title = text : Text.small {
+      contents: "HTTP 版本",
+      font-style: Sizes.weights.medium
+    }
+
+    about = text : Text.small {
+      contents: "自动选择服务器支持的最高版本。",
+      width: 100%,
+      fill: Colors.colors.muted-foreground
+    }
+  }
+
+  actions = frame {
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+    children: [slot],
+
+    slot = frame {
+      width: Sizes.widths.field,
+      min-width: Sizes.widths.field,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .end}},
+      children: [control],
+
+      control = frame : Field.select {
+        width: 100%,
+
+        value {
+          contents: "自动"
+        }
+      }
+    }
+  }
+}
+
+// A field that differs from what it inherits offers Reset. The link's tip
+// names where the value comes from.
+export row-overridden = frame {
+  left: 0px,
+  top: 60px,
+  width: 640px,
+  layout: {stack: {align-items: .start, item-gap: Sizes.space.xl}},
+  children: [words, actions],
+
+  words = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xs}},
+    children: [title, about],
+
+    title = text : Text.small {
+      contents: "跟随重定向",
+      font-style: Sizes.weights.medium
+    }
+
+    about = text : Text.small {
+      contents: "收到 3xx 时继续请求新地址。",
+      width: 100%,
+      fill: Colors.colors.muted-foreground
+    }
+  }
+
+  actions = frame {
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+    children: [reset, slot],
+
+    reset = text : Text.caption {
+      contents: "重置",
+      fill: Colors.colors.muted-foreground
+    }
+
+    slot = frame {
+      width: Sizes.widths.field,
+      min-width: Sizes.widths.field,
+      layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .end}},
+      children: [control],
+
+      control = frame : Toggle.switch-off {}
+    }
+  }
+}

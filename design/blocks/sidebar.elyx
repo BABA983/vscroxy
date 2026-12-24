@@ -308,10 +308,78 @@ export divider-hover = frame {
   }
 }
 
+// SidebarPath: no icon. A long path is cut in the middle, so both ends show.
+@variants(path-hover, path-chosen)
+export path = frame {
+  left: 0px,
+  top: 264px,
+  width: 208px,
+  height: Sizes.heights.row,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+  padding: [0px, Sizes.space.s],
+  corner-radius: Sizes.radii.control,
+  children: [label],
+
+  label = text : Text.body {
+    contents: "/v1/projects",
+    width: 100%,
+    line-height: 0,
+    fill: Colors.colors.muted-foreground
+  }
+}
+
+export path-hover = frame : path {
+  left: 232px,
+  top: 264px,
+  fill: Colors.colors.wash-hover,
+
+  label {
+    fill: Colors.colors.foreground
+  }
+}
+
+export path-chosen = frame : path {
+  left: 464px,
+  top: 264px,
+  fill: [Colors.colors.background, Colors.colors.wash-chosen],
+
+  label {
+    contents: "/v1/organiz…/members",
+    fill: Colors.colors.foreground
+  }
+}
+
+// SidebarItemImage: the app's own icon at 16 points. The square stands in
+// for it.
+export app = frame {
+  left: 0px,
+  top: 304px,
+  width: 208px,
+  height: Sizes.heights.row,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+  padding: [0px, Sizes.space.s],
+  corner-radius: Sizes.radii.control,
+  children: [picture, label],
+
+  picture = frame {
+    width: Sizes.icons.large,
+    height: Sizes.icons.large,
+    min-width: Sizes.icons.large,
+    fill: {linear-gradient: {angle: 45deg, stops: [stop(0%, Colors.colors.info), stop(100%, Colors.colors.method-patch)]}}
+  }
+
+  label = text : Text.body {
+    contents: "Safari",
+    width: 100%,
+    line-height: 0,
+    fill: Colors.colors.muted-foreground
+  }
+}
+
 // A region of the sidebar put together.
 export region = frame {
   left: 0px,
-  top: 264px,
+  top: 344px,
   width: 240px,
   height: 300px,
   layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},

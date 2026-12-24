@@ -102,3 +102,33 @@ export card = frame {
     }
   }
 }
+
+// DetailTip: the same face with whatever the caller puts in it.
+export detail = frame {
+  left: 380px,
+  top: 0px,
+  width: 320px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
+  padding: Sizes.space.l,
+  children: [back, first, second],
+
+  back = frame : Surface.card {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  first = text : Text.small {
+    contents: "各阶段可能重叠，不要相加。",
+    width: 100%,
+    fill: Colors.colors.muted-foreground
+  }
+
+  second = text : Text.small {
+    contents: "代理只能看到请求发出之前的部分。",
+    width: 100%,
+    fill: Colors.colors.muted-foreground
+  }
+}

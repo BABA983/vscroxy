@@ -1,0 +1,384 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/button.elyx" as Button
+import "controls/text.elyx" as Text
+import "controls/surface.elyx" as Surface
+import "resources/marks/cat.svg" as cat-mark
+import "resources/marks/cat-eyes.svg" as cat-eyes-mark
+import "resources/marks/cat-glints.svg" as cat-glints-mark
+import "resources/marks/cat-pupils.svg" as cat-pupils-mark
+
+// InkCat: the ink's height is the download's progress. Its surface ripples and
+// a stream pours in while it fills; a still drawing shows a flat line.
+export cat-empty = frame {
+  left: 0px,
+  top: 0px,
+  width: 168px,
+  height: 168px,
+  overflow: .clip,
+  children: [empty, eyes, pupils, glints],
+
+  empty = asset {
+    width: 168px,
+    height: 168px,
+    fill: Colors.colors.foreground,
+    contents: cat-mark,
+    opacity: 0.13
+  }
+
+  eyes = asset {
+    width: 168px,
+    height: 168px,
+    fill: Colors.colors.background,
+    contents: cat-eyes-mark
+  }
+
+  pupils = asset {
+    width: 168px,
+    height: 168px,
+    fill: Colors.colors.foreground,
+    contents: cat-pupils-mark
+  }
+
+  glints = asset {
+    width: 168px,
+    height: 168px,
+    fill: Colors.colors.background,
+    contents: cat-glints-mark
+  }
+}
+
+export cat-filling = frame {
+  left: 200px,
+  top: 0px,
+  width: 168px,
+  height: 168px,
+  overflow: .clip,
+  children: [empty, ink, eyes, pupils, glints],
+
+  empty = asset {
+    width: 168px,
+    height: 168px,
+    fill: Colors.colors.foreground,
+    contents: cat-mark,
+    opacity: 0.13
+  }
+
+  ink = frame {
+    left: 0px,
+    top: 92.4px,
+    width: 168px,
+    height: 75.6px,
+    overflow: .clip,
+    children: [full],
+
+    full = asset {
+      left: 0px,
+      top: -92.4px,
+      width: 168px,
+      height: 168px,
+      fill: Colors.colors.foreground,
+      contents: cat-mark
+    }
+  }
+
+  eyes = asset {
+    width: 168px,
+    height: 168px,
+    fill: Colors.colors.background,
+    contents: cat-eyes-mark
+  }
+
+  pupils = asset {
+    width: 168px,
+    height: 168px,
+    fill: Colors.colors.foreground,
+    contents: cat-pupils-mark
+  }
+
+  glints = asset {
+    width: 168px,
+    height: 168px,
+    fill: Colors.colors.background,
+    contents: cat-glints-mark
+  }
+}
+
+export cat-full = frame {
+  left: 400px,
+  top: 0px,
+  width: 168px,
+  height: 168px,
+  overflow: .clip,
+  children: [empty, ink, eyes, pupils, glints],
+
+  empty = asset {
+    width: 168px,
+    height: 168px,
+    fill: Colors.colors.foreground,
+    contents: cat-mark,
+    opacity: 0.13
+  }
+
+  ink = frame {
+    left: 0px,
+    top: 0px,
+    width: 168px,
+    height: 168px,
+    overflow: .clip,
+    children: [full],
+
+    full = asset {
+      left: 0px,
+      top: 0px,
+      width: 168px,
+      height: 168px,
+      fill: Colors.colors.foreground,
+      contents: cat-mark
+    }
+  }
+
+  eyes = asset {
+    width: 168px,
+    height: 168px,
+    fill: Colors.colors.background,
+    contents: cat-eyes-mark
+  }
+
+  pupils = asset {
+    width: 168px,
+    height: 168px,
+    fill: Colors.colors.foreground,
+    contents: cat-pupils-mark
+  }
+
+  glints = asset {
+    width: 168px,
+    height: 168px,
+    fill: Colors.colors.background,
+    contents: cat-glints-mark
+  }
+}
+
+// Cancel works until every byte is in.
+export downloading = frame {
+  left: 0px,
+  top: 200px,
+  width: Sizes.widths.dialog-confirm,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xl}},
+  padding: Sizes.insets.dialog,
+  children: [back, picture, foot],
+
+  back = frame : Surface.dialog {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  picture = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+    padding: [Sizes.space.l, 0px, 0px, 0px],
+    children: [cat],
+
+    cat = frame {
+      width: 168px,
+      height: 168px,
+      overflow: .clip,
+      children: [empty, ink, eyes, pupils, glints],
+
+      empty = asset {
+        width: 168px,
+        height: 168px,
+        fill: Colors.colors.foreground,
+        contents: cat-mark,
+        opacity: 0.13
+      }
+
+      ink = frame {
+        left: 0px,
+        top: 92.4px,
+        width: 168px,
+        height: 75.6px,
+        overflow: .clip,
+        children: [full],
+
+        full = asset {
+          left: 0px,
+          top: -92.4px,
+          width: 168px,
+          height: 168px,
+          fill: Colors.colors.foreground,
+          contents: cat-mark
+        }
+      }
+
+      eyes = asset {
+        width: 168px,
+        height: 168px,
+        fill: Colors.colors.background,
+        contents: cat-eyes-mark
+      }
+
+      pupils = asset {
+        width: 168px,
+        height: 168px,
+        fill: Colors.colors.foreground,
+        contents: cat-pupils-mark
+      }
+
+      glints = asset {
+        width: 168px,
+        height: 168px,
+        fill: Colors.colors.background,
+        contents: cat-glints-mark
+      }
+    }
+  }
+
+  foot = frame {
+    width: 100%,
+    layout: {stack: {align-items: .end, item-gap: Sizes.space.m}},
+    children: [words, stop],
+
+    words = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xs}},
+      children: [title, status],
+
+      title = text : Text.body-strong {
+        contents: "正在安装 vscroxy 0.1.1",
+        width: 100%
+      }
+
+      status = text : Text.hint {
+        contents: "正在下载 9.0 MB，共 20.0 MB",
+        width: 100%
+      }
+    }
+
+    stop = frame : Button.secondary {
+
+      label {
+        contents: "取消"
+      }
+    }
+  }
+}
+
+// Then the install runs to the end. As the app restarts, Iridescence sweeps a
+// band of light over the card for 1.5 seconds; with reduced motion it does not.
+export installing = frame {
+  left: 440px,
+  top: 200px,
+  width: Sizes.widths.dialog-confirm,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xl}},
+  padding: Sizes.insets.dialog,
+  children: [back, picture, foot],
+
+  back = frame : Surface.dialog {
+    ignore-stack: .true,
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%
+  }
+
+  picture = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
+    padding: [Sizes.space.l, 0px, 0px, 0px],
+    children: [cat],
+
+    cat = frame {
+      width: 168px,
+      height: 168px,
+      overflow: .clip,
+      children: [empty, ink, eyes, pupils, glints],
+
+      empty = asset {
+        width: 168px,
+        height: 168px,
+        fill: Colors.colors.foreground,
+        contents: cat-mark,
+        opacity: 0.13
+      }
+
+      ink = frame {
+        left: 0px,
+        top: 0px,
+        width: 168px,
+        height: 168px,
+        overflow: .clip,
+        children: [full],
+
+        full = asset {
+          left: 0px,
+          top: 0px,
+          width: 168px,
+          height: 168px,
+          fill: Colors.colors.foreground,
+          contents: cat-mark
+        }
+      }
+
+      eyes = asset {
+        width: 168px,
+        height: 168px,
+        fill: Colors.colors.background,
+        contents: cat-eyes-mark
+      }
+
+      pupils = asset {
+        width: 168px,
+        height: 168px,
+        fill: Colors.colors.foreground,
+        contents: cat-pupils-mark
+      }
+
+      glints = asset {
+        width: 168px,
+        height: 168px,
+        fill: Colors.colors.background,
+        contents: cat-glints-mark
+      }
+    }
+  }
+
+  foot = frame {
+    width: 100%,
+    layout: {stack: {align-items: .end, item-gap: Sizes.space.m}},
+    children: [words, stop],
+
+    words = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xs}},
+      children: [title, status],
+
+      title = text : Text.body-strong {
+        contents: "正在安装 vscroxy 0.1.1",
+        width: 100%
+      }
+
+      status = text : Text.hint {
+        contents: "正在安装",
+        width: 100%
+      }
+    }
+
+    stop = frame : Button.secondary-disabled {
+
+      label {
+        contents: "取消"
+      }
+    }
+  }
+}

@@ -1,0 +1,110 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/sizes.elyx" as Sizes
+import "controls/text.elyx" as Text
+import "controls/field.elyx" as Field
+
+// PropertyRow: only the Checks tab uses it. Each control keeps its own width.
+export row = frame {
+  left: 0px,
+  top: 0px,
+  width: 640px,
+  layout: {stack: {align-items: .start, item-gap: Sizes.space.xl}},
+  children: [words, control],
+
+  words = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xs}},
+    children: [title, about],
+
+    title = text : Text.body-strong {
+      contents: "期望状态码",
+      width: 100%
+    }
+
+    about = text : Text.hint {
+      contents: "留空则不检查。",
+      width: 100%
+    }
+  }
+
+  control = frame : Field.field {
+    width: 90px,
+    min-width: 90px,
+
+    value {
+      contents: "200"
+    }
+  }
+}
+
+export row-multiline = frame {
+  left: 0px,
+  top: 60px,
+  width: 640px,
+  layout: {stack: {align-items: .start, item-gap: Sizes.space.xl}},
+  children: [words, control],
+
+  words = frame {
+    width: 100%,
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xs}},
+    children: [title, about],
+
+    title = text : Text.body-strong {
+      contents: "响应头",
+      width: 100%
+    }
+
+    about = text : Text.hint {
+      contents: "每行一个，值要完全一致。",
+      width: 100%
+    }
+  }
+
+  control = frame : Field.area {
+    width: Sizes.widths.field-wide,
+    min-width: Sizes.widths.field-wide,
+    height: 80px,
+
+    value {
+      contents: "Content-Type:\napplication/json",
+      font-family: Sizes.families.mono,
+      letter-spacing: Sizes.tracking.mono-body
+    }
+  }
+}
+
+// A narrow pane puts the control under its title. The Checks tab builds this
+// itself; the component does not.
+export row-stacked = frame {
+  left: 0px,
+  top: 160px,
+  width: 300px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.s}},
+  children: [title, about, control],
+
+  title = text : Text.body-strong {
+    contents: "响应头",
+    width: 100%
+  }
+
+  about = text : Text.hint {
+    contents: "每行一个，值要完全一致。",
+    width: 100%
+  }
+
+  control = frame : Field.area {
+    width: 100%,
+    height: 80px,
+
+    value {
+      contents: "Content-Type: application/json",
+      font-family: Sizes.families.mono,
+      letter-spacing: Sizes.tracking.mono-body
+    }
+  }
+}

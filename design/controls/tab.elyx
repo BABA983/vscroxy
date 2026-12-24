@@ -6,7 +6,7 @@ import "tokens/colors.elyx" as Colors
 import "tokens/sizes.elyx" as Sizes
 
 // Tabs, CountedTabs and SubTabs share this 24-point chip.
-@variants(tab-hover, tab-pressed, tab-focus, tab-on)
+@variants(tab-hover, tab-pressed, tab-focus, tab-on, tab-content, tab-passed, tab-failed)
 export tab = frame {
   top: 0px,
   height: Sizes.heights.row,
@@ -73,5 +73,37 @@ export tab-on = frame : tab {
 
   label {
     fill: Colors.colors.foreground
+  }
+}
+
+// A dot marks a view with content; a count that reports a state takes its ink.
+export tab-content = frame : tab {
+  left: 360px,
+  top: 0px,
+
+  dot {
+    display: .visible
+  }
+}
+
+export tab-passed = frame : tab {
+  left: 432px,
+  top: 0px,
+
+  count {
+    contents: "3/3",
+    display: .visible,
+    fill: Colors.colors.success
+  }
+}
+
+export tab-failed = frame : tab {
+  left: 504px,
+  top: 0px,
+
+  count {
+    contents: "1/3",
+    display: .visible,
+    fill: Colors.colors.danger
   }
 }

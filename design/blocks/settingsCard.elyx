@@ -299,3 +299,105 @@ export page = frame {
     }
   }
 }
+
+// SettingsCardBlock: content that needs the card's full width sits under its
+// title.
+export block = frame {
+  left: 800px,
+  top: 0px,
+  width: 758px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
+  padding: [Sizes.insets.card-row-y, Sizes.insets.card-x],
+  children: [head, control],
+
+  head = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+    children: [words],
+
+    words = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+      children: [title, about],
+
+      title = text : Text.body {
+        contents: "绕过列表",
+        width: 100%,
+        line-height: Sizes.line-heights.body-chinese
+      }
+
+      about = text : Text.small {
+        contents: "每行一个主机，直接连接。",
+        width: 100%,
+        fill: Colors.colors.muted-foreground
+      }
+    }
+  }
+
+  control = frame : Field.area {
+    width: 100%,
+    height: 80px,
+
+    value {
+      contents: "localhost",
+      font-family: Sizes.families.mono,
+      letter-spacing: Sizes.tracking.mono-body
+    }
+  }
+}
+
+export block-modified = frame {
+  left: 800px,
+  top: 170px,
+  width: 758px,
+  layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
+  padding: [Sizes.insets.card-row-y, Sizes.insets.card-x],
+  children: [modified, head, control],
+
+  modified = frame {
+    ignore-stack: .true,
+    left: 0px,
+    top: Sizes.space.s,
+    bottom: Sizes.space.s,
+    width: 3px,
+    corner-radius: Sizes.radii.round,
+    fill: Colors.colors.info
+  }
+
+  head = frame {
+    width: 100%,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
+    children: [words, more],
+
+    words = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
+      children: [title, about],
+
+      title = text : Text.body {
+        contents: "上游代理",
+        width: 100%,
+        line-height: Sizes.line-heights.body-chinese
+      }
+
+      about = text : Text.small {
+        contents: "这些主机走另一个代理。",
+        width: 100%,
+        fill: Colors.colors.muted-foreground
+      }
+    }
+
+    more = frame : QuietButton.row-icon-button {}
+  }
+
+  control = frame : Field.area {
+    width: 100%,
+    height: 80px,
+
+    value {
+      contents: "*.internal.test",
+      font-family: Sizes.families.mono,
+      letter-spacing: Sizes.tracking.mono-body
+    }
+  }
+}

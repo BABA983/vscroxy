@@ -1,0 +1,1288 @@
+use "resources/fonts/Geist-Regular.ttf"
+use "resources/fonts/Geist-Medium.ttf"
+use "resources/fonts/Geist-SemiBold.ttf"
+use "resources/fonts/GeistMono-Regular.ttf"
+use "resources/fonts/GeistMono-Bold.ttf"
+
+import "tokens/colors.elyx" as Colors
+import "tokens/sizes.elyx" as Sizes
+import "controls/button.elyx" as Button
+import "controls/text.elyx" as Text
+import "controls/segmented.elyx" as Segmented
+import "controls/toggle.elyx" as Toggle
+import "controls/quietButton.elyx" as QuietButton
+import "controls/tab.elyx" as Tab
+import "controls/field.elyx" as Field
+import "controls/callout.elyx" as Callout
+import "blocks/tooltip.elyx" as Tooltip
+import "blocks/hoverCard.elyx" as HoverCard
+import "blocks/dialog.elyx" as Dialog
+import "blocks/toast.elyx" as Toast
+import "blocks/emptyState.elyx" as EmptyState
+import "blocks/settingsForm.elyx" as SettingsForm
+import "blocks/settingsCard.elyx" as SettingsCard
+import "blocks/formRow.elyx" as FormRow
+import "blocks/settingRow.elyx" as SettingRow
+import "blocks/propertyRow.elyx" as PropertyRow
+
+// Which component for which situation.
+export usage = frame {
+  left: 0px,
+  top: 0px,
+  width: 1600px,
+  height: 3134px,
+  fill: Colors.colors.background,
+  overflow: .clip,
+  children: [
+    board-title,
+    board-note,
+    rows-section,
+    rows-note,
+    form-rule,
+    form-sample-0,
+    form-sample-1,
+    form-name,
+    form-use,
+    form-limit,
+    srow-rule,
+    srow-sample-0,
+    srow-name,
+    srow-use,
+    srow-limit,
+    card-rule,
+    card-sample-0,
+    card-name,
+    card-use,
+    card-limit,
+    block-rule,
+    block-sample-0,
+    block-name,
+    block-use,
+    block-limit,
+    setting-rule,
+    setting-sample-0,
+    setting-name,
+    setting-use,
+    setting-limit,
+    property-rule,
+    property-sample-0,
+    property-name,
+    property-use,
+    property-limit,
+    buttons-section,
+    buttons-note,
+    primary-rule,
+    primary-sample-0,
+    primary-sample-1,
+    primary-name,
+    primary-use,
+    primary-limit,
+    secondary-rule,
+    secondary-sample-0,
+    secondary-name,
+    secondary-use,
+    secondary-limit,
+    compact-rule,
+    compact-sample-0,
+    compact-name,
+    compact-use,
+    compact-limit,
+    link-rule,
+    link-sample-0,
+    link-name,
+    link-use,
+    link-limit,
+    danger-rule,
+    danger-sample-0,
+    danger-name,
+    danger-use,
+    danger-limit,
+    quiet-rule,
+    quiet-sample-0,
+    quiet-sample-1,
+    quiet-sample-2,
+    quiet-name,
+    quiet-use,
+    quiet-limit,
+    choose-section,
+    choose-note,
+    segmented-rule,
+    segmented-sample-0,
+    segmented-name,
+    segmented-use,
+    segmented-limit,
+    tabs-rule,
+    tabs-sample-0,
+    tabs-sample-1,
+    tabs-sample-2,
+    tabs-name,
+    tabs-use,
+    tabs-limit,
+    select-rule,
+    select-sample-0,
+    select-name,
+    select-use,
+    select-limit,
+    combobox-rule,
+    combobox-sample-0,
+    combobox-name,
+    combobox-use,
+    combobox-limit,
+    toolbar-select-rule,
+    toolbar-select-sample-0,
+    toolbar-select-sample-1,
+    toolbar-select-name,
+    toolbar-select-use,
+    toolbar-select-limit,
+    radio-rule,
+    radio-sample-0,
+    radio-sample-1,
+    radio-sample-2,
+    radio-sample-3,
+    radio-name,
+    radio-use,
+    radio-limit,
+    onoff-section,
+    switch-rule,
+    switch-sample-0,
+    switch-sample-1,
+    switch-name,
+    switch-use,
+    switch-limit,
+    check-rule,
+    check-sample-0,
+    check-sample-1,
+    check-name,
+    check-use,
+    check-limit,
+    tell-section,
+    tell-note,
+    toast-rule,
+    toast-sample-0,
+    toast-name,
+    toast-use,
+    toast-limit,
+    callout-rule,
+    callout-sample-0,
+    callout-name,
+    callout-use,
+    callout-limit,
+    error-rule,
+    error-sample-0,
+    error-name,
+    error-use,
+    error-limit,
+    empty-rule,
+    empty-sample-0,
+    empty-name,
+    empty-use,
+    empty-limit,
+    confirm-rule,
+    confirm-sample-0,
+    confirm-name,
+    confirm-use,
+    confirm-limit,
+    hover-section,
+    tip-rule,
+    tip-sample-0,
+    tip-sample-1,
+    tip-name,
+    tip-use,
+    tip-limit,
+    card-tip-rule,
+    card-tip-sample-0,
+    card-tip-sample-1,
+    card-tip-name,
+    card-tip-use,
+    card-tip-limit
+  ],
+
+  board-title = text : Text.display {
+    left: 40px,
+    top: 32px,
+    contents: "什么时候用哪个"
+  }
+
+  board-note = text : Text.small {
+    left: 40px,
+    top: 68px,
+    contents: "先按要做的事找到那一组，再按中间一列选。右边写的是界限：到了那里就该换另一个。",
+    fill: Colors.colors.muted-foreground
+  }
+
+  rows-section = text : Text.heading {
+    left: 40px,
+    top: 136px,
+    contents: "一行：标题加控件"
+  }
+
+  rows-note = text : Text.small {
+    left: 40px,
+    top: 164px,
+    contents: "看这一行在哪里，不看控件是什么。现在有五种，合并方案还没定，这里照现状写。",
+    fill: Colors.colors.muted-foreground
+  }
+
+  form-rule = frame {
+    left: 40px,
+    top: 196px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  form-sample-0 = frame : FormRow.row {
+    left: 40px,
+    top: 212px
+  }
+
+  form-sample-1 = frame : FormRow.row-invalid {
+    left: 370px,
+    top: 212px
+  }
+
+  form-name = text : Text.body-strong {
+    left: 740px,
+    top: 212px,
+    contents: "FormRow"
+  }
+
+  form-use = text : Text.body {
+    left: 1000px,
+    top: 212px,
+    contents: "弹窗和表单里要填的一项。",
+    width: 560px
+  }
+
+  form-limit = text : Text.small {
+    left: 1000px,
+    top: 234px,
+    contents: "唯一能显示出错的一行：错误会替换说明，并标在控件上。放在 ui.Form 里，标签自动对齐。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  srow-rule = frame {
+    left: 40px,
+    top: 278px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  srow-sample-0 = frame : SettingsForm.row {
+    left: 40px,
+    top: 294px
+  }
+
+  srow-name = text : Text.body-strong {
+    left: 740px,
+    top: 294px,
+    contents: "SettingsRow · SettingsGroup"
+  }
+
+  srow-use = text : Text.body {
+    left: 1000px,
+    top: 294px,
+    contents: "gRPC、MQTT、WebSocket、Socket.IO 编辑器里的参数，按组分开。",
+    width: 560px
+  }
+
+  srow-limit = text : Text.small {
+    left: 1000px,
+    top: 316px,
+    contents: "多行控件用 SettingsRowMultiline，标签对齐第一行。它不能显示出错。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  card-rule = frame {
+    left: 40px,
+    top: 360px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  card-sample-0 = frame : SettingsCard.row-modified {
+    left: 40px,
+    top: 376px,
+    width: 640px
+  }
+
+  card-name = text : Text.body-strong {
+    left: 740px,
+    top: 376px,
+    contents: "SettingsCardRow"
+  }
+
+  card-use = text : Text.body {
+    left: 1000px,
+    top: 376px,
+    contents: "设置页和引导页里的一项，放在 SettingsCard 里。",
+    width: 560px
+  }
+
+  card-limit = text : Text.small {
+    left: 1000px,
+    top: 398px,
+    contents: "能恢复默认值的项用 a.settingRow，改过以后会出现蓝条和重置菜单。请求编辑器里不用卡片。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  block-rule = frame {
+    left: 40px,
+    top: 444px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  block-sample-0 = frame : SettingsCard.block {
+    left: 40px,
+    top: 460px,
+    width: 640px
+  }
+
+  block-name = text : Text.body-strong {
+    left: 740px,
+    top: 460px,
+    contents: "SettingsCardBlock"
+  }
+
+  block-use = text : Text.body {
+    left: 1000px,
+    top: 460px,
+    contents: "设置页里放不进右侧的内容：多行文本、列表、证书。",
+    width: 560px
+  }
+
+  block-limit = text : Text.small {
+    left: 1000px,
+    top: 482px,
+    contents: "只有一个开关、选择框或短输入框时，用 SettingsCardRow。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  setting-rule = frame {
+    left: 40px,
+    top: 628px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  setting-sample-0 = frame : SettingRow.row-overridden {
+    left: 40px,
+    top: 644px
+  }
+
+  setting-name = text : Text.body-strong {
+    left: 740px,
+    top: 644px,
+    contents: "SettingRow"
+  }
+
+  setting-use = text : Text.body {
+    left: 1000px,
+    top: 644px,
+    contents: "请求或文件夹自己的设置，值可以从上一级继承。",
+    width: 560px
+  }
+
+  setting-limit = text : Text.small {
+    left: 1000px,
+    top: 666px,
+    contents: "和继承来的值不同才出现“重置”。没有卡片，也没有分隔线。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  property-rule = frame {
+    left: 40px,
+    top: 704px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  property-sample-0 = frame : PropertyRow.row {
+    left: 40px,
+    top: 720px
+  }
+
+  property-name = text : Text.body-strong {
+    left: 740px,
+    top: 720px,
+    contents: "PropertyRow"
+  }
+
+  property-use = text : Text.body {
+    left: 1000px,
+    top: 720px,
+    contents: "只有“检查项”一页在用。",
+    width: 560px
+  }
+
+  property-limit = text : Text.small {
+    left: 1000px,
+    top: 742px,
+    contents: "新页面不要用它，用 SettingRow。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  buttons-section = text : Text.heading {
+    left: 40px,
+    top: 804px,
+    contents: "按钮"
+  }
+
+  buttons-note = text : Text.small {
+    left: 40px,
+    top: 832px,
+    contents: "先问这个操作有多重要，再问它在多密的地方。",
+    fill: Colors.colors.muted-foreground
+  }
+
+  primary-rule = frame {
+    left: 40px,
+    top: 864px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  primary-sample-0 = frame : Button.primary {
+    left: 40px,
+    top: 880px
+  }
+
+  primary-sample-1 = frame : Button.primary-busy {
+    left: 180px,
+    top: 880px
+  }
+
+  primary-name = text : Text.body-strong {
+    left: 740px,
+    top: 880px,
+    contents: "PrimaryButton"
+  }
+
+  primary-use = text : Text.body {
+    left: 1000px,
+    top: 880px,
+    contents: "一个页面或弹窗最主要的那一个操作。",
+    width: 560px
+  }
+
+  primary-limit = text : Text.small {
+    left: 1000px,
+    top: 902px,
+    contents: "一处只放一个。两个一样重要时，都用次按钮。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  secondary-rule = frame {
+    left: 40px,
+    top: 938px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  secondary-sample-0 = frame : Button.secondary {
+    left: 40px,
+    top: 954px
+  }
+
+  secondary-name = text : Text.body-strong {
+    left: 740px,
+    top: 954px,
+    contents: "SecondaryButton"
+  }
+
+  secondary-use = text : Text.body {
+    left: 1000px,
+    top: 954px,
+    contents: "其余的普通操作。和主按钮一样高，可以并排。",
+    width: 560px
+  }
+
+  secondary-limit = text : Text.small {
+    left: 1000px,
+    top: 976px,
+    contents: "一排密集的工具里换成 CompactButton。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  compact-rule = frame {
+    left: 40px,
+    top: 1012px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  compact-sample-0 = frame : Button.compact {
+    left: 40px,
+    top: 1028px
+  }
+
+  compact-name = text : Text.body-strong {
+    left: 740px,
+    top: 1028px,
+    contents: "CompactButton"
+  }
+
+  compact-use = text : Text.body {
+    left: 1000px,
+    top: 1028px,
+    contents: "列表上方、窄条里的操作，高 22。",
+    width: 560px
+  }
+
+  compact-limit = text : Text.small {
+    left: 1000px,
+    top: 1050px,
+    contents: "不要和 28 高的按钮放在同一行。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  link-rule = frame {
+    left: 40px,
+    top: 1086px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  link-sample-0 = frame : Button.link {
+    left: 40px,
+    top: 1102px
+  }
+
+  link-name = text : Text.body-strong {
+    left: 740px,
+    top: 1102px,
+    contents: "LinkButton"
+  }
+
+  link-use = text : Text.body {
+    left: 1000px,
+    top: 1102px,
+    contents: "跟在内容后面的小操作，如“添加一行”“清除”。",
+    width: 560px
+  }
+
+  link-limit = text : Text.small {
+    left: 1000px,
+    top: 1124px,
+    contents: "不用来打开网页，也不用来做主要操作。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  danger-rule = frame {
+    left: 40px,
+    top: 1160px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  danger-sample-0 = frame : Button.destructive {
+    left: 40px,
+    top: 1176px
+  }
+
+  danger-name = text : Text.body-strong {
+    left: 740px,
+    top: 1176px,
+    contents: "DestructiveButton"
+  }
+
+  danger-use = text : Text.body {
+    left: 1000px,
+    top: 1176px,
+    contents: "确认弹窗里执行删除的那一个按钮。",
+    width: 560px
+  }
+
+  danger-limit = text : Text.small {
+    left: 1000px,
+    top: 1198px,
+    contents: "只放在弹窗底部。别处的删除放进菜单，或先弹出确认。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  quiet-rule = frame {
+    left: 40px,
+    top: 1234px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  quiet-sample-0 = frame : QuietButton.toolbar {
+    left: 40px,
+    top: 1250px
+  }
+
+  quiet-sample-1 = frame : QuietButton.icon-button {
+    left: 140px,
+    top: 1250px
+  }
+
+  quiet-sample-2 = frame : QuietButton.row-icon-button {
+    left: 190px,
+    top: 1250px
+  }
+
+  quiet-name = text : Text.body-strong {
+    left: 740px,
+    top: 1250px,
+    contents: "ToolbarButton · IconButton"
+  }
+
+  quiet-use = text : Text.body {
+    left: 1000px,
+    top: 1250px,
+    contents: "工具条里的按钮；只有图标时用 IconButton。",
+    width: 560px
+  }
+
+  quiet-limit = text : Text.small {
+    left: 1000px,
+    top: 1272px,
+    contents: "在行里用更小的 RowIconButton。只有图标的按钮必须带提示。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  choose-section = text : Text.heading {
+    left: 40px,
+    top: 1332px,
+    contents: "从几个里选一个"
+  }
+
+  choose-note = text : Text.small {
+    left: 40px,
+    top: 1360px,
+    contents: "选项少就全摆出来，多了再收起来。",
+    fill: Colors.colors.muted-foreground
+  }
+
+  segmented-rule = frame {
+    left: 40px,
+    top: 1392px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  segmented-sample-0 = frame : Segmented.small {
+    left: 40px,
+    top: 1408px
+  }
+
+  segmented-name = text : Text.body-strong {
+    left: 740px,
+    top: 1408px,
+    contents: "Segmented"
+  }
+
+  segmented-use = text : Text.body {
+    left: 1000px,
+    top: 1408px,
+    contents: "几个短选项，切换同一处的看法或模式。",
+    width: 560px
+  }
+
+  segmented-limit = text : Text.small {
+    left: 1000px,
+    top: 1430px,
+    contents: "切换的是整块内容时用 Tabs。选项会变多或文字很长时用 Select。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  tabs-rule = frame {
+    left: 40px,
+    top: 1466px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  tabs-sample-0 = frame : Tab.tab-on {
+    left: 40px,
+    top: 1482px
+  }
+
+  tabs-sample-1 = frame : Tab.tab-content {
+    left: 96px,
+    top: 1482px,
+
+    label {
+      contents: "脚本"
+    }
+  }
+
+  tabs-sample-2 = frame : Tab.tab-passed {
+    left: 164px,
+    top: 1482px,
+
+    label {
+      contents: "检查项"
+    }
+  }
+
+  tabs-name = text : Text.body-strong {
+    left: 740px,
+    top: 1482px,
+    contents: "Tabs · SubTabs"
+  }
+
+  tabs-use = text : Text.body {
+    left: 1000px,
+    top: 1482px,
+    contents: "同一个对象的几个部分，如参数、请求头、正文。",
+    width: 560px
+  }
+
+  tabs-limit = text : Text.small {
+    left: 1000px,
+    top: 1504px,
+    contents: "两个名字画出来一样，SubTabs 表示它在另一排标签里面。绿点表示有内容，数字表示有几项，不同时用。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  select-rule = frame {
+    left: 40px,
+    top: 1558px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  select-sample-0 = frame : Field.select {
+    left: 40px,
+    top: 1574px,
+    width: 160px,
+    min-width: 160px
+  }
+
+  select-name = text : Text.body-strong {
+    left: 740px,
+    top: 1574px,
+    contents: "Select · SelectLabels"
+  }
+
+  select-use = text : Text.body {
+    left: 1000px,
+    top: 1574px,
+    contents: "表单里从固定的几项选一个。界面文字和存的值不同，用 SelectLabels。",
+    width: 560px
+  }
+
+  select-limit = text : Text.small {
+    left: 1000px,
+    top: 1596px,
+    contents: "选项要带图标和分组用 SelectTyped；要多选或混有命令用 MenuSelect。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  combobox-rule = frame {
+    left: 40px,
+    top: 1632px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  combobox-sample-0 = frame : Field.select {
+    left: 40px,
+    top: 1648px,
+    width: 220px,
+    min-width: 220px,
+
+    value {
+      contents: "GetUserProfile"
+    }
+  }
+
+  combobox-name = text : Text.body-strong {
+    left: 740px,
+    top: 1648px,
+    contents: "Combobox"
+  }
+
+  combobox-use = text : Text.body {
+    left: 1000px,
+    top: 1648px,
+    contents: "选项很多，要边输入边找。",
+    width: 560px
+  }
+
+  combobox-limit = text : Text.small {
+    left: 1000px,
+    top: 1670px,
+    contents: "只能选列表里有的。允许填列表外的值时，用 ui.Autocomplete。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  toolbar-select-rule = frame {
+    left: 40px,
+    top: 1706px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  toolbar-select-sample-0 = frame : QuietButton.toolbar-select {
+    left: 40px,
+    top: 1722px
+  }
+
+  toolbar-select-sample-1 = frame : QuietButton.toolbar-small {
+    left: 140px,
+    top: 1722px,
+    top: 1725px
+  }
+
+  toolbar-select-name = text : Text.body-strong {
+    left: 740px,
+    top: 1722px,
+    contents: "ToolbarSelect"
+  }
+
+  toolbar-select-use = text : Text.body {
+    left: 1000px,
+    top: 1722px,
+    contents: "工具条里的选择，没有边框，不抢眼。",
+    width: 560px
+  }
+
+  toolbar-select-limit = text : Text.small {
+    left: 1000px,
+    top: 1744px,
+    contents: "跟在 22 高的小工具旁边时，用 ToolbarSelectSmallIcon。表单里不用。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  radio-rule = frame {
+    left: 40px,
+    top: 1780px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  radio-sample-0 = frame : Toggle.radio-row {
+    left: 40px,
+    top: 1796px
+  }
+
+  radio-sample-1 = frame : Toggle.radio-row-off {
+    left: 120px,
+    top: 1796px
+  }
+
+  radio-sample-2 = frame : Toggle.compact-radio {
+    left: 220px,
+    top: 1796px
+  }
+
+  radio-sample-3 = frame : Toggle.compact-radio-off {
+    left: 290px,
+    top: 1796px,
+
+    label {
+      contents: "Raw"
+    }
+  }
+
+  radio-name = text : Text.body-strong {
+    left: 740px,
+    top: 1796px,
+    contents: "Radio · CompactRadio"
+  }
+
+  radio-use = text : Text.body {
+    left: 1000px,
+    top: 1796px,
+    contents: "选项要一直看得见，而且每项要写清楚。",
+    width: 560px
+  }
+
+  radio-limit = text : Text.small {
+    left: 1000px,
+    top: 1818px,
+    contents: "工具条旁边用 CompactRadio；窄到放不下就换成 ToolbarSelect。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  onoff-section = text : Text.heading {
+    left: 40px,
+    top: 1878px,
+    contents: "开和关"
+  }
+
+  switch-rule = frame {
+    left: 40px,
+    top: 1910px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  switch-sample-0 = frame : Toggle.switch {
+    left: 40px,
+    top: 1926px
+  }
+
+  switch-sample-1 = frame : Toggle.switch-off {
+    left: 100px,
+    top: 1926px
+  }
+
+  switch-name = text : Text.body-strong {
+    left: 740px,
+    top: 1926px,
+    contents: "Switch"
+  }
+
+  switch-use = text : Text.body {
+    left: 1000px,
+    top: 1926px,
+    contents: "一项设置的开关，自己占一行，名字在左边。",
+    width: 560px
+  }
+
+  switch-limit = text : Text.small {
+    left: 1000px,
+    top: 1948px,
+    contents: "设置页里用 SettingsSwitch，画出来一样。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  check-rule = frame {
+    left: 40px,
+    top: 1984px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  check-sample-0 = frame : Toggle.check-on {
+    left: 40px,
+    top: 2000px
+  }
+
+  check-sample-1 = frame : Toggle.outline-box {
+    left: 180px,
+    top: 2000px
+  }
+
+  check-name = text : Text.body-strong {
+    left: 740px,
+    top: 2000px,
+    contents: "Checkbox"
+  }
+
+  check-use = text : Text.body {
+    left: 1000px,
+    top: 2000px,
+    contents: "名字跟在控件右边的开关，或者一组里可以选几个。",
+    width: 560px
+  }
+
+  check-limit = text : Text.small {
+    left: 1000px,
+    top: 2022px,
+    contents: "表格里每行的启用框用 OutlineCheckbox，颜色更淡。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  tell-section = text : Text.heading {
+    left: 40px,
+    top: 2082px,
+    contents: "告诉用户一件事"
+  }
+
+  tell-note = text : Text.small {
+    left: 40px,
+    top: 2110px,
+    contents: "看这件事和屏幕上的哪里有关。",
+    fill: Colors.colors.muted-foreground
+  }
+
+  toast-rule = frame {
+    left: 40px,
+    top: 2142px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  toast-sample-0 = frame : Toast.success {
+    left: 40px,
+    top: 2158px
+  }
+
+  toast-name = text : Text.body-strong {
+    left: 740px,
+    top: 2158px,
+    contents: "a.notify"
+  }
+
+  toast-use = text : Text.body {
+    left: 1000px,
+    top: 2158px,
+    contents: "刚发生的事，和眼前的位置无关。最多带一个操作，如撤销。",
+    width: 560px
+  }
+
+  toast-limit = text : Text.small {
+    left: 1000px,
+    top: 2180px,
+    contents: "成功和提示会自己消失，警告和错误会留着。不直接用 ui 的 toast。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  callout-rule = frame {
+    left: 40px,
+    top: 2216px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  callout-sample-0 = frame : Callout.warning {
+    left: 40px,
+    top: 2232px
+  }
+
+  callout-name = text : Text.body-strong {
+    left: 740px,
+    top: 2232px,
+    contents: "Callout"
+  }
+
+  callout-use = text : Text.body {
+    left: 1000px,
+    top: 2232px,
+    contents: "这一处必须知道的事，一直显示到问题解决。",
+    width: 560px
+  }
+
+  callout-limit = text : Text.small {
+    left: 1000px,
+    top: 2254px,
+    contents: "一句话，需要时带上解决它的操作。它没有底色，不要再套一层框。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  error-rule = frame {
+    left: 40px,
+    top: 2290px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  error-sample-0 = text : Text.error {
+    left: 40px,
+    top: 2306px
+  }
+
+  error-name = text : Text.body-strong {
+    left: 740px,
+    top: 2306px,
+    contents: "ErrorText"
+  }
+
+  error-use = text : Text.body {
+    left: 1000px,
+    top: 2306px,
+    contents: "一个页面或窗格出的错，没有对应的输入框。",
+    width: 560px
+  }
+
+  error-limit = text : Text.small {
+    left: 1000px,
+    top: 2328px,
+    contents: "输入框的错误用 FormRow，读屏软件才能把它和输入框连起来。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  empty-rule = frame {
+    left: 40px,
+    top: 2364px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  empty-sample-0 = frame : EmptyState.empty {
+    left: 40px,
+    top: 2380px,
+    height: 200px
+  }
+
+  empty-name = text : Text.body-strong {
+    left: 740px,
+    top: 2380px,
+    contents: "EmptyState"
+  }
+
+  empty-use = text : Text.body {
+    left: 1000px,
+    top: 2380px,
+    contents: "列表或窗格还没有内容时，说明原因，并给出下一步。",
+    width: 560px
+  }
+
+  empty-limit = text : Text.small {
+    left: 1000px,
+    top: 2402px,
+    contents: "搜索没有结果时，操作应该是清除条件。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  confirm-rule = frame {
+    left: 40px,
+    top: 2606px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  confirm-sample-0 = frame : Dialog.delete {
+    left: 40px,
+    top: 2622px
+  }
+
+  confirm-name = text : Text.body-strong {
+    left: 740px,
+    top: 2622px,
+    contents: "ConfirmDialog"
+  }
+
+  confirm-use = text : Text.body {
+    left: 1000px,
+    top: 2622px,
+    contents: "不能撤销的操作，先问一次。",
+    width: 560px
+  }
+
+  confirm-limit = text : Text.small {
+    left: 1000px,
+    top: 2644px,
+    contents: "能撤销的直接做，再用通知给出“撤销”。删除时焦点在“取消”上。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  hover-section = text : Text.heading {
+    left: 40px,
+    top: 2822px,
+    contents: "停在上面才看到的"
+  }
+
+  tip-rule = frame {
+    left: 40px,
+    top: 2854px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  tip-sample-0 = frame : Tooltip.tip {
+    left: 40px,
+    top: 2870px
+  }
+
+  tip-sample-1 = frame : Tooltip.shortcut {
+    left: 170px,
+    top: 2870px
+  }
+
+  tip-name = text : Text.body-strong {
+    left: 740px,
+    top: 2870px,
+    contents: "Tip · TipKeys"
+  }
+
+  tip-use = text : Text.body {
+    left: 1000px,
+    top: 2870px,
+    contents: "一句话说明一个控件。有快捷键时用 TipKeys。",
+    width: 560px
+  }
+
+  tip-limit = text : Text.small {
+    left: 1000px,
+    top: 2892px,
+    contents: "必须知道的内容不要只放在提示里。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+
+  card-tip-rule = frame {
+    left: 40px,
+    top: 2928px,
+    width: 1520px,
+    height: Sizes.strokes.hairline,
+    fill: Colors.colors.border
+  }
+
+  card-tip-sample-0 = frame : HoverCard.card {
+    left: 40px,
+    top: 2944px
+  }
+
+  card-tip-sample-1 = frame : HoverCard.detail {
+    left: 384px,
+    top: 2944px
+  }
+
+  card-tip-name = text : Text.body-strong {
+    left: 740px,
+    top: 2944px,
+    contents: "CardTip · DetailTip"
+  }
+
+  card-tip-use = text : Text.body {
+    left: 1000px,
+    top: 2944px,
+    contents: "一行里放不下的完整信息：标题、几条事实。",
+    width: 560px
+  }
+
+  card-tip-limit = text : Text.small {
+    left: 1000px,
+    top: 2966px,
+    contents: "先用 CardTip。内容不是“名称加值”时才用 DetailTip。",
+    width: 560px,
+    fill: Colors.colors.muted-foreground
+  }
+}

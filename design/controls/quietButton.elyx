@@ -9,6 +9,7 @@ import "resources/icons/ellipsis.svg" as ellipsis
 import "resources/icons/search.svg" as search
 import "resources/icons/activity.svg" as activity
 import "resources/marks/chevron.svg" as chevron-mark
+import "resources/icons/braces.svg" as braces-glyph
 
 // ToolbarButton: a toolbar's action or toggle, quiet at rest.
 @variants(toolbar-hover, toolbar-pressed, toolbar-focus, toolbar-on, toolbar-on-hover, toolbar-disabled)
@@ -436,4 +437,65 @@ export row-disabled = frame : row {
   left: 960px,
   top: 336px,
   opacity: 0.5
+}
+
+// ToolbarSelectSmallIcon: ToolbarSelect at 22 points, with an icon for the
+// kind of the choice. It sits among a body's tools.
+@variants(toolbar-small-hover, toolbar-small-pressed, toolbar-small-focus, toolbar-small-disabled)
+export toolbar-small = frame {
+  top: 384px,
+  height: Sizes.heights.control-small,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+  padding: [0px, Sizes.space.s],
+  corner-radius: Sizes.radii.control,
+  children: [glyph, label, chevron],
+
+  glyph = asset {
+    width: Sizes.icons.inline,
+    height: Sizes.icons.inline,
+    fill: Colors.colors.muted-foreground,
+    contents: braces-glyph
+  }
+
+  label = text {
+    contents: "美化",
+    font-family: Sizes.families.ui,
+    font-size: Sizes.type-sizes.body,
+    fill: Colors.colors.foreground
+  }
+
+  chevron = asset {
+    width: Sizes.icons.chevron,
+    height: Sizes.icons.chevron,
+    fill: Colors.colors.muted-foreground,
+    contents: chevron-mark
+  }
+}
+
+export toolbar-small-hover = frame : toolbar-small {
+  left: 80px,
+  top: 384px,
+  fill: Colors.colors.muted-hover
+}
+
+export toolbar-small-pressed = frame : toolbar-small {
+  left: 160px,
+  top: 384px,
+  fill: Colors.colors.muted-pressed
+}
+
+export toolbar-small-focus = frame : toolbar-small {
+  left: 240px,
+  top: 384px,
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+}
+
+export toolbar-small-disabled = frame : toolbar-small {
+  left: 320px,
+  top: 384px,
+  opacity: 0.5,
+
+  label {
+    fill: Colors.colors.muted-foreground
+  }
 }

@@ -343,3 +343,73 @@ export read-only = frame {
     }
   }
 }
+
+// GridInput: a cell's input has no face of its own. The focus lights the
+// cell's own box, and only a revealed secret has a tint.
+@variants(cell-placeholder, cell-focus, cell-masked, cell-revealed, cell-cut)
+export cell = frame {
+  left: 0px,
+  top: 200px,
+  width: 304px,
+  height: 25px,
+  layout: {stack: {align-items: .center, item-gap: 0px}},
+  padding: [1px, Sizes.space.m, 0px, 9px],
+  border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.left]},
+  overflow: .clip,
+  children: [label],
+
+  label = text : Text.small {
+    contents: "application/json",
+    line-height: 0,
+    width: 100%
+  }
+}
+
+// Empty: the placeholder names the column.
+export cell-placeholder = frame : cell {
+  left: 328px,
+  top: 200px,
+
+  label {
+    contents: "值",
+    fill: Colors.colors.muted-foreground
+  }
+}
+
+export cell-focus = frame : cell {
+  left: 656px,
+  top: 200px,
+  border: {color: Colors.colors.primary, width: Sizes.strokes.hairline}
+}
+
+// A secret at rest.
+export cell-masked = frame : cell {
+  left: 984px,
+  top: 200px,
+
+  label {
+    contents: "•••••••••••••••",
+    fill: Colors.colors.muted-foreground
+  }
+}
+
+// WashNote on the accent.
+export cell-revealed = frame : cell {
+  left: 1312px,
+  top: 200px,
+  fill: opacity(Colors.colors.primary, 6%),
+
+  label {
+    contents: "session=8f2c1e"
+  }
+}
+
+// A value that does not fit ends in an ellipsis and shows whole as its tip.
+export cell-cut = frame : cell {
+  left: 1640px,
+  top: 200px,
+
+  label {
+    contents: "9b1d7c4e-52aa-4f0e-b1c3-7d2f90aa61e5-00f0…"
+  }
+}

@@ -9,6 +9,7 @@ vscroxy 的设计稿，用 [Elyx](https://elyx.design/docs) 画。`.elyx` 是纯
 | 想看什么 | 打开 |
 | --- | --- |
 | 全部颜色、字号、间距、圆角、阴影 | `boards/tokens.elyx` |
+| 做一件事该用哪个组件 | `boards/usage.elyx` |
 | 每种组件和它的每个状态 | `boards/components.elyx` |
 | 相近的细节放在一起比：嵌套圆角、悬停、选中、焦点、拖动线 | `boards/details.elyx` |
 | 英文长文案怎么换行、省略 | `boards/longText.elyx` |
@@ -47,9 +48,28 @@ elyx render screens/capture.elyx --ref capture --no-annotations --scale 2 --cont
    VSCROXY_GALLERY_OUT=/tmp/gallery go test ./internal/gallery -run '^TestGallerySnapshots$' -count=1
    ```
 
-2. 改了颜色或尺寸，改 `tokens/` 里同名的那一项。`go test ./internal/uikit -run TestDesign` 会逐项比对，数值不同、少一项或多一项都会报错。改了组件，改 `controls/` 或 `blocks/` 里同名的文件。
-3. 组件多了一个状态，就加一个 `export 名字-状态`，并在 `boards/components.elyx` 里放一个实例。
+2. 改了颜色或尺寸，改 `tokens/` 里同名的那一项。`go test ./internal/uikit -run TestDesign` 会逐项比对，数值不同、少一项或多一项都会报错。改了组件，改 `controls/` 或 `blocks/` 里对应的文件，对应关系见下面的表。
+3. 组件多了一个状态，就加一个 `export 名字-状态`，并在 `boards/components.elyx` 里放一个实例。多了一种组件，还要在 `boards/usage.elyx` 里写清什么时候用它、到哪里该换别的。
 4. 渲染改过的组件，和 `/tmp/gallery` 里的图并排放大看，浅色深色都看，再跑 `elyx diagnostics`。
+
+## 稿子和代码的名字
+
+大多数文件和 Go 组件同名，如 `blocks/settingRow.elyx` 对应 `SettingRow`。几个组件长得一样，或总是一起出现时，画在一个文件里：
+
+| 稿子 | Go |
+| --- | --- |
+| `controls/button.elyx` | `PrimaryButton`、`SecondaryButton`、`CompactButton`、`LinkButton`、`DestructiveButton` |
+| `controls/quietButton.elyx` | `ToolbarButton`、`IconButton`、`RowIconButton`、`MoreMenu`、`FooterButton`、`ModeSwitch`、`ChipButton`、`RowButton`、`ToolbarSelect` |
+| `controls/toggle.elyx` | `Checkbox`、`OutlineCheckbox`、`Radio`、`CompactRadio`、`Switch` |
+| `controls/field.elyx` | `Input`、`Select`、`Combobox`、`SearchField`、`NumberField`、`TextArea` |
+| `controls/tab.elyx` | `Tabs`、`SubTabs` 和带数字、圆点的几种 |
+| `controls/mark.elyx` | `Badge`、`StatusPill`、`MethodLabel`、`Spinner`、`ProgressBar` |
+| `blocks/settingsForm.elyx` | `SettingsGroup`、`SettingsRow` |
+| `blocks/settingsCard.elyx` | `SettingsCard`、`SettingsCardRow`、`SettingsCardBlock` |
+| `blocks/activityStrip.elyx` | `ActivityInline` |
+| `blocks/palette.elyx` | `ModalFlush` 里的命令面板、`QuickPick` |
+| `blocks/hoverCard.elyx` | `CardTip`、`DetailTip` |
+| `blocks/updateDialog.elyx` | `InkCat`、`Iridescence` |
 
 ## 画的时候要知道
 
@@ -58,4 +78,5 @@ elyx render screens/capture.elyx --ref capture --no-annotations --scale 2 --cont
 - Elyx 的阴影模糊值是 `tokens.go` 里的一半。
 - 深色里的透明底色要在 `colors.dark.elyx` 里重写一遍，不会自动跟着正文色变。
 - 预览标签在应用里是斜体，Geist 没有斜体文件，这里画成正体。
+- 更新弹窗里的猫在应用里有波纹、注入的墨水和结束时的彩光，静态稿画成平的水面。
 - macOS 上应用用系统字体，这里一律用 Geist。

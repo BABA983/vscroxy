@@ -246,3 +246,93 @@ export switch-off-disabled = frame : switch {
     fill: Colors.colors.muted-foreground
   }
 }
+
+// CompactRadio: the 14-point mark and small text, for a row of choices beside
+// other tools, as a request's body types.
+@variants(compact-radio-off, compact-radio-focus, compact-radio-disabled, compact-radio-off-disabled)
+export compact-radio = frame {
+  top: 160px,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+  children: [mark, label],
+
+  mark = frame {
+    width: Sizes.icons.inline,
+    height: Sizes.icons.inline,
+    corner-radius: 7px,
+    fill: Colors.colors.primary,
+    children: [dot],
+
+    dot = shape {
+      type: .ellipse,
+      left: 4px,
+      top: 4px,
+      width: Sizes.icons.dot,
+      height: Sizes.icons.dot,
+      fill: Colors.colors.primary-foreground
+    }
+  }
+
+  label = text {
+    contents: "JSON",
+    font-family: Sizes.families.ui,
+    font-size: Sizes.type-sizes.small,
+    line-height: Sizes.line-heights.small,
+    fill: Colors.colors.foreground
+  }
+}
+
+export compact-radio-off = frame : compact-radio {
+  top: 160px,
+  left: 120px,
+
+  mark {
+    fill: .transparent,
+    border: {color: Colors.colors.primary, width: Sizes.strokes.hairline},
+
+    dot {
+      display: .none
+    }
+  }
+}
+
+export compact-radio-focus = frame : compact-radio {
+  top: 160px,
+  left: 240px,
+
+  mark {
+    border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  }
+}
+
+export compact-radio-disabled = frame : compact-radio {
+  top: 160px,
+  left: 360px,
+
+  mark {
+    fill: opacity(Colors.colors.primary, 50%),
+    border: {color: opacity(Colors.colors.primary, 50%), width: Sizes.strokes.hairline},
+
+    dot {
+      opacity: 0.5
+    }
+  }
+
+  label {
+    opacity: 0.5
+  }
+}
+
+export compact-radio-off-disabled = frame : compact-radio {
+  top: 160px,
+  left: 480px,
+  opacity: 0.5,
+
+  mark {
+    fill: .transparent,
+    border: {color: Colors.colors.primary, width: Sizes.strokes.hairline},
+
+    dot {
+      display: .none
+    }
+  }
+}
