@@ -155,7 +155,7 @@ func timingDiagnosis(t *ui.Theme, samples []timingSample, selectPhase func(strin
 	}
 	ui.Box().Style(s.Width(s.Fill), s.NoShrink(true), s.Gap(t.Space(uikit.SpaceXS)), s.Padding(t.Space(uikit.SpaceS)), s.Background(uikit.P.Muted), s.Radius(uikit.RadiusControl)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
-			ink := t.TextMuted
+			ink := s.Palette.TextMuted
 			if d.Kind == inspect.Recovered {
 				ink = s.Palette.Success
 			} else if d.Kind >= inspect.Spike {

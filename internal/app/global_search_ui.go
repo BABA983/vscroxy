@@ -593,8 +593,7 @@ func searchFieldPrefix(field string) string {
 // warning wash; with Replace open it is struck through on the danger wash
 // and followed by the replacement on the success wash.
 func (a *app) searchMatchedLine(result searchResult, inline bool) ui.Element {
-	t := ui.Untrack(ui.Current().Theme)
-	p := uikit.Colors(t)
+	p := &uikit.P
 	lead, match, tail := searchLineParts(result.text, result.start, result.end)
 	size := uikit.Scaled(uikit.TextMeta)
 	line := ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Align(style.Center)).Label(locales.OpenSearchResult(result.resource))

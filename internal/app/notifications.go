@@ -263,10 +263,9 @@ func (a *app) notificationButton(t *ui.Theme) {
 func (a *app) noticeUnreadTotal() (int, s.Color) {
 	errors, warnings := a.noticeUnread()
 	if errors > 0 {
-		t := ui.Untrack(ui.Current().Theme)
-		return errors + warnings, uikit.Colors(t).Danger
+		return errors + warnings, uikit.P.Danger
 	}
-	return warnings, uikit.Colors(ui.Untrack(ui.Current().Theme)).Warning
+	return warnings, uikit.P.Warning
 }
 
 func (a *app) closeNotifications() {
@@ -325,7 +324,7 @@ func (a *app) noticeListKey() string {
 // at the right. The disclosure and dismiss marks wait for the pointer, keeping
 // their room so nothing moves when they appear.
 func (a *app) noticeRow(t *ui.Theme, center *noticeCenter, n notice) {
-	p := uikit.Colors(t)
+	p := &uikit.P
 	icon, ink := infoIcon, p.Info
 	switch n.level {
 	case noticeSuccess:

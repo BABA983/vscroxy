@@ -76,7 +76,7 @@ const total = () => 42;`
 					ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(12)).Children(func() {
 						ui.Row().Style(s.Width(1156)).Children(func() {
 							ui.Box().Style(s.Width(780), s.Height(560), s.MinWidth(0)).Children(func() {
-								view.Font, view.Theme = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}, uikit.EditorTheme(theme)
+								view.Font, view.Theme = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}, uikit.EditorTheme()
 								editor.View(view).Style(s.Width(780), s.Height(560))
 							})
 							ui.Box().Style(s.Width(360), s.Height(560)).Children(func() { a.outlineSection(panel, view, theme) })

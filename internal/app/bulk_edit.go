@@ -92,7 +92,6 @@ func bulkChangeLine(m variableMatch) ui.Element {
 // bulkEditLine draws a line with its changed range struck through and the
 // replacement added after it. It is used by the preview and by Search rows.
 func bulkEditLine(text string, start, end int, replacement string, line int, label string) ui.Element {
-	c := ui.Current()
 	size := uikit.Scaled(uikit.TextData)
 	if start < 0 || end < start || end > len(text) || replacement == "" {
 		return ui.RichText(func() { ui.Text(text).Style(style.FontSize(size)) }).
@@ -112,17 +111,17 @@ func bulkEditLine(text string, start, end int, replacement string, line int, lab
 	}
 	spans := make([]ui.Span, 0, 6)
 	if from > 0 && text[from-1] != '\n' && text[from-1] != '\r' {
-		spans = append(spans, ui.Span{Text: "…", Style: style.Of(style.FontSize(size), style.TextColor(uikit.Colors(ui.Untrack(c.Theme)).Faint))})
+		spans = append(spans, ui.Span{Text: "…", Style: style.Of(style.FontSize(size), style.TextColor(uikit.P.Faint))})
 	}
 	spans = append(spans,
 		ui.Span{Text: text[from:start], Style: style.FontSize(size)},
 		ui.Span{Text: text[start:end], Style: style.Of(style.FontSize(size), style.Strikethrough(true),
-			style.TextColor(uikit.Colors(ui.Untrack(c.Theme)).Faint))},
-		ui.Span{Text: replacement, Style: style.Of(style.FontSize(size), style.TextColor(uikit.Colors(ui.Untrack(c.Theme)).DiffAdded))},
+			style.TextColor(uikit.P.Faint))},
+		ui.Span{Text: replacement, Style: style.Of(style.FontSize(size), style.TextColor(uikit.P.DiffAdded))},
 		ui.Span{Text: text[end:to], Style: style.FontSize(size)},
 	)
 	if to < len(text) && text[to] != '\n' && text[to] != '\r' {
-		spans = append(spans, ui.Span{Text: "…", Style: style.Of(style.FontSize(size), style.TextColor(uikit.Colors(ui.Untrack(c.Theme)).Faint))})
+		spans = append(spans, ui.Span{Text: "…", Style: style.Of(style.FontSize(size), style.TextColor(uikit.P.Faint))})
 	}
 	return ui.Spans(spans).Style(style.Font(uikit.FontMono), style.FontSize(size), style.Grow(1), style.MinWidth(0), style.SingleLine(true)).Label(label)
 }

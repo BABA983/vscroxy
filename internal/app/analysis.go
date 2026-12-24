@@ -315,7 +315,7 @@ func (s *captureAnalysis) compare(left, right flow, labels [2]string, split *flo
 		})
 		uikit.Meta(locales.ReadOnlyComparisonBodiesLimited()).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
 		s.diff.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
-		s.diff.Theme = uikit.EditorThemeFor(t, false)
+		s.diff.Theme = uikit.EditorThemeFor(false)
 		uikit.DiffView(s.diff).Style(style.Grow(1), style.Width(style.Fill))
 		*split = s.diff.SplitPercent
 	})

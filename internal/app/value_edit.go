@@ -343,7 +343,7 @@ func (n valueNote) changed() bool { return n.was != "" || n.added }
 // before draws the replaced value, struck out, ahead of the current one. text
 // draws values the way the current one is drawn.
 func (n valueNote) before(t *ui.Theme, text func(string) ui.Element) {
-	p := uikit.Colors(t)
+	p := &uikit.P
 	if n.added {
 		uikit.Tip(uikit.Glyph(addedIcon).Style(style.TextColor(p.DiffAdded), style.NoShrink(true)).Label(locales.ValueAdded()), locales.ValueAdded())
 	} else if n.was != "" {
@@ -361,12 +361,12 @@ func (n valueNote) after(t *ui.Theme, text func(string) ui.Element) {
 }
 
 func (n valueNote) arrow(t *ui.Theme, text func(string) ui.Element) ui.Element {
-	return uikit.Tip(text("→ "+n.next).Style(style.TextColor(uikit.Colors(t).DiffAdded), style.SingleLine(true)),
+	return uikit.Tip(text("→ "+n.next).Style(style.TextColor(uikit.P.DiffAdded), style.SingleLine(true)),
 		locales.ValuePending()+" · "+n.next)
 }
 
 // changedFill is the face of a value a rule put there.
-func changedFill(t *ui.Theme) style.Color { return uikit.WashStatus(uikit.Colors(t).DiffAdded) }
+func changedFill(t *ui.Theme) style.Color { return uikit.WashStatus(uikit.P.DiffAdded) }
 
 // valueNotes says beside each changed field what the server or client sent,
 // and what new messages will get when a rule saved since then changes it.
@@ -472,10 +472,10 @@ func (a *app) markBodyValues(view *editor.State, root *jsonc.Node, text string, 
 			// Text has no fields to mark: the gutter shows the changed lines.
 			if note.changed() {
 				view.DiffBase = editor.NewBuffer(f.originals[textPath(request)])
-				blocks = append(blocks, valueLine(0, true, locales.BodyChanged(), locales.ChangedByRuleTip(), rulesIcon, uikit.Colors(t).DiffAdded, false))
+				blocks = append(blocks, valueLine(0, true, locales.BodyChanged(), locales.ChangedByRuleTip(), rulesIcon, uikit.P.DiffAdded, false))
 			}
 			if note.next != "" {
-				blocks = append(blocks, valueLine(0, true, locales.BodyPending(), locales.ValuePending(), pendingIcon, uikit.Colors(t).DiffAdded, false))
+				blocks = append(blocks, valueLine(0, true, locales.BodyPending(), locales.ValuePending(), pendingIcon, uikit.P.DiffAdded, false))
 			}
 		}
 		for _, path := range slices.Sorted(maps.Keys(notes)) {
@@ -493,10 +493,10 @@ func (a *app) markBodyValues(view *editor.State, root *jsonc.Node, text string, 
 			}
 			if note.changed() {
 				lines = append(lines, editor.LineBackground{First: first.Line, Last: last.Line, Color: changedFill(t)})
-				blocks = append(blocks, valueLine(first.Line, true, line(note.was), locales.ValueOriginal(), nil, uikit.Colors(t).DiffRemoved, true))
+				blocks = append(blocks, valueLine(first.Line, true, line(note.was), locales.ValueOriginal(), nil, uikit.P.DiffRemoved, true))
 			}
 			if note.next != "" {
-				blocks = append(blocks, valueLine(last.Line, false, line(note.next), locales.ValuePending(), pendingIcon, uikit.Colors(t).DiffAdded, false))
+				blocks = append(blocks, valueLine(last.Line, false, line(note.next), locales.ValuePending(), pendingIcon, uikit.P.DiffAdded, false))
 			}
 		}
 		view.LineBackgrounds = lines
@@ -957,7 +957,7 @@ func (a *app) jsonEditModal(t *ui.Theme) {
 		}
 		view := e.view
 		view.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
-		view.Theme = uikit.EditorThemeFor(t, true)
+		view.Theme = uikit.EditorThemeFor(true)
 		status, problem, ready := ui.NewSignal(locales.JsonEditNone()), ui.NewSignal(""), ui.NewSignal(false)
 		check := func() {
 			text := view.Buffer.String()

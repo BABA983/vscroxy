@@ -65,7 +65,7 @@ func responseFindings(t *ui.Theme, r *capture.Flow, method, target string, req h
 			f.kind = locales.FindingUnknown()
 		}
 		f.facts = append(f.facts, f.kind+" · "+card.preview)
-		card.describe(lucide.Timer(), title, summary, "", t.Warning, f.body)
+		card.describe(lucide.Timer(), title, summary, "", s.Palette.Warning, f.body)
 		cards = append(cards, card)
 	}
 	if r.Status == 200 && method != "HEAD" && method != "CONNECT" {
@@ -113,7 +113,7 @@ func graphFinding(t *ui.Theme, r *capture.Flow, method, target string, req http.
 			f.evidence = append(f.evidence, locales.FindingPathLimit())
 		}
 		f.facts = f.evidence
-		card.describe(lucide.Network(), "GraphQL", summary, "", t.Warning, f.body)
+		card.describe(lucide.Network(), "GraphQL", summary, "", s.Palette.Warning, f.body)
 		return card
 	}
 	return nil
@@ -134,10 +134,10 @@ func authFinding(t *ui.Theme, r *capture.Flow, req http.Header, status string) *
 	f := &finding{kind: locales.FindingObserved(), learn: locales.FindingAuthLearn(), next: locales.FindingAuthNext()}
 	card := &insight{fields: challenge, finding: f}
 	summary := status + " · " + locales.FindingChallenge()
-	ink := t.Warning
+	ink := s.Palette.Warning
 	if !required {
 		summary = status + " · " + challenge
-		ink = uikit.Colors(t).Info
+		ink = uikit.P.Info
 	}
 	if required || len(res.Values(challenge)) > 0 {
 		card.preview = strings.Join(inspect.ChallengeSchemes(res.Values(challenge)), ", ")

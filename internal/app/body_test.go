@@ -117,7 +117,7 @@ func TestJSONTreeUsesEditorTokenColors(t *testing.T) {
 	}
 	for _, dark := range []bool{false, true} {
 		th := uikit.Theme(dark)
-		editorTheme := uikit.EditorTheme(th)
+		editorTheme := uikit.EditorTheme()
 		tt := newTester(t, func() {
 			c := ui.Current()
 			c.SetTheme(th)
@@ -132,10 +132,10 @@ func TestJSONTreeUsesEditorTokenColors(t *testing.T) {
 			label string
 			want  s.Color
 		}{
-			{`"Demo project"`, editorTheme.Tokens[editor.TokenString].Color},
-			{"73", editorTheme.Tokens[editor.TokenConstant].Color},
-			{"true", editorTheme.Tokens[editor.TokenConstant].Color},
-			{"null", editorTheme.Tokens[editor.TokenConstant].Color},
+			{`"Demo project"`, th.Resolve(editorTheme.Tokens[editor.TokenString].Color)},
+			{"73", th.Resolve(editorTheme.Tokens[editor.TokenConstant].Color)},
+			{"true", th.Resolve(editorTheme.Tokens[editor.TokenConstant].Color)},
+			{"null", th.Resolve(editorTheme.Tokens[editor.TokenConstant].Color)},
 		} {
 			r, ok := tt.Find(tc.label)
 			if !ok {

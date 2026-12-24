@@ -118,13 +118,13 @@ func variableCellBorder(t *ui.Theme, cell *ui.TextInputElement, masked, revealed
 		if !cell.Focused() {
 			return s.Attr{}
 		}
-		return s.Of(s.BorderWidth(uikit.HairlineWidth), s.BorderColor(t.Accent))
+		return s.Of(s.BorderWidth(uikit.HairlineWidth), s.BorderColor(s.Palette.Accent))
 	}))
 	if revealed {
-		cell.Style(s.Background(uikit.WashNote(t.Accent)))
+		cell.Style(s.Background(uikit.WashNote(s.Palette.Accent)))
 	}
 	if masked {
-		cell.Style(s.TextColor(t.TextMuted))
+		cell.Style(s.TextColor(s.Palette.TextMuted))
 	}
 }
 

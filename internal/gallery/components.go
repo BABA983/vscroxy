@@ -725,14 +725,12 @@ func (k *components) activityPlate() {
 }
 
 func (k *components) statusPlate() {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	stateRow("Status", func() {
 		for _, s := range []struct {
 			label  string
 			status int
 		}{{"200 OK", 200}, {"304", 304}, {"302 Found", 302}, {"404 Not Found", 404}, {"500 Error", 500}} {
-			uikit.StatusPill(s.label, uikit.StatusColor(s.status, t))
+			uikit.StatusPill(s.label, uikit.P.StatusColor(s.status))
 		}
 	})
 	stateRow("Methods", func() {

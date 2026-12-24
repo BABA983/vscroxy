@@ -23,7 +23,6 @@ var knownSites = map[string]struct{ file, function, fragment string }{
 	"report":      {"app/dialog_queue.go", "autoDialogCandidates", "a.importReportModal(ui.Current().Theme())"},
 	"event":       {"app/event_rows.go", "eventRow", "t := c.Theme()"},
 	"detail":      {"app/inspector.go", "detailWith", "t := c.Theme()"},
-	"code":        {"app/request_fields.go", "requestCodeEditor", "t := c.Theme()"},
 	"tree":        {"app/request_navigation.go", "treeRow", "t := ui.Current().Theme()"},
 	"sidebar":     {"app/right_sidebar.go", "rightSidebarView", "t := c.Theme()"},
 	"toolbar":     {"app/workbench.go", "desktopContent", "a.captureToolbar(c.Theme(), width)"},
@@ -50,7 +49,7 @@ func plateReads(id string) string {
 	case "postman-import":
 		return inspector + " report"
 	case "sse-session", "editor-websocket":
-		return inspector + " event code"
+		return inspector + " event"
 	case "analysis-board", "api-endpoints", "capture-activity", "capture-empty-body", "capture-error", "capture-failed-status",
 		"capture-request-cookies", "capture-timing", "capture-traffic", "capture-tunnel", "client-setup", "collection-wizard", "command-palette",
 		"dialog-cookies", "dialog-cookies-clear", "dialog-cookies-edit", "dialog-cookies-empty", "dialog-cookies-undo",
@@ -58,21 +57,18 @@ func plateReads(id string) string {
 		return inspector
 	case "editor-collections", "editor-http-auto-headers", "editor-http-auto-headers-open", "editor-http-checks-failed",
 		"editor-http-cookies", "editor-http-cookies-revealed", "editor-http-empty", "editor-http-empty-body",
-		"editor-http-headers", "editor-http-timing", "editor-http-tls-error", "editor-http-tls-error-narrow":
+		"editor-http-headers", "editor-http-timing", "editor-http-tls-error", "editor-http-tls-error-narrow",
+		"editor-grpc", "editor-http-checks", "editor-http-status", "editor-http-status-narrow", "editor-http-status-network",
+		"editor-http-status-size", "editor-http-status-time", "mcp-catalog":
 		return library
 	case "editor-http-info", "editor-http-rename-narrow":
 		return library + " sidebar"
-	case "editor-grpc", "editor-http-checks", "editor-http-status", "editor-http-status-narrow", "editor-http-status-network",
-		"editor-http-status-size", "editor-http-status-time", "mcp-catalog":
-		return library + " code"
 	case "editor-mqtt", "editor-mqtt-connected", "editor-mqtt-narrow", "editor-mqtt-payload", "editor-socketio":
-		return library + " code event"
+		return library + " event"
 	case "editor-http-response", "tabs-few", "tabs-wide", "tabs-overflow":
-		return library + " code editor"
+		return library + " editor"
 	case "editor-http-narrow":
-		return "code editor"
-	case "runs-records", "sessions":
-		return "code"
+		return "editor"
 	}
 	return ""
 }

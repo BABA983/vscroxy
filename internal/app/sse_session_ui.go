@@ -78,13 +78,13 @@ func (a *app) sseModal(t *ui.Theme) {
 	stateInk := func(st string) style.Color {
 		switch st {
 		case "Connected":
-			return t.Success
+			return style.Palette.Success
 		case "Connecting", "Reconnecting":
-			return t.Warning
+			return style.Palette.Warning
 		case "Failed":
-			return t.Danger
+			return style.Palette.Danger
 		}
-		return t.TextMuted
+		return style.Palette.TextMuted
 	}
 	uikit.Modal(open, locales.SseSessionTitle(), func() {
 		uikit.DialogColumn(uikit.DialogLarge).
@@ -240,7 +240,7 @@ func (a *app) sseModal(t *ui.Theme) {
 				})
 			})
 			uikit.DialogFooter().Children(func() {
-				uikit.Tip(ui.Icon(infoIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(t.TextMuted)), locales.Latest200Events64Kib())
+				uikit.Tip(ui.Icon(infoIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.TextMuted)), locales.Latest200Events64Kib())
 				ui.Spacer()
 				// Enabled for the event the pane is about, not for the reader
 				// the pane makes: that lands a binding after the choice, and

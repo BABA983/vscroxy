@@ -195,12 +195,6 @@ var CodeScrollbar = ui.ScrollbarStyle{TrackWidth: 14, ThumbWidth: 14, Square: tr
 var SmallScrollbar = ui.ScrollbarStyle{TrackWidth: 8, ThumbWidth: 4, Radius: 2, MinLength: 24, MaxLengthRatio: 0.5}
 
 // MethodColor is the ink an HTTP method is printed in.
-func MethodColor(method string, t *ui.Theme) s.Color {
-	return Colors(t).MethodColor(method)
-}
-
-// MethodColor returns the ink in a palette: a theme's, or P for an ink that
-// follows the window's theme.
 func (p *Palette) MethodColor(method string) s.Color {
 	switch method {
 	case "GET":
@@ -222,10 +216,6 @@ func (p *Palette) MethodColor(method string) s.Color {
 
 // StatusColor keeps normal responses quiet: only redirects, client errors
 // and server errors are colored. 0 is no response yet.
-func StatusColor(status int, t *ui.Theme) s.Color {
-	return Colors(t).StatusColor(status)
-}
-
 func (p *Palette) StatusColor(status int) s.Color {
 	switch {
 	case status < 300 || status == 304:
@@ -244,12 +234,12 @@ func (p *Palette) StatusColor(status int) s.Color {
 // keyboard. A code editor the app draws directly uses it; requestCodeEditor
 // does too. A zero color means "the default" to the editor's theme resolver,
 // so the hidden marks are transparent white, whose channels are not zero.
-func EditorThemeFor(t *ui.Theme, focused bool) *editor.Theme {
-	theme := EditorTheme(t)
+func EditorThemeFor(focused bool) *editor.Theme {
+	theme := EditorTheme()
 	if !focused {
 		hidden := s.RGBA(255, 255, 255, 0)
 		theme.ActiveLine = hidden
-		theme.ActiveLineNumber = theme.LineNumber
+		theme.ActiveLineNumber = s.Palette.TextMuted.Alpha(0.75)
 		theme.MatchingBracket = hidden
 	}
 	return theme
@@ -260,10 +250,13 @@ func EditorThemeFor(t *ui.Theme, focused bool) *editor.Theme {
 // and are a different family. An unchanged diff line has no diff fill: its
 // code keeps these token colors; only added and removed lines get a diff fill
 // from the --diff-* overrides. MyGo derives that fill from Added/Deleted.
-func EditorTheme(t *ui.Theme) *editor.Theme {
-	p := Colors(t)
-	theme := editor.DefaultTheme(t)
-	theme.Text = p.EditorForeground
+//
+// Its colors are P's, and what it leaves zero the editor takes from the
+// window's theme, so an open editor follows a change of appearance.
+func EditorTheme() *editor.Theme {
+	p, theme := &P, &editor.Theme{Text: P.EditorForeground}
+	theme.Tokens[editor.TokenStrong].Bold = true
+	theme.Tokens[editor.TokenEmphasis].Italic = true
 	set := func(kind editor.TokenKind, color s.Color) {
 		theme.Tokens[kind] = editor.TokenStyle{Color: color}
 	}

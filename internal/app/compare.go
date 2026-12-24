@@ -512,7 +512,7 @@ func (a *app) compareModal(t *ui.Theme) {
 						Layout: layout, SplitPercent: percent}
 					s.diffKey = key
 					s.diff.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
-					s.diff.Theme = uikit.EditorThemeFor(t, false)
+					s.diff.Theme = uikit.EditorThemeFor(false)
 					uikit.DiffView(s.diff).Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill))
 					uikit.Meta(locales.CompareReadOnlyNote()).Style(style.Padding(0, t.Space(uikit.SpaceL)))
 					footer()

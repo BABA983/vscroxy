@@ -140,7 +140,7 @@ func responseLinks(t *ui.Theme, r *capture.Flow, navigate func(insightJump)) fun
 			if menu != nil {
 				menu.Item(title).OnClick(open)
 			} else {
-				uikit.RowIconButton(label, title, card.icon).Style(s.TextColor(t.TextMuted), s.Hover(s.TextColor(t.Text))).OnClick(open)
+				uikit.RowIconButton(label, title, card.icon).Style(s.TextColor(s.Palette.TextMuted), s.Hover(s.TextColor(s.Palette.Text))).OnClick(open)
 			}
 		}
 	}
@@ -179,12 +179,12 @@ func (card *insight) redirectView(t *ui.Theme, method, target string, status int
 	if base == nil {
 		return
 	}
-	badge, ink, note := locales.RedirectObserved(), t.Success, locales.RedirectNote()
+	badge, ink, note := locales.RedirectObserved(), s.Palette.Success, locales.RedirectNote()
 	if len(steps) == 0 {
 		steps = []capture.RedirectStep{{Method: method, URL: base.String(), Status: status}}
 	}
 	if rule != "" {
-		badge, ink, note = locales.RedirectProposed(), t.Warning, locales.RedirectMissing()
+		badge, ink, note = locales.RedirectProposed(), s.Palette.Warning, locales.RedirectMissing()
 		if locations := res.Values("Location"); len(locations) == 1 {
 			if next := redirectAddress(base, locations[0]); next != nil {
 				steps = append(steps, capture.RedirectStep{URL: next.String()})
@@ -207,7 +207,7 @@ func (card *insight) redirectView(t *ui.Theme, method, target string, status int
 			for i, step := range steps {
 				u, _ := url.Parse(step.URL)
 				origin := diagnosticOrigin(u)
-				color := t.TextMuted
+				color := s.Palette.TextMuted
 				if step.Status != 0 {
 					color = consoleStatusColor(step.Status, t)
 				}
@@ -224,7 +224,7 @@ func (card *insight) redirectView(t *ui.Theme, method, target string, status int
 					}
 					links.row(t, strconv.Itoa(i+1)+" · "+step.URL, field, func() {
 						if step.Status == 0 {
-							uikit.Badge("Location", t.TextMuted)
+							uikit.Badge("Location", s.Palette.TextMuted)
 						} else {
 							uikit.Tip(uikit.Badge(strconv.Itoa(step.Status), color), http.StatusText(step.Status))
 							uikit.BodyStrong(step.Method).Style(s.SingleLine(true), s.Shrink(1), s.Ellipsis("…"))
@@ -249,24 +249,24 @@ func (card *insight) redirectView(t *ui.Theme, method, target string, status int
 						if i+1 < len(steps) {
 							next := steps[i+1]
 							ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
-								ui.Icon(lucide.CornerDownRight()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(t.TextMuted))
+								ui.Icon(lucide.CornerDownRight()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.TextMuted))
 								uikit.Mono(next.URL).Style(s.Grow(1), s.MinWidth(0)).Selectable()
 							})
 						} else {
-							uikit.Small(locales.InsightFinalResponse()).Style(s.Width(s.Fill), s.TextColor(t.TextMuted))
+							uikit.Small(locales.InsightFinalResponse()).Style(s.Width(s.Fill), s.TextColor(s.Palette.TextMuted))
 						}
 						if hint := redirectRule(step.Status); hint != "" {
 							if i+1 < len(steps) && steps[i+1].Method != "" {
 								hint = step.Method + " → " + steps[i+1].Method + "   ·   " + hint
 							}
-							uikit.Small(hint).Style(s.Width(s.Fill), s.TextColor(t.TextMuted))
+							uikit.Small(hint).Style(s.Width(s.Fill), s.TextColor(s.Palette.TextMuted))
 						}
 					})
 				})
 				previous = origin
 			}
 		})
-		uikit.Small(note).Style(s.Width(s.Fill), s.TextColor(t.TextMuted))
+		uikit.Small(note).Style(s.Width(s.Fill), s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -289,7 +289,7 @@ func cookieBoundary(c *http.Cookie, u *url.URL) (host, path, kind string) {
 func cookieTree(t *ui.Theme, c *http.Cookie, u *url.URL) {
 	host, path, kind := cookieBoundary(c, u)
 	gap := t.Space(uikit.SpaceM)
-	ink := uikit.Colors(t).Info
+	ink := uikit.P.Info
 	branch := func(icon *ui.SVG, label, value string) {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(gap)).Children(func() {
 			ui.Icon(icon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(ink))
@@ -300,8 +300,8 @@ func cookieTree(t *ui.Theme, c *http.Cookie, u *url.URL) {
 	ui.Column().Style(s.Width(s.Fill), s.Background(uikit.WashNote(ink)), s.Radius(uikit.RadiusControl), s.Padding(gap), s.Gap(gap)).Children(func() {
 		branch(globeIcon, kind, host)
 		ui.Row().Style(s.Width(s.Fill), s.Gap(gap)).Children(func() {
-			ui.Icon(lucide.CornerDownRight()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(t.TextMuted))
-			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Background(t.Background), s.Padding(gap), s.Radius(uikit.RadiusControl)).Children(func() {
+			ui.Icon(lucide.CornerDownRight()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.TextMuted))
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Background(s.Palette.Background), s.Padding(gap), s.Radius(uikit.RadiusControl)).Children(func() {
 				branch(lucide.Folder(), locales.Path(), path)
 			})
 		})
@@ -350,11 +350,11 @@ func (card *insight) cookieScopeView(t *ui.Theme, target string, res http.Header
 			scope, life := cookieScope(c, u)
 			ink, icon := uikit.P.Info, lucide.CalendarClock()
 			if c.MaxAge < 0 {
-				ink, icon = t.Warning, clearIcon
+				ink, icon = s.Palette.Warning, clearIcon
 			} else if c.MaxAge > 0 {
 				icon = lucide.Timer()
 			} else if c.Expires.IsZero() {
-				ink, icon = t.TextMuted, lucide.Clock3()
+				ink, icon = s.Palette.TextMuted, lucide.Clock3()
 			}
 			field := links.fields("", "Set-Cookie")
 			field.index = i
@@ -368,7 +368,7 @@ func (card *insight) cookieScopeView(t *ui.Theme, target string, res http.Header
 						uikit.Tip(uikit.Small(life).Style(s.TextColor(ink), s.SingleLine(true), s.Shrink(1), s.Ellipsis("…"), s.FontFeatures("tnum")), life)
 					})
 					ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
-						ui.Icon(globeIcon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(t.TextMuted))
+						ui.Icon(globeIcon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.TextMuted))
 						uikit.Tip(uikit.Small(scope).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…")), scope)
 					})
 					var flags []string
@@ -386,7 +386,7 @@ func (card *insight) cookieScopeView(t *ui.Theme, target string, res http.Header
 					}
 					if len(flags) > 0 {
 						ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
-							ui.Icon(lucide.ShieldCheck()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(t.TextMuted))
+							ui.Icon(lucide.ShieldCheck()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.TextMuted))
 							uikit.Meta(strings.Join(flags, "  ·  ")).Style(s.Grow(1), s.MinWidth(0))
 						})
 					}
@@ -412,6 +412,6 @@ func (card *insight) cookieScopeView(t *ui.Theme, target string, res http.Header
 				}
 			})
 		}
-		uikit.Small(locales.CookieScopeNote()).Style(s.Width(s.Fill), s.TextColor(t.TextMuted))
+		uikit.Small(locales.CookieScopeNote()).Style(s.Width(s.Fill), s.TextColor(s.Palette.TextMuted))
 	})
 }

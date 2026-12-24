@@ -117,9 +117,8 @@ func restartPending(pending bool) {
 // restartPendingWhen is restartPending over a value that changes as the page
 // shows, so the mark appears the moment the setting is saved.
 func restartPendingWhen(pending func() bool) {
-	c := ui.Current()
 	ui.Show(derive(pending).Get, func() {
-		uikit.Tip(uikit.StatusPill(locales.RestartToApply(), uikit.Colors(ui.Untrack(c.Theme)).Warning), locales.SavedTheAppUsesIt())
+		uikit.Tip(uikit.StatusPill(locales.RestartToApply(), uikit.P.Warning), locales.SavedTheAppUsesIt())
 	})
 }
 
@@ -299,7 +298,7 @@ func (a *app) setOpenAtLogin(on bool) {
 func (a *app) dataFolderRow(t *ui.Theme) ui.Element {
 	return settingsCardRow(locales.DataFolder(), func() ui.Element {
 		if a.dataDir == "" {
-			return uikit.Body(locales.Unknown()).Style(style.TextColor(t.Warning))
+			return uikit.Body(locales.Unknown()).Style(style.TextColor(style.Palette.Warning))
 		}
 		return uikit.Mono(shortenHome(a.dataDir)).Selectable()
 	}, locales.DataFolderHint())
@@ -342,7 +341,7 @@ func (a *app) proxySettings(t *ui.Theme) {
 							return ""
 						}).Get).Selectable()
 					}, func() {
-						uikit.Body(locales.CaptureIsNotRunning()).Style(style.TextColor(t.Warning))
+						uikit.Body(locales.CaptureIsNotRunning()).Style(style.TextColor(style.Palette.Warning))
 					})
 				})
 			}, "")

@@ -69,7 +69,7 @@ func palettePlate() {
 					for _, field := range paletteFields {
 						// Inside Themed, the context's theme is the column's,
 						// so each palette shows its own concrete colors.
-						pal := uikit.Colors(ui.Untrack(c.Theme))
+						pal := &uikit.P
 						ui.Row().Style(style.Height(32), style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center), style.BorderColor(style.Palette.Border), style.BorderWidth(0, 0, 1, 0)).Children(func() {
 							ui.Text(field.name).Style(style.FontSize(uikit.Scaled(uikit.TextBody)), style.Grow(1), style.SingleLine(true))
 							swatch(field.color(pal), pal)
@@ -235,7 +235,7 @@ func elevationPlate() {
 		}{{"Light", false}, {"Dark", true}} {
 			ui.Themed(uikit.Theme(theme.dark)).Style(style.Width(480), style.Padding(ui.Untrack(c.Theme).Space(uikit.Space2XL)), style.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceXL)), style.Radius(uikit.RadiusCard)).Children(func() {
 				uikit.Label(theme.name)
-				pal := uikit.Colors(ui.Untrack(c.Theme))
+				pal := &uikit.P
 				for _, shadow := range []struct {
 					name   string
 					shadow uikit.Shadow

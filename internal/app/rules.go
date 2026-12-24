@@ -1401,11 +1401,11 @@ func (a *app) ruleFileFields(t *ui.Theme, mono style.Attr) {
 				return
 			}
 			e.body.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
-			e.body.Theme = uikit.EditorThemeFor(t, e.body.Focused())
+			e.body.Theme = uikit.EditorThemeFor(e.body.Focused())
 			uikit.CodeFrame(func() {
 				view := editor.View(e.body).Style(style.Grow(1), style.Width(style.Fill))
 				view.OnFocus(func(on bool) {
-					e.body.Theme = uikit.EditorThemeFor(t, on)
+					e.body.Theme = uikit.EditorThemeFor(on)
 					e.body.Refresh()
 				})
 			}).Style(style.Height(180))

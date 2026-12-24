@@ -155,7 +155,7 @@ func (a *app) visibleConsoleEntries() []consoleEntry {
 // the panel's close live in the bottom panel's tab row.
 func (a *app) consoleView(t *ui.Theme) {
 	p := &a.requestConsole
-	ui.ScrollView().TrackScroll(bodyScrollState(&a.bottom.scroll[bottomConsole])).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Background(t.Background)).Children(func() {
+	ui.ScrollView().TrackScroll(bodyScrollState(&a.bottom.scroll[bottomConsole])).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Background(s.Palette.Background)).Children(func() {
 		// The rows are the log, filtered; an empty log says why it is empty.
 		ui.Show(derive(func() bool { return len(a.visibleConsoleEntries()) == 0 }), func() {
 			uikit.Hint(derive(func() string {
@@ -208,7 +208,7 @@ func (a *app) consoleRequestRow(t *ui.Theme, entry consoleEntry) {
 		ink := consoleStatusColor(entry.status, t)
 		if entry.status == 0 {
 			status = locales.Failed()
-			ink = t.Danger
+			ink = s.Palette.Danger
 		}
 		ui.Row().Style(s.Width(58), s.NoShrink(true), s.Justify(s.End)).Children(func() {
 			uikit.Caption(status).Style(s.FontFeatures("tnum"), s.TextColor(ink), s.SingleLine(true))
@@ -235,13 +235,13 @@ func (a *app) consoleRequestRow(t *ui.Theme, entry consoleEntry) {
 // consoleMessageRow is one script line: time, level icon, and the message,
 // which wraps rather than losing its end.
 func consoleMessageRow(t *ui.Theme, entry consoleEntry) {
-	ink := t.Text
+	ink := s.Palette.Text
 	var icon *ui.SVG
 	switch entry.kind {
 	case "warning":
-		ink, icon = t.Warning, lucide.TriangleAlert()
+		ink, icon = s.Palette.Warning, lucide.TriangleAlert()
 	case "error":
-		ink, icon = t.Danger, lucide.CircleAlert()
+		ink, icon = s.Palette.Danger, lucide.CircleAlert()
 	}
 	ui.Row().Style(s.Width(s.Fill), s.MinHeight(uikit.HeightRow), s.Padding(0, t.Space(uikit.SpaceL)),
 		s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Start)).Children(func() {
@@ -273,20 +273,20 @@ func consoleHeaderBlock(t *ui.Theme, label, block string) {
 			return
 		}
 		uikit.Mono(strings.TrimRight(block, "\n")).Style(s.FontSize(uikit.Scaled(uikit.TextMeta)),
-			s.TextColor(t.TextMuted), s.Grow(1), s.MinWidth(0)).Selectable()
+			s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0)).Selectable()
 	})
 }
 
 func consoleStatusColor(status int, t *ui.Theme) s.Color {
 	switch {
 	case status >= 200 && status < 300:
-		return t.Success
+		return s.Palette.Success
 	case status >= 300 && status < 500:
-		return t.Warning
+		return s.Palette.Warning
 	case status >= 500:
-		return t.Danger
+		return s.Palette.Danger
 	default:
-		return uikit.Colors(t).MutedForeground
+		return uikit.P.MutedForeground
 	}
 }
 

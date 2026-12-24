@@ -392,7 +392,7 @@ func (a *app) overviewView(t *ui.Theme) {
 }
 
 func overviewBody(t *ui.Theme, all, stats overviewStats, selection timelineSelection, scope string, inspect func(overviewRequest)) {
-	p := uikit.Colors(t)
+	p := &uikit.P
 	if all.captures == 0 {
 		uikit.Hint(locales.OverviewEmpty()).Style(style.Padding(t.Space(uikit.SpaceXL)))
 		return
@@ -462,7 +462,7 @@ func failureLabels() [5]string {
 
 func overviewTraffic(t *ui.Theme, stats overviewStats, selection timelineSelection, label string, metric int) {
 	window := selection.window
-	p := uikit.Colors(t)
+	p := &uikit.P
 	ink := p.Socket
 	if metric >= 2 {
 		ink = p.Danger
@@ -697,7 +697,7 @@ func overviewBars(t *ui.Theme, rows []overviewCount, limit int, withBytes, byByt
 }
 
 func overviewStatuses(t *ui.Theme, stats overviewStats) {
-	p := uikit.Colors(t)
+	p := &uikit.P
 	colors := [...]style.Color{p.MethodPatch, p.Success, p.Info, p.Warning, p.Danger, p.MutedForeground}
 	var parts []chartPart
 	for i, count := range stats.statuses {

@@ -218,7 +218,7 @@ func (a *app) trafficList(t *ui.Theme, view *captureView, visible func() []int, 
 		p.revision++
 	}
 	gap := t.Space(uikit.SpaceM)
-	ui.Row().Style(s.Height(uikit.HeightControl), s.Align(s.Center), s.Padding(0, gap), s.Gap(gap), s.BorderWidth(0, 0, uikit.HairlineWidth, 0), s.BorderColor(t.Border)).Children(func() {
+	ui.Row().Style(s.Height(uikit.HeightControl), s.Align(s.Center), s.Padding(0, gap), s.Gap(gap), s.BorderWidth(0, 0, uikit.HairlineWidth, 0), s.BorderColor(s.Palette.Border)).Children(func() {
 		uikit.ToolbarSelect(trafficLabels()[mode.group], func(m *ui.Menu) { a.focusCaptureView(view); actionMenu(m, p.groupActions()) })
 		if mode.waterfall {
 			uikit.Hint(func() string {
@@ -243,7 +243,7 @@ func (a *app) trafficList(t *ui.Theme, view *captureView, visible func() []int, 
 			}
 		}, slices.Equal)
 	}
-	ui.Themed(uikit.ListTheme(t, true)).Style(s.Grow(1), s.MinHeight(0)).Children(func() {
+	ui.Themed(func() *ui.Theme { return uikit.ListTheme(ui.Current().Theme(), true) }).Style(s.Grow(1), s.MinHeight(0)).Children(func() {
 		list := ui.List(func() []int { return layout.Get().rows }, func(at int) int {
 			if at < 0 {
 				return at
@@ -270,7 +270,7 @@ func (a *app) trafficList(t *ui.Theme, view *captureView, visible func() []int, 
 						uikit.Tip(uikit.Small(arrow+"  "+name).Style(s.FontWeight(600), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0), s.Grow(1)), name)
 						uikit.Meta(locales.RequestsCount(g.count)).Style(s.NoShrink(true))
 						if g.errors > 0 {
-							uikit.Meta(locales.ErrorsCount(g.errors)).Style(s.TextColor(t.Danger), s.NoShrink(true))
+							uikit.Meta(locales.ErrorsCount(g.errors)).Style(s.TextColor(s.Palette.Danger), s.NoShrink(true))
 						}
 					})
 				})
@@ -359,7 +359,7 @@ func (l trafficLayout) drawBar(track ui.Element, t *ui.Theme, f *flow, ink s.Col
 	left, w := l.bar(f)
 	uikit.Tip(track, "+"+start.Sub(l.start).String()).Draw(func(p *ui.Painter, r ui.Rect) {
 		for i := range 5 {
-			p.Fill(ui.Rect{X: r.X + r.W*float32(i)/4, Y: r.Y, W: uikit.HairlineWidth, H: r.H}, t.Border, 0)
+			p.Fill(ui.Rect{X: r.X + r.W*float32(i)/4, Y: r.Y, W: uikit.HairlineWidth, H: r.H}, s.Palette.Border, 0)
 		}
 		p.Fill(ui.Rect{X: r.X + min(r.W-uikit.HairlineWidth, r.W*left), Y: r.Y + r.H/4, W: max(uikit.HairlineWidth, r.W*w), H: r.H / 2}, ink, uikit.HairlineWidth)
 	})

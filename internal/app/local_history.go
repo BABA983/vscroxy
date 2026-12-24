@@ -273,7 +273,7 @@ func (a *app) historyDiff(t *ui.Theme, v *historyView) {
 	v.diff.OnView = func() { a.diffSplit = v.diff.SplitPercent }
 	// A diff viewer has no focus query of its own in MyGo: its sides stay
 	// quiet as a preview rather than showing caret marks nobody placed.
-	v.diff.Theme = uikit.EditorThemeFor(t, false)
+	v.diff.Theme = uikit.EditorThemeFor(false)
 	// A change keeps one plain bar per side. MyGo's default indicators stripe
 	// a deletion and fill an addition; a version's old and new sides read as
 	// the same kind of mark in the danger and success inks instead.

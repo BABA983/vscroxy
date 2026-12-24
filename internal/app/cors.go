@@ -109,14 +109,14 @@ func (card *insight) corsView(t *ui.Theme, method, target string, status int, re
 		plain = plain && r.plain
 		with = with && r.credentialed
 	}
-	verdict, ink := locales.CorsMatch(), t.Success
+	verdict, ink := locales.CorsMatch(), s.Palette.Success
 	switch {
 	case len(a.rules) == 0:
-		verdict, ink = locales.Unknown(), t.TextMuted
+		verdict, ink = locales.Unknown(), s.Palette.TextMuted
 	case !plain:
-		verdict, ink = locales.CorsMismatch(), t.Danger
+		verdict, ink = locales.CorsMismatch(), s.Palette.Danger
 	case !with:
-		verdict, ink = locales.CorsDepends(), t.Warning
+		verdict, ink = locales.CorsDepends(), s.Palette.Warning
 	}
 	card.describe(globeIcon, "CORS", a.stage, verdict, ink, func(links *fieldLinks) {
 		uikit.Small(a.description).Style(s.Width(s.Fill))
@@ -125,13 +125,13 @@ func (card *insight) corsView(t *ui.Theme, method, target string, status int, re
 		}
 		result := func(ok bool) (string, s.Color) {
 			if ok {
-				return "✓  " + locales.CorsMatch(), t.Success
+				return "✓  " + locales.CorsMatch(), s.Palette.Success
 			}
-			return "×  " + locales.CorsMismatch(), t.Danger
+			return "×  " + locales.CorsMismatch(), s.Palette.Danger
 		}
 		ruleResult := func(r corsRule, credentialed bool) (string, s.Color, *ui.SVG) {
 			if !credentialed && r.field == "Allow-Credentials" {
-				return "—", t.TextMuted, checkWaitIcon
+				return "—", s.Palette.TextMuted, checkWaitIcon
 			}
 			pass := r.plain
 			if credentialed {
@@ -163,12 +163,12 @@ func (card *insight) corsView(t *ui.Theme, method, target string, status int, re
 				active := func() bool { return mode.Get() == (i == 1) }
 				label, color := result([]bool{plain, with}[i])
 				ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
-					uikit.RowButton(name).Checked(active).Style(s.Direction(s.Vertical), s.Gap(gap), s.Padding(gap), s.BorderWidth(uikit.HairlineWidth), s.BorderColor(t.Border), s.When(active, s.Background(uikit.P.Window), s.BorderColor(t.TextMuted)), s.Hover(s.Background(uikit.WashHover))).OnClick(func() { mode.Set(i == 1) }).Children(func() {
+					uikit.RowButton(name).Checked(active).Style(s.Direction(s.Vertical), s.Gap(gap), s.Padding(gap), s.BorderWidth(uikit.HairlineWidth), s.BorderColor(s.Palette.Border), s.When(active, s.Background(uikit.P.Window), s.BorderColor(s.Palette.TextMuted)), s.Hover(s.Background(uikit.WashHover))).OnClick(func() { mode.Set(i == 1) }).Children(func() {
 						uikit.Small(name)
 						ui.Row().Style(s.Width(s.Fill), s.MaxWidth(uikit.WidthPicker), s.Justify(s.Center)).Children(func() {
 							for j, r := range a.rules {
 								if j > 0 {
-									ui.Box().Style(s.Grow(1), s.MaxWidth(uikit.HeightTabs), s.Height(uikit.HairlineWidth), s.Background(t.Border))
+									ui.Box().Style(s.Grow(1), s.MaxWidth(uikit.HeightTabs), s.Height(uikit.HairlineWidth), s.Background(s.Palette.Border))
 								}
 								verdict, ink, icon := ruleResult(r, i == 1)
 								uikit.RowIconButton(name+" · "+r.field, r.field+" · "+verdict, icon).Style(s.TextColor(ink), s.Hover(s.TextColor(ink))).OnHover(links.preview(fields[j])).OnClick(func() { mode.Set(i == 1); reveal[j]() })

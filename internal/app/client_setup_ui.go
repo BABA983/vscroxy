@@ -92,10 +92,10 @@ func clientActionButton(label string, running bool) ui.Element {
 func (a *app) clientSetupBadge(t *ui.Theme) {
 	p := a.clientProxy()
 	if a.srv != nil && a.srv.Running() {
-		uikit.Badge(locales.ProxyBadge(p.Addr), t.Accent)
+		uikit.Badge(locales.ProxyBadge(p.Addr), style.Palette.Accent)
 		return
 	}
-	uikit.Badge(locales.CaptureStopped(), t.TextMuted)
+	uikit.Badge(locales.CaptureStopped(), style.Palette.TextMuted)
 }
 
 func (a *app) clientSetupOneClick(t *ui.Theme) {

@@ -674,7 +674,7 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 					Style(style.Height(uikit.HeightPaneSearch), style.Padding(0, t.Space(uikit.SpaceXS)), style.Grow(1), style.MinWidth(inputMin), style.BorderWidth(0)).
 					FocusRing(false)
 				search.OnShortcut(0, ui.KeyEscape, a.groupAction(view, a.clearQuery))
-				search.Style(style.When(func() bool { return problem.Get() != "" }, style.TextColor(t.Danger)))
+				search.Style(style.When(func() bool { return problem.Get() != "" }, style.TextColor(style.Palette.Danger)))
 				// A caret asked for by a chip or another view's handoff lands
 				// here once the field shows. The field takes the model's text
 				// after the bindings run, so the caret follows the text: set
@@ -1312,7 +1312,7 @@ func (a *app) commandPalette() {
 					b.Disabled(!item.enabled)
 					color := style.Palette.Text
 					if !item.enabled {
-						color = uikit.Colors(t).Faint
+						color = uikit.P.Faint
 					}
 					b.Children(func() {
 						ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(0)).Children(func() {

@@ -49,7 +49,7 @@ func (a *app) testDiffModal(t *ui.Theme) {
 			})
 			if diff := a.testDiff; diff != nil {
 				diff.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
-				diff.Theme = uikit.EditorThemeFor(t, false)
+				diff.Theme = uikit.EditorThemeFor(false)
 				uikit.DiffView(diff).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill))
 			}
 			uikit.DialogFooter().Children(func() {

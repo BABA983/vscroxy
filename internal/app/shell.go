@@ -27,7 +27,7 @@ func (a *app) shell(t *ui.Theme) {
 	// The bar is the shell's own surface. On macOS the window's root is clear
 	// so the sidebar's material can show, and without this the bar would show
 	// the desktop behind it instead of chrome.
-	ui.Row().Style(style.Height(func() float32 { return max(bar.Get().Height, uikit.HeightBar) }), style.Background(uikit.Colors(t).Window), style.Align(style.Center)).DragWindow().Children(func() {
+	ui.Row().Style(style.Height(func() float32 { return max(bar.Get().Height, uikit.HeightBar) }), style.Background(uikit.P.Window), style.Align(style.Center)).DragWindow().Children(func() {
 		// The two ends share the room left by the search equally, so the
 		// search sits on the window's center line, not between the groups.
 		a.barLeading(t)
@@ -75,13 +75,13 @@ func (a *app) barLeading(t *ui.Theme) {
 // a field-shaped button in the middle of the bar, as Postman's search is,
 // that opens the palette. It gives way before the tools do.
 func (a *app) commandButton(t *ui.Theme) {
-	p := uikit.Colors(t)
+	p := &uikit.P
 	b := uikit.ChipButton(locales.Commands2(), locales.SearchEveryActionCtrlCmd()).
 		Style(style.Width(320), style.Shrink(1), style.MinWidth(t.Space(uikit.SpaceXXL)*3), style.Gap(t.Space(uikit.SpaceS)),
 			style.Background(p.Background), style.Shadow(style.BoxShadow{Spread: uikit.HairlineWidth, Color: p.Border, Inset: true}),
 			style.Hover(style.Background(p.MutedHover)))
 	b.Children(func() {
-		ui.Icon(searchIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(t.TextMuted), style.NoShrink(true))
+		ui.Icon(searchIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
 		uikit.Meta(locales.SearchRequestsTrafficAndCommands()).Style(style.SingleLine(true), style.MinWidth(0), style.Grow(1))
 		uikit.Meta(commandShortcut()).Style(style.NoWrap(true), style.Shrink(0))
 	})
@@ -199,7 +199,7 @@ func (a *app) proxyIndicator(t *ui.Theme) {
 
 // proxyIndicatorNow draws the lamp in one of its states.
 func (a *app) proxyIndicatorNow(t *ui.Theme, stateName string) {
-	pal := uikit.Colors(t)
+	pal := &uikit.P
 	running := stateName != "stopped"
 	// Red is a signal, not a resting state: a stopped capture keeps a muted
 	// dot, and only a capture that is recording takes a live one. The word
@@ -207,9 +207,9 @@ func (a *app) proxyIndicatorNow(t *ui.Theme, stateName string) {
 	state, dot := locales.ProxyStopped(), pal.Faint
 	switch stateName {
 	case "paused":
-		state, dot = locales.RecordingPaused(), t.Warning
+		state, dot = locales.RecordingPaused(), style.Palette.Warning
 	case "recording":
-		state, dot = locales.RecordingState(), t.Success
+		state, dot = locales.RecordingState(), style.Palette.Success
 	}
 	addr := ""
 	if running {
@@ -232,7 +232,7 @@ func (a *app) proxyIndicatorNow(t *ui.Theme, stateName string) {
 	b := uikit.ToolbarButton(locales.ProxyStatus(), "", false).
 		Style(style.Height(uikit.HeightControlSmall), style.Padding(0, t.Space(uikit.SpaceCompact)),
 			style.Gap(t.Space(uikit.SpaceS)), style.Radius(uikit.RadiusInner), style.FontSize(uikit.Scaled(uikit.TextSmall)),
-			style.TextColor(t.TextMuted))
+			style.TextColor(style.Palette.TextMuted))
 	card := uikit.HoverCard{Title: state, Meta: locales.ProxyTipOff()}
 	if running {
 		card.Meta = locales.ProxyTipOn()
@@ -250,9 +250,9 @@ func (a *app) proxyIndicatorNow(t *ui.Theme, stateName string) {
 		// that animates with p.AnimationFrameRate also lowers the display's
 		// own refresh rate on macOS, which paced every scroll at 30 fps.
 		ui.Box().Style(style.Width(7), style.Height(7), style.Radius(uikit.RadiusRound), style.Background(dot), style.NoShrink(true))
-		uikit.Small(state).Style(style.TextColor(t.Text), style.SingleLine(true))
+		uikit.Small(state).Style(style.TextColor(style.Palette.Text), style.SingleLine(true))
 		if addr != "" {
-			uikit.Small("· "+addr).Style(style.TextColor(t.TextMuted), style.SingleLine(true))
+			uikit.Small("· "+addr).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
 		}
 	})
 	uikit.PopoverMenuButton(b, func(m *ui.Menu) {
@@ -368,7 +368,7 @@ func (a *app) networkTools() []action {
 // notifications. Commands on one screen's list live in that screen's
 // toolbar, not here.
 func (a *app) footer(t *ui.Theme) {
-	p := uikit.Colors(t)
+	p := &uikit.P
 	// The footer has no window controls, so both ends keep SpaceL whatever
 	// the title bar reports: its first item shares the sidebar's column and
 	// its last stays clear of the window edge.
@@ -387,21 +387,21 @@ func (a *app) footer(t *ui.Theme) {
 		// the counts, so its Cancel stays reachable.
 		a.progressStatus(t)
 		ui.Show(observeValue(func() bool { return len(a.flows) > 0 }).Get, func() {
-			traffic := uikit.Small(derive(a.footerTrafficText).Get).Style(style.TextColor(t.TextMuted), style.FontFeatures("tnum"), style.SingleLine(true))
+			traffic := uikit.Small(derive(a.footerTrafficText).Get).Style(style.TextColor(style.Palette.TextMuted), style.FontFeatures("tnum"), style.SingleLine(true))
 			uikit.Tip(traffic, derive(a.footerTrafficTip).Get)
 		})
 		ui.Row().Style(style.Shrink(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 			ui.Show(derive(func() bool { return a.footerCountsText() != "" }).Get, func() {
-				counts := uikit.Small(derive(a.footerCountsText).Get).Style(style.TextColor(t.TextMuted), style.FontFeatures("tnum"), style.SingleLine(true))
+				counts := uikit.Small(derive(a.footerCountsText).Get).Style(style.TextColor(style.Palette.TextMuted), style.FontFeatures("tnum"), style.SingleLine(true))
 				uikit.Tip(counts, derive(a.footerCountsTip).Get)
 			})
 			ui.Show(observeValue(func() bool { return a.dropped > 0 }).Get, func() {
 				uikit.Small(derive(func() string { return locales.DroppedCount(int(a.dropped)) }).Get).
-					Style(style.FontFeatures("tnum"), style.TextColor(t.Warning), style.SingleLine(true))
+					Style(style.FontFeatures("tnum"), style.TextColor(style.Palette.Warning), style.SingleLine(true))
 			})
 			ui.Show(observeValue(func() bool { return a.scriptErrs > 0 }).Get, func() {
 				uikit.Small(derive(func() string { return locales.ScriptErrors(int(a.scriptErrs)) }).Get).
-					Style(style.FontFeatures("tnum"), style.TextColor(t.Warning), style.SingleLine(true))
+					Style(style.FontFeatures("tnum"), style.TextColor(style.Palette.Warning), style.SingleLine(true))
 			})
 		})
 		a.notificationButton(t)
@@ -773,10 +773,10 @@ func footerMoreLabel(n int) string { return fmt.Sprintf("+%d", n) }
 // changes it, and the close button turns it off. The bar stays quiet until the
 // pointer reaches the chip.
 func footerChipRow(t *ui.Theme, chip footerChip) {
-	p := uikit.Colors(t)
-	ink := t.TextMuted
+	p := &uikit.P
+	ink := style.Palette.TextMuted
 	if chip.danger {
-		ink = t.Danger
+		ink = style.Palette.Danger
 	}
 	row := ui.Row().Key(chip.id).Style(style.Height(uikit.HeightControlSmall), style.Align(style.Center), style.Radius(uikit.RadiusInner),
 		style.Hover(style.Background(p.MutedHover)))

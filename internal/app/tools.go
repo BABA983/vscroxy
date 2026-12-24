@@ -120,7 +120,7 @@ func (a *app) hostProfilesPage(t *ui.Theme) {
 	h := &a.profiles
 	ui.Column().Style(style.Width(a.toolListWidth(268)), style.NoShrink(true), style.MinHeight(0), style.Padding(0, uikit.PanelPadding, uikit.PanelPadding, uikit.PanelPadding), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
-			uikit.Heading(locales.HostProfiles()).Style(style.TextColor(t.Text), style.Grow(1))
+			uikit.Heading(locales.HostProfiles()).Style(style.TextColor(style.Palette.Text), style.Grow(1))
 			uikit.RowIconButton(locales.NewProfile(), locales.NewProfile(), plusIcon).OnClick(act(func() {
 				if a.newProfile("Untitled", "", "") {
 					h.nameFor = "" // the name field takes the new one
@@ -204,7 +204,7 @@ func (a *app) profileList(t *ui.Theme) {
 			})
 			uikit.Switch(on).Label(locales.HostProfileNamed(name))
 			ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-				uikit.Body(name).Style(style.TextColor(t.Text), style.SingleLine(true))
+				uikit.Body(name).Style(style.TextColor(style.Palette.Text), style.SingleLine(true))
 				if p.URL != "" {
 					uikit.Meta(derive(func() string { return profileFreshness(profileByName(h, name), h.fetching[name]) }).Get).
 						Style(style.SingleLine(true))
@@ -224,7 +224,7 @@ func (a *app) profileList(t *ui.Theme) {
 					// A conflict is a state of the row, so the mark follows the
 					// profile's switch.
 					ui.DynamicOn(derive(func() int { return a.profileConflicts()[name] }).Get, func(n int) {
-						uikit.Tip(ui.Box().Style(style.Width(7), style.Height(7), style.Radius(uikit.RadiusRound), style.Background(t.Warning)).
+						uikit.Tip(ui.Box().Style(style.Width(7), style.Height(7), style.Radius(uikit.RadiusRound), style.Background(style.Palette.Warning)).
 							Label(locales.ConflictCount(n)), locales.AHigherProfileMapsThe())
 					})
 				})
@@ -379,8 +379,8 @@ func (a *app) profileEditor(t *ui.Theme, i int) {
 			changed()
 		}
 	})
-	theme := uikit.EditorThemeFor(t, st.Focused())
-	pal := uikit.Colors(t)
+	theme := uikit.EditorThemeFor(st.Focused())
+	pal := &uikit.P
 	theme.Tokens[editor.TokenNumber] = editor.TokenStyle{Color: pal.Info}
 	theme.Tokens[editor.TokenKeyword] = editor.TokenStyle{Color: pal.MethodPatch}
 	st.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
@@ -398,9 +398,9 @@ func (a *app) profileEditor(t *ui.Theme, i int) {
 			ui.For(collectionValues(func() []editor.Diagnostic { return h.diag }), func(d editor.Diagnostic) string {
 				return fmt.Sprint(d.Start, d.End, d.Severity, d.Message)
 			}, func(d editor.Diagnostic) {
-				color, icon := t.Warning, checkWarnIcon
+				color, icon := style.Palette.Warning, checkWarnIcon
 				if d.Severity == editor.SeverityError {
-					color, icon = t.Danger, checkFailIcon
+					color, icon = style.Palette.Danger, checkFailIcon
 				}
 				line := st.Buffer.Pos(d.Start).Line + 1
 				message := locales.LineName(line, d.Message)

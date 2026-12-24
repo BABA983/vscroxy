@@ -96,7 +96,7 @@ func (a *app) certificateSettings(t *ui.Theme) {
 			}, "")
 			settingsCardBlock("", func() ui.Element {
 				return ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-					uikit.Body(derive(caRow).Get).Style(s.TextColor(t.Text))
+					uikit.Body(derive(caRow).Get).Style(s.TextColor(s.Palette.Text))
 					ui.Show(observeValue(func() bool { return e.signingSaved && !e.signingClear }), func() {
 						uikit.Tip(uikit.Meta(observeField(&e.signingCert).Get).Style(s.SingleLine(true)), e.signingCert)
 					})

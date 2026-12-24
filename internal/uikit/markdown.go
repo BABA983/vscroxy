@@ -1,6 +1,7 @@
 package uikit
 
 import (
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 )
@@ -16,8 +17,8 @@ func MarkdownTheme(t *ui.Theme) *markdown.Theme {
 	th.CodeSize = 0.85
 	th.BlockSpacing = 0.75
 	th.ItemSpacing = 0.375
-	th.Headings[0] = markdown.HeadingStyle{Size: 1.5, Weight: 700, Color: t.Text, Top: 2.5, Bottom: 0.5}
-	th.Headings[1] = markdown.HeadingStyle{Size: 1.25, Weight: 600, Color: t.Text, Top: 2, Bottom: 0.5}
-	th.Headings[2] = markdown.HeadingStyle{Size: 1, Weight: 600, Color: t.Text, Top: 1.5, Bottom: 0.5}
+	th.Headings[0] = markdown.HeadingStyle{Size: 1.5, Weight: 700, Color: style.Palette.Text, Top: 2.5, Bottom: 0.5}
+	th.Headings[1] = markdown.HeadingStyle{Size: 1.25, Weight: 600, Color: style.Palette.Text, Top: 2, Bottom: 0.5}
+	th.Headings[2] = markdown.HeadingStyle{Size: 1, Weight: 600, Color: style.Palette.Text, Top: 1.5, Bottom: 0.5}
 	return th
 }

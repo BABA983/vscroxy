@@ -202,7 +202,7 @@ func (o *overview) view(dark bool) {
 						label  string
 						status int
 					}{{"200 OK", 200}, {"304", 304}, {"302 Found", 302}, {"404 Not Found", 404}, {"500 Error", 500}} {
-						StatusPill(s.label, StatusColor(s.status, t))
+						StatusPill(s.label, P.StatusColor(s.status))
 					}
 				})
 				row(func() {
@@ -240,7 +240,7 @@ func (o *overview) view(dark bool) {
 						TabMenu("More", "Request pane options", func(*ui.Menu) {})
 					})
 					PaneHeader(func() {
-						StatusPill("500 Internal Server Error", StatusColor(500, t))
+						StatusPill("500 Internal Server Error", P.StatusColor(500))
 						Tabs(o.resTab, "Response pane", "Body", "Headers", "Cookies", "Timing")
 					}, func() {
 						ResponseTime("1242 ms", Timing{})

@@ -35,13 +35,13 @@ func exchangeTopics(t *ui.Theme, r *capture.Flow, method, target string, req htt
 			if topic.Span != nil {
 				byteMap(t, *topic.Span)
 			}
-			uikit.Small(topic.Note).Style(s.Width(s.Fill), s.TextColor(t.TextMuted))
+			uikit.Small(topic.Note).Style(s.Width(s.Fill), s.TextColor(s.Palette.TextMuted))
 			for _, rule := range topic.Rules {
 				f := links.fields(rule.Request, rule.Response)
 				links.row(t, rule.Label, f, func() {
 					uikit.BodyStrong(rule.Label).Style(s.Grow(1), s.MinWidth(0))
 					if f != nil {
-						uikit.Mono(f.value).Style(s.Shrink(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"), s.TextColor(t.TextMuted))
+						uikit.Mono(f.value).Style(s.Shrink(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"), s.TextColor(s.Palette.TextMuted))
 					}
 				}, func() { uikit.Small(rule.Detail).Style(s.Width(s.Fill)).Selectable() })
 			}
@@ -59,7 +59,7 @@ func exchangeTopics(t *ui.Theme, r *capture.Flow, method, target string, req htt
 func byteMap(t *ui.Theme, span inspect.ByteSpan) {
 	uikit.Mono(fmt.Sprintf("%d–%d B · %.1f%%", span.First, span.Last, 100*float64(span.Last-span.First+1)/float64(span.Total))).Style(s.Width(s.Fill), s.TextColor(uikit.P.Info))
 	ui.Box().Style(s.Width(s.Fill), s.Height(uikit.IconInline)).Draw(func(p *ui.Painter, r ui.Rect) {
-		p.Fill(r, t.Border, uikit.RadiusInner)
+		p.Fill(r, s.Palette.Border, uikit.RadiusInner)
 		scale := float64(r.W) / float64(span.Total)
 		w := max(uikit.HairlineWidth, float32(float64(span.Last-span.First+1)*scale))
 		r.X += min(r.W-w, float32(float64(span.First)*scale))

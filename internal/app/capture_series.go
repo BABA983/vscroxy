@@ -79,14 +79,14 @@ func (a *app) seriesView(t *ui.Theme, current flow, history inspect.Series) {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(gap), s.Align(s.Center)).Children(func() {
 			uikit.Meta(start.Format("15:04:05"))
 			ui.Box().Style(s.Grow(1), s.Height(uikit.IconLarge)).Draw(func(p *ui.Painter, r ui.Rect) {
-				p.Fill(ui.Rect{X: r.X, Y: r.Y + r.H/2, W: r.W, H: uikit.HairlineWidth}, t.Border, 0)
+				p.Fill(ui.Rect{X: r.X, Y: r.Y + r.H/2, W: r.W, H: uikit.HairlineWidth}, s.Palette.Border, 0)
 				for _, point := range points {
 					x := r.X + (r.W-uikit.DotSize)*float32(point.At.Sub(start))/float32(span)
 					h := r.H
 					if point.Similar {
 						h /= 2
 					}
-					p.Fill(ui.Rect{X: x, Y: r.Y + (r.H-h)/2, W: uikit.DotSize, H: h}, uikit.StatusColor(point.Status, t), uikit.RadiusInner)
+					p.Fill(ui.Rect{X: x, Y: r.Y + (r.H-h)/2, W: uikit.DotSize, H: h}, uikit.P.StatusColor(point.Status), uikit.RadiusInner)
 				}
 			})
 			uikit.Meta("+" + seriesInterval(span))
@@ -103,7 +103,7 @@ func (a *app) seriesView(t *ui.Theme, current flow, history inspect.Series) {
 		ui.Divider()
 		ui.Column().Style(s.Width(s.Fill), s.Gap(gap)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(gap), s.Align(s.Center)).Children(func() {
-				uikit.Badge(strconv.Itoa(point.Status), uikit.StatusColor(point.Status, t))
+				uikit.Badge(strconv.Itoa(point.Status), uikit.P.StatusColor(point.Status))
 				label := locales.SeriesRepeat()
 				if point.Similar {
 					label = locales.SeriesSimilar()

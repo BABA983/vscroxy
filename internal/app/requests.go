@@ -2389,7 +2389,7 @@ func ellipsisSuffix(raw string, width float32, measure func(string) float32) str
 // urlSpans styles references, never expands them or reads their secret values.
 func urlSpans(raw string, t *ui.Theme, marks []variableMark) []ui.Span {
 	plain := func(text string) ui.Span {
-		return ui.Span{Text: text, Style: style.Of(style.Font(uikit.FontMono), style.FontSize(uikit.TextBody), style.TextColor(t.Text))}
+		return ui.Span{Text: text, Style: style.Of(style.Font(uikit.FontMono), style.FontSize(uikit.TextBody), style.TextColor(style.Palette.Text))}
 	}
 	var spans []ui.Span
 	at := 0
@@ -2397,9 +2397,9 @@ func urlSpans(raw string, t *ui.Theme, marks []variableMark) []ui.Span {
 		if mark.Ref.Start > at {
 			spans = append(spans, plain(raw[at:mark.Ref.Start]))
 		}
-		color := t.Accent
+		color := style.Palette.Accent
 		if !mark.Defined {
-			color = t.Danger
+			color = style.Palette.Danger
 		}
 		spans = append(spans, ui.Span{Text: raw[mark.Ref.Start:mark.Ref.End], Style: style.Of(style.Font(uikit.FontMono), style.FontSize(uikit.TextBody),
 			style.TextColor(color), style.FontWeight(500), style.Background(uikit.WashStatus(color)), style.Radius(uikit.RadiusControl))})
@@ -2979,7 +2979,7 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 			}
 		})
 		if d.lastAttemptOpen {
-			ui.Column().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Background(uikit.Colors(t).Window)).Children(func() {
+			ui.Column().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Background(uikit.P.Window)).Children(func() {
 				uikit.Meta(locales.LastAttempt(d.sentAt.Local().Format("15:04:05"), d.sent.Method))
 				ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Start)).Children(func() {
 					uikit.Body(d.sent.Method + " " + d.sent.URL).Label(locales.LastSentDraftUrl()).Selectable().Style(style.Shrink(1))

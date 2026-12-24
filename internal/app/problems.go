@@ -764,7 +764,7 @@ func severityLabel(severity markers.Severity) string {
 }
 
 func severityGlyph(severity markers.Severity, t *ui.Theme) (*ui.SVG, s.Color) {
-	palette := uikit.Colors(t)
+	palette := &uikit.P
 	switch severity {
 	case markers.Error:
 		return errorIcon, palette.Danger
@@ -914,7 +914,7 @@ func (a *app) problemsPanelActions(t *ui.Theme) {
 		if hidden {
 			filter.DrawOver(func(p *ui.Painter, r ui.Rect) {
 				p.Fill(ui.Rect{X: r.X + r.W - uikit.DotSize - 3, Y: r.Y + 4, W: uikit.DotSize, H: uikit.DotSize},
-					t.Warning, uikit.DotSize/2)
+					s.Palette.Warning, uikit.DotSize/2)
 			})
 		}
 	})

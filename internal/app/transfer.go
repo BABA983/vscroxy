@@ -31,16 +31,16 @@ func (card *insight) transferView(t *ui.Theme, r *capture.Flow) {
 	wire, decoded := r.Bytes, r.ResponseBodySize
 	// Some transports and imported records fill both sizes with the same raw count.
 	compare := encoded && wire > 0 && decoded > 0 && wire != decoded && !r.ResponseBodyBinary && r.ResponseBodyError == ""
-	ink, badge := t.TextMuted, ""
+	ink, badge := s.Palette.TextMuted, ""
 	if compare {
 		card.wire, card.decoded = wire, decoded
 		diff := decoded - wire
 		action := locales.TransferSaving()
-		ink = t.Success
+		ink = s.Palette.Success
 		if diff < 0 {
 			diff = -diff
 			action = locales.TransferGrowth()
-			ink = t.Warning
+			ink = s.Palette.Warning
 		}
 		badge = fmt.Sprintf("%s %.1f%%", action, 100*float64(diff)/float64(decoded))
 	}
@@ -53,7 +53,7 @@ func (card *insight) transferView(t *ui.Theme, r *capture.Flow) {
 			if links.jump.field == "Content-Encoding" {
 				field = links.resolve(field)
 			}
-			uikit.RowButton(locales.TransferTitle()+" · "+field.name).Style(s.Padding(0), s.BorderWidth(uikit.HairlineWidth), s.BorderColor(s.Transparent), s.Radius(uikit.RadiusPanel), s.Hover(s.BorderColor(t.TextMuted)), s.When(func() bool { return links.pinned.Get() == field }, s.BorderColor(t.TextMuted))).OnHover(links.preview(field)).OnClick(func() { links.pinned.Set(field) }).Children(func() { card.transferRibbon(t) })
+			uikit.RowButton(locales.TransferTitle()+" · "+field.name).Style(s.Padding(0), s.BorderWidth(uikit.HairlineWidth), s.BorderColor(s.Transparent), s.Radius(uikit.RadiusPanel), s.Hover(s.BorderColor(s.Palette.TextMuted)), s.When(func() bool { return links.pinned.Get() == field }, s.BorderColor(s.Palette.TextMuted))).OnHover(links.preview(field)).OnClick(func() { links.pinned.Set(field) }).Children(func() { card.transferRibbon(t) })
 			larger, smaller := max(wire, decoded), min(wire, decoded)
 			links.row(t, locales.InsightCalculation(), links.fields("", "Content-Length Content-Encoding Transfer-Encoding"), func() {
 				uikit.BodyStrong(locales.InsightCalculation()).Style(s.Grow(1))
@@ -68,10 +68,10 @@ func (card *insight) transferView(t *ui.Theme, r *capture.Flow) {
 			if compare {
 				note = locales.TransferHint()
 			}
-			uikit.Small(note).Style(s.Width(s.Fill), s.TextColor(t.TextMuted))
+			uikit.Small(note).Style(s.Width(s.Fill), s.TextColor(s.Palette.TextMuted))
 		}
 		if chunked {
-			uikit.Small(locales.TransferChunks()).Style(s.Width(s.Fill), s.TextColor(t.TextMuted))
+			uikit.Small(locales.TransferChunks()).Style(s.Width(s.Fill), s.TextColor(s.Palette.TextMuted))
 		}
 	})
 }
@@ -79,7 +79,7 @@ func (card *insight) transferView(t *ui.Theme, r *capture.Flow) {
 // Thickness at each end uses the same bytes-per-point scale. Individual
 // strands subdivide the body visually; they are not transport chunks.
 func (card *insight) transferRibbon(t *ui.Theme) {
-	from, to := uikit.Colors(t).Info, card.ink
+	from, to := uikit.P.Info, card.ink
 	end := func(title string, n int, color s.Color, align s.Alignment) {
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Align(align)).Children(func() {
 			uikit.Meta(title).Style(s.SingleLine(true), s.Ellipsis("…"))
@@ -89,7 +89,7 @@ func (card *insight) transferRibbon(t *ui.Theme) {
 	ui.Column().Style(s.Width(s.Fill), s.Background(uikit.P.Window), s.Radius(uikit.RadiusPanel), s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		ui.Row().Style(s.Width(s.Fill)).Children(func() {
 			end(locales.TransferDecoded(), card.decoded, from, s.Start)
-			ui.Icon(lucide.ArrowRight()).Style(s.Width(uikit.IconLarge), s.Height(uikit.IconLarge), s.TextColor(t.TextMuted))
+			ui.Icon(lucide.ArrowRight()).Style(s.Width(uikit.IconLarge), s.Height(uikit.IconLarge), s.TextColor(s.Palette.TextMuted))
 			end(locales.TransferWire(), card.wire, to, s.End)
 		})
 		ui.Box().Style(s.Width(s.Fill), s.Height(3*uikit.HeightRow)).Draw(func(p *ui.Painter, r ui.Rect) {

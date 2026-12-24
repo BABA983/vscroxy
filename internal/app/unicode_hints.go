@@ -141,7 +141,7 @@ func unicodeTipDescription(raw string, highlights []unicodechars.Highlight, mask
 // is drawn, so a chip cannot be mistaken for parentheses in the value.
 func unicodeRevealSpans(raw string, highlights []unicodechars.Highlight, t *ui.Theme) []ui.Span {
 	plain := func(text string) ui.Span {
-		return ui.Span{Text: text, Style: s.Of(s.Font(uikit.FontMono), s.FontSize(uikit.Scaled(uikit.TextSmall)), s.TextColor(t.Text))}
+		return ui.Span{Text: text, Style: s.Of(s.Font(uikit.FontMono), s.FontSize(uikit.Scaled(uikit.TextSmall)), s.TextColor(s.Palette.Text))}
 	}
 	spans := make([]ui.Span, 0, len(highlights)*2+1)
 	at := 0
@@ -153,7 +153,7 @@ func unicodeRevealSpans(raw string, highlights []unicodechars.Highlight, t *ui.T
 		chip = fmt.Appendf(chip, "%c+%04X", 'U', highlight.CodePoint)
 		spans = append(spans, ui.Span{
 			Text:  string(chip),
-			Style: s.Of(s.Font(uikit.FontMono), s.FontSize(uikit.Scaled(uikit.TextMeta)), s.TextColor(t.Warning), s.Background(uikit.WashStatus(t.Warning)), s.Radius(uikit.RadiusInner), s.Padding(uikit.Scaled(2), uikit.Scaled(4))),
+			Style: s.Of(s.Font(uikit.FontMono), s.FontSize(uikit.Scaled(uikit.TextMeta)), s.TextColor(s.Palette.Warning), s.Background(uikit.WashStatus(s.Palette.Warning)), s.Radius(uikit.RadiusInner), s.Padding(uikit.Scaled(2), uikit.Scaled(4))),
 		})
 		at = highlight.End
 	}

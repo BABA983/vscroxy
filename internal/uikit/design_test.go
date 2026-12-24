@@ -12,6 +12,7 @@ import (
 	"unicode"
 
 	mygostyle "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui/editor"
 )
 
 // The drawings in design/ take every color and size from design/tokens. These
@@ -117,8 +118,8 @@ func TestDesignColorsMatchTheKit(t *testing.T) {
 				return c.Alpha(drawn)
 			}
 			mygo := Theme(theme.dark)
-			code := EditorTheme(mygo)
-			knob := P.PrimaryForeground // Switch draws it white on Dark
+			code := editor.DefaultTheme(mygo) // EditorTheme keeps these
+			knob := P.PrimaryForeground       // Switch draws it white on Dark
 			if theme.dark {
 				knob = mygostyle.RGB(255, 255, 255)
 			}

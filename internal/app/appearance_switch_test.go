@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"slices"
 	"testing"
 
 	"github.com/baba983/vscroxy/locales"
@@ -82,6 +83,38 @@ func TestOpenPageAppearance(t *testing.T) {
 				check("system dark", dark)
 				tt.SetDark(false)
 				check("system light", light)
+			}
+		})
+	}
+}
+
+// A code editor and a diff follow a change of appearance while they are open.
+func TestOpenEditorAppearance(t *testing.T) {
+	snapshotUTC(t)
+	for _, state := range snapshotStates(t) {
+		if !slices.Contains([]string{"capture-diff", "tools-scripts"}, state.name) {
+			continue
+		}
+		t.Run(state.name, func(t *testing.T) {
+			var a *app
+			setup := state.setup
+			state.setup = func(opened *app) {
+				a = opened
+				if setup != nil {
+					setup(opened)
+				}
+			}
+			for _, dark := range []bool{true, false} {
+				fresh := snapshotTester(t, state, dark, 1280, 800, "right")
+				step(fresh)
+				switched := snapshotTester(t, state, !dark, 1280, 800, "right")
+				a.appearance = appearanceOf(dark)
+				step(switched)
+				switched.Frame()
+				fresh.Frame()
+				if !bytes.Equal(switched.Image().Pix, fresh.Image().Pix) {
+					t.Errorf("dark=%t: differs from opening the same page in that appearance", dark)
+				}
 			}
 		})
 	}

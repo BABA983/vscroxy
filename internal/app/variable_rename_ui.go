@@ -130,7 +130,6 @@ func (a *app) variableReferenceRow(t *ui.Theme, i int, m variableMatch) {
 // name highlighted as a Search result highlights its match. Two matches on a
 // long script line show different windows instead of the same clipped head.
 func variableMatchLine(m variableMatch) ui.Element {
-	c := ui.Current()
 	size := uikit.Scaled(uikit.TextData)
 	label := locales.OpenVariableReference(m.Field)
 	if m.Kind == "definition" || m.LineText == "" {
@@ -146,12 +145,12 @@ func variableMatchLine(m variableMatch) ui.Element {
 	to := min(len(runes), end+24)
 	spans := make([]ui.Span, 0, 4)
 	if from > 0 {
-		spans = append(spans, ui.Span{Text: "…", Style: style.Of(style.FontSize(size), style.TextColor(uikit.Colors(ui.Untrack(c.Theme)).Faint))})
+		spans = append(spans, ui.Span{Text: "…", Style: style.Of(style.FontSize(size), style.TextColor(uikit.P.Faint))})
 	}
 	spans = append(spans, paletteSpans(string(runes[from:to]), []fuzzy.Match{{Start: start - from, End: end - from}},
 		paletteHighlightInk(true), size)...)
 	if to < len(runes) {
-		spans = append(spans, ui.Span{Text: "…", Style: style.Of(style.FontSize(size), style.TextColor(uikit.Colors(ui.Untrack(c.Theme)).Faint))})
+		spans = append(spans, ui.Span{Text: "…", Style: style.Of(style.FontSize(size), style.TextColor(uikit.P.Faint))})
 	}
 	return ui.Spans(spans).Style(style.Font(uikit.FontMono), style.FontSize(size), style.Grow(1), style.MinWidth(0), style.SingleLine(true)).Label(label)
 }

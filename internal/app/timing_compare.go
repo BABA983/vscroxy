@@ -164,11 +164,11 @@ func timingComparison(t *ui.Theme, flows []flow, f flow) {
 	peak := max(total, baseline)
 	row := func(name, label string, now, median time.Duration) {
 		current, base, delta := locales.Current(), locales.TimingMedian(), locales.TimingDelta()
-		ink := t.TextMuted
+		ink := s.Palette.TextMuted
 		if now >= 0 {
 			current, base, delta = uikit.FormatTiming(now, true), uikit.FormatTiming(median, true), "="
 			if now > median {
-				delta, ink = "+"+uikit.FormatTiming(now-median, true), t.Danger
+				delta, ink = "+"+uikit.FormatTiming(now-median, true), s.Palette.Danger
 			} else if now < median {
 				delta, ink = "−"+uikit.FormatTiming(median-now, true), s.Palette.Success
 			}
@@ -199,9 +199,9 @@ func timingComparison(t *ui.Theme, flows []flow, f flow) {
 				p.Fill(bar, uikit.P.Socket, uikit.RadiusInner)
 			})
 			for i, text := range []string{current, base, delta} {
-				color := t.Text
+				color := s.Palette.Text
 				if i == 1 {
-					color = t.TextMuted
+					color = s.Palette.TextMuted
 				} else if i == 2 {
 					color = ink
 				}
@@ -297,7 +297,7 @@ func timingTrend(t *ui.Theme, samples []timingSample, name string, median time.D
 			}
 			point := ink
 			if finding.Outliers[i] {
-				point = t.Danger
+				point = s.Palette.Danger
 				d *= 1.25
 			}
 			p.Fill(ui.Rect{X: x - d/2, Y: y - d/2, W: d, H: d}, point, d/2)

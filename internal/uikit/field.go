@@ -450,7 +450,7 @@ func SelectTyped[V ui.ListValue[string]](selected *ui.Signal[string], options V,
 			})
 			if header != "" && option == first {
 				ui.Box().Style(style.Width(style.Fill), style.Height(HairlineWidth),
-					style.Margin(t.Space(SpaceXS), t.Space(SpaceS)), style.Background(t.Border))
+					style.Margin(t.Space(SpaceXS), t.Space(SpaceS)), style.Background(style.Palette.Border))
 			}
 		})
 	})

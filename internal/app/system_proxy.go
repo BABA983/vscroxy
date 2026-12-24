@@ -510,23 +510,23 @@ func (a *app) systemProxyStatus(t *ui.Theme) (string, style.Color) {
 	s := &a.systemProxy
 	switch {
 	case s.applying:
-		return locales.ApplyingToTheOs(), t.TextMuted
+		return locales.ApplyingToTheOs(), style.Palette.TextMuted
 	case s.checking:
-		return locales.CheckingOsSettings(), t.TextMuted
+		return locales.CheckingOsSettings(), style.Palette.TextMuted
 	case !s.checked:
-		return locales.NotCheckedYet(), t.TextMuted
+		return locales.NotCheckedYet(), style.Palette.TextMuted
 	case s.writeErr != nil:
-		return locales.ChangeFailed(), t.Danger
+		return locales.ChangeFailed(), style.Palette.Danger
 	case s.check.Status == system.ProxyUnknown:
-		return locales.CouldNotReadOsSettings(), t.Warning
+		return locales.CouldNotReadOsSettings(), style.Palette.Warning
 	case s.check.Status == system.ProxyMatches:
-		return locales.HttpAndHttpsPointAt(), t.Success
+		return locales.HttpAndHttpsPointAt(), style.Palette.Success
 	case s.check.Status == system.ProxyAutomatic:
-		return locales.AutomaticConfigurationTakesPrecedence(), t.Warning
+		return locales.AutomaticConfigurationTakesPrecedence(), style.Palette.Warning
 	case s.check.Status == system.ProxyOff:
-		return locales.NoSystemProxyIsSet(), t.TextMuted
+		return locales.NoSystemProxyIsSet(), style.Palette.TextMuted
 	default:
-		return locales.PointsAtAnotherProxy(), t.Warning
+		return locales.PointsAtAnotherProxy(), style.Palette.Warning
 	}
 }
 
@@ -631,7 +631,7 @@ func (a *app) systemProxySettings(t *ui.Theme) {
 					ui.Show(derive(func() bool { return !running() }).Get, func() {
 						// Stopped, one sentence says why the switch cannot be
 						// used: the status and the check would only repeat it.
-						uikit.Small(locales.StartCaptureToChangeThis()).Style(style.TextColor(t.TextMuted))
+						uikit.Small(locales.StartCaptureToChangeThis()).Style(style.TextColor(style.Palette.TextMuted))
 					}, func() {
 						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
 							uikit.Small(derive(func() string {
@@ -652,7 +652,7 @@ func (a *app) systemProxySettings(t *ui.Theme) {
 						detailLine := uikit.Small(derive(func() string {
 							detail, _ := a.systemProxyDetail(a.systemProxyTarget())
 							return systemProxyHint(detail, running())
-						}).Get).Style(style.TextColor(t.TextMuted))
+						}).Get).Style(style.TextColor(style.Palette.TextMuted))
 						uikit.Tip(detailLine, derive(func() string {
 							_, tip := a.systemProxyDetail(a.systemProxyTarget())
 							if tip == "" {

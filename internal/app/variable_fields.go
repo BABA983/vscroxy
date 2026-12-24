@@ -186,7 +186,7 @@ func (a *app) variableTipBody(tip ui.Element, marks []variableMark, mask bool, s
 				}
 				seen[mark.Ref.Name] = true
 				if i > 0 {
-					ui.Box().Style(s.Height(1), s.Width(s.Fill), s.Background(uikit.Colors(t).Border))
+					ui.Box().Style(s.Height(1), s.Width(s.Fill), s.Background(uikit.P.Border))
 				}
 				ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
 					uikit.DataMeta("{{" + mark.Ref.Name + "}}").Style(s.TextColor(s.Palette.Text))

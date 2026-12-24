@@ -325,7 +325,7 @@ func (a *app) sslLocalApps(t *ui.Theme, draft *capture.SSLConfig) {
 					if row.Index() == len(draft.Apps)-1 {
 						rule = 0
 					}
-					ui.Row().Style(style.Height(uikit.SettingsRowHeight), style.Padding(t.Space(uikit.SpaceXS), uikit.CardPaddingX), style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center), style.BorderColor(t.Border), style.BorderWidth(0, 0, rule, 0)).Children(func() {
+					ui.Row().Style(style.Height(uikit.SettingsRowHeight), style.Padding(t.Space(uikit.SpaceXS), uikit.CardPaddingX), style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center), style.BorderColor(style.Palette.Border), style.BorderWidth(0, 0, rule, 0)).Children(func() {
 						ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(0)).Children(func() {
 							uikit.Body(app.Name).Style(style.SingleLine(true))
 							uikit.Tip(uikit.Meta(app.Path).Style(style.SingleLine(true)), app.Path)

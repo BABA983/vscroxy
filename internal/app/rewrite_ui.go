@@ -209,7 +209,7 @@ func (a *app) rewriteForm(t *ui.Theme) {
 						continue
 					}
 					ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
-						uikit.Tip(uikit.DataBody("− "+plainText(was)).Style(style.TextColor(uikit.Colors(t).DiffRemoved), style.Grow(1), style.MinWidth(0), style.SingleLine(true)), locales.RuleOnlyWas())
+						uikit.Tip(uikit.DataBody("− "+plainText(was)).Style(style.TextColor(uikit.P.DiffRemoved), style.Grow(1), style.MinWidth(0), style.SingleLine(true)), locales.RuleOnlyWas())
 						uikit.RowIconButton(locales.RuleAnyValue(), locales.RuleAnyValue(), closeIcon).OnClick(act(func() {
 							step.guard = slices.Delete(step.guard, j, j+1)
 							e.draftRev++
@@ -217,7 +217,7 @@ func (a *app) rewriteForm(t *ui.Theme) {
 					})
 				}
 				value := uikit.Input(field(&step.value))
-				value.Label(locales.RewriteValue()).Placeholder(locales.RewriteValue()).Style(style.Width(style.Fill), style.Font(uikit.FontMono), style.TextColor(uikit.Colors(t).DiffAdded))
+				value.Label(locales.RewriteValue()).Placeholder(locales.RewriteValue()).Style(style.Width(style.Fill), style.Font(uikit.FontMono), style.TextColor(uikit.P.DiffAdded))
 				value.OnSubmit(act(a.saveRule))
 				if step.value == "" && !step.naming && i == len(d.rows)-1 {
 					value.AutoFocus()

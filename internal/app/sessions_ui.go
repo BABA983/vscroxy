@@ -300,10 +300,10 @@ func (a *app) sessionExchangeRow(t *ui.Theme, item *savedSession, i int) {
 		ui.Show(derive(func() bool { return item.data.Flows[i].Pinned }).Get, func() {
 			uikit.Glyph(pinIcon)
 		})
-		uikit.DataMeta(cmp.Or(f.Method, "—")).Style(style.Width(46), style.TextColor(uikit.MethodColor(f.Method, t)))
-		status, ink := strconv.Itoa(f.Status), uikit.StatusColor(f.Status, t)
+		uikit.DataMeta(cmp.Or(f.Method, "—")).Style(style.Width(46), style.TextColor(uikit.P.MethodColor(f.Method)))
+		status, ink := strconv.Itoa(f.Status), uikit.P.StatusColor(f.Status)
 		if f.ConnectionError != "" {
-			status, ink = locales.Failed(), t.Danger
+			status, ink = locales.Failed(), style.Palette.Danger
 		} else if f.Status == 0 {
 			status = "—"
 		}

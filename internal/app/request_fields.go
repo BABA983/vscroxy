@@ -589,7 +589,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 							if secret && r.Revealed {
 								// The cell tint is composited the same way under the
 								// ellipsis patch, so the cut leaves no seam.
-								fill = uikit.WashNote(style.Palette.Accent).Over(t.Background)
+								fill = uikit.WashNote(uikit.P.Primary).Over(uikit.P.Background)
 							}
 							el.Style(style.Dynamic(func() style.Attr {
 								if secret && revealed.Get() {
@@ -1277,7 +1277,7 @@ func (a *app) authEditor(d *requestDocument, t *ui.Theme) {
 						back := uikit.LinkButton(locales.UseParentAuth())
 						back.OnClick(act(func() { d.setAuthType(request.AuthInherit) }))
 					}, func() {
-						uikit.Badge(locales.Inherited(), t.TextMuted)
+						uikit.Badge(locales.Inherited(), style.Palette.TextMuted)
 					})
 				})
 				ui.DynamicOn(derive(func() string { return a.resolvedAuthType(request.Auth{Type: request.AuthInherit}, d.composeCollection) }).Get, func(string) {
@@ -2272,12 +2272,10 @@ func (a *app) watchRequestDiagnostics(d *requestDocument, st *editor.State, quer
 // Authored body, scripts, bulk headers and saved examples share one editor
 // surface. The editor still owns editing, scrolling, find and accessibility.
 func requestCodeEditor(state *editor.State, focus ...*ui.Element) ui.Element {
-	c := ui.Current()
-	t := c.Theme()
 	state.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 	// The caret's own marks belong to the keyboard; the focus as the editor is
 	// made is what the options can read, and a focus change paints once more.
-	state.Theme = uikit.EditorThemeFor(t, state.Focused())
+	state.Theme = uikit.EditorThemeFor(state.Focused())
 	// The editor sits on the panel itself: an input is a well or a field on
 	// chrome, and this is neither, so it draws no box of its own.
 	return ui.Box().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Height(style.Fill)).Children(func() {

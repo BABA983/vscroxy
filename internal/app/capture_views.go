@@ -1490,9 +1490,9 @@ func (v *captureViews) sidebar(t *ui.Theme, a *app) {
 		uikit.Tip(uikit.Caption(derive(func() string { n, _ := v.status(); return n }).Get).Style(style.Dynamic(func() style.Attr {
 			_, fail := v.status()
 			if fail {
-				return style.TextColor(t.Danger)
+				return style.TextColor(style.Palette.Danger)
 			}
-			return style.TextColor(t.TextMuted)
+			return style.TextColor(style.Palette.TextMuted)
 		})), v.statusDetail()).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
 	}
 }
@@ -1626,7 +1626,7 @@ func (v *captureViews) filterModal(t *ui.Theme, a *app) {
 			})
 			issue := derive(problem)
 			hint := uikit.Meta(func() string { return cmp.Or(issue.Get(), locales.SearchSidebarProtocolAndTime()) })
-			uikit.Tip(hint, locales.HostAndAppMatchExactly()).Style(style.When(func() bool { return issue.Get() != "" }, style.TextColor(t.Danger)))
+			uikit.Tip(hint, locales.HostAndAppMatchExactly()).Style(style.When(func() bool { return issue.Get() != "" }, style.TextColor(style.Palette.Danger)))
 			uikit.PaneScroll().Style(style.Shrink(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 				q := &v.editTriage
 				for _, field := range []struct {
@@ -1714,9 +1714,9 @@ func (v *captureViews) filterModal(t *ui.Theme, a *app) {
 				uikit.Tip(uikit.Caption(derive(func() string { n, _ := v.status(); return n }).Get).Style(style.Dynamic(func() style.Attr {
 					_, fail := v.status()
 					if fail {
-						return style.TextColor(t.Danger)
+						return style.TextColor(style.Palette.Danger)
 					}
-					return style.TextColor(t.TextMuted)
+					return style.TextColor(style.Palette.TextMuted)
 				})), v.statusDetail())
 			}
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Justify(style.End)).Children(func() {

@@ -276,7 +276,7 @@ func (a *app) forwardModal(t *ui.Theme) {
 			ui.Show(func() bool { return sent.Get() != "" }, func() {
 				ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 					uikit.Meta(u.Host+u.EscapedPath()).Style(style.Font(uikit.FontMono), style.SingleLine(true), style.MinWidth(0)).TruncateMiddle()
-					uikit.Meta(func() string { return "→ " + sent.Get() }).Style(style.Font(uikit.FontMono), style.TextColor(uikit.Colors(t).DiffAdded), style.SingleLine(true), style.MinWidth(0)).TruncateMiddle()
+					uikit.Meta(func() string { return "→ " + sent.Get() }).Style(style.Font(uikit.FontMono), style.TextColor(uikit.P.DiffAdded), style.SingleLine(true), style.MinWidth(0)).TruncateMiddle()
 				})
 			})
 			uikit.Tip(uikit.Checkbox(keepHost, locales.KeepOriginalHostHeader()), locales.ForwardKeepHostTip())

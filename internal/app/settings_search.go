@@ -308,7 +308,7 @@ func (a *app) settingsSearchResultRow(t *ui.Theme, hit settingsSearchHit) ui.Ele
 	row.OnClick(act(func() { a.revealSetting(id) }))
 	row.Children(func() {
 		if hit.modified {
-			ui.Box().Style(s.Width(3), s.Height(uikit.SettingsRowHeight-t.Space(uikit.SpaceL)), s.NoShrink(true), s.Radius(uikit.RadiusRound), s.Background(uikit.Colors(t).Info))
+			ui.Box().Style(s.Width(3), s.Height(uikit.SettingsRowHeight-t.Space(uikit.SpaceL)), s.NoShrink(true), s.Radius(uikit.RadiusRound), s.Background(uikit.P.Info))
 		} else {
 			ui.Box().Style(s.Width(3), s.NoShrink(true))
 		}
@@ -317,11 +317,11 @@ func (a *app) settingsSearchResultRow(t *ui.Theme, hit settingsSearchHit) ui.Ele
 		// the row under it.
 		head := ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(0))
 		head.Children(func() {
-			settingsHighlighted(hit.entry.title, hit.titleMatches, uikit.Scaled(uikit.TextBody), false, t.Text)
-			settingsHighlighted(hit.entry.description, hit.descriptionMatches, uikit.Scaled(uikit.TextSmall), false, t.TextMuted)
+			settingsHighlighted(hit.entry.title, hit.titleMatches, uikit.Scaled(uikit.TextBody), false, s.Palette.Text)
+			settingsHighlighted(hit.entry.description, hit.descriptionMatches, uikit.Scaled(uikit.TextSmall), false, s.Palette.TextMuted)
 			ui.Row().Style(s.Gap(0)).Children(func() {
 				uikit.Meta(locales.SettingsSettingID(""))
-				settingsHighlighted(id, hit.idMatches, uikit.Scaled(uikit.TextMeta), true, t.TextMuted).
+				settingsHighlighted(id, hit.idMatches, uikit.Scaled(uikit.TextMeta), true, s.Palette.TextMuted).
 					Label(locales.SettingsSettingID(id))
 			})
 		})
@@ -337,7 +337,6 @@ func (a *app) settingsSearchResultRow(t *ui.Theme, hit settingsSearchHit) ui.Ele
 // settingsHighlighted adds the fuzzy spans to a title, description or id and
 // keeps the plain text as the accessible label, as the palette does.
 func settingsHighlighted(text string, matches []fuzzy.Match, size float32, mono bool, ink s.Color) ui.Element {
-	c := ui.Current()
 	if text == "" {
 		return ui.Box()
 	}
@@ -347,7 +346,7 @@ func settingsHighlighted(text string, matches []fuzzy.Match, size float32, mono 
 		}
 		return uikit.Body(text).Style(s.FontSize(size), s.TextColor(ink))
 	}
-	element := ui.Spans(paletteSpans(text, matches, uikit.Colors(ui.Untrack(c.Theme)).Info, size)).Style(s.TextColor(ink))
+	element := ui.Spans(paletteSpans(text, matches, uikit.P.Info, size)).Style(s.TextColor(ink))
 	if mono {
 		element.Style(s.Font(uikit.FontMono))
 	}
@@ -453,7 +452,7 @@ func (a *app) toolSearchResults(t *ui.Theme, hits []toolSearchHit) ui.Element {
 		}))
 		row.Children(func() {
 			ui.Box().Style(s.Width(3), s.NoShrink(true))
-			settingsHighlighted(hit.name, hit.matches, uikit.Scaled(uikit.TextBody), false, t.Text).Style(s.SingleLine(true), s.Grow(1), s.MinWidth(0))
+			settingsHighlighted(hit.name, hit.matches, uikit.Scaled(uikit.TextBody), false, s.Palette.Text).Style(s.SingleLine(true), s.Grow(1), s.MinWidth(0))
 			uikit.Meta(hit.kind).Style(s.SingleLine(true))
 		})
 	}

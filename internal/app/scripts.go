@@ -848,11 +848,11 @@ func (a *app) scriptEditor(t *ui.Theme, s *scriptStore, name string) {
 		st.SetDiagnostics(version, nil)
 	}
 	st.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
-	st.Theme = uikit.EditorThemeFor(t, st.Focused())
+	st.Theme = uikit.EditorThemeFor(st.Focused())
 	uikit.CodeFrame(func() {
 		view := editor.View(st).Style(style.Grow(1), style.Width(style.Fill))
 		view.OnFocus(func(on bool) {
-			st.Theme = uikit.EditorThemeFor(t, on)
+			st.Theme = uikit.EditorThemeFor(on)
 			st.Refresh()
 		})
 	}).Style(style.Grow(1), style.MinHeight(120))

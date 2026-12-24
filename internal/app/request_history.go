@@ -116,7 +116,7 @@ func (a *app) rightSidebarRuns(t *ui.Theme) {
 					if status != 0 {
 						shown = strconv.Itoa(status)
 					}
-					uikit.DataMeta(shown).Style(s.TextColor(uikit.StatusColor(status, t)), s.Width(28))
+					uikit.DataMeta(shown).Style(s.TextColor(uikit.P.StatusColor(status)), s.Width(28))
 					uikit.Body(runTime(r.At)).Style(s.FontFeatures("tnum"), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
 					if r.Favorite {
 						uikit.BodyStrong("★").Style(s.TextColor(s.Palette.Warning))
@@ -155,7 +155,7 @@ func (a *app) rightSidebarExamples(t *ui.Theme) {
 				uikit.Selected(row, observeValue(func() bool { return !a.windowBehind }).Get)
 			}
 			row.Children(func() {
-				uikit.DataMeta(strconv.Itoa(e.Status)).Style(s.TextColor(uikit.StatusColor(e.Status, t)), s.Width(28))
+				uikit.DataMeta(strconv.Itoa(e.Status)).Style(s.TextColor(uikit.P.StatusColor(e.Status)), s.Width(28))
 				uikit.Body(e.Name).Style(s.SingleLine(true), s.Grow(1), s.MinWidth(0))
 			})
 			row.OnClick(act(func() {
@@ -235,12 +235,12 @@ func (r experimentRecord) historyRequestText() string {
 func (a *app) historyResponse(t *ui.Theme, d *requestDocument, r *experimentRecord, c historyCursor) {
 	showRequest := ui.NewSignal(false)
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center), s.BorderWidth(0), s.BorderWidth(0, 0, 1, 0), s.BorderColor(t.Border)).Children(func() {
+		ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center), s.BorderWidth(0), s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border)).Children(func() {
 			c.buttons(d)
 			uikit.Body(locales.RunNumber(r.ID, runTime(r.At))).Style(s.FontWeight(500), s.FontFeatures("tnum"), s.SingleLine(true), s.MinWidth(0), s.Grow(1))
 			uikit.Meta(locales.ReadOnly())
 			if f := r.Exchange; f != nil && f.Status != 0 {
-				uikit.StatusPill(strconv.Itoa(f.Status), uikit.StatusColor(f.Status, t))
+				uikit.StatusPill(strconv.Itoa(f.Status), uikit.P.StatusColor(f.Status))
 			}
 			uikit.Tip(uikit.CompactButton(locales.OpenAsDraft()), locales.OpenThisRunAsA()).OnClick(act(func() {
 				a.openRecord(*r)
@@ -266,7 +266,7 @@ func (a *app) historyResponse(t *ui.Theme, d *requestDocument, r *experimentReco
 				return locales.Request()
 			}).OnClick(act(func() { showRequest.Set(!showRequest.Peek()) }))
 			if c.baseline == r.ID {
-				uikit.Badge(locales.Baseline(), t.TextMuted)
+				uikit.Badge(locales.Baseline(), s.Palette.TextMuted)
 			} else {
 				uikit.CompactButton(locales.SetBaseline()).OnClick(act(func() { a.experiments.setBaseline(r.ID) }))
 			}

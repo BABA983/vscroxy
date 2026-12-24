@@ -70,14 +70,14 @@ func (a *app) libraryDropOnRow(row ui.Element, at ui.Point, source, target libra
 func drawTreeDrop(p *ui.Painter, r ui.Rect, visual treeDropVisual, t *ui.Theme) {
 	switch visual {
 	case dropIntoFolder:
-		p.Fill(r, uikit.Colors(t).Accent, uikit.RadiusControl)
+		p.Fill(r, uikit.P.Accent, uikit.RadiusControl)
 	case dropBeforeRow, dropAfterRow:
 		y := r.Y + r.H - 2
 		if visual == dropBeforeRow {
 			y = r.Y + 2
 		}
-		p.Fill(ui.Rect{X: r.X + 4, Y: y, W: r.W - 8, H: uikit.DividerWidth}, uikit.Colors(t).Ring, uikit.RadiusRound)
-		p.Fill(ui.Rect{X: r.X + 1, Y: y - 3, W: 8, H: 8}, uikit.Colors(t).Ring, uikit.RadiusRound)
+		p.Fill(ui.Rect{X: r.X + 4, Y: y, W: r.W - 8, H: uikit.DividerWidth}, uikit.P.Ring, uikit.RadiusRound)
+		p.Fill(ui.Rect{X: r.X + 1, Y: y - 3, W: 8, H: 8}, uikit.P.Ring, uikit.RadiusRound)
 	}
 }
 

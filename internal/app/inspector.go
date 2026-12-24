@@ -2502,7 +2502,7 @@ func (a *app) rawSide(f flow, side int) {
 		}))
 	})
 	a.rawEditor[side].Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
-	a.rawEditor[side].Theme = uikit.EditorThemeFor(t, a.rawEditor[side].Focused())
+	a.rawEditor[side].Theme = uikit.EditorThemeFor(a.rawEditor[side].Focused())
 	uikit.CodeView(a.rawEditor[side]).Style(s.Grow(1))
 }
 

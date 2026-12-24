@@ -46,7 +46,7 @@ func (a *app) importPreview(t *ui.Theme, d *importDrafts, preview *ui.Signal[*im
 	ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		uikit.Tabs(section, locales.ImportReview(), locales.TransferSelect(), locales.TransferCompare())
 		ui.Spacer()
-		uikit.Badge(p.format, t.Accent).Label(locales.ImportDetected() + " · " + p.format)
+		uikit.Badge(p.format, style.Palette.Accent).Label(locales.ImportDetected() + " · " + p.format)
 		if count > 0 {
 			uikit.Meta(locales.RequestsCount(count))
 		}

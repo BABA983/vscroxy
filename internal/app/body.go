@@ -1166,7 +1166,7 @@ func (a *app) prettyBody(crumbs *jsonBreadcrumbs, key, body string, side int, js
 	view.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 	view.SoftWrap = !a.bodyNoWrap[side]
 	ui.Watch(c.Theme, func(t, _ *ui.Theme) {
-		view.Theme = uikit.EditorThemeFor(t, view.Focused())
+		view.Theme = uikit.EditorThemeFor(view.Focused())
 	})
 	var provided jsonCrumbSource
 	if json != nil && json.ready && json.result.crumbRoot != nil {
@@ -1206,7 +1206,7 @@ func (a *app) bodyFindBar(bar ui.Element, find *editor.FindBar, side int) {
 	state.find = find
 	t := c.Theme()
 	bar.Style(s.Gap(t.Space(uikit.SpaceS)), s.Padding(t.Space(uikit.SpaceS)), s.Align(s.Center),
-		s.Background(uikit.Colors(t).Window), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(uikit.RadiusControl))
+		s.Background(uikit.P.Window), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(uikit.RadiusControl))
 	bar.Children(func() {
 		// The query and its three options share one field, as in VS Code.
 		queryField, query := uikit.FindField(find.Query(), locales.SearchBody(), locales.FindInBody(), findToggles(state)...)
@@ -1241,7 +1241,6 @@ func (a *app) bodyFindBar(bar ui.Element, find *editor.FindBar, side int) {
 // codeBody shows JavaScript or CSS re-indented, keeping the captured bytes
 // for the other formats and exports.
 func (a *app) codeBody(f flow, body string, side int, kind string) {
-	c := ui.Current()
 	key := fmt.Sprintf("%d:%d:%s", f.id, side, kind)
 	if a.codeFor[side] != key {
 		a.codeFor[side] = key
@@ -1255,7 +1254,7 @@ func (a *app) codeBody(f flow, body string, side int, kind string) {
 			ContextMenu: func(m *ui.Menu) { a.textValueItems(m, f, side == 1) }}
 	}
 	a.formattedCode[side].Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
-	a.formattedCode[side].Theme = uikit.EditorThemeFor(ui.Untrack(c.Theme), a.formattedCode[side].Focused())
+	a.formattedCode[side].Theme = uikit.EditorThemeFor(a.formattedCode[side].Focused())
 	uikit.CodeView(a.formattedCode[side]).Style(s.Grow(1))
 }
 
@@ -1292,7 +1291,7 @@ func (a *app) mergedBody(f flow, body string, side int) {
 		return
 	}
 	a.mergedText[side].Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
-	a.mergedText[side].Theme = uikit.EditorThemeFor(ui.Untrack(c.Theme), a.mergedText[side].Focused())
+	a.mergedText[side].Theme = uikit.EditorThemeFor(a.mergedText[side].Focused())
 	uikit.CodeView(a.mergedText[side]).Style(s.Grow(1))
 }
 
@@ -1324,7 +1323,7 @@ func (a *app) jsonTreeToolbar(t *ui.Theme, side int) {
 }
 
 func (a *app) jsonBody(t *ui.Theme, side int, source *flow) {
-	theme := uikit.EditorTheme(t)
+	theme := uikit.EditorTheme()
 	panel := bindField(&a.jsonReader[side].queryOpen)
 	bar := ui.Row().Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceXS)), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceXS)))
 	size := a.workbench.layoutSize(bar.Size())

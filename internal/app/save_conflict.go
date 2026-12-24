@@ -169,7 +169,7 @@ func (a *app) saveConflictDiff(t *ui.Theme, s *saveConflict) {
 	s.diff.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 	// MyGo's DiffState has no focus query, so even this editable merge diff
 	// keeps its caret marks quiet rather than guessing that it has the keys.
-	s.diff.Theme = uikit.EditorThemeFor(t, false)
+	s.diff.Theme = uikit.EditorThemeFor(false)
 	uikit.DiffView(s.diff).Style(style.Grow(1), style.MinHeight(0))
 	a.diffSplit = s.diff.SplitPercent
 }

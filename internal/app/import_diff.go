@@ -139,7 +139,7 @@ func (d importDiff) view(t *ui.Theme) {
 		}
 		group(locales.TransferUpdated(), style.Palette.Warning, d.updated)
 		group(locales.GitAdded(), uikit.P.Success, d.added)
-		group(locales.ReportSkipped(), t.TextMuted, d.skipped)
-		group(locales.TransferSame(), t.TextMuted, d.same)
+		group(locales.ReportSkipped(), style.Palette.TextMuted, d.skipped)
+		group(locales.TransferSame(), style.Palette.TextMuted, d.same)
 	})
 }

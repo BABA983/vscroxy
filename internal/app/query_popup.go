@@ -28,7 +28,7 @@ func queryRow(t *ui.Theme, item ui.Element, choice queryChoice) {
 		style.Gap(t.Space(uikit.SpaceL)), style.Radius(uikit.RadiusInner), style.Align(style.Center),
 		style.Checked(style.Background(uikit.P.Accent), style.TextColor(style.Palette.Text)),
 		style.Hover(style.Background(uikit.P.MutedHover))).Children(func() {
-		uikit.Mono(choice.text).Style(style.TextColor(t.Text), style.SingleLine(true), style.Grow(1), style.MinWidth(0), style.Ellipsis("…"))
+		uikit.Mono(choice.text).Style(style.TextColor(style.Palette.Text), style.SingleLine(true), style.Grow(1), style.MinWidth(0), style.Ellipsis("…"))
 		uikit.Meta(choice.hint).Style(style.SingleLine(true), style.NoShrink(true))
 	})
 }

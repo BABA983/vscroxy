@@ -368,7 +368,7 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument, bar captur
 			}
 			if f.dns != "" {
 				// Which Host profile sent it elsewhere, as the Remote IP says.
-				uikit.Tip(uikit.Caption(mappedToLabel(f)).Style(s.TextColor(uikit.Colors(t).Primary),
+				uikit.Tip(uikit.Caption(mappedToLabel(f)).Style(s.TextColor(uikit.P.Primary),
 					s.SingleLine(true), s.MinWidth(0)), mappedBy(f))
 			}
 			ui.Show(inline, address, func() { ui.Spacer() })

@@ -391,7 +391,7 @@ func syncWorkspaceDiff(a *app, t *ui.Theme, left, right flow) {
 	}
 	s.diffText.Wrap = true
 	s.diffText.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
-	s.diffText.Theme = uikit.EditorThemeFor(t, false)
+	s.diffText.Theme = uikit.EditorThemeFor(false)
 	a.diffSplit = s.diffText.SplitPercent
 }
 

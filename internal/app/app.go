@@ -4834,8 +4834,8 @@ func (a *app) captureCell(t *ui.Theme, view *captureView, cols []ui.TableColumn,
 					case "response.body":
 						field = locales.ResponseBody()
 					}
-					uikit.Badge(field, uikit.Colors(t).Primary).Style(style.FixedLineHeight(uikit.HeightBadge))
-					uikit.Meta(hit.term).Style(style.TextColor(t.Text), style.Background(uikit.WashHit), style.MaxWidth(uikit.WidthNarrow), style.SingleLine(true), style.Ellipsis("…"))
+					uikit.Badge(field, uikit.P.Primary).Style(style.FixedLineHeight(uikit.HeightBadge))
+					uikit.Meta(hit.term).Style(style.TextColor(style.Palette.Text), style.Background(uikit.WashHit), style.MaxWidth(uikit.WidthNarrow), style.SingleLine(true), style.Ellipsis("…"))
 				}
 				glyph := func(icon *ui.SVG) ui.Element {
 					return uikit.Glyph(icon).Style(style.Width(uikit.IconMark), style.Height(uikit.IconMark))
@@ -4866,7 +4866,7 @@ func (a *app) captureCell(t *ui.Theme, view *captureView, cols []ui.TableColumn,
 					uikit.Tip(glyph(noteIcon).Label(locales.Note()), f.note)
 				}
 				if did := changedByRules(f); did != "" {
-					uikit.Tip(glyph(rulesIcon).Style(style.TextColor(uikit.Colors(t).Info)).Label(locales.ChangedByRuleTip()), locales.ChangedByRuleTip()+"\n"+did)
+					uikit.Tip(glyph(rulesIcon).Style(style.TextColor(uikit.P.Info)).Label(locales.ChangedByRuleTip()), locales.ChangedByRuleTip()+"\n"+did)
 				}
 				if f.dns != "" && !remoteShown {
 					uikit.Tip(glyph(hostsIcon).Label(mappedBadgeLabel(f)), mappedBy(f))
@@ -5069,7 +5069,7 @@ func (a *app) remoteCell(t *ui.Theme, f flow, quiet func(string) ui.Element) {
 		quiet(cmp.Or(f.conn.remote, "—"))
 		return
 	}
-	accent := uikit.Colors(t).Primary
+	accent := uikit.P.Primary
 	ip := f.conn.remote
 	if _, mapped, ok := strings.Cut(f.dns, " → "); ok && ip == "" {
 		ip = mapped
@@ -5121,7 +5121,7 @@ const slowMillis = 1000
 func durationCell(t *ui.Theme, millis int, number func(string) ui.Element) {
 	cell := number(fmt.Sprintf("%d ms", millis))
 	if millis >= slowMillis {
-		cell.Style(style.TextColor(t.Warning))
+		cell.Style(style.TextColor(style.Palette.Warning))
 	}
 }
 
@@ -5330,7 +5330,7 @@ func field(t *ui.Theme, label, value string) {
 // headerBlock is one side of the Headers tab: the line that starts the message
 // and then its headers, sorted by name.
 func (a *app) headerBlock(t *ui.Theme, title, line, note string, headers http.Header, raw string, trailers http.Header) {
-	ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Background(uikit.Colors(t).Window)).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Background(uikit.P.Window)).Children(func() {
 		ui.Row().Style(style.Align(style.Center)).Children(func() {
 			uikit.Body(title).Style(style.FontWeight(500))
 			ui.Spacer()
@@ -5352,7 +5352,7 @@ func (a *app) headerBlock(t *ui.Theme, title, line, note string, headers http.He
 	ui.ScrollView().TrackScroll(a.headerScroll[side]).Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
 		for i, block := range []http.Header{headers, trailers} {
 			if i == 1 && len(block) > 0 {
-				uikit.Label(locales.Trailers()).Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL), t.Space(uikit.SpaceM)), style.Width(style.Fill), style.Background(uikit.Colors(t).Window))
+				uikit.Label(locales.Trailers()).Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL), t.Space(uikit.SpaceM)), style.Width(style.Fill), style.Background(uikit.P.Window))
 			}
 			if i == 0 && len(block) == 0 {
 				if raw == "" {
@@ -5415,9 +5415,9 @@ func shortenHome(path string) string {
 
 func (f flow) statusColor(t *ui.Theme) style.Color {
 	if f.status < 400 && f.failed() {
-		return t.Danger
+		return style.Palette.Danger
 	}
-	return uikit.StatusColor(f.status, t)
+	return uikit.P.StatusColor(f.status)
 }
 
 // Run starts the native desktop app and releases its resources on exit.
@@ -5780,12 +5780,11 @@ func appBundle(path string) (string, bool) {
 // clientBadge draws the app's initial for an app whose icon the system does
 // not have: the same neutral block a host row uses, never a color of its own.
 func clientBadge(name string) {
-	c := ui.Current()
 	label := name
 	if label == "" {
 		label = locales.UnknownClient()
 	}
-	pal := uikit.Colors(c.Theme())
+	pal := &uikit.P
 	uikit.LetterSquare(name, uikit.IconInline, pal.MutedForeground).
 		Style(style.Background(pal.Muted.Over(pal.Background))).Label(label)
 }

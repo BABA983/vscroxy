@@ -319,7 +319,7 @@ func (a *app) outlineSection(p *outlinePanel, view *editor.State, t *ui.Theme) {
 				// ordinary text, never the primary ink.
 				ui.Themed(func() *ui.Theme {
 					focused := tree != nil && tree.FocusWithin()
-					return uikit.ListTheme(t, focused)
+					return uikit.ListTheme(ui.Current().Theme(), focused)
 				}).Style(s.Background(s.Transparent), s.Grow(1), s.MinHeight(0)).Children(func() {
 					tree = ui.Tree(p.rootKeys(), func(key string) string { return key }, p.childKeys, func(key string, _ ui.TreeRow) {
 						sym := p.symbol(key)

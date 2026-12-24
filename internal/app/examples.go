@@ -151,7 +151,7 @@ func (a *app) examplesEditor(d *requestDocument, t *ui.Theme) {
 							Style(s.Width(s.Fill)).
 							Children(func() {
 								uikit.DataMeta(derive(func() string { return strconv.Itoa(a.exampleStatus(d, e.ID)) }).Get).
-									Style(s.FontWeight(s.Weight(500)), s.TextColor(derive(func() s.Color { return uikit.StatusColor(a.exampleStatus(d, e.ID), t) }).Get), s.Width(28))
+									Style(s.FontWeight(s.Weight(500)), s.TextColor(derive(func() s.Color { return uikit.P.StatusColor(a.exampleStatus(d, e.ID)) }).Get), s.Width(28))
 								uikit.Body(derive(func() string { return a.exampleName(d, e.ID) }).Get).Style(s.SingleLine(true), s.Grow(1), s.MinWidth(0), s.TextColor(s.Palette.Text))
 							}).
 							OnClick(act(func() {

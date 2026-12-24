@@ -883,8 +883,7 @@ func (a *app) paletteRankedScoped(q paletteQuery, actions []action) paletteSearc
 const paletteMatchWeight = 600
 
 func paletteHighlightInk(enabled bool) style.Color {
-	c := ui.Current()
-	palette := uikit.Colors(ui.Untrack(c.Theme))
+	palette := &uikit.P
 	if !enabled {
 		return palette.Faint
 	}

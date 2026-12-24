@@ -254,7 +254,7 @@ func (a *app) tokenLinkEvidence(t *ui.Theme, w *tokenLinkPreview) {
 		uikit.Hint(locales.SelectALoginResponseAnd())
 	}
 	for i, link := range w.analysis.Links {
-		ui.Column().Key(i).Style(style.Padding(t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.BorderWidth(1), style.BorderColor(t.Border), style.Radius(uikit.RadiusPanel)).Children(func() {
+		ui.Column().Key(i).Style(style.Padding(t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Radius(uikit.RadiusPanel)).Children(func() {
 			uikit.Body(locales.TokenLinkRow(link.Source, len(link.Consumers))).Style(style.FontWeight(uikit.WeightMedium))
 			path, _ := json.Marshal(link.Path)
 			uikit.Mono(locales.JsonPathSegments(string(path))).Style(style.Wrap(true))

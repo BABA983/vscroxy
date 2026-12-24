@@ -111,7 +111,10 @@ func TestUnicodeRevealSpansUseBracketlessChips(t *testing.T) {
 	// read from the frame: a label in the warning color, smaller than the
 	// value's own text, on a background that hugs it.
 	paint := func(spans ...ui.Span) *image.RGBA {
-		tt := ui.NewTesterWith(func() { ui.Spans(spans) }, 400, 60, ui.TesterOptions{Dark: false})
+		tt := ui.NewTesterWith(func() {
+			ui.Current().SetTheme(theme)
+			ui.Spans(spans)
+		}, 400, 60, ui.TesterOptions{Dark: false})
 		t.Cleanup(tt.Close)
 		tt.SetScale(2)
 		tt.Frame()

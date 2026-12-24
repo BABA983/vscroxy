@@ -64,7 +64,7 @@ func TestThemesKeepTextReadable(t *testing.T) {
 					check(fmt.Sprintf("signal %v on %s", signal, f.name), signal, f.fill, 4.5)
 				}
 				for _, method := range []string{"GET", "POST", "PUT", "DELETE", "PATCH", "WS"} {
-					check(method+" on "+f.name, MethodColor(method, theme), f.fill, 4.5)
+					check(method+" on "+f.name, Colors(theme).MethodColor(method), f.fill, 4.5)
 				}
 			}
 			for _, f := range faces {
@@ -72,7 +72,7 @@ func TestThemesKeepTextReadable(t *testing.T) {
 					check(fmt.Sprintf("signal %v on %s", signal, f.name), signal, f.fill, 3)
 				}
 				for _, method := range []string{"GET", "POST", "PUT", "DELETE", "PATCH", "WS"} {
-					check(method+" on "+f.name, MethodColor(method, theme), f.fill, 3)
+					check(method+" on "+f.name, Colors(theme).MethodColor(method), f.fill, 3)
 				}
 			}
 			for _, fill := range []mygostyle.Color{theme.Accent, theme.AccentHover, theme.AccentPressed} {
@@ -109,7 +109,7 @@ func TestThemesKeepTextReadable(t *testing.T) {
 			// Status and method colors never fill a background, so they are
 			// read against the surface under them.
 			for _, status := range []int{200, 304, 302, 404, 503} {
-				ink := StatusColor(status, theme)
+				ink := Colors(theme).StatusColor(status)
 				for _, s := range surfaces {
 					check(fmt.Sprintf("status %d on %s", status, s.name), ink, s.fill, 4.5)
 				}
@@ -213,10 +213,10 @@ func TestFocusRingOnePoint(t *testing.T) {
 func TestNormalResponsesAreQuiet(t *testing.T) {
 	for _, dark := range []bool{false, true} {
 		theme := Theme(dark)
-		if StatusColor(200, theme) != theme.TextMuted || StatusColor(304, theme) != theme.TextMuted {
+		if Colors(theme).StatusColor(200) != theme.TextMuted || Colors(theme).StatusColor(304) != theme.TextMuted {
 			t.Fatalf("dark=%t: 2xx and 304 must be muted text, not a signal color", dark)
 		}
-		if StatusColor(302, theme) == theme.TextMuted || StatusColor(404, theme) == StatusColor(500, theme) {
+		if Colors(theme).StatusColor(302) == theme.TextMuted || Colors(theme).StatusColor(404) == Colors(theme).StatusColor(500) {
 			t.Fatalf("dark=%t: redirects, client errors and server errors must each be colored", dark)
 		}
 	}
@@ -337,7 +337,7 @@ func TestEditorThemeTokenPalette(t *testing.T) {
 	for _, dark := range []bool{false, true} {
 		theme := Theme(dark)
 		p := Colors(theme)
-		th := EditorTheme(theme)
+		th := EditorTheme()
 		for _, tc := range []struct {
 			name           string
 			got            mygostyle.Color
@@ -362,7 +362,7 @@ func TestEditorThemeTokenPalette(t *testing.T) {
 				t.Errorf("dark=%t: %s = %v, want %v", dark, tc.name, tc.got, want)
 			}
 		}
-		if th.Text != p.EditorForeground {
+		if theme.Resolve(th.Text) != p.EditorForeground {
 			t.Errorf("dark=%t: editor text = %v, want %v", dark, th.Text, p.EditorForeground)
 		}
 		for _, tc := range []struct {
@@ -392,11 +392,11 @@ func TestEditorThemeTokenPalette(t *testing.T) {
 			{editor.TokenDeleted, p.DiffRemoved},
 		} {
 			style := th.Tokens[tc.kind]
-			if style.Color != tc.color || style.Italic || style.Bold {
+			if theme.Resolve(style.Color) != tc.color || style.Italic || style.Bold {
 				t.Errorf("dark=%t: token %d = %+v, want color %v with no face", dark, tc.kind, style, tc.color)
 			}
 		}
-		if th.Added != p.DiffAdded || th.Deleted != p.DiffRemoved || th.Modified != p.DiffMeta {
+		if theme.Resolve(th.Added) != p.DiffAdded || theme.Resolve(th.Deleted) != p.DiffRemoved || theme.Resolve(th.Modified) != p.DiffMeta {
 			t.Errorf("dark=%t: diff inks = %v/%v/%v", dark, th.Added, th.Deleted, th.Modified)
 		}
 	}
@@ -407,16 +407,15 @@ func TestEditorThemeTokenPalette(t *testing.T) {
 // stay non-zero so the editor's theme resolver does not bring the defaults
 // back.
 func TestEditorThemeHidesCaretMarksWhenUnfocused(t *testing.T) {
-	t0 := Theme(false)
-	unfocused := EditorThemeFor(t0, false)
+	unfocused := EditorThemeFor(false)
 	if unfocused.ActiveLine.A != 0 || unfocused.MatchingBracket.A != 0 {
 		t.Fatalf("unfocused marks = active %v, bracket %v, want transparent", unfocused.ActiveLine, unfocused.MatchingBracket)
 	}
 	if unfocused.ActiveLine == (mygostyle.Color{}) || unfocused.MatchingBracket == (mygostyle.Color{}) {
 		t.Fatal("a zero mark color is read as the default by the editor")
 	}
-	focused := EditorThemeFor(t0, true)
-	if focused.ActiveLine.A == 0 || focused.MatchingBracket.A == 0 {
-		t.Fatalf("focused marks = active %v, bracket %v, want visible", focused.ActiveLine, focused.MatchingBracket)
+	focused := EditorThemeFor(true)
+	if focused.ActiveLine != (mygostyle.Color{}) || focused.MatchingBracket != (mygostyle.Color{}) {
+		t.Fatalf("focused marks = active %v, bracket %v, want the editor's own", focused.ActiveLine, focused.MatchingBracket)
 	}
 }

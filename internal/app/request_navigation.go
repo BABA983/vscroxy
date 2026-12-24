@@ -753,7 +753,6 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 // Choosing one opens the request on that example, exactly as the sidebar's
 // Examples panel does.
 func (a *app) treeExamples(r savedRequest, depth int, nav *treeNav) {
-	t := ui.Current().Theme()
 	for i, e := range r.Examples {
 		row := treeRow(depth).Label(locales.OpenExampleNamed(e.Name))
 		openExample := &treeNavRow{id: exampleNavID(r.key(), e.ID), depth: depth, el: row,
@@ -765,7 +764,7 @@ func (a *app) treeExamples(r savedRequest, depth int, nav *treeNav) {
 			// Examples are leaves in a request's branch, one level in; the
 			// empty slot keeps their status under the parent's method.
 			ui.Box().Style(s.Width(uikit.IconLarge), s.Height(uikit.IconLarge), s.NoShrink(true))
-			uikit.DataMeta(strconv.Itoa(e.Status)).Style(s.TextColor(uikit.StatusColor(e.Status, t)), s.Width(28))
+			uikit.DataMeta(strconv.Itoa(e.Status)).Style(s.TextColor(uikit.P.StatusColor(e.Status)), s.Width(28))
 			uikit.Body(e.Name).Style(s.SingleLine(true), s.Grow(1), s.MinWidth(0))
 		})
 		row.OnClick(act(func() {
