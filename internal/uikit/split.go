@@ -74,6 +74,10 @@ func (d *DragSize) Cancel() {
 	d.Live.Set(d.saved.Peek())
 }
 
+// dividerReach is how far from a divider the pointer still takes it, on either
+// side: half the handle MyGo lays over the seam.
+const dividerReach = 3
+
 func flush(build func(*ui.Signal[float32], func(), func()) *ui.SplitElement, size *ui.Signal[float32], first, second func(), vertical bool) *PaneSplit {
 	edge := s.BorderWidth(0, 0, 0, HairlineWidth)
 	if vertical {
@@ -81,8 +85,26 @@ func flush(build func(*ui.Signal[float32], func(), func()) *ui.SplitElement, siz
 	}
 	hot := false
 	sp := &PaneSplit{DragSize: NewDragSize(size)}
-	sp.SplitElement = build(sp.Live, first, func() {
-		sp.SecondPane = ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinWidth(0), s.MinHeight(0), edge, s.BorderColor(P.Border)).Children(second)
+	// Only the innermost element following the pointer hears it move, so a
+	// split inside a pane keeps the moves from this one: entering either pane
+	// is what says the pointer left the divider. The second pane lies over the
+	// divider's handle, so it leaves that strip to it.
+	leave := func(in bool) {
+		if in && hot {
+			hot = false
+			sp.Repaint()
+		}
+	}
+	sp.SplitElement = build(sp.Live, func() {
+		ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinWidth(0), s.MinHeight(0)).OnHover(leave).Children(first)
+	}, func() {
+		sp.SecondPane = ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinWidth(0), s.MinHeight(0), edge, s.BorderColor(P.Border)).OnHover(leave).Children(second)
+		sp.SecondPane.HitTest(func(x, y float32, r ui.Rect) bool {
+			if vertical {
+				return y-r.Y > dividerReach
+			}
+			return x-r.X > dividerReach
+		})
 	}).Gap(0)
 	near := func(x, y float32) bool {
 		box, pane := sp.Bounds(), sp.SecondPane.Bounds()
@@ -90,7 +112,7 @@ func flush(build func(*ui.Signal[float32], func(), func()) *ui.SplitElement, siz
 		if vertical {
 			d = box.Y + y - pane.Y
 		}
-		return pane.W > 0 && pane.H > 0 && d >= -3 && d <= 3
+		return pane.W > 0 && pane.H > 0 && d >= -dividerReach && d <= dividerReach
 	}
 	ui.OnCleanup(func() {
 		if sp.held && sp.OnDragChange != nil {
