@@ -89,14 +89,17 @@ before removing its copies; the next launch generates a new CA that clients
 must trust again. Firefox, Java and phones keep their own trust stores, which
 the [user guide](docs/guide.md) explains.
 
-**macOS.** Remove **vscroxy CA** from the **System** keychain in Keychain
-Access, or run:
+**macOS.** Several certificates can share the name **vscroxy CA**. Before
+deleting the data folder, get the SHA-256 fingerprint of its public certificate
+(replace the path if you use a different data folder):
 
 ```sh
-sudo security delete-certificate -c "vscroxy CA" /Library/Keychains/System.keychain
+openssl x509 -in ~/.vscroxy/ca/vscroxy-ca-cert.pem -noout -fingerprint -sha256
 ```
 
-Remove it from the login keychain too if you imported it there by hand.
+In Keychain Access, open **vscroxy CA** in the **System** keychain and compare
+the SHA-256 fingerprint under **Details**. Delete only the matching certificate.
+If you imported it into the login keychain too, repeat the same check there.
 
 **Windows.** The button trusts the CA for the current user in the Root store:
 
