@@ -246,15 +246,23 @@ func TestSSLDialogCardLines(t *testing.T) {
 	lines := func(x, from, to float32) []int {
 		var out []int
 		background := uikit.Light.Background
+		isBackground := func(x, y int) bool {
+			c := image.RGBAAt(x, y)
+			return c.R == background.R && c.G == background.G && c.B == background.B
+		}
+		inLine := false
 		for y := int(from); y < int(to); y++ {
-			c := image.RGBAAt(int(x), y)
-			if c.R == background.R && c.G == background.G && c.B == background.B {
+			// An antialiased corner can shade the inset on macOS. A line
+			// also crosses the flat part of the card beyond the corner.
+			if isBackground(int(x), y) || isBackground(int(x)+uikit.CardPaddingX, y) {
+				inLine = false
 				continue
 			}
-			if above := image.RGBAAt(int(x), y-1); len(out) > 0 && above == c {
+			if inLine {
 				out[len(out)-1]++
 			} else {
 				out = append(out, 1)
+				inLine = true
 			}
 		}
 		return out
