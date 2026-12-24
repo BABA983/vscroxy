@@ -79,10 +79,14 @@ func restoreProxy(before proxySnapshot, target string, applied []string, set boo
 			if current == item.before {
 				continue
 			}
-			if item.before.Host != "" && item.before.Port > 0 {
+			// Switching off keeps the saved endpoint. Pass even an empty host
+			// and port zero to clear the temporary address before switching off.
+			if current.Host != item.before.Host || current.Port != item.before.Port {
 				if err := run("networksetup", item.set, cfg.Scope, item.before.Host, strconv.Itoa(item.before.Port)); err != nil {
 					failures = append(failures, err)
-					continue
+					if item.before.Enabled {
+						continue
+					}
 				}
 			}
 			state := "off"
@@ -98,7 +102,7 @@ func restoreProxy(before proxySnapshot, target string, applied []string, set boo
 			actual, err := readServiceEndpoint(commandOutput, item.read, cfg.Scope)
 			if err != nil {
 				failures = append(failures, err)
-			} else if actual.Enabled != expected.Enabled || expected.Enabled && actual != expected {
+			} else if actual != expected {
 				failures = append(failures, fmt.Errorf("%s proxy restoration was not accepted by macOS", cfg.Scope))
 			}
 		}

@@ -4,9 +4,40 @@ package system
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
+
+func TestRestoreProxyClearsPreviouslyEmptyEndpoints(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("PATH", dir)
+	// Like networksetup, switching off leaves the last host and port intact.
+	const script = `#!/bin/sh
+case "$1" in
+  -get*)
+    if [ -f "$PATH/${1#-get}state" ]; then echo 'Enabled: No'; else echo 'Enabled: Yes'; fi
+    if [ -f "$PATH/${1#-get}" ]; then echo 'Server: '; echo 'Port: 0';
+    else echo 'Server: 127.0.0.1'; echo 'Port: 7890'; fi ;;
+  -set*state) [ "$3" = off ] && : > "$PATH/${1#-set}" ;;
+  -set*) [ "$#" = 4 ] && [ -z "$3" ] && [ "$4" = 0 ] && : > "$PATH/${1#-set}" ;;
+  *) exit 1 ;;
+esac
+`
+	if err := os.WriteFile(filepath.Join(dir, "networksetup"), []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	before := proxySnapshot{{Config: ProxyConfig{Scope: "Wi-Fi"}}}
+	if err := restoreProxy(before, "127.0.0.1:7890", nil, false); err != nil {
+		t.Fatal(err)
+	}
+	for _, flag := range []string{"-getwebproxy", "-getsecurewebproxy"} {
+		if got, err := readServiceEndpoint(commandOutput, flag, "Wi-Fi"); err != nil || got != (ProxyEndpoint{}) {
+			t.Errorf("%s: got %#v, %v; want disabled with empty address", flag, got, err)
+		}
+	}
+}
 
 // networksetupReplies is one machine's networksetup answers.
 type networksetupReplies map[string]string
