@@ -412,7 +412,9 @@ It has three groups:
   traffic table with its inspector.
 - **Collections**: a search field, **New request**, the **⋯** collection menu,
   the collection tree, and the API contracts. Choosing a request opens it in
-  the request editor; choosing a contract opens it.
+  the request editor; choosing a contract opens it. Right-click a
+  collection or folder for a **New request** in it, or the blank part below the
+  tree for one at the top level.
 - **Sessions**: saved historical sessions and **Open session…**.
 
 The collection **⋯** menu and Commands open what has no place of its own in

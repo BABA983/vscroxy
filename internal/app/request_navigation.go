@@ -220,6 +220,9 @@ func (a *app) newRequestIn(collection string) {
 // creates the folder; Cancel leaves the tree as it was.
 func (a *app) newFolderIn(parent string) {
 	base := locales.NewFolder()
+	if parent == "" {
+		base = locales.NewCollectionMenu()
+	}
 	for n := 1; ; n++ {
 		name := base
 		if n > 1 {
@@ -742,20 +745,6 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 		}
 		a.unsavedRequests(drafts, nav, folds.shown(unsavedGroup))
 		branch("", 0)
-		// Nothing saved yet: the tree offers the one thing a collection
-		// needs, a request, instead of a sentence about where one would go.
-		if query == "" && len(a.requests) == 0 && len(paths) == 0 {
-			row := treeRow(0).Label(locales.NewRequest()).OnClick(act(a.openCompose))
-			newRow := &treeNavRow{id: "new-request", depth: 0, el: row, enter: a.openCompose}
-			a.addTreeRow(nav, newRow)
-			row.OnKey(nav.keys(newRow))
-			row.Children(func() {
-				ui.Row().Style(s.Width(uikit.IconLarge), s.NoShrink(true), s.Justify(s.Center)).Children(func() {
-					ui.Icon(plusIcon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.TextMuted))
-				})
-				uikit.Body(locales.NewRequest()).Style(s.SingleLine(true), s.Grow(1))
-			})
-		}
 	})
 	return nav
 }

@@ -3555,9 +3555,8 @@ func (a *app) sessionsPane(t *ui.Theme) {
 // a button of its own.
 func (a *app) collectionsHeadingActions() {
 	uikit.MoreMenu(locales.CollectionOptions(), a.collectionsMenu)
-	// With nothing saved yet the tree's own row is the way to a request:
-	// one entry rather than two.
-	ui.Show(observeValue(func() bool { return len(a.requests) > 0 || len(a.folders) > 0 }), func() {
+	// The empty state has a New request of its own: one entry rather than two.
+	ui.Show(observeValue(func() bool { return len(a.requests)+len(a.folders)+len(a.documents) > 0 }), func() {
 		uikit.RowIconButton(locales.NewRequest(), locales.NewRequest(), plusIcon).OnClick(act(a.openCompose))
 	})
 }
@@ -3593,7 +3592,14 @@ func (a *app) collectionsPane(t *ui.Theme) {
 			})
 			a.collectionsHeadingActions()
 		})
-		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
+		// A row's own menu takes the click before this one, so it answers the
+		// room no row covers, as the blank part of VS Code's explorer does.
+		uikit.ContextMenu(ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)), func(m *ui.Menu) {
+			actionMenu(m, []action{
+				do("collection.new-request", locales.NewRequest(), a.openCompose).in("create"),
+				do("collection.new-folder", locales.NewCollectionMenu(), func() { a.newFolderIn("") }).in("create"),
+			})
+		}).Children(func() {
 			empty := observeValue(func() bool {
 				return len(a.requests) == 0 && len(a.folders) == 0 && len(a.documents) == 0 && strings.TrimSpace(a.requestQuery) == ""
 			})

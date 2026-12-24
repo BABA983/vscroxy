@@ -257,6 +257,38 @@ func TestCollectionFolderMenuCreatesRequestsAndFolders(t *testing.T) {
 	}
 }
 
+// The room under the tree has a menu of its own, for what goes at the top
+// level; a row there keeps the row's menu. An open draft adds no New request
+// row to the tree.
+func TestBlankCollectionsMenuCreatesAtTheTopLevel(t *testing.T) {
+	a := libraryApp(t)
+	a.openCompose()
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
+	showCollections(t, tt)
+	tt.Frame()
+	inTree := 0
+	for _, n := range tt.Access().Nodes {
+		if n.Label == locales.NewRequest() && n.Bounds.X < 220 && n.Bounds.Y > 110 {
+			inTree++
+		}
+	}
+	if inTree != 0 {
+		t.Fatalf("the tree still has %d New request rows", inTree)
+	}
+	blank := ui.Point{X: 100, Y: 600}
+	tt.RightClickAt(blank)
+	if menu, want := drawnMenu(tt), []string{locales.NewRequest(), locales.NewCollectionMenu()}; !slices.Equal(menu, want) {
+		t.Fatalf("the blank part's menu is %q, want %q", menu, want)
+	}
+	if err := pickMenu(tt, locales.NewCollectionMenu()); err != nil {
+		t.Fatal(err)
+	}
+	if !a.folderUI.open || a.folderUI.draft.Path != "New collection" {
+		t.Fatalf("New collection opened %+v", a.folderUI)
+	}
+}
+
 // An API contract's row has its own actions: opening it, validating and
 // saving its source, and exporting or creating a collection from it.
 func TestAPIContractRowMenu(t *testing.T) {
