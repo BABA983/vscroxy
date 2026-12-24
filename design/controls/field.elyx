@@ -15,7 +15,7 @@ export field = frame {
   height: Sizes.heights.control,
   corner-radius: Sizes.radii.control,
   fill: Colors.colors.background,
-  border: {color: Colors.colors.field-edge, width: Sizes.strokes.hairline},
+  border: {color: Colors.colors.edge-field, width: Sizes.strokes.hairline},
   layout: {stack: {align-items: .center, item-gap: 0px}},
   padding: [1px, Sizes.insets.control, 0px, Sizes.insets.control],
   children: [value],
@@ -32,7 +32,7 @@ export field-focus = frame : field {
   left: 264px,
   top: 0px,
   border: [
-    {color: Colors.colors.field-edge, width: Sizes.strokes.hairline},
+    {color: Colors.colors.edge-field, width: Sizes.strokes.hairline},
     {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
   ]
 }
@@ -66,7 +66,7 @@ export select = frame {
   height: Sizes.heights.control,
   corner-radius: Sizes.radii.control,
   fill: Colors.colors.background,
-  border: {color: Colors.colors.field-edge, width: Sizes.strokes.hairline},
+  border: {color: Colors.colors.edge-field, width: Sizes.strokes.hairline},
   layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .space-between}},
   padding: [1px, Sizes.insets.control, 0px, Sizes.insets.control],
   children: [value, chevron],
@@ -90,7 +90,7 @@ export select-focus = frame : select {
   left: 164px,
   top: 48px,
   border: [
-    {color: Colors.colors.field-edge, width: Sizes.strokes.hairline},
+    {color: Colors.colors.edge-field, width: Sizes.strokes.hairline},
     {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
   ]
 }
@@ -109,7 +109,7 @@ export search = frame {
   height: Sizes.heights.search-field,
   corner-radius: Sizes.radii.control,
   fill: Colors.colors.background,
-  border: {color: Colors.colors.field-edge, width: Sizes.strokes.hairline},
+  border: {color: Colors.colors.edge-field, width: Sizes.strokes.hairline},
   layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
   padding: [0px, Sizes.space.m],
   children: [glyph, value],
@@ -133,7 +133,7 @@ export search-focus = frame : search {
   left: 264px,
   top: 96px,
   border: [
-    {color: Colors.colors.field-edge, width: Sizes.strokes.hairline},
+    {color: Colors.colors.edge-field, width: Sizes.strokes.hairline},
     {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
   ]
 }
@@ -146,7 +146,7 @@ export pane-search = frame {
   height: Sizes.heights.control,
   corner-radius: Sizes.radii.control,
   fill: Colors.colors.background,
-  border: {color: Colors.colors.field-edge, width: Sizes.strokes.hairline},
+  border: {color: Colors.colors.edge-field, width: Sizes.strokes.hairline},
   layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
   padding: [0px, Sizes.space.m],
   children: [glyph, value],
@@ -170,7 +170,7 @@ export pane-search-focus = frame : pane-search {
   left: 224px,
   top: 144px,
   border: [
-    {color: Colors.colors.field-edge, width: Sizes.strokes.hairline},
+    {color: Colors.colors.edge-field, width: Sizes.strokes.hairline},
     {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
   ]
 }
@@ -183,7 +183,7 @@ export number = frame {
   height: Sizes.heights.control,
   corner-radius: Sizes.radii.control,
   fill: Colors.colors.background,
-  border: {color: Colors.colors.field-edge, width: Sizes.strokes.hairline},
+  border: {color: Colors.colors.edge-field, width: Sizes.strokes.hairline},
   layout: {stack: {align-items: .center, item-gap: Sizes.space.xs, justify-content: .space-between}},
   padding: [0px, Sizes.insets.control],
   children: [value, unit],
@@ -208,7 +208,7 @@ export number-focus = frame : number {
   left: 136px,
   top: 192px,
   border: [
-    {color: Colors.colors.field-edge, width: Sizes.strokes.hairline},
+    {color: Colors.colors.edge-field, width: Sizes.strokes.hairline},
     {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
   ]
 }

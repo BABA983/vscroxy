@@ -8,54 +8,12 @@ import "tokens/colors.elyx" as Colors
 import "tokens/sizes.elyx" as Sizes
 import "controls/text.elyx" as Text
 import "controls/tab.elyx" as Tab
-import "controls/mark.elyx" as Mark
-
-// PaneTitle: hover shows its tip only.
-@variants(title-error, title-focus)
-export title = frame {
-  left: 0px,
-  top: 0px,
-  height: Sizes.heights.control-small,
-  layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
-  corner-radius: Sizes.radii.control,
-  children: [light, label],
-
-  light = shape : Mark.dot {
-    display: .none
-  }
-
-  label = text : Text.body-strong {
-    contents: "请求",
-    line-height: 0
-  }
-}
-
-export title-error = frame : title {
-  left: 220px,
-  top: 0px,
-
-  light {
-    display: .visible,
-    fill: Colors.colors.danger
-  }
-
-  label {
-    contents: "500 Internal Server Error",
-    fill: Colors.colors.danger
-  }
-}
-
-export title-focus = frame : title {
-  left: 440px,
-  top: 0px,
-  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
-}
 
 // TabMenu: 32 points to press, a 22-point face for the pointer and the ring.
 @variants(tab-menu-hover, tab-menu-pressed, tab-menu-focus)
 export tab-menu = frame {
   left: 0px,
-  top: 40px,
+  top: 0px,
   height: Sizes.heights.tabs,
   layout: {stack: {align-items: .center, item-gap: 0px}},
   padding: [0px, Sizes.insets.control-small],
@@ -80,7 +38,7 @@ export tab-menu = frame {
 
 export tab-menu-hover = frame : tab-menu {
   left: 72px,
-  top: 40px,
+  top: 0px,
 
   face {
     fill: Colors.colors.muted-hover
@@ -93,7 +51,7 @@ export tab-menu-hover = frame : tab-menu {
 
 export tab-menu-pressed = frame : tab-menu {
   left: 144px,
-  top: 40px,
+  top: 0px,
 
   face {
     fill: Colors.colors.muted-pressed
@@ -106,24 +64,22 @@ export tab-menu-pressed = frame : tab-menu {
 
 export tab-menu-focus = frame : tab-menu {
   left: 216px,
-  top: 40px,
+  top: 0px,
 
   face {
     border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
   }
 }
 
-// PaneHeader: a title, its tabs, then what it reports. No rule of its own.
+// PaneHeader: its tabs, then what it reports. No rule of its own.
 export request = frame {
   left: 0px,
-  top: 88px,
+  top: 48px,
   width: 678px,
   height: Sizes.heights.tabs,
   layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
   padding: [0px, Sizes.insets.panel],
-  children: [name, tabs, more],
-
-  name = frame : title {}
+  children: [tabs, more],
 
   tabs = frame {
     layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
@@ -168,14 +124,12 @@ export request = frame {
 
 export response = frame {
   left: 0px,
-  top: 128px,
+  top: 88px,
   width: 678px,
   height: Sizes.heights.tabs,
   layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
   padding: [0px, Sizes.insets.panel],
-  children: [name, tabs, facts],
-
-  name = frame : title-error {}
+  children: [tabs, facts],
 
   tabs = frame {
     layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
@@ -210,8 +164,9 @@ export response = frame {
     }
   }
 
-  facts = text : Text.meta {
-    contents: "1242 ms · 1.8 KB · JSON"
+  facts = text : Text.small {
+    contents: "1242 ms",
+    line-height: 0
   }
 }
 
@@ -219,7 +174,7 @@ export response = frame {
 // over 24 points.
 export strip = frame {
   left: 0px,
-  top: 168px,
+  top: 128px,
   width: 280px,
   height: Sizes.heights.row,
   layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},

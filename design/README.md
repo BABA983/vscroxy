@@ -47,7 +47,7 @@ elyx render screens/capture.elyx --ref capture --no-annotations --scale 2 --cont
    VSCROXY_GALLERY_OUT=/tmp/gallery go test ./internal/gallery -run '^TestGallerySnapshots$' -count=1
    ```
 
-2. 改了颜色或尺寸，改 `tokens/` 里同名的那一项。改了组件，改 `controls/` 或 `blocks/` 里同名的文件。
+2. 改了颜色或尺寸，改 `tokens/` 里同名的那一项。`go test ./internal/uikit -run TestDesign` 会逐项比对，数值不同、少一项或多一项都会报错。改了组件，改 `controls/` 或 `blocks/` 里同名的文件。
 3. 组件多了一个状态，就加一个 `export 名字-状态`，并在 `boards/components.elyx` 里放一个实例。
 4. 渲染改过的组件，和 `/tmp/gallery` 里的图并排放大看，浅色深色都看，再跑 `elyx diagnostics`。
 

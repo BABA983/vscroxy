@@ -36,7 +36,7 @@ export toolbar = frame {
     padding: [0px, Sizes.space.m],
     corner-radius: Sizes.radii.control,
     fill: Colors.colors.background,
-    border: {color: Colors.colors.field-edge, width: Sizes.strokes.hairline},
+    border: {color: Colors.colors.edge-field, width: Sizes.strokes.hairline},
     children: [mode, placeholder],
 
     mode = frame : QuietButton.toolbar-select {
@@ -62,7 +62,7 @@ export toolbar = frame {
     padding: [0px, Sizes.space.m],
     corner-radius: Sizes.radii.control,
     fill: Colors.colors.background,
-    border: {color: Colors.colors.field-edge, width: Sizes.strokes.hairline},
+    border: {color: Colors.colors.edge-field, width: Sizes.strokes.hairline},
     display: .none,
     children: [mode, placeholder, conditions],
 
@@ -261,7 +261,7 @@ export toolbar-wide = frame {
     padding: [0px, Sizes.space.m],
     corner-radius: Sizes.radii.control,
     fill: Colors.colors.background,
-    border: {color: Colors.colors.field-edge, width: Sizes.strokes.hairline},
+    border: {color: Colors.colors.edge-field, width: Sizes.strokes.hairline},
     children: [mode, placeholder, conditions],
 
     mode = frame : QuietButton.toolbar-select {

@@ -9,19 +9,18 @@ import "tokens/sizes.elyx" as Sizes
 import "controls/button.elyx" as Button
 import "controls/text.elyx" as Text
 
-// ActivityStrip: the last five minutes, stacked by status in 14 points.
+// ActivityInline: the last five minutes, stacked by status in 14 points,
+// beside the capture bar's actions.
 export strip = frame {
   left: 0px,
   top: 0px,
   width: 640px,
-  height: Sizes.heights.status,
-  layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-  padding: [0px, Sizes.space.l],
-  border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+  height: Sizes.heights.tabs,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
   children: [plot, way-out, time],
 
   plot = frame {
-    width: 497px,
+    width: 485px,
     height: 14px,
     children: [
       bar-0-1,
@@ -73,7 +72,7 @@ export strip = frame {
     ],
 
     bar-0-1 = frame {
-      left: 1.14px,
+      left: 1.04px,
       top: 9.00px,
       width: 6px,
       height: 5.00px,
@@ -81,7 +80,7 @@ export strip = frame {
     }
 
     bar-3-0 = frame {
-      left: 25.99px,
+      left: 25.29px,
       top: 9.20px,
       width: 6px,
       height: 4.80px,
@@ -89,7 +88,7 @@ export strip = frame {
     }
 
     bar-3-2 = frame {
-      left: 25.99px,
+      left: 25.29px,
       top: 6.80px,
       width: 6px,
       height: 2.40px,
@@ -97,7 +96,7 @@ export strip = frame {
     }
 
     bar-3-3 = frame {
-      left: 25.99px,
+      left: 25.29px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -105,7 +104,7 @@ export strip = frame {
     }
 
     bar-5-0 = frame {
-      left: 42.56px,
+      left: 41.46px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -113,7 +112,7 @@ export strip = frame {
     }
 
     bar-5-4 = frame {
-      left: 42.56px,
+      left: 41.46px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -121,7 +120,7 @@ export strip = frame {
     }
 
     bar-6-0 = frame {
-      left: 50.84px,
+      left: 49.54px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -129,7 +128,7 @@ export strip = frame {
     }
 
     bar-9-1 = frame {
-      left: 75.69px,
+      left: 73.79px,
       top: 9.00px,
       width: 6px,
       height: 5.00px,
@@ -137,7 +136,7 @@ export strip = frame {
     }
 
     bar-10-0 = frame {
-      left: 83.97px,
+      left: 81.88px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -145,7 +144,7 @@ export strip = frame {
     }
 
     bar-10-4 = frame {
-      left: 83.97px,
+      left: 81.88px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -153,7 +152,7 @@ export strip = frame {
     }
 
     bar-12-0 = frame {
-      left: 100.54px,
+      left: 98.04px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -161,7 +160,7 @@ export strip = frame {
     }
 
     bar-15-0 = frame {
-      left: 125.39px,
+      left: 122.29px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -169,7 +168,7 @@ export strip = frame {
     }
 
     bar-15-4 = frame {
-      left: 125.39px,
+      left: 122.29px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -177,7 +176,7 @@ export strip = frame {
     }
 
     bar-18-1 = frame {
-      left: 150.24px,
+      left: 146.54px,
       top: 9.00px,
       width: 6px,
       height: 5.00px,
@@ -185,7 +184,7 @@ export strip = frame {
     }
 
     bar-20-0 = frame {
-      left: 166.81px,
+      left: 162.71px,
       top: 9.20px,
       width: 6px,
       height: 4.80px,
@@ -193,7 +192,7 @@ export strip = frame {
     }
 
     bar-20-2 = frame {
-      left: 166.81px,
+      left: 162.71px,
       top: 6.80px,
       width: 6px,
       height: 2.40px,
@@ -201,7 +200,7 @@ export strip = frame {
     }
 
     bar-20-3 = frame {
-      left: 166.81px,
+      left: 162.71px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -209,7 +208,7 @@ export strip = frame {
     }
 
     bar-21-0 = frame {
-      left: 175.09px,
+      left: 170.79px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -217,7 +216,7 @@ export strip = frame {
     }
 
     bar-24-0 = frame {
-      left: 199.94px,
+      left: 195.04px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -225,7 +224,7 @@ export strip = frame {
     }
 
     bar-25-0 = frame {
-      left: 208.23px,
+      left: 203.12px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -233,7 +232,7 @@ export strip = frame {
     }
 
     bar-25-4 = frame {
-      left: 208.23px,
+      left: 203.12px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -241,7 +240,7 @@ export strip = frame {
     }
 
     bar-27-1 = frame {
-      left: 224.79px,
+      left: 219.29px,
       top: 9.00px,
       width: 6px,
       height: 5.00px,
@@ -249,7 +248,7 @@ export strip = frame {
     }
 
     bar-30-0 = frame {
-      left: 249.64px,
+      left: 243.54px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -257,7 +256,7 @@ export strip = frame {
     }
 
     bar-30-4 = frame {
-      left: 249.64px,
+      left: 243.54px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -265,7 +264,7 @@ export strip = frame {
     }
 
     bar-33-0 = frame {
-      left: 274.49px,
+      left: 267.79px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -273,7 +272,7 @@ export strip = frame {
     }
 
     bar-35-0 = frame {
-      left: 291.06px,
+      left: 283.96px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -281,7 +280,7 @@ export strip = frame {
     }
 
     bar-35-4 = frame {
-      left: 291.06px,
+      left: 283.96px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -289,7 +288,7 @@ export strip = frame {
     }
 
     bar-36-1 = frame {
-      left: 299.34px,
+      left: 292.04px,
       top: 9.00px,
       width: 6px,
       height: 5.00px,
@@ -297,7 +296,7 @@ export strip = frame {
     }
 
     bar-37-0 = frame {
-      left: 307.62px,
+      left: 300.13px,
       top: 9.20px,
       width: 6px,
       height: 4.80px,
@@ -305,7 +304,7 @@ export strip = frame {
     }
 
     bar-37-2 = frame {
-      left: 307.62px,
+      left: 300.13px,
       top: 6.80px,
       width: 6px,
       height: 2.40px,
@@ -313,7 +312,7 @@ export strip = frame {
     }
 
     bar-37-3 = frame {
-      left: 307.62px,
+      left: 300.13px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -321,7 +320,7 @@ export strip = frame {
     }
 
     bar-39-0 = frame {
-      left: 324.19px,
+      left: 316.29px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -329,7 +328,7 @@ export strip = frame {
     }
 
     bar-40-0 = frame {
-      left: 332.47px,
+      left: 324.38px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -337,7 +336,7 @@ export strip = frame {
     }
 
     bar-40-4 = frame {
-      left: 332.47px,
+      left: 324.38px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -345,7 +344,7 @@ export strip = frame {
     }
 
     bar-42-0 = frame {
-      left: 349.04px,
+      left: 340.54px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -353,7 +352,7 @@ export strip = frame {
     }
 
     bar-45-1 = frame {
-      left: 373.89px,
+      left: 364.79px,
       top: 9.00px,
       width: 6px,
       height: 5.00px,
@@ -361,7 +360,7 @@ export strip = frame {
     }
 
     bar-48-0 = frame {
-      left: 398.74px,
+      left: 389.04px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -369,7 +368,7 @@ export strip = frame {
     }
 
     bar-50-0 = frame {
-      left: 415.31px,
+      left: 405.21px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -377,7 +376,7 @@ export strip = frame {
     }
 
     bar-50-4 = frame {
-      left: 415.31px,
+      left: 405.21px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -385,7 +384,7 @@ export strip = frame {
     }
 
     bar-51-0 = frame {
-      left: 423.59px,
+      left: 413.29px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -393,7 +392,7 @@ export strip = frame {
     }
 
     bar-54-0 = frame {
-      left: 448.44px,
+      left: 437.54px,
       top: 9.20px,
       width: 6px,
       height: 4.80px,
@@ -401,7 +400,7 @@ export strip = frame {
     }
 
     bar-54-2 = frame {
-      left: 448.44px,
+      left: 437.54px,
       top: 6.80px,
       width: 6px,
       height: 2.40px,
@@ -409,7 +408,7 @@ export strip = frame {
     }
 
     bar-54-3 = frame {
-      left: 448.44px,
+      left: 437.54px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -417,7 +416,7 @@ export strip = frame {
     }
 
     bar-55-0 = frame {
-      left: 456.72px,
+      left: 445.63px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -425,7 +424,7 @@ export strip = frame {
     }
 
     bar-55-4 = frame {
-      left: 456.72px,
+      left: 445.63px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -433,7 +432,7 @@ export strip = frame {
     }
 
     bar-57-0 = frame {
-      left: 473.29px,
+      left: 461.79px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -459,12 +458,9 @@ export strip = frame {
     }
   }
 
-  time = text : Text.mono {
-    contents: "20:09:30",
-    line-height: 0,
-    font-size: Sizes.type-sizes.meta,
-    letter-spacing: Sizes.tracking.mono-meta,
-    fill: Colors.colors.muted-foreground
+  time = text : Text.meta {
+    contents: "最近请求 20:09:30",
+    line-height: 0
   }
 }
 
@@ -474,14 +470,12 @@ export strip-brushed = frame {
   left: 0px,
   top: 40px,
   width: 640px,
-  height: Sizes.heights.status,
-  layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-  padding: [0px, Sizes.space.l],
-  border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+  height: Sizes.heights.tabs,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
   children: [plot, way-out, time],
 
   plot = frame {
-    width: 497px,
+    width: 485px,
     height: 14px,
     children: [
       range,
@@ -538,15 +532,15 @@ export strip-brushed = frame {
     ],
 
     range = frame {
-      left: 182.23px,
+      left: 177.83px,
       top: 0px,
-      width: 99.40px,
+      width: 97.00px,
       height: 14px,
       fill: Colors.colors.accent
     }
 
     bar-0-1 = frame {
-      left: 1.14px,
+      left: 1.04px,
       top: 9.00px,
       width: 6px,
       height: 5.00px,
@@ -554,7 +548,7 @@ export strip-brushed = frame {
     }
 
     bar-3-0 = frame {
-      left: 25.99px,
+      left: 25.29px,
       top: 9.20px,
       width: 6px,
       height: 4.80px,
@@ -562,7 +556,7 @@ export strip-brushed = frame {
     }
 
     bar-3-2 = frame {
-      left: 25.99px,
+      left: 25.29px,
       top: 6.80px,
       width: 6px,
       height: 2.40px,
@@ -570,7 +564,7 @@ export strip-brushed = frame {
     }
 
     bar-3-3 = frame {
-      left: 25.99px,
+      left: 25.29px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -578,7 +572,7 @@ export strip-brushed = frame {
     }
 
     bar-5-0 = frame {
-      left: 42.56px,
+      left: 41.46px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -586,7 +580,7 @@ export strip-brushed = frame {
     }
 
     bar-5-4 = frame {
-      left: 42.56px,
+      left: 41.46px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -594,7 +588,7 @@ export strip-brushed = frame {
     }
 
     bar-6-0 = frame {
-      left: 50.84px,
+      left: 49.54px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -602,7 +596,7 @@ export strip-brushed = frame {
     }
 
     bar-9-1 = frame {
-      left: 75.69px,
+      left: 73.79px,
       top: 9.00px,
       width: 6px,
       height: 5.00px,
@@ -610,7 +604,7 @@ export strip-brushed = frame {
     }
 
     bar-10-0 = frame {
-      left: 83.97px,
+      left: 81.88px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -618,7 +612,7 @@ export strip-brushed = frame {
     }
 
     bar-10-4 = frame {
-      left: 83.97px,
+      left: 81.88px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -626,7 +620,7 @@ export strip-brushed = frame {
     }
 
     bar-12-0 = frame {
-      left: 100.54px,
+      left: 98.04px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -634,7 +628,7 @@ export strip-brushed = frame {
     }
 
     bar-15-0 = frame {
-      left: 125.39px,
+      left: 122.29px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -642,7 +636,7 @@ export strip-brushed = frame {
     }
 
     bar-15-4 = frame {
-      left: 125.39px,
+      left: 122.29px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -650,7 +644,7 @@ export strip-brushed = frame {
     }
 
     bar-18-1 = frame {
-      left: 150.24px,
+      left: 146.54px,
       top: 9.00px,
       width: 6px,
       height: 5.00px,
@@ -658,7 +652,7 @@ export strip-brushed = frame {
     }
 
     bar-20-0 = frame {
-      left: 166.81px,
+      left: 162.71px,
       top: 9.20px,
       width: 6px,
       height: 4.80px,
@@ -666,7 +660,7 @@ export strip-brushed = frame {
     }
 
     bar-20-2 = frame {
-      left: 166.81px,
+      left: 162.71px,
       top: 6.80px,
       width: 6px,
       height: 2.40px,
@@ -674,7 +668,7 @@ export strip-brushed = frame {
     }
 
     bar-20-3 = frame {
-      left: 166.81px,
+      left: 162.71px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -682,7 +676,7 @@ export strip-brushed = frame {
     }
 
     bar-21-0 = frame {
-      left: 175.09px,
+      left: 170.79px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -690,7 +684,7 @@ export strip-brushed = frame {
     }
 
     bar-24-0 = frame {
-      left: 199.94px,
+      left: 195.04px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -698,7 +692,7 @@ export strip-brushed = frame {
     }
 
     bar-25-0 = frame {
-      left: 208.23px,
+      left: 203.12px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -706,7 +700,7 @@ export strip-brushed = frame {
     }
 
     bar-25-4 = frame {
-      left: 208.23px,
+      left: 203.12px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -714,7 +708,7 @@ export strip-brushed = frame {
     }
 
     bar-27-1 = frame {
-      left: 224.79px,
+      left: 219.29px,
       top: 9.00px,
       width: 6px,
       height: 5.00px,
@@ -722,7 +716,7 @@ export strip-brushed = frame {
     }
 
     bar-30-0 = frame {
-      left: 249.64px,
+      left: 243.54px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -730,7 +724,7 @@ export strip-brushed = frame {
     }
 
     bar-30-4 = frame {
-      left: 249.64px,
+      left: 243.54px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -738,7 +732,7 @@ export strip-brushed = frame {
     }
 
     bar-33-0 = frame {
-      left: 274.49px,
+      left: 267.79px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -746,7 +740,7 @@ export strip-brushed = frame {
     }
 
     bar-35-0 = frame {
-      left: 291.06px,
+      left: 283.96px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -754,7 +748,7 @@ export strip-brushed = frame {
     }
 
     bar-35-4 = frame {
-      left: 291.06px,
+      left: 283.96px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -762,7 +756,7 @@ export strip-brushed = frame {
     }
 
     bar-36-1 = frame {
-      left: 299.34px,
+      left: 292.04px,
       top: 9.00px,
       width: 6px,
       height: 5.00px,
@@ -770,7 +764,7 @@ export strip-brushed = frame {
     }
 
     bar-37-0 = frame {
-      left: 307.62px,
+      left: 300.13px,
       top: 9.20px,
       width: 6px,
       height: 4.80px,
@@ -778,7 +772,7 @@ export strip-brushed = frame {
     }
 
     bar-37-2 = frame {
-      left: 307.62px,
+      left: 300.13px,
       top: 6.80px,
       width: 6px,
       height: 2.40px,
@@ -786,7 +780,7 @@ export strip-brushed = frame {
     }
 
     bar-37-3 = frame {
-      left: 307.62px,
+      left: 300.13px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -794,7 +788,7 @@ export strip-brushed = frame {
     }
 
     bar-39-0 = frame {
-      left: 324.19px,
+      left: 316.29px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -802,7 +796,7 @@ export strip-brushed = frame {
     }
 
     bar-40-0 = frame {
-      left: 332.47px,
+      left: 324.38px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -810,7 +804,7 @@ export strip-brushed = frame {
     }
 
     bar-40-4 = frame {
-      left: 332.47px,
+      left: 324.38px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -818,7 +812,7 @@ export strip-brushed = frame {
     }
 
     bar-42-0 = frame {
-      left: 349.04px,
+      left: 340.54px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -826,7 +820,7 @@ export strip-brushed = frame {
     }
 
     bar-45-1 = frame {
-      left: 373.89px,
+      left: 364.79px,
       top: 9.00px,
       width: 6px,
       height: 5.00px,
@@ -834,7 +828,7 @@ export strip-brushed = frame {
     }
 
     bar-48-0 = frame {
-      left: 398.74px,
+      left: 389.04px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -842,7 +836,7 @@ export strip-brushed = frame {
     }
 
     bar-50-0 = frame {
-      left: 415.31px,
+      left: 405.21px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -850,7 +844,7 @@ export strip-brushed = frame {
     }
 
     bar-50-4 = frame {
-      left: 415.31px,
+      left: 405.21px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -858,7 +852,7 @@ export strip-brushed = frame {
     }
 
     bar-51-0 = frame {
-      left: 423.59px,
+      left: 413.29px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -866,7 +860,7 @@ export strip-brushed = frame {
     }
 
     bar-54-0 = frame {
-      left: 448.44px,
+      left: 437.54px,
       top: 9.20px,
       width: 6px,
       height: 4.80px,
@@ -874,7 +868,7 @@ export strip-brushed = frame {
     }
 
     bar-54-2 = frame {
-      left: 448.44px,
+      left: 437.54px,
       top: 6.80px,
       width: 6px,
       height: 2.40px,
@@ -882,7 +876,7 @@ export strip-brushed = frame {
     }
 
     bar-54-3 = frame {
-      left: 448.44px,
+      left: 437.54px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -890,7 +884,7 @@ export strip-brushed = frame {
     }
 
     bar-55-0 = frame {
-      left: 456.72px,
+      left: 445.63px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -898,7 +892,7 @@ export strip-brushed = frame {
     }
 
     bar-55-4 = frame {
-      left: 456.72px,
+      left: 445.63px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -906,7 +900,7 @@ export strip-brushed = frame {
     }
 
     bar-57-0 = frame {
-      left: 473.29px,
+      left: 461.79px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -914,7 +908,7 @@ export strip-brushed = frame {
     }
 
     from-line = frame {
-      left: 181.73px,
+      left: 177.33px,
       top: 0px,
       width: 1px,
       height: 14px,
@@ -922,7 +916,7 @@ export strip-brushed = frame {
     }
 
     from-grip = frame {
-      left: 180.23px,
+      left: 175.83px,
       top: 5px,
       width: 4px,
       height: 4px,
@@ -931,7 +925,7 @@ export strip-brushed = frame {
     }
 
     to-line = frame {
-      left: 281.13px,
+      left: 274.33px,
       top: 0px,
       width: 1px,
       height: 14px,
@@ -939,7 +933,7 @@ export strip-brushed = frame {
     }
 
     to-grip = frame {
-      left: 279.63px,
+      left: 272.83px,
       top: 5px,
       width: 4px,
       height: 4px,
@@ -965,12 +959,9 @@ export strip-brushed = frame {
     }
   }
 
-  time = text : Text.mono {
-    contents: "20:09:30",
-    line-height: 0,
-    font-size: Sizes.type-sizes.meta,
-    letter-spacing: Sizes.tracking.mono-meta,
-    fill: Colors.colors.muted-foreground
+  time = text : Text.meta {
+    contents: "最近请求 20:09:30",
+    line-height: 0
   }
 }
 
@@ -978,14 +969,12 @@ export strip-focus = frame {
   left: 0px,
   top: 80px,
   width: 640px,
-  height: Sizes.heights.status,
-  layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-  padding: [0px, Sizes.space.l],
-  border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+  height: Sizes.heights.tabs,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
   children: [plot, way-out, time],
 
   plot = frame {
-    width: 497px,
+    width: 485px,
     height: 14px,
     border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside},
     children: [
@@ -1038,7 +1027,7 @@ export strip-focus = frame {
     ],
 
     bar-0-1 = frame {
-      left: 1.14px,
+      left: 1.04px,
       top: 9.00px,
       width: 6px,
       height: 5.00px,
@@ -1046,7 +1035,7 @@ export strip-focus = frame {
     }
 
     bar-3-0 = frame {
-      left: 25.99px,
+      left: 25.29px,
       top: 9.20px,
       width: 6px,
       height: 4.80px,
@@ -1054,7 +1043,7 @@ export strip-focus = frame {
     }
 
     bar-3-2 = frame {
-      left: 25.99px,
+      left: 25.29px,
       top: 6.80px,
       width: 6px,
       height: 2.40px,
@@ -1062,7 +1051,7 @@ export strip-focus = frame {
     }
 
     bar-3-3 = frame {
-      left: 25.99px,
+      left: 25.29px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -1070,7 +1059,7 @@ export strip-focus = frame {
     }
 
     bar-5-0 = frame {
-      left: 42.56px,
+      left: 41.46px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -1078,7 +1067,7 @@ export strip-focus = frame {
     }
 
     bar-5-4 = frame {
-      left: 42.56px,
+      left: 41.46px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -1086,7 +1075,7 @@ export strip-focus = frame {
     }
 
     bar-6-0 = frame {
-      left: 50.84px,
+      left: 49.54px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -1094,7 +1083,7 @@ export strip-focus = frame {
     }
 
     bar-9-1 = frame {
-      left: 75.69px,
+      left: 73.79px,
       top: 9.00px,
       width: 6px,
       height: 5.00px,
@@ -1102,7 +1091,7 @@ export strip-focus = frame {
     }
 
     bar-10-0 = frame {
-      left: 83.97px,
+      left: 81.88px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -1110,7 +1099,7 @@ export strip-focus = frame {
     }
 
     bar-10-4 = frame {
-      left: 83.97px,
+      left: 81.88px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -1118,7 +1107,7 @@ export strip-focus = frame {
     }
 
     bar-12-0 = frame {
-      left: 100.54px,
+      left: 98.04px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -1126,7 +1115,7 @@ export strip-focus = frame {
     }
 
     bar-15-0 = frame {
-      left: 125.39px,
+      left: 122.29px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -1134,7 +1123,7 @@ export strip-focus = frame {
     }
 
     bar-15-4 = frame {
-      left: 125.39px,
+      left: 122.29px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -1142,7 +1131,7 @@ export strip-focus = frame {
     }
 
     bar-18-1 = frame {
-      left: 150.24px,
+      left: 146.54px,
       top: 9.00px,
       width: 6px,
       height: 5.00px,
@@ -1150,7 +1139,7 @@ export strip-focus = frame {
     }
 
     bar-20-0 = frame {
-      left: 166.81px,
+      left: 162.71px,
       top: 9.20px,
       width: 6px,
       height: 4.80px,
@@ -1158,7 +1147,7 @@ export strip-focus = frame {
     }
 
     bar-20-2 = frame {
-      left: 166.81px,
+      left: 162.71px,
       top: 6.80px,
       width: 6px,
       height: 2.40px,
@@ -1166,7 +1155,7 @@ export strip-focus = frame {
     }
 
     bar-20-3 = frame {
-      left: 166.81px,
+      left: 162.71px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -1174,7 +1163,7 @@ export strip-focus = frame {
     }
 
     bar-21-0 = frame {
-      left: 175.09px,
+      left: 170.79px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -1182,7 +1171,7 @@ export strip-focus = frame {
     }
 
     bar-24-0 = frame {
-      left: 199.94px,
+      left: 195.04px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -1190,7 +1179,7 @@ export strip-focus = frame {
     }
 
     bar-25-0 = frame {
-      left: 208.23px,
+      left: 203.12px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -1198,7 +1187,7 @@ export strip-focus = frame {
     }
 
     bar-25-4 = frame {
-      left: 208.23px,
+      left: 203.12px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -1206,7 +1195,7 @@ export strip-focus = frame {
     }
 
     bar-27-1 = frame {
-      left: 224.79px,
+      left: 219.29px,
       top: 9.00px,
       width: 6px,
       height: 5.00px,
@@ -1214,7 +1203,7 @@ export strip-focus = frame {
     }
 
     bar-30-0 = frame {
-      left: 249.64px,
+      left: 243.54px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -1222,7 +1211,7 @@ export strip-focus = frame {
     }
 
     bar-30-4 = frame {
-      left: 249.64px,
+      left: 243.54px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -1230,7 +1219,7 @@ export strip-focus = frame {
     }
 
     bar-33-0 = frame {
-      left: 274.49px,
+      left: 267.79px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -1238,7 +1227,7 @@ export strip-focus = frame {
     }
 
     bar-35-0 = frame {
-      left: 291.06px,
+      left: 283.96px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -1246,7 +1235,7 @@ export strip-focus = frame {
     }
 
     bar-35-4 = frame {
-      left: 291.06px,
+      left: 283.96px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -1254,7 +1243,7 @@ export strip-focus = frame {
     }
 
     bar-36-1 = frame {
-      left: 299.34px,
+      left: 292.04px,
       top: 9.00px,
       width: 6px,
       height: 5.00px,
@@ -1262,7 +1251,7 @@ export strip-focus = frame {
     }
 
     bar-37-0 = frame {
-      left: 307.62px,
+      left: 300.13px,
       top: 9.20px,
       width: 6px,
       height: 4.80px,
@@ -1270,7 +1259,7 @@ export strip-focus = frame {
     }
 
     bar-37-2 = frame {
-      left: 307.62px,
+      left: 300.13px,
       top: 6.80px,
       width: 6px,
       height: 2.40px,
@@ -1278,7 +1267,7 @@ export strip-focus = frame {
     }
 
     bar-37-3 = frame {
-      left: 307.62px,
+      left: 300.13px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -1286,7 +1275,7 @@ export strip-focus = frame {
     }
 
     bar-39-0 = frame {
-      left: 324.19px,
+      left: 316.29px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -1294,7 +1283,7 @@ export strip-focus = frame {
     }
 
     bar-40-0 = frame {
-      left: 332.47px,
+      left: 324.38px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -1302,7 +1291,7 @@ export strip-focus = frame {
     }
 
     bar-40-4 = frame {
-      left: 332.47px,
+      left: 324.38px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -1310,7 +1299,7 @@ export strip-focus = frame {
     }
 
     bar-42-0 = frame {
-      left: 349.04px,
+      left: 340.54px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -1318,7 +1307,7 @@ export strip-focus = frame {
     }
 
     bar-45-1 = frame {
-      left: 373.89px,
+      left: 364.79px,
       top: 9.00px,
       width: 6px,
       height: 5.00px,
@@ -1326,7 +1315,7 @@ export strip-focus = frame {
     }
 
     bar-48-0 = frame {
-      left: 398.74px,
+      left: 389.04px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -1334,7 +1323,7 @@ export strip-focus = frame {
     }
 
     bar-50-0 = frame {
-      left: 415.31px,
+      left: 405.21px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -1342,7 +1331,7 @@ export strip-focus = frame {
     }
 
     bar-50-4 = frame {
-      left: 415.31px,
+      left: 405.21px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -1350,7 +1339,7 @@ export strip-focus = frame {
     }
 
     bar-51-0 = frame {
-      left: 423.59px,
+      left: 413.29px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -1358,7 +1347,7 @@ export strip-focus = frame {
     }
 
     bar-54-0 = frame {
-      left: 448.44px,
+      left: 437.54px,
       top: 9.20px,
       width: 6px,
       height: 4.80px,
@@ -1366,7 +1355,7 @@ export strip-focus = frame {
     }
 
     bar-54-2 = frame {
-      left: 448.44px,
+      left: 437.54px,
       top: 6.80px,
       width: 6px,
       height: 2.40px,
@@ -1374,7 +1363,7 @@ export strip-focus = frame {
     }
 
     bar-54-3 = frame {
-      left: 448.44px,
+      left: 437.54px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -1382,7 +1371,7 @@ export strip-focus = frame {
     }
 
     bar-55-0 = frame {
-      left: 456.72px,
+      left: 445.63px,
       top: 6.80px,
       width: 6px,
       height: 7.20px,
@@ -1390,7 +1379,7 @@ export strip-focus = frame {
     }
 
     bar-55-4 = frame {
-      left: 456.72px,
+      left: 445.63px,
       top: 4.40px,
       width: 6px,
       height: 2.40px,
@@ -1398,7 +1387,7 @@ export strip-focus = frame {
     }
 
     bar-57-0 = frame {
-      left: 473.29px,
+      left: 461.79px,
       top: 2.00px,
       width: 6px,
       height: 12.00px,
@@ -1424,11 +1413,8 @@ export strip-focus = frame {
     }
   }
 
-  time = text : Text.mono {
-    contents: "20:09:30",
-    line-height: 0,
-    font-size: Sizes.type-sizes.meta,
-    letter-spacing: Sizes.tracking.mono-meta,
-    fill: Colors.colors.muted-foreground
+  time = text : Text.meta {
+    contents: "最近请求 20:09:30",
+    line-height: 0
   }
 }

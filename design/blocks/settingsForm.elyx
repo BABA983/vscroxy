@@ -53,215 +53,195 @@ export row = frame {
   }
 }
 
-// SettingsPage: groups are headings and rules, not cards.
-export page = frame {
+// SettingsGroup: groups are headings and rules, not cards.
+export form = frame {
   left: 0px,
   top: 64px,
   width: 640px,
-  layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xxl}},
-  children: [head, form],
+  layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xl}},
+  children: [storage, behavior],
 
-  head = frame {
+  storage = frame {
     width: 100%,
-    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xs}},
-    children: [title, about],
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.l}},
+    padding: [0px, 0px, Sizes.space.xl, 0px],
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+    children: [legend, flows, memory],
 
-    title = text : Text.heading {
-      contents: "抓包"
+    legend = text : Text.body-strong {
+      contents: "存储",
+      font-style: Sizes.weights.semibold,
+      line-height: 0
     }
 
-    about = text : Text.hint {
-      contents: "代理保留什么、丢弃什么。"
+    flows = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xs}},
+      children: [body, note],
+
+      body = frame {
+        width: 100%,
+        layout: {stack: {align-items: .center, item-gap: Sizes.space.xl}},
+        children: [name, control],
+
+        name = text : Text.body {
+          contents: "流量上限",
+          width: Sizes.widths.settings-label,
+          min-width: Sizes.widths.settings-label,
+          line-height: 0
+        }
+
+        control = frame : Field.field {
+          width: Sizes.widths.field,
+
+          value {
+            contents: "20000"
+          }
+        }
+      }
+
+      note = frame {
+        width: 100%,
+        padding: [0px, 0px, 0px, 128px],
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        children: [hint],
+
+        hint = text : Text.caption {
+          contents: "超出后最早的请求会存到磁盘。",
+          line-height: Sizes.line-heights.prose,
+          fill: Colors.colors.muted-foreground
+        }
+      }
+    }
+
+    memory = frame {
+      width: 100%,
+      layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xs}},
+      children: [body, note],
+
+      body = frame {
+        width: 100%,
+        layout: {stack: {align-items: .center, item-gap: Sizes.space.xl}},
+        children: [name, control],
+
+        name = text : Text.body {
+          contents: "内存上限",
+          width: Sizes.widths.settings-label,
+          min-width: Sizes.widths.settings-label,
+          line-height: 0
+        }
+
+        control = frame : Field.field {
+          width: Sizes.widths.field,
+
+          value {
+            contents: "512 MB",
+            fill: Colors.colors.muted-foreground
+          }
+        }
+      }
+
+      note = frame {
+        width: 100%,
+        padding: [0px, 0px, 0px, 128px],
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        children: [hint],
+
+        hint = text : Text.caption {
+          contents: "超过这个大小的正文从磁盘读取。",
+          line-height: Sizes.line-heights.prose,
+          fill: Colors.colors.muted-foreground
+        }
+      }
     }
   }
 
-  form = frame {
+  behavior = frame {
     width: 100%,
-    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xl}},
-    children: [storage, behavior],
+    layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.l}},
+    padding: [0px, 0px, Sizes.space.xl, 0px],
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+    children: [legend, keep, bypass],
 
-    storage = frame {
+    legend = text : Text.body-strong {
+      contents: "行为",
+      font-style: Sizes.weights.semibold,
+      line-height: 0
+    }
+
+    keep = frame {
       width: 100%,
-      layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.l}},
-      padding: [0px, 0px, Sizes.space.xl, 0px],
-      border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
-      children: [legend, flows, memory],
+      layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xs}},
+      children: [body],
 
-      legend = text : Text.body-strong {
-        contents: "存储",
-        font-style: Sizes.weights.semibold,
-        line-height: 0
-      }
-
-      flows = frame {
+      body = frame {
         width: 100%,
-        layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xs}},
-        children: [body, note],
+        layout: {stack: {align-items: .center, item-gap: Sizes.space.xl}},
+        children: [name, control],
 
-        body = frame {
-          width: 100%,
-          layout: {stack: {align-items: .center, item-gap: Sizes.space.xl}},
-          children: [name, control],
-
-          name = text : Text.body {
-            contents: "流量上限",
-            width: Sizes.widths.settings-label,
-            min-width: Sizes.widths.settings-label,
-            line-height: 0
-          }
-
-          control = frame : Field.field {
-            width: Sizes.widths.field,
-
-            value {
-              contents: "20000"
-            }
-          }
+        name = text : Text.body {
+          contents: "保留流量",
+          width: Sizes.widths.settings-label,
+          min-width: Sizes.widths.settings-label,
+          line-height: 0
         }
 
-        note = frame {
-          width: 100%,
-          padding: [0px, 0px, 0px, 128px],
-          layout: {stack: {align-items: .center, item-gap: 0px}},
-          children: [hint],
-
-          hint = text : Text.caption {
-            contents: "超出后最早的请求会存到磁盘。",
-            line-height: Sizes.line-heights.prose,
-            fill: Colors.colors.muted-foreground
-          }
-        }
-      }
-
-      memory = frame {
-        width: 100%,
-        layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xs}},
-        children: [body, note],
-
-        body = frame {
-          width: 100%,
-          layout: {stack: {align-items: .center, item-gap: Sizes.space.xl}},
-          children: [name, control],
-
-          name = text : Text.body {
-            contents: "内存上限",
-            width: Sizes.widths.settings-label,
-            min-width: Sizes.widths.settings-label,
-            line-height: 0
-          }
-
-          control = frame : Field.field {
-            width: Sizes.widths.field,
-
-            value {
-              contents: "512 MB",
-              fill: Colors.colors.muted-foreground
-            }
-          }
-        }
-
-        note = frame {
-          width: 100%,
-          padding: [0px, 0px, 0px, 128px],
-          layout: {stack: {align-items: .center, item-gap: 0px}},
-          children: [hint],
-
-          hint = text : Text.caption {
-            contents: "超过这个大小的正文从磁盘读取。",
-            line-height: Sizes.line-heights.prose,
-            fill: Colors.colors.muted-foreground
-          }
-        }
+        control = frame : Toggle.switch {}
       }
     }
 
-    behavior = frame {
+    bypass = frame {
       width: 100%,
-      layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.l}},
-      padding: [0px, 0px, Sizes.space.xl, 0px],
-      border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
-      children: [legend, keep, bypass],
+      layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xs}},
+      children: [body, note],
 
-      legend = text : Text.body-strong {
-        contents: "行为",
-        font-style: Sizes.weights.semibold,
-        line-height: 0
-      }
-
-      keep = frame {
+      body = frame {
         width: 100%,
-        layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xs}},
-        children: [body],
+        layout: {stack: {align-items: .start, item-gap: Sizes.space.xl}},
+        children: [name, control],
 
-        body = frame {
-          width: 100%,
-          layout: {stack: {align-items: .center, item-gap: Sizes.space.xl}},
-          children: [name, control],
-
-          name = text : Text.body {
-            contents: "保留流量",
-            width: Sizes.widths.settings-label,
-            min-width: Sizes.widths.settings-label,
-            line-height: 0
-          }
-
-          control = frame : Toggle.switch {}
+        name = text : Text.body {
+          contents: "绕过列表",
+          width: Sizes.widths.settings-label,
+          min-width: Sizes.widths.settings-label,
+          line-height: 0
         }
-      }
 
-      bypass = frame {
-        width: 100%,
-        layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.xs}},
-        children: [body, note],
-
-        body = frame {
+        control = frame {
           width: 100%,
-          layout: {stack: {align-items: .start, item-gap: Sizes.space.xl}},
-          children: [name, control],
+          layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
+          children: [pause, hosts],
 
-          name = text : Text.body {
-            contents: "绕过列表",
-            width: Sizes.widths.settings-label,
-            min-width: Sizes.widths.settings-label,
-            line-height: 0
+          pause = frame : Toggle.check-off {
+
+            label {
+              contents: "启动时暂停"
+            }
           }
 
-          control = frame {
+          hosts = frame : Field.area {
             width: 100%,
-            layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
-            children: [pause, hosts],
+            height: 72px,
 
-            pause = frame : Toggle.check-off {
-
-              label {
-                contents: "启动时暂停"
-              }
-            }
-
-            hosts = frame : Field.area {
-              width: 100%,
-              height: 72px,
-
-              value {
-                contents: "localhost\n*.internal.test",
-                font-family: Sizes.families.mono,
-                letter-spacing: Sizes.tracking.mono-body
-              }
+            value {
+              contents: "localhost\n*.internal.test",
+              font-family: Sizes.families.mono,
+              letter-spacing: Sizes.tracking.mono-body
             }
           }
         }
+      }
 
-        note = frame {
-          width: 100%,
-          padding: [0px, 0px, 0px, 128px],
-          layout: {stack: {align-items: .center, item-gap: 0px}},
-          children: [hint],
+      note = frame {
+        width: 100%,
+        padding: [0px, 0px, 0px, 128px],
+        layout: {stack: {align-items: .center, item-gap: 0px}},
+        children: [hint],
 
-          hint = text : Text.caption {
-            contents: "每行一个主机，直接连接。",
-            line-height: Sizes.line-heights.prose,
-            fill: Colors.colors.muted-foreground
-          }
+        hint = text : Text.caption {
+          contents: "每行一个主机，直接连接。",
+          line-height: Sizes.line-heights.prose,
+          fill: Colors.colors.muted-foreground
         }
       }
     }

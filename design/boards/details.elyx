@@ -40,9 +40,6 @@ export details = frame {
     n-segment-label,
     n-segment-about,
     n-segment,
-    n-large-label,
-    n-large-about,
-    n-large,
     n-palette-label,
     n-palette-about,
     n-palette,
@@ -361,59 +358,15 @@ export details = frame {
     }
   }
 
-  n-large-label = text : Text.small {
-    left: 550px,
-    top: 148px,
-    contents: "大分段控件 8 · 选中块 4 · 留边 4",
-    width: 230px
-  }
-
-  n-large-about = text : Text.meta {
-    left: 550px,
-    top: 168px,
-    contents: "正好",
-    line-height: 0,
-    height: 16px
-  }
-
-  n-large = frame {
-    left: 550px,
-    top: 192px,
-    width: 220px,
-    height: 120px,
-    overflow: .clip,
-    children: [outer, inner],
-
-    outer = frame {
-      left: 1px,
-      top: 1px,
-      width: 400px,
-      height: 300px,
-      corner-radius: 48px,
-      fill: Colors.colors.muted,
-      border: {color: Colors.colors.muted-foreground, width: 1px}
-    }
-
-    inner = frame {
-      left: 25px,
-      top: 25px,
-      width: 400px,
-      height: 300px,
-      corner-radius: 24px,
-      fill: Colors.colors.background,
-      border: {color: Colors.colors.info, width: 1px}
-    }
-  }
-
   n-palette-label = text : Text.small {
-    left: 805px,
+    left: 550px,
     top: 148px,
     contents: "命令面板 12 · 行 8 · 留边 4",
     width: 230px
   }
 
   n-palette-about = text : Text.meta {
-    left: 805px,
+    left: 550px,
     top: 168px,
     contents: "正好",
     line-height: 0,
@@ -421,7 +374,7 @@ export details = frame {
   }
 
   n-palette = frame {
-    left: 805px,
+    left: 550px,
     top: 192px,
     width: 220px,
     height: 120px,
@@ -450,14 +403,14 @@ export details = frame {
   }
 
   n-pick-label = text : Text.small {
-    left: 1060px,
+    left: 805px,
     top: 148px,
     contents: "快速选择 12 · 行 6 · 留边 6",
     width: 230px
   }
 
   n-pick-about = text : Text.meta {
-    left: 1060px,
+    left: 805px,
     top: 168px,
     contents: "正好",
     line-height: 0,
@@ -465,7 +418,7 @@ export details = frame {
   }
 
   n-pick = frame {
-    left: 1060px,
+    left: 805px,
     top: 192px,
     width: 220px,
     height: 120px,
@@ -494,14 +447,14 @@ export details = frame {
   }
 
   n-field-label = text : Text.small {
-    left: 1315px,
+    left: 1060px,
     top: 148px,
     contents: "输入框 6 · 查找选项 3 · 留边 3",
     width: 230px
   }
 
   n-field-about = text : Text.meta {
-    left: 1315px,
+    left: 1060px,
     top: 168px,
     contents: "正好",
     line-height: 0,
@@ -509,7 +462,7 @@ export details = frame {
   }
 
   n-field = frame {
-    left: 1315px,
+    left: 1060px,
     top: 192px,
     width: 220px,
     height: 120px,

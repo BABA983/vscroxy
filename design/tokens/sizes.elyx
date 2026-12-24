@@ -9,7 +9,6 @@ export type-sizes = tokens {
   small: 12,
   body: 13,
   palette-row: 14,
-  medium: 15,
   title: 16,
   display: 20
 }
@@ -23,7 +22,6 @@ export line-heights = tokens {
   meta: 1.454545,
   small: 1.416667,
   body: 1.538462,
-  medium: 1.333333,
   prose: 1.538462,
   title: 1.5,
   display: 1.4,
@@ -95,7 +93,6 @@ export heights = tokens {
   settings-row: 48px,
   switch: 20px,
   kbd: 19px,
-  segmented-large: 38px,
   palette-input: 48px,
   palette-row: 40px,
   progress: 12px

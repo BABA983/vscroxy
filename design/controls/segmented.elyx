@@ -103,45 +103,6 @@ export fill = frame {
   }
 }
 
-// SegmentedLarge: the settings scope, raised by shadow-sm instead of a line.
-export large = frame {
-  top: 96px,
-  height: Sizes.heights.segmented-large,
-  layout: {stack: {align-items: .stretch}},
-  padding: Sizes.space.xs,
-  corner-radius: Sizes.radii.panel,
-  fill: Colors.colors.muted,
-  children: [on, off],
-
-  on = frame : segment {
-    padding: [0px, Sizes.space.l],
-    corner-radius: Sizes.radii.inner,
-    fill: Colors.colors.background,
-    shadow: [
-      {drop-shadow: {color: Colors.colors.shadow-layer, offset: point(0px, 1px), blur-radius: 1.5px, spread: 0px}},
-      {drop-shadow: {color: Colors.colors.shadow-layer, offset: point(0px, 1px), blur-radius: 1px, spread: -1px}}
-    ],
-
-    label {
-      contents: "个人设置",
-      font-style: Sizes.weights.medium,
-      font-size: Sizes.type-sizes.small,
-      fill: Colors.colors.foreground
-    }
-  }
-
-  off = frame : segment {
-    padding: [0px, Sizes.space.l],
-    corner-radius: Sizes.radii.inner,
-
-    label {
-      contents: "工作区设置",
-      font-style: Sizes.weights.medium,
-      font-size: Sizes.type-sizes.small
-    }
-  }
-}
-
 // Segmented with a third choice, as the settings pages use it.
 export three = frame {
   top: 208px,
