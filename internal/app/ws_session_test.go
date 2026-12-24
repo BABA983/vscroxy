@@ -375,3 +375,26 @@ func TestWebSocketSessionDistinguishesEmptyCloseFrameFromDroppedTCP(t *testing.T
 		})
 	}
 }
+
+// In the smallest window the session's messages scroll into reach and the
+// dialog keeps its footer.
+func TestWebSocketSessionFitsTheSmallestWindow(t *testing.T) {
+	a := workspaceApp()
+	a.socket = websocketWorkbench{open: true, direction: "All", url: "wss://api.example.com/events", session: &wsSession{state: "Disconnected", events: []wsSessionEvent{
+		{Sequence: 1, Direction: "In", Kind: websocket.TextMessage, Data: []byte("one"), Size: 3},
+		{Sequence: 2, Direction: "In", Kind: websocket.TextMessage, Data: []byte("two"), Size: 3},
+	}}}
+	tt := newTester(t, a.view, 960, 600)
+	tt.Frame()
+	tt.Scroll(ui.Point{X: 480, Y: 300}, 0, 600)
+	tt.Frame()
+	if err := tt.Click("Session message 2"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click("Close"); err != nil {
+		t.Fatal(err)
+	}
+	if a.socket.open {
+		t.Fatal("the footer's Close left the dialog open")
+	}
+}
