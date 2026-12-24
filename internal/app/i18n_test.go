@@ -162,7 +162,7 @@ func screenStrings(t *testing.T, path string) []string {
 		"inform": 0, "done": 0, "warn": 0, "fail": 0,
 		"Item": 0, "Submenu": 0,
 	}
-	variadic := map[string]int{"Segmented": 2, "Tabs": 3, "SubTabs": 3, "EmptyState": 1}
+	variadic := map[string]int{"Segmented": 2, "Tabs": 2, "EmptyState": 1}
 	fields := map[string]bool{
 		"Label": true, "Title": true, "Description": true, "Placeholder": true,
 		"Tooltip": true, "Empty": true, "Action": true, "Detail": true,

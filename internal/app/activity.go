@@ -152,7 +152,7 @@ func (a *app) activityInline(compact bool) {
 	selection := ui.NewSignal(a.activity.band(cache.start))
 	ui.Watch(derive(func() uikit.ActivityRange { return a.activity.band(a.currentActivity().start) }).Get,
 		func(band, _ uikit.ActivityRange) { selection.Set(band) })
-	uikit.ActivityInline(
+	uikit.ActivityStrip(
 		collectionValues(func() []uikit.ActivityBucket { c := a.currentActivity(); return c.buckets[:c.used] }),
 		selection,
 		derive(func() string { return a.currentActivity().end.Local().Format("15:04:05") }).Get,

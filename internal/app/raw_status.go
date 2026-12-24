@@ -111,7 +111,7 @@ func (a *app) rawBodyStatus(d *requestDocument, focus *ui.Element) {
 			if isBinary {
 				return
 			}
-			uikit.ToolbarSelectSmallIcon(func() string {
+			uikit.CompactToolbarSelect(func() string {
 				st.Version()
 				switch {
 				case buf.LineCount() == 1:

@@ -31,14 +31,14 @@ const (
 const activityMinBar = 5
 const activityMinBarWidth = 6
 
-// ActivityInline is the request rate as stacked bars, at the tab bar's height,
+// ActivityStrip is the request rate as stacked bars, at the tab bar's height,
 // with the words "Last request HH:MM:SS" after them; compact leaves the words
 // to a tip. A capture toolbar folds it in beside its actions. Drag a new range
 // anywhere except the two handles, which resize it. Arrows move a range,
 // Shift+arrows extend it, and Escape clears it. buckets and last are followed
 // as they change; selected is the range, which the plot writes. changed runs
 // after pointer, keyboard and Clear edits.
-func ActivityInline[L ui.StringValue](buckets func() []ActivityBucket, selected *ui.Signal[ActivityRange], latest L, compact bool, changed func()) ui.Element {
+func ActivityStrip[L ui.StringValue](buckets func() []ActivityBucket, selected *ui.Signal[ActivityRange], latest L, compact bool, changed func()) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	last := String(latest)

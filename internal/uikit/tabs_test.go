@@ -8,7 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// Tabs and SubTabs alike use the row's control height and the 9% chosen wash
+// Every tab row uses the row's control height and the 9% chosen wash
 // under the chosen word, as Postman's tab rows do at every level.
 func TestTabsUsePaneHeightAndWash(t *testing.T) {
 	for _, tc := range []struct {
@@ -24,7 +24,7 @@ func TestTabsUsePaneHeightAndWash(t *testing.T) {
 				c.SetTheme(theme)
 				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(theme.Background), s.Gap(4)).Children(func() {
 					Tabs(selected, "Pane", "Params", "Headers")
-					SubTabs(selected, "Response", "Body", "Cookies")
+					Tabs(selected, "Response", "Body", "Cookies")
 				})
 			}, 320, 120)
 			tt.Frame()

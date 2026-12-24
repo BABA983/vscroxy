@@ -1479,10 +1479,9 @@ func (a *app) bottomPanelView() {
 		t := ui.Untrack(c.Theme)
 		ui.Column().Key("bottom-panel").Style(style.Position(style.Absolute), style.Bottom(0), style.Left(a.panelLeft), style.Right(a.panelRight), style.Height(a.panelHeight), style.Background(uikit.P.Background), style.BorderWidth(uikit.HairlineWidth, 0, 0, 0), style.BorderColor(uikit.P.Border)).Children(func() {
 			ui.Row().Style(style.Height(uikit.HeightTabs+t.Space(uikit.SpaceXS)), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-				labels := []string{locales.Problems(), locales.Console()}
 				ui.DynamicOn(a.problemCount, func(count int) {
-					counts := []string{strconv.Itoa(count), ""}
-					uikit.CountedSubTabsWithDotsAndLink(tab, locales.BottomPanelName(), labels, counts, nil, -1).Style(style.NoShrink(true))
+					uikit.Tabs(tab, locales.BottomPanelName(),
+						uikit.Tab{Label: locales.Problems(), Count: strconv.Itoa(count)}, uikit.Tab{Label: locales.Console()}).Style(style.NoShrink(true))
 				})
 				ui.Box().Key("panel-title").KeepFocus().Style(style.Grow(1), style.Height(style.Fill)).OnPointer(func(e ui.PointerEvent) {
 					if e.Kind == ui.PointerPress && e.Button == 0 && e.Clicks == 2 {

@@ -140,7 +140,7 @@ func (a *app) socketModal(t *ui.Theme) {
 				uikit.SettingsCard("", func() {
 					uikit.SettingsCardRow(locales.Connection(), "", func() {
 						uikit.Tip(uikit.Meta(s.url).Style(style.Font(uikit.FontMono), style.SingleLine(true)), s.url)
-					}, s.url)
+					}, uikit.SettingsCardRowOptions{Tip: s.url})
 				})
 			}, func() {
 				uikit.SettingsGroup(locales.Connection(), func() {

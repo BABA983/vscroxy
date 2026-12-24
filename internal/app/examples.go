@@ -204,7 +204,7 @@ func (a *app) examplesEditor(d *requestDocument, t *ui.Theme) {
 						ui.Watch(view.Get, func(v, _ int) {
 							d.exampleEditor = nil
 						})
-						uikit.SubTabs(view, locales.Examples(), locales.Body(), locales.RequestHeadersLabel(), locales.Request())
+						uikit.Tabs(view, locales.Examples(), locales.Body(), locales.RequestHeadersLabel(), locales.Request())
 						uikit.Tip(uikit.SecondaryButton(locales.Mock()).Label(locales.MockThisExample()), locales.AnswerMatchingRequestsWithThis()).
 							OnClick(act(func() {
 								if i := exampleIndex(d, id); i >= 0 {

@@ -414,7 +414,7 @@ func (a *app) folderModal(t *ui.Theme) {
 						})
 						uikit.Meta(locales.RequestsWhoseAuthIsInherit())
 					case 1:
-						uikit.SubTabs(bindField(&f.script), "Folder script", locales.PreRequest(), locales.PostResponse())
+						uikit.Tabs(bindField(&f.script), "Folder script", locales.PreRequest(), locales.PostResponse())
 						uikit.Meta(locales.RunsBeforeTheRequestS())
 						if key[1] == 0 {
 							authoredText(&f.draft.Pre, &f.pre, &f.preFor, locales.PreRequestScriptOf(kind()), "JavaScript")

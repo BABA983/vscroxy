@@ -358,7 +358,7 @@ func (a *app) apiEndpoints(t *ui.Theme, d *apiDocument) {
 				if summary := cmp.Or(endpoint.op.Summary, endpoint.op.OperationID); summary != "" && summary != endpoint.method+" "+endpoint.path {
 					uikit.Body(summary)
 				}
-				uikit.SubTabs(bindField(&d.detailTab), "API endpoint", locales.Overview(), locales.Raw())
+				uikit.Tabs(bindField(&d.detailTab), "API endpoint", locales.Overview(), locales.Raw())
 				ui.DynamicOn(observeField(&d.detailTab).Get, func(tab int) {
 					if tab == 1 {
 						a.apiRawOperation(d, endpoint)

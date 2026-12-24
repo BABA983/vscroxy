@@ -3479,7 +3479,7 @@ func (a *app) checksView(t *ui.Theme, d *requestDocument) {
 		}))
 	})
 	ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-		uikit.TabStrip(func() { uikit.SubTabs(filter, "", labels...) }).Style(style.Grow(1), style.Height(style.Fill))
+		uikit.TabStrip(func() { uikit.Tabs(filter, "", labels...) }).Style(style.Grow(1), style.Height(style.Fill))
 		if failed > 0 {
 			uikit.Tip(uikit.CompactButton(locales.SendAgain()).Style(style.Height(uikit.HeightControl)), locales.RerunFailedChecksTip()).
 				OnClick(act(func() { a.rerunFailedChecks() }))

@@ -439,7 +439,7 @@ func (a *app) mcpToolsEditor(t *ui.Theme, d *requestDocument, u *mcpDocument, s 
 		}
 		tab := bindField(&u.toolTab)
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			uikit.SubTabs(tab, "MCP tool", locales.Arguments(), locales.InputSchema())
+			uikit.Tabs(tab, "MCP tool", locales.Arguments(), locales.InputSchema())
 			ui.Spacer()
 			if shape.tab == 0 {
 				a.actionButton("request.mcp-fill-args", locales.FillFromSchema())

@@ -36,7 +36,7 @@ func ToastsAbove(bottom float32) {
 		// The icon, the title, the action and the close button share the
 		// first line, so the icon stays beside the title however long the
 		// description below runs; the description lines up with the title.
-		ToastPanel(toast.Root).Style(s.Direction(s.Vertical), s.Width(func() float32 { return min(ToastWidth, size.Get().Width-2*WindowMargin) }),
+		toastPanel(toast.Root).Style(s.Direction(s.Vertical), s.Width(func() float32 { return min(ToastWidth, size.Get().Width-2*WindowMargin) }),
 			s.Gap(t.Space(SpaceXS)), s.Padding(ToastPaddingY, ToastPaddingX))
 		ui.Row().Style(s.Width(s.Fill), s.Gap(gap), s.Align(s.Center)).Children(func() {
 			ui.Icon(icon).Style(s.Width(IconLarge), s.Height(IconLarge), s.TextColor(color))

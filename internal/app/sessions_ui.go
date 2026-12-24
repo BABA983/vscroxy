@@ -393,7 +393,7 @@ func (a *app) sessionDetail(t *ui.Theme, item *savedSession) {
 		headers = locales.ResponseHeadersLabel()
 	}
 	ui.Row().Style(style.Padding(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-		uikit.SubTabs(bindField(&item.tab), "Session exchange", headers, locales.Body(), locales.MessagesTab(), locales.Connection())
+		uikit.Tabs(bindField(&item.tab), "Session exchange", headers, locales.Body(), locales.MessagesTab(), locales.Connection())
 	})
 	a.sessionPayload(item)
 }

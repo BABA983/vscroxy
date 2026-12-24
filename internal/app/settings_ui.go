@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/baba983/vscroxy/internal/applog"
 	"github.com/baba983/vscroxy/internal/capture"
@@ -27,7 +28,7 @@ import (
 // the kit's row takes the title, description and control. It is used across
 // all seven pages, so a page reads the same as the card it is built from.
 func settingsCardRow(label string, control func() ui.Element, hint string, tip ...string) ui.Element {
-	return uikit.SettingsCardRow(label, hint, func() { control() }, tip...)
+	return uikit.SettingsCardRow(label, hint, func() { control() }, uikit.SettingsCardRowOptions{Tip: strings.Join(tip, "")})
 }
 
 // following is a controlled input's signal over a value: it shows what read
@@ -53,7 +54,7 @@ func following[T comparable](read func() T, apply func(T)) *ui.Signal[T] {
 // settingsCardBlock is settingsCardRow for content that needs the card's full
 // width: a multiline field, a list of editors or certificate details.
 func settingsCardBlock(label string, control func() ui.Element, hint string, tip ...string) ui.Element {
-	return uikit.SettingsCardBlock(label, hint, func() { control() }, tip...)
+	return uikit.SettingsCardBlock(label, hint, func() { control() }, uikit.SettingsCardRowOptions{Tip: strings.Join(tip, "")})
 }
 
 // settingRow is a page row with a stable id. A changed row gets the marker
@@ -63,7 +64,7 @@ func (a *app) settingRow(id, label string, control func() ui.Element, hint strin
 	if !ok {
 		return settingsCardRow(label, control, hint, tip...)
 	}
-	return uikit.SettingsCardRowWithReset(label, hint, derive(func() bool { return spec.modified(a) }).Get, func() { control() }, a.settingMenu(spec), tip...)
+	return uikit.SettingsCardRow(label, hint, func() { control() }, a.settingOptions(spec, tip))
 }
 
 // settingBlock is settingRow for an editor that takes the card's full width.
@@ -72,7 +73,15 @@ func (a *app) settingBlock(id, label string, control func() ui.Element, hint str
 	if !ok {
 		return settingsCardBlock(label, control, hint, tip...)
 	}
-	return uikit.SettingsCardBlockWithReset(label, hint, derive(func() bool { return spec.modified(a) }).Get, func() { control() }, a.settingMenu(spec), tip...)
+	return uikit.SettingsCardBlock(label, hint, func() { control() }, a.settingOptions(spec, tip))
+}
+
+func (a *app) settingOptions(spec settingSpec, tip []string) uikit.SettingsCardRowOptions {
+	return uikit.SettingsCardRowOptions{
+		Tip:       strings.Join(tip, ""),
+		Modified:  derive(func() bool { return spec.modified(a) }).Get,
+		ResetMenu: a.settingMenu(spec),
+	}
 }
 
 func (a *app) settingMenu(spec settingSpec) func(*ui.Menu) {

@@ -20,17 +20,17 @@ func PopoverPanel(panel ui.Element) ui.Element {
 	return panel.Style(s.Radius(RadiusCard), s.Background(P.Background), ShadowPopover.Attr())
 }
 
-// ToastPanel is the chrome of a toast: the dialog's 16-point corner and the
+// toastPanel is the chrome of a toast: the dialog's 16-point corner and the
 // popover's shadow, so a toast reads as a lighter, temporary dialog rather
 // than a second dialog.
-func ToastPanel(panel ui.Element) ui.Element {
+func toastPanel(panel ui.Element) ui.Element {
 	return panel.Style(s.Radius(RadiusDialog), s.Background(P.Background), ShadowPopover.Attr())
 }
 
-// EdgeFade fades a row clipped by a scroll into the surface behind it: from
+// edgeFade fades a row clipped by a scroll into the surface behind it: from
 // fades its leading edge, otherwise its trailing one. It only paints, so what
 // is half under it still takes its click.
-func EdgeFade(from bool, fill s.Color) ui.Element {
+func edgeFade(from bool, fill s.Color) ui.Element {
 	c := ui.Current()
 	edge := ui.Box().Style(s.Position(s.Absolute), s.Top(0), s.Bottom(0), s.Width(ui.Untrack(c.Theme).Space(Space2XL))).PassThrough(true)
 	if from {

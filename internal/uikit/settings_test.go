@@ -113,12 +113,12 @@ func TestSettingsGroupWidensForALongLabel(t *testing.T) {
 // The modified marker belongs to its own row: a card with one modified setting
 // must not mark the settings around it.
 func TestModifiedMarkerStaysInItsRow(t *testing.T) {
-	modified := ui.NewSignal(true)
+	changed := SettingsCardRowOptions{Modified: func() bool { return true }, ResetMenu: func(*ui.Menu) {}}
 	tt := ui.NewTester(func() {
 		SettingsCard("", func() {
 			SettingsCardRow("Above", "", nil)
-			SettingsCardRowWithReset("Changed row", "", modified, nil, func(*ui.Menu) {})
-			SettingsCardBlockWithReset("Changed block", "", modified, nil, func(*ui.Menu) {})
+			SettingsCardRow("Changed row", "", nil, changed)
+			SettingsCardBlock("Changed block", "", nil, changed)
 			SettingsCardRow("Below", "", nil)
 		})
 	}, 400, 4*SettingsRowHeight+40)

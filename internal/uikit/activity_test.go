@@ -17,7 +17,7 @@ func TestActivityCanceledPressKeepsSelection(t *testing.T) {
 		buckets[i][0] = 1
 	}
 	tt := ui.NewTester(func() {
-		ActivityInline(func() []ActivityBucket { return buckets }, selected, "10:30:05", false, func() {})
+		ActivityStrip(func() []ActivityBucket { return buckets }, selected, "10:30:05", false, func() {})
 	}, 600, 120)
 	plot, ok := tt.Find("Activity time range")
 	if !ok {
@@ -51,7 +51,7 @@ func TestActivityStripDrawsReadableBarsAndABand(t *testing.T) {
 	buckets[30][0] = 20
 	selected := ui.NewSignal(ActivityRange{})
 	tt := ui.NewTester(func() {
-		ActivityInline(func() []ActivityBucket { return buckets }, selected, "10:30:05", false, func() {})
+		ActivityStrip(func() []ActivityBucket { return buckets }, selected, "10:30:05", false, func() {})
 	}, 600, 120)
 	plot, ok := tt.Find("Activity time range")
 	if !ok {

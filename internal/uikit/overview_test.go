@@ -193,8 +193,8 @@ func (o *overview) view(dark bool) {
 				})
 			})
 			section("Tabs", func() {
-				CountedTabsWithDots(o.tab, "Request", []string{"Params", "Headers", "Auth", "Body", "Scripts"}, []string{"", "2"}, nil)
-				SubTabs(o.subtab, "Response", "Body", "Headers", "Cookies", "Timing")
+				Tabs(o.tab, "Request", Tab{Label: "Params"}, Tab{Label: "Headers", Count: "2"}, Tab{Label: "Auth"}, Tab{Label: "Body"}, Tab{Label: "Scripts"})
+				Tabs(o.subtab, "Response", "Body", "Headers", "Cookies", "Timing")
 			})
 			section("Signals", func() {
 				row(func() {
@@ -228,20 +228,20 @@ func (o *overview) view(dark bool) {
 					}
 				}
 				ui.Column().Style(style.Width(620)).Children(func() {
-					ActivityInline(func() []ActivityBucket { return buckets }, range_, "20:09:30", false, func() {})
+					ActivityStrip(func() []ActivityBucket { return buckets }, range_, "20:09:30", false, func() {})
 				})
 			})
 			section("Pane headers", func() {
 				// One row per pane: a title, its tabs, and what it reports.
 				ui.Column().Style(style.Width(620), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Radius(RadiusPanel)).Children(func() {
 					PaneHeader(func() {
-						CountedTabsWithDots(o.reqTab, "Request pane", []string{"Params", "Headers", "Body", "Auth"}, []string{"5"}, nil)
+						Tabs(o.reqTab, "Request pane", Tab{Label: "Params", Count: "5"}, Tab{Label: "Headers"}, Tab{Label: "Body"}, Tab{Label: "Auth"})
 					}, func() {
 						TabMenu("More", "Request pane options", func(*ui.Menu) {})
 					})
 					PaneHeader(func() {
 						StatusPill("500 Internal Server Error", StatusColor(500, t))
-						CountedTabsWithDots(o.resTab, "Response pane", []string{"Body", "Headers", "Cookies", "Timing"}, nil, nil)
+						Tabs(o.resTab, "Response pane", "Body", "Headers", "Cookies", "Timing")
 					}, func() {
 						ResponseTime("1242 ms", Timing{})
 					})

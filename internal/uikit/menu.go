@@ -27,11 +27,11 @@ func ToolbarSelect[S ui.StringValue](current S, menu func(*ui.Menu)) ui.Element 
 	return toolbarSelect(current, nil, menu)
 }
 
-// ToolbarSelectSmallIcon is ToolbarSelect with an icon that names the choice's
+// CompactToolbarSelect is ToolbarSelect with an icon that names the choice's
 // kind before its label, at the small control height with the tighter inset a
 // row of body tools uses, where the full toolbar height would stand taller
 // than the text it sits beside.
-func ToolbarSelectSmallIcon[S ui.StringValue](current S, icon *ui.SVG, menu func(*ui.Menu)) ui.Element {
+func CompactToolbarSelect[S ui.StringValue](current S, icon *ui.SVG, menu func(*ui.Menu)) ui.Element {
 	return toolbarSelectSized(current, icon, menu, HeightControlSmall, ui.Untrack(ui.Current().Theme).Space(SpaceS))
 }
 

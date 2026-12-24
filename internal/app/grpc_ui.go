@@ -411,7 +411,7 @@ func grpcTabRow(selected *ui.Signal[int], prefix string, labels []string, width 
 	fit := width <= 0 || paneTabsWidth(labels, nil, nil, true)+2*t.Space(uikit.SpaceL) <= width
 	ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		if fit {
-			uikit.SubTabs(selected, prefix, labels...).Style(style.Grow(1))
+			uikit.Tabs(selected, prefix, labels...).Style(style.Grow(1))
 			return
 		}
 		ui.Column().Style(style.Grow(1)).Children(func() {

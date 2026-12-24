@@ -954,7 +954,11 @@ func (a *app) requestPaneHeader(t *ui.Theme, selected *int, d *requestDocument, 
 				capturePaneLabel(t, locales.Request(), lucide.ArrowUpRight(), room.left)
 			}
 			uikit.TabStrip(func() {
-				uikit.CountedSubTabsWithDotsAndLink(tab, locales.RequestPaneName(), labels, counts, dots, -1)
+				tabs := make([]uikit.Tab, len(labels))
+				for i, label := range labels {
+					tabs[i] = uikit.Tab{Label: label, Count: counts[i], Dot: dots[i]}
+				}
+				uikit.Tabs(tab, locales.RequestPaneName(), tabs...)
 			}).Style(s.Grow(1), s.Height(s.Fill)).Label(locales.RequestPaneName()).OnClick(act(func() { a.inspect.focus = 1 }))
 		})
 	}, func() {
@@ -996,7 +1000,7 @@ func protocolTabRow(selected *int, prefix string, labels []string, width float32
 	tab := bindField(selected)
 	ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		if fit {
-			uikit.SubTabs(tab, prefix, labels...).Style(s.Grow(1))
+			uikit.Tabs(tab, prefix, labels...).Style(s.Grow(1))
 			return
 		}
 		current := labels[max(0, min(*selected, len(labels)-1))]
@@ -1646,7 +1650,7 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 			}
 		}
 		if paneTabsWidth(labels, counts, nil, true) > limit {
-			counts = nil
+			counts = make([]string, len(views))
 		}
 	}
 	inks := make([]s.Color, len(views))
@@ -1696,7 +1700,11 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 			capturePaneLabel(t, locales.Response(), lucide.ArrowDownLeft(), spare)
 		}
 		uikit.TabStrip(func() {
-			uikit.CountedSubTabsWithCountColors(tab, locales.ResponsePaneName(), labels, counts, inks)
+			tabs := make([]uikit.Tab, len(labels))
+			for i, label := range labels {
+				tabs[i] = uikit.Tab{Label: label, Count: counts[i], Ink: inks[i]}
+			}
+			uikit.Tabs(tab, locales.ResponsePaneName(), tabs...)
 		}).Style(s.Grow(1), s.Height(s.Fill)).Label(locales.ResponsePaneName()).OnClick(act(func() { a.inspect.focus = 0 }))
 	}, func() {
 		if sum.title != "" {
@@ -1897,7 +1905,7 @@ func (a *app) responseViewMenu(d *requestDocument, compact bool) {
 	if compact {
 		current = ""
 	}
-	format := uikit.ToolbarSelectSmallIcon(current, bodyViewIcon(shown), func(m *ui.Menu) {
+	format := uikit.CompactToolbarSelect(current, bodyViewIcon(shown), func(m *ui.Menu) {
 		actionMenu(m, a.responseFormatActions(d))
 	}).Label(locales.ResponseBodyFormatLabel())
 	if compact {
@@ -2059,7 +2067,7 @@ func (a *app) bodyFormatView(t *ui.Theme, side int, compact bool) {
 	if compact {
 		current = ""
 	}
-	format := uikit.ToolbarSelectSmallIcon(current, bodyViewIcon(shown), func(m *ui.Menu) { actionMenu(m, a.bodyFormatActions(side)) }).
+	format := uikit.CompactToolbarSelect(current, bodyViewIcon(shown), func(m *ui.Menu) { actionMenu(m, a.bodyFormatActions(side)) }).
 		Label(bodyFormatLabel(side))
 	if compact {
 		uikit.Tip(format, shown)

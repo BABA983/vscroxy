@@ -112,99 +112,68 @@ func SettingsCard(legend string, rows func()) ui.Element {
 	})
 }
 
-// SettingsCardRowWithReset is a SettingsCardRow that can show VS Code's
-// modified marker and reset menu. Both slots keep their width whether the
-// setting is modified or not, so toggling a control cannot move it under the
-// pointer between a press and a release. modified, a bool or a binding, shows
-// the marker and the menu while it holds; the row stays, and so does the
-// focus of its control.
-func SettingsCardRowWithReset[M ui.BoolValue](title, description string, modified M, control func(), menu func(*ui.Menu), tip ...string) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	row := ui.Row().Style(s.Width(s.Fill), s.MinHeight(SettingsRowHeight), s.Padding(CardRowPaddingY, CardPaddingX), s.Gap(t.Space(SpaceM)), s.Align(s.Center))
-	row.Children(func() {
-		// The marker sits on the card's own edge, out of the row's layout: every
-		// row keeps the same inset whether or not its setting is modified, so
-		// titles in one card line up.
-		ui.Show(modified, func() {
-			ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(t.Space(SpaceS)), s.Bottom(t.Space(SpaceS)), s.Width(3), s.Radius(RadiusRound), s.Background(P.Info))
-		})
-		head := ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(0))
-		head.Children(func() {
-			Body(title)
-			if description != "" {
-				Small(description).Style(s.TextColor(s.Palette.TextMuted))
-			}
-		})
-		if len(tip) > 0 && tip[0] != "" {
-			Tip(head, tip[0])
-		}
-		// The reset menu sits before the control, so the control keeps the
-		// card's inner edge whether or not the row is modified. An empty
-		// slot after it left every other row short of that edge.
-		ui.Show(modified, func() {
-			MoreMenu(locales.SettingsSettingActions(title), menu)
-		})
-		if control != nil {
-			control()
-		}
-	})
-	return row
+// SettingsCardRowOptions is what a SettingsCardRow or a SettingsCardBlock may
+// carry beyond its title, description and control.
+type SettingsCardRowOptions struct {
+	// Tip explains the description at more length.
+	Tip string
+	// ResetMenu gives the row VS Code's modified marker and a menu that
+	// resets it, both shown while Modified reports true. The row stays as
+	// they come and go, and so does the focus of its control.
+	Modified  func() bool
+	ResetMenu func(*ui.Menu)
 }
 
-// SettingsCardBlockWithReset is SettingsCardRowWithReset for an editor that
-// takes the card's full width; its marker and menu reserve their slots too.
-func SettingsCardBlockWithReset[M ui.BoolValue](title, description string, modified M, content func(), menu func(*ui.Menu), tip ...string) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	block := ui.Column().Style(s.Width(s.Fill), s.Padding(CardRowPaddingY, CardPaddingX), s.Gap(t.Space(SpaceM)))
-	block.Children(func() {
-		ui.Show(modified, func() {
-			ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(t.Space(SpaceS)), s.Bottom(t.Space(SpaceS)), s.Width(3), s.Radius(RadiusRound), s.Background(P.Info))
-		})
-		ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceM))).Children(func() {
-			head := ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(0))
-			head.Children(func() {
-				if title != "" {
-					Body(title)
-				}
-				if description != "" {
-					Small(description).Style(s.TextColor(s.Palette.TextMuted))
-				}
-			})
-			if len(tip) > 0 && tip[0] != "" {
-				Tip(head, tip[0])
-			}
-			ui.Show(modified, func() {
-				MoreMenu(locales.SettingsSettingActions(title), menu)
-			}, func() {
-				ui.Box().Style(s.Width(HeightRowAction), s.Height(HeightRowAction), s.NoShrink(true))
-			})
-		})
-		if content != nil {
-			content()
+// marker shows on the card's own edge, out of the row's layout: every row
+// keeps the same inset whether or not its setting is modified, so titles in
+// one card line up.
+func (o SettingsCardRowOptions) marker(t *ui.Theme) {
+	ui.Show(o.Modified, func() {
+		ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(t.Space(SpaceS)), s.Bottom(t.Space(SpaceS)), s.Width(3), s.Radius(RadiusRound), s.Background(P.Info))
+	})
+}
+
+// head is the title and its one muted line.
+func (o SettingsCardRowOptions) head(title, description string) ui.Element {
+	head := ui.Column().Style(s.Gap(0)).Children(func() {
+		if title != "" {
+			Body(title)
+		}
+		if description != "" {
+			Small(description).Style(s.TextColor(s.Palette.TextMuted))
 		}
 	})
-	return block
+	if o.Tip != "" {
+		Tip(head, o.Tip)
+	}
+	return head
 }
 
 // SettingsCardRow is one row of a SettingsCard. The title is body text, the
 // description one small muted line, and the control stays at the trailing
-// edge, vertically centered. A longer tip can explain the description.
-func SettingsCardRow(title, description string, control func(), tip ...string) ui.Element {
+// edge, vertically centered.
+func SettingsCardRow(title, description string, control func(), options ...SettingsCardRowOptions) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	row := ui.Row().Style(s.Width(s.Fill), s.MinHeight(SettingsRowHeight), s.Padding(CardRowPaddingY, CardPaddingX), s.Gap(t.Space(SpaceXL)), s.Align(s.Center))
+	o := cardRowOptions(options)
+	// The reset menu belongs to its control, so the two sit closer than a
+	// control does to its title.
+	gap := t.Space(SpaceXL)
+	if o.ResetMenu != nil {
+		gap = t.Space(SpaceM)
+	}
+	row := ui.Row().Style(s.Width(s.Fill), s.MinHeight(SettingsRowHeight), s.Padding(CardRowPaddingY, CardPaddingX), s.Gap(gap), s.Align(s.Center))
 	row.Children(func() {
-		head := ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(0))
-		head.Children(func() {
-			Body(title)
-			if description != "" {
-				Small(description).Style(s.TextColor(s.Palette.TextMuted))
-			}
-		})
-		if len(tip) > 0 && tip[0] != "" {
-			Tip(head, tip[0])
+		if o.ResetMenu != nil {
+			o.marker(t)
+		}
+		o.head(title, description).Style(s.Grow(1), s.MinWidth(0))
+		if o.ResetMenu != nil {
+			// The reset menu sits before the control, so the control keeps
+			// the card's inner edge whether or not the row is modified.
+			ui.Show(o.Modified, func() {
+				MoreMenu(locales.SettingsSettingActions(title), o.ResetMenu)
+			})
 		}
 		if control != nil {
 			control()
@@ -217,28 +186,39 @@ func SettingsCardRow(title, description string, control func(), tip ...string) u
 // beside its title: a multiline field, a list of editors or certificate
 // details. The title and one description line sit above the content, and the
 // block keeps the card's full width.
-func SettingsCardBlock(title, description string, content func(), tip ...string) ui.Element {
+func SettingsCardBlock(title, description string, content func(), options ...SettingsCardRowOptions) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
+	o := cardRowOptions(options)
 	block := ui.Column().Style(s.Width(s.Fill), s.Padding(CardRowPaddingY, CardPaddingX), s.Gap(t.Space(SpaceM)))
 	block.Children(func() {
-		if title != "" || description != "" {
-			head := ui.Column().Style(s.Gap(0))
-			head.Children(func() {
-				if title != "" {
-					Body(title)
-				}
-				if description != "" {
-					Small(description).Style(s.TextColor(s.Palette.TextMuted))
-				}
+		switch {
+		case o.ResetMenu != nil:
+			o.marker(t)
+			ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceM))).Children(func() {
+				o.head(title, description).Style(s.Grow(1), s.MinWidth(0))
+				// The menu's slot keeps its room, so the content under it
+				// does not move as the setting is changed or reset.
+				ui.Show(o.Modified, func() {
+					MoreMenu(locales.SettingsSettingActions(title), o.ResetMenu)
+				}, func() {
+					ui.Box().Style(s.Width(HeightRowAction), s.Height(HeightRowAction), s.NoShrink(true))
+				})
 			})
-			if len(tip) > 0 && tip[0] != "" {
-				Tip(head, tip[0])
-			}
+		case title != "" || description != "":
+			o.head(title, description)
 		}
 		if content != nil {
 			content()
 		}
 	})
 	return block
+}
+
+// cardRowOptions returns the options a caller passed, or none.
+func cardRowOptions(options []SettingsCardRowOptions) (o SettingsCardRowOptions) {
+	if len(options) > 0 {
+		o = options[0]
+	}
+	return o
 }

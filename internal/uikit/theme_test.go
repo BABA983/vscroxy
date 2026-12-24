@@ -211,7 +211,7 @@ func TestActivityStacksMeasureTotalWithoutRecoloringNormalTraffic(t *testing.T) 
 			c := ui.Current()
 			c.SetTheme(theme)
 			ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill), mygostyle.Background(theme.Background)).Children(func() {
-				ActivityInline(func() []ActivityBucket { return []ActivityBucket{{6, 0, 0, 4, 0}, {0, 0, 0, 5, 0}} }, selected, "10:30:05", false, func() {})
+				ActivityStrip(func() []ActivityBucket { return []ActivityBucket{{6, 0, 0, 4, 0}, {0, 0, 0, 5, 0}} }, selected, "10:30:05", false, func() {})
 			})
 		}, 400, 100)
 		plot, _ := tt.Find("Activity time range")

@@ -17,11 +17,11 @@ type FindToggle struct {
 	Shortcut string
 }
 
-// FindToggles draws a find bar's options as compact icon toggles at the
+// findToggles draws a find bar's options as compact icon toggles at the
 // trailing edge of its field, as VS Code does. They keep the keyboard in the
 // query, so typing continues after a click. An option that is on takes the
 // chosen wash and an ink edge; the icon alone marks its meaning.
-func FindToggles(toggles ...FindToggle) ui.Element {
+func findToggles(toggles ...FindToggle) ui.Element {
 	t := ui.Untrack(ui.Current().Theme)
 	row := ui.Row().Style(s.NoShrink(true), s.Gap(t.Space(SpaceHair)), s.Align(s.Center))
 	row.Children(func() {
@@ -54,7 +54,7 @@ func FindField(value *ui.Signal[string], label, placeholder string, toggles ...F
 		input.FocusRing(false).Label(label).
 			Style(s.Height(HeightControl), s.FontSize(Scaled(TextSmall)), s.Padding(0, t.Space(SpaceM)), s.Grow(1), s.MinWidth(0))
 		if len(toggles) > 0 {
-			FindToggles(toggles...)
+			findToggles(toggles...)
 		}
 	})
 	// The row's face follows the focus anywhere inside it, the toggles too.

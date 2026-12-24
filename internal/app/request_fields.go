@@ -1707,7 +1707,7 @@ func (a *app) requestBodyEditorBody(d *requestDocument, t *ui.Theme) {
 		a.requestBodyText(d)
 	} else if d.bodyMode == "GraphQL" {
 		ui.Row().Children(func() {
-			uikit.SubTabs(bindField(&d.graphqlTab), locales.Body(), locales.Query(), locales.Variables())
+			uikit.Tabs(bindField(&d.graphqlTab), locales.Body(), locales.Query(), locales.Variables())
 		})
 		a.graphqlSchemaRow(d)
 		ops, _ := d.graphqlOperations()
@@ -2031,7 +2031,7 @@ func (a *app) requestScriptsEditor(d *requestDocument, t *ui.Theme) {
 			ui.DynamicOn(func() [2]bool {
 				return [2]bool{strings.TrimSpace(pre.Get()) != "", strings.TrimSpace(post.Get()) != ""}
 			}, func(dots [2]bool) {
-				uikit.CountedTabsWithDots(phase, "", []string{locales.PreRequest(), locales.PostResponse()}, nil, dots[:])
+				uikit.Tabs(phase, "", uikit.Tab{Label: locales.PreRequest(), Dot: dots[0]}, uikit.Tab{Label: locales.PostResponse(), Dot: dots[1]})
 			})
 		}).Style(style.Grow(1), style.Height(style.Fill))
 		uikit.ToolbarSelect(locales.InsertSnippet(), func(m *ui.Menu) {

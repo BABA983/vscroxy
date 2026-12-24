@@ -126,7 +126,7 @@ func (g *Gallery) components() *Group {
 		{ID: "buttons-quiet", Title: "Quiet buttons", Note: "Toolbar, footer, icon, chip and row", Height: 560, Hover: hoverQuiet, Focus: focusQuiet, build: k.quietPlate},
 		{ID: "inputs", Title: "Inputs", Note: "Fields, focus, invalid, search and the two selects", Height: 680, Hover: hoverInputs, Focus: focusInputs, build: k.inputPlate},
 		{ID: "action-rows", Title: "Action rows", Note: "Edit either path. The two long examples share a value at different widths.", Width: 720, Height: 340, build: k.actionRowsPlate},
-		{ID: "tabs", Title: "Tabs", Note: "Tabs, counted tabs, sub-tabs and a scrolling strip", Height: 440, Hover: hoverTabs, Focus: focusTabs, build: k.tabPlate},
+		{ID: "tabs", Title: "Tabs", Note: "Tabs, counted tabs and a scrolling strip", Height: 440, Hover: hoverTabs, Focus: focusTabs, build: k.tabPlate},
 		{ID: "segmented", Title: "Segmented", Note: "The 24-point mode switch and its states", Height: 340, Hover: hoverSegmented, Focus: focusSegmented, build: k.segmentedPlate},
 		{ID: "menus", Title: "Menus", Note: "A 28-point row, the menu shadow and keycaps", Height: 560, Hover: hoverMenus, Focus: focusMenus, Tip: true, build: k.menuPlate},
 		{ID: "checks", Title: "Checkbox and radio", Note: "Boxes wear a control face: rest, hover, checked, focus and disabled", Height: 420, Hover: hoverChecks, Focus: focusChecks, build: k.checkPlate},
@@ -375,10 +375,10 @@ func (k *components) tabPlate() {
 		uikit.Tabs(k.tab, "Request", "Params", "Headers", "Body", "Auth")
 	})
 	stateRow("Counted", func() {
-		uikit.CountedTabsWithDots(k.counted, "Response", []string{"Body", "Headers", "Cookies", "Timing"}, []string{"", "5", "", ""}, nil)
+		uikit.Tabs(k.counted, "Response", uikit.Tab{Label: "Body"}, uikit.Tab{Label: "Headers", Count: "5"}, uikit.Tab{Label: "Cookies"}, uikit.Tab{Label: "Timing"})
 	})
 	stateRow("Sub-tabs", func() {
-		uikit.SubTabs(k.sub, "Body", "Pretty", "Raw", "Preview")
+		uikit.Tabs(k.sub, "Body", "Pretty", "Raw", "Preview")
 	})
 	stateRow("Hover", func() {
 		labelled(uikit.Tabs(k.tab, "Request", "Params", "Headers", "Body", "Auth"), hoverTabs)
@@ -624,12 +624,12 @@ func (k *components) panePlate() {
 	stateRow("Pane header", func() {
 		ui.Column().Style(style.Width(680), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Radius(uikit.RadiusPanel)).Children(func() {
 			uikit.PaneHeader(func() {
-				uikit.CountedSubTabsWithDotsAndLink(k.tab, "Request pane", []string{"Params", "Headers", "Body", "Auth"}, []string{"5"}, nil, -1)
+				uikit.Tabs(k.tab, "Request pane", uikit.Tab{Label: "Params", Count: "5"}, uikit.Tab{Label: "Headers"}, uikit.Tab{Label: "Body"}, uikit.Tab{Label: "Auth"})
 			}, func() {
 				uikit.TabMenu("More", "Request pane options", func(m *ui.Menu) { m.Item("Raw").ID("raw") })
 			})
 			uikit.PaneHeader(func() {
-				uikit.CountedSubTabsWithDotsAndLink(k.counted, "Response pane", []string{"Body", "Headers", "Cookies", "Timing"}, nil, nil, -1)
+				uikit.Tabs(k.counted, "Response pane", "Body", "Headers", "Cookies", "Timing")
 			}, func() {
 				uikit.ResponseTime("1242 ms", uikit.Timing{Total: 1242 * time.Millisecond, Phases: []uikit.TimingPhase{
 					{Name: "DNS", Start: 0, Duration: 3 * time.Millisecond, Color: uikit.P.Info},
@@ -701,24 +701,24 @@ func (k *components) activityPlate() {
 	stateRow("Rest", func() {
 		ui.Column().Style(style.Width(640)).Children(func() {
 			none := ui.NewSignal(uikit.ActivityRange{})
-			uikit.ActivityInline(func() []uikit.ActivityBucket { return buckets }, none, "20:09:30", false, func() {})
+			uikit.ActivityStrip(func() []uikit.ActivityBucket { return buckets }, none, "20:09:30", false, func() {})
 		})
 	})
 	stateRow("Brushed", func() {
 		ui.Column().Style(style.Width(640)).Children(func() {
-			uikit.ActivityInline(func() []uikit.ActivityBucket { return buckets }, k.range_, "20:09:30", false, func() {})
+			uikit.ActivityStrip(func() []uikit.ActivityBucket { return buckets }, k.range_, "20:09:30", false, func() {})
 		})
 	})
 	stateRow("Hover", func() {
 		labelled(ui.Column().Style(style.Width(640)).Children(func() {
 			none := ui.NewSignal(uikit.ActivityRange{})
-			uikit.ActivityInline(func() []uikit.ActivityBucket { return buckets }, none, "20:09:30", false, func() {})
+			uikit.ActivityStrip(func() []uikit.ActivityBucket { return buckets }, none, "20:09:30", false, func() {})
 		}), hoverActivity)
 	})
 	stateRow("Focus", func() {
 		labelled(ui.Column().Style(style.Width(640)).Children(func() {
 			none := ui.NewSignal(uikit.ActivityRange{})
-			uikit.ActivityInline(func() []uikit.ActivityBucket { return buckets }, none, "20:09:30", false, func() {})
+			uikit.ActivityStrip(func() []uikit.ActivityBucket { return buckets }, none, "20:09:30", false, func() {})
 		}), focusActivity)
 	})
 	caption("The axis is always the last five minutes. Drag the plot to brush a range, drag a handle to resize it, and press Escape to clear it. The bars stack normal, 3xx, 4xx, 5xx and slow.")
