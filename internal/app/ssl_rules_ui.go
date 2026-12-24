@@ -83,12 +83,15 @@ func (a *app) sslRulesDialog(t *ui.Theme, draft *capture.SSLConfig) {
 					})
 				})
 				uikit.SettingsCard(locales.DecryptionDomains(), func() {
-					s.sslRuleTabs(t)
-					s.sslRuleSearch(t)
-					ui.Show(observeField(&s.adding).Get, func() {
-						s.sslRuleAdd(t)
+					// One child, so the card draws no line inside the editor.
+					ui.Column().Style(style.Width(style.Fill)).Children(func() {
+						s.sslRuleTabs(t)
+						s.sslRuleSearch(t)
+						ui.Show(observeField(&s.adding).Get, func() {
+							s.sslRuleAdd(t)
+						})
+						s.sslRuleList(t)
 					})
-					s.sslRuleList(t)
 				})
 				a.sslLocalApps(t, draft)
 			})
@@ -302,13 +305,7 @@ func (a *app) sslLocalApps(t *ui.Theme, draft *capture.SSLConfig) {
 		// dialog must not push it below the footer. It is one card row, its
 		// state on the left and the action on the right, with the card's own
 		// inset, so an empty card does not leave its words against the edge.
-		ui.Row().Style(style.Width(style.Fill), style.MinHeight(uikit.SettingsRowHeight), style.Padding(t.Space(uikit.SpaceM), uikit.CardPaddingX), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.BorderColor(t.Border),
-			style.Dynamic(func() style.Attr {
-				if len(draft.Apps) > 0 {
-					return style.BorderWidth(0, 0, 1, 0)
-				}
-				return style.BorderWidth(0)
-			})).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.MinHeight(uikit.SettingsRowHeight), style.Padding(t.Space(uikit.SpaceM), uikit.CardPaddingX), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 			ui.Show(observeValue(func() bool { return len(draft.Apps) == 0 }).Get, func() {
 				uikit.Hint(locales.NoAppRulesEnabled()).Style(style.Grow(1), style.MinWidth(0))
 			}, func() {

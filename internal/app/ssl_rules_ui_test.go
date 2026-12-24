@@ -2,9 +2,12 @@ package app
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/baba983/vscroxy/internal/capture"
+	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -227,5 +230,46 @@ func TestSSLDialogDeleteAndBackspaceRemoveTheFocusedRow(t *testing.T) {
 				t.Fatalf("saved hosts after %s = %v, want [keep.example]", tc.name, cfg.Hosts)
 			}
 		})
+	}
+}
+
+// The domains editor is one block of its card, not a row per control: no line
+// crosses it between the tabs, the search field and the list. The local apps
+// card has one hairline under its action.
+func TestSSLDialogCardLines(t *testing.T) {
+	a := sslRulesApp(t, "api.example.com")
+	a.sslApps = []capture.SSLApp{{Name: "Fetcher", Path: "/opt/fetcher"}}
+	tt := sslRulesTester(t, a)
+	image := tt.Image()
+	// lines gives the height of each line crossing the card's left inset
+	// between two heights.
+	lines := func(x, from, to float32) []int {
+		var out []int
+		background := uikit.Light.Background
+		for y := int(from); y < int(to); y++ {
+			c := image.RGBAAt(int(x), y)
+			if c.R == background.R && c.G == background.G && c.B == background.B {
+				continue
+			}
+			if above := image.RGBAAt(int(x), y-1); len(out) > 0 && above == c {
+				out[len(out)-1]++
+			} else {
+				out = append(out, 1)
+			}
+		}
+		return out
+	}
+	domains, ok := tt.Find("Decryption domains")
+	apps, okApps := tt.Find("Local apps")
+	cancel, okCancel := tt.Find("Cancel")
+	if !ok || !okApps || !okCancel {
+		t.Fatalf("the dialog's cards are not shown: %v", tt.Texts())
+	}
+	// The card's own two edges, and nothing between them.
+	if got := lines(domains.X+14, domains.Y+domains.H, apps.Y); !slices.Equal(got, []int{1, 1}) {
+		t.Errorf("lines across the domains card = %v, want its top and bottom edges", got)
+	}
+	if got := lines(apps.X+14, apps.Y+apps.H, cancel.Y); !slices.Equal(got, []int{1, 1, 1}) {
+		t.Errorf("lines across the local apps card = %v, want its edges and one line under the action", got)
 	}
 }
