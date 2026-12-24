@@ -8,7 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// The small status badge tints its face with 10% of its signal color; the
+// The small status badge tints its face with 12% of its signal color; the
 // quiet status pill's label stays on one line.
 func TestBadgeTint(t *testing.T) {
 	theme := Theme(false)
@@ -28,7 +28,7 @@ func TestBadgeTint(t *testing.T) {
 		t.Fatal("the badge is missing")
 	}
 	got := image.RGBAAt(int(badge.Bounds.X+2), int(badge.Bounds.Y+badge.Bounds.H/2))
-	want := p.Danger.Alpha(0.10).Over(theme.Background)
+	want := p.Danger.Alpha(0.12).Over(theme.Background)
 	for _, channel := range []struct {
 		name      string
 		got, want uint8

@@ -176,7 +176,7 @@ func (a *app) settingsSearchBar(t *ui.Theme, query *ui.Signal[string]) {
 func (a *app) settingsSearchField(query *ui.Signal[string]) {
 	// The field is the app's own search field, not a text field with a
 	// magnifier beside it: Settings is one more list to find something in.
-	field, input := uikit.SearchFieldInput(query, locales.SettingsSearchLabel(), locales.SettingsSearchPlaceholder(), false)
+	field, input := uikit.SearchFieldInput(query, locales.SettingsSearchLabel(), locales.SettingsSearchPlaceholder())
 	field.Style(s.Grow(1), s.MinWidth(240))
 	input.Ref(&a.settingsSearchHandle)
 	// Escape clears a query; on an empty field it is left to the window, so
@@ -304,11 +304,11 @@ func (a *app) settingsSearchResultRow(t *ui.Theme, hit settingsSearchHit) ui.Ele
 		// Down hands the row the keyboard from the field; its own ring is
 		// for a focus the keyboard moved, so show where the keys are even
 		// for an app-requested focus.
-		s.Focused(s.BorderWidth(2), s.BorderColor(uikit.Colors(t).Primary))).Focusable().Role(ui.RoleButton).Label(hit.entry.title)
+		s.Focused(uikit.InnerRing)).Focusable().Role(ui.RoleButton).Label(hit.entry.title)
 	row.OnClick(act(func() { a.revealSetting(id) }))
 	row.Children(func() {
 		if hit.modified {
-			ui.Box().Style(s.Width(3), s.Height(uikit.SettingsRowHeight-t.Space(uikit.SpaceL)), s.NoShrink(true), s.Radius(2), s.Background(uikit.Colors(t).Info))
+			ui.Box().Style(s.Width(3), s.Height(uikit.SettingsRowHeight-t.Space(uikit.SpaceL)), s.NoShrink(true), s.Radius(uikit.RadiusRound), s.Background(uikit.Colors(t).Info))
 		} else {
 			ui.Box().Style(s.Width(3), s.NoShrink(true))
 		}
@@ -440,8 +440,8 @@ func (a *app) toolSearchResults(t *ui.Theme, hits []toolSearchHit) ui.Element {
 	var first ui.Element
 	for _, hit := range hits {
 		row := ui.Row().Key("tool-result:"+hit.key).Style(s.Width(s.Fill), s.MinHeight(uikit.HeightRow), s.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceXL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center),
-			s.Focused(s.BorderWidth(2), s.BorderColor(uikit.Colors(t).Primary)),
-			s.Hover(s.Background(t.SurfaceHover))).
+			s.Focused(uikit.InnerRing),
+			s.Hover(s.Background(uikit.WashHover))).
 			Focusable().Role(ui.RoleButton).Label(hit.kind + ": " + hit.name)
 		if !first.Valid() {
 			first = row

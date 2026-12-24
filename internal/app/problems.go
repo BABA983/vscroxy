@@ -812,7 +812,7 @@ func (a *app) problemsView(t *ui.Theme) {
 			if i > 0 {
 				ui.Divider()
 			}
-			row := ui.Row().Key("problem-group-"+strconv.Itoa(i)).Style(s.Width(s.Fill), s.Height(uikit.HeightRow), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceS)), s.Radius(uikit.RadiusControl), s.Align(s.Center), s.Hover(s.Background(uikit.P.MutedHover))).
+			row := ui.Row().Key("problem-group-"+strconv.Itoa(i)).Style(s.Width(s.Fill), s.Height(uikit.HeightRow), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceS)), s.Radius(uikit.RadiusControl), s.Align(s.Center), s.Hover(s.Background(uikit.WashHover))).
 				Label(locales.ProblemGroup(label))
 			row.Children(func() {
 				icon := statusMoreIcon
@@ -835,9 +835,9 @@ func (a *app) problemsView(t *ui.Theme) {
 			}
 			for offset, m := range g.list {
 				i := g.start + offset
-				row := ui.Row().Key("problem-"+strconv.Itoa(i)).Style(s.Width(s.Fill), s.Height(uikit.HeightRow), s.PaddingStart(t.Space(uikit.SpaceL)+uikit.HeightRowAction+t.Space(uikit.SpaceXL)), s.PaddingEnd(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center), s.Hover(s.Background(uikit.P.MutedHover)))
+				row := ui.Row().Key("problem-"+strconv.Itoa(i)).Style(s.Width(s.Fill), s.Height(uikit.HeightRow), s.PaddingStart(t.Space(uikit.SpaceL)+uikit.HeightRowAction+t.Space(uikit.SpaceXL)), s.PaddingEnd(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center), s.Hover(s.Background(uikit.WashHover)))
 				if i == g.selected {
-					row.Style(s.Background(uikit.P.MutedHover))
+					row.Style(s.Background(uikit.WashChosen), s.Hover(s.Background(uikit.WashChosen)))
 				}
 				row.Children(func() {
 					icon, ink := severityGlyph(m.Severity, t)
@@ -883,7 +883,7 @@ func (a *app) problemCount() int {
 // row's end: the filter field, the severity menu and its dot while a
 // severity is hidden. Closing the panel is the row's shared action.
 func (a *app) problemsPanelActions(t *ui.Theme) {
-	field, input := uikit.PaneSearchFieldInput(bindField(&a.problems.query), locales.FilterProblems(), locales.FilterProblems(), false)
+	field, input := uikit.PaneSearchFieldInput(bindField(&a.problems.query), locales.FilterProblems(), locales.FilterProblems())
 	field.Style(s.Width(uikit.WidthFieldWide), s.Shrink(1), s.MinWidth(uikit.WidthNarrow))
 	input.Ref(&a.problems.filter)
 	if a.problems.focusNext {

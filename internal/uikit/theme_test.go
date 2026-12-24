@@ -129,8 +129,8 @@ func TestSuccessIsNotTheAccent(t *testing.T) {
 // The floating radius scale and shadow layers stay fixed; Dark
 // swaps the ring color and deepens the menu's lower layers.
 func TestFloatingScaleTokens(t *testing.T) {
-	if RadiusMenu != 6 || RadiusCard != 12 || RadiusDialog != 16 {
-		t.Fatalf("radii = %v/%v/%v, want 6/12/16", RadiusMenu, RadiusCard, RadiusDialog)
+	if RadiusMenu != 8 || RadiusCard != 12 || RadiusDialog != 16 {
+		t.Fatalf("radii = %v/%v/%v, want 8/12/16", RadiusMenu, RadiusCard, RadiusDialog)
 	}
 	if len(ShadowPopover.layers) != 3 || ShadowPopover.layers[1] != (shadowLayer{0, 4, 6, -1, mygostyle.RGBA(0, 0, 0, 0.1), mygostyle.RGBA(0, 0, 0, 0.1)}) {
 		t.Fatalf("popover shadow = %+v", ShadowPopover.layers)

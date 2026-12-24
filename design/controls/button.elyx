@@ -123,14 +123,14 @@ export destructive-disabled = frame : destructive {
   }
 }
 
-// SecondaryButton: clear with a hairline; hover and pressed share one face.
-@variants(secondary-hover, secondary-focus, secondary-disabled)
+// SecondaryButton: clear with a hairline, as tall and as round as the primary.
+@variants(secondary-hover, secondary-pressed, secondary-focus, secondary-disabled)
 export secondary = frame {
   top: 96px,
-  height: Sizes.heights.secondary,
+  height: Sizes.heights.control,
   layout: {stack: {align-items: .center, justify-content: .center, item-gap: Sizes.space.s}},
   padding: [1px, 9px, 0px, 9px],
-  corner-radius: Sizes.radii.inner,
+  corner-radius: Sizes.radii.control,
   border: {color: Colors.colors.border, width: Sizes.strokes.hairline},
   children: [glyph, label],
 
@@ -153,7 +153,13 @@ export secondary = frame {
 export secondary-hover = frame : secondary {
   top: 96px,
   left: 120px,
-  fill: Colors.colors.secondary-hover
+  fill: Colors.colors.muted-hover
+}
+
+export secondary-pressed = frame : secondary {
+  top: 96px,
+  left: 480px,
+  fill: Colors.colors.muted-pressed
 }
 
 export secondary-focus = frame : secondary {
@@ -171,12 +177,13 @@ export secondary-disabled = frame : secondary {
   opacity: 0.5
 }
 
-// CompactButton: the same face at 22 points and the meta size.
-@variants(compact-hover, compact-focus, compact-disabled)
+// CompactButton: the same face at 22 points, 4-point corners and the meta size.
+@variants(compact-hover, compact-pressed, compact-focus, compact-disabled)
 export compact = frame : secondary {
   top: 144px,
   height: Sizes.heights.control-small,
   padding: [0px, 9px],
+  corner-radius: Sizes.radii.inner,
 
   label {
     contents: "复制",
@@ -187,7 +194,13 @@ export compact = frame : secondary {
 export compact-hover = frame : compact {
   top: 144px,
   left: 120px,
-  fill: Colors.colors.secondary-hover
+  fill: Colors.colors.muted-hover
+}
+
+export compact-pressed = frame : compact {
+  top: 144px,
+  left: 480px,
+  fill: Colors.colors.muted-pressed
 }
 
 export compact-focus = frame : compact {
@@ -206,7 +219,7 @@ export compact-disabled = frame : compact {
 }
 
 // LinkButton: an inline action with no face until the pointer arrives.
-@variants(link-hover, link-focus, link-disabled)
+@variants(link-hover, link-pressed, link-focus, link-disabled)
 export link = frame {
   top: 192px,
   height: Sizes.heights.control-small,
@@ -234,6 +247,20 @@ export link-hover = frame : link {
   top: 192px,
   left: 120px,
   fill: Colors.colors.muted-hover,
+
+  glyph {
+    fill: Colors.colors.foreground
+  }
+
+  label {
+    fill: Colors.colors.foreground
+  }
+}
+
+export link-pressed = frame : link {
+  top: 192px,
+  left: 480px,
+  fill: Colors.colors.muted-pressed,
 
   glyph {
     fill: Colors.colors.foreground

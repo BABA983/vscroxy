@@ -253,7 +253,7 @@ export profiles = frame {
         }
 
         about = text : Text.meta {
-          contents: "已更新 · 40 days ago"
+          contents: "已更新 · 41 天前"
         }
       }
 
@@ -383,7 +383,7 @@ export profile = frame {
       }
 
       label = text : Text.caption {
-        contents: "第 7 行 · \"10.0.3.4O\" is not an address",
+        contents: "第 7 行 · “10.0.3.4O”不是地址",
         line-height: 0,
         fill: Colors.colors.danger
       }
@@ -402,7 +402,7 @@ export profile = frame {
       }
 
       label = text : Text.caption {
-        contents: "第 3 行 · overrides Default line 1 (10.1.0.8)",
+        contents: "第 3 行 · 覆盖了 Default 第 1 行（10.1.0.8）",
         line-height: 0,
         fill: Colors.colors.warning
       }

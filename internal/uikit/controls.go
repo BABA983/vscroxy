@@ -13,6 +13,18 @@ import (
 
 var checkIcon = lucide.Check()
 
+// InnerRing is the keyboard focus of a row that fills its list from edge to
+// edge, where a ring outside it would be clipped. As a shadow it takes no
+// room, so the row's content stays where it is.
+var InnerRing = s.Shadow(s.BoxShadow{Spread: HairlineWidth, Color: P.Ring, Inset: true})
+
+// markRing is the keyboard focus of a choice control, drawn round its mark
+// alone: a ring round the row would be square and take in the label.
+func markRing(row ui.Element) s.Attr {
+	row.FocusRing(false)
+	return s.When(row.FocusVisible, s.Shadow(s.BoxShadow{Spread: HairlineWidth, Color: P.Ring}))
+}
+
 // Checkbox toggles checked with a label; a click on the box or the label
 // checks it, as does Space while it has the focus.
 func Checkbox(checked *ui.Signal[bool], label string) ui.Element {
@@ -21,7 +33,7 @@ func Checkbox(checked *ui.Signal[bool], label string) ui.Element {
 	row := ui.CheckboxBase(checked).Label(label).Style(s.Gap(t.Space(SpaceM)), s.Align(s.Center))
 	row.Children(func() {
 		box := ui.Box().Style(s.Width(IconLarge), s.Height(IconLarge), s.Radius(RadiusInner), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
-			s.BorderWidth(HairlineWidth), s.BorderColor(P.Primary), s.When(checked.Get, s.Background(P.Primary)))
+			s.BorderWidth(HairlineWidth), s.BorderColor(P.Primary), s.When(checked.Get, s.Background(P.Primary)), markRing(row))
 		box.Children(func() {
 			ui.Show(checked, func() {
 				ui.Icon(checkIcon).Style(s.Width(IconInline), s.Height(IconInline), s.TextColor(P.PrimaryForeground))
@@ -43,7 +55,7 @@ func OutlineCheckbox(checked *ui.Signal[bool], label string) ui.Element {
 	row := ui.CheckboxBase(checked).Label(label).Style(s.Gap(t.Space(SpaceM)), s.Align(s.Center))
 	row.Children(func() {
 		box := ui.Box().Style(s.Width(IconLarge), s.Height(IconLarge), s.Radius(RadiusInner), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
-			s.BorderWidth(HairlineWidth), s.BorderColor(P.MutedForeground.Alpha(0.45)), s.When(checked.Get, s.Background(P.Muted)))
+			s.BorderWidth(HairlineWidth), s.BorderColor(P.MutedForeground.Alpha(0.45)), s.When(checked.Get, s.Background(P.Muted)), markRing(row))
 		box.Children(func() {
 			ui.Show(checked, func() {
 				ui.Icon(checkIcon).Style(s.Width(IconInline), s.Height(IconInline), s.TextColor(s.Palette.Text))
@@ -63,7 +75,7 @@ func CompactRadio[T comparable](selected *ui.Signal[T], value T, label string) u
 	t := ui.Untrack(c.Theme)
 	row := ui.RadioBase(selected, value).Label(label).Style(s.Gap(t.Space(SpaceS)), s.Align(s.Center))
 	row.Children(func() {
-		radioMark(selected, value, IconInline)
+		radioMark(row, selected, value, IconInline)
 		if label != "" {
 			Small(label)
 		}
@@ -78,7 +90,7 @@ func Radio[T comparable](selected *ui.Signal[T], value T, label string) ui.Eleme
 	t := ui.Untrack(c.Theme)
 	row := ui.RadioBase(selected, value).Label(label).Style(s.Gap(t.Space(SpaceM)), s.Align(s.Center))
 	row.Children(func() {
-		radioMark(selected, value, IconLarge)
+		radioMark(row, selected, value, IconLarge)
 		if label != "" {
 			Body(label)
 		}
@@ -88,10 +100,10 @@ func Radio[T comparable](selected *ui.Signal[T], value T, label string) ui.Eleme
 
 // radioMark is a radio button's round mark of size: a Primary ring, filled
 // with a PrimaryForeground dot at its center while value is the one selected.
-func radioMark[T comparable](selected *ui.Signal[T], value T, size float32) {
+func radioMark[T comparable](row ui.Element, selected *ui.Signal[T], value T, size float32) {
 	on := func() bool { return selected.Get() == value }
 	dot := ui.Box().Style(s.Width(size), s.Height(size), s.Radius(size/2), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
-		s.BorderWidth(HairlineWidth), s.BorderColor(P.Primary), s.When(on, s.Background(P.Primary)))
+		s.BorderWidth(HairlineWidth), s.BorderColor(P.Primary), s.When(on, s.Background(P.Primary)), markRing(row))
 	dot.Children(func() {
 		ui.Show(on, func() {
 			ui.Box().Style(s.Width(DotSize), s.Height(DotSize), s.Radius(DotSize/2), s.Background(P.PrimaryForeground))

@@ -24,7 +24,7 @@ func (r queryRange) choices(q string, suggestions []querySuggestion, out []query
 }
 
 func queryRow(t *ui.Theme, item ui.Element, choice queryChoice) {
-	item.Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)),
+	item.Style(style.Height(uikit.MenuRowHeight), style.Padding(0, t.Space(uikit.SpaceM)),
 		style.Gap(t.Space(uikit.SpaceL)), style.Radius(uikit.RadiusInner), style.Align(style.Center),
 		style.Checked(style.Background(uikit.P.Accent), style.TextColor(style.Palette.Text)),
 		style.Hover(style.Background(style.Palette.SurfaceHover))).Children(func() {

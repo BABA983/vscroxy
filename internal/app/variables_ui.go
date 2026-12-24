@@ -208,7 +208,7 @@ func (a *app) variableTableRow(rows *[]variableRow, item variableRowItem, opts v
 		}
 		ui.Box().Style(s.Basis(0), s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 1, 0, 0)).Children(func() {
 			ui.Show(observeValue(func() bool { return opts.reveal != "" && r.Name == opts.reveal }).Get, func() {
-				ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0), s.Background(uikit.Colors(t).MutedHover))
+				ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0), s.Background(uikit.WashChosen))
 			})
 			field := variableGridInput(&r.Name, "name", locales.VariableName(i+1))
 			variableCellBorder(t, field, false, false)

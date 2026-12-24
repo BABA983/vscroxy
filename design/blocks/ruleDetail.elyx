@@ -17,8 +17,8 @@ import "resources/icons/plus.svg" as plus-glyph
 import "resources/icons/replace.svg" as replace-glyph
 import "resources/icons/x.svg" as x-glyph
 
-// The editor beside the list, 361 wide. The labels are 12-point muted ink,
-// yet 应用 is 13-point body ink. A header longer than its field is cut there.
+// The editor beside the list, 361 wide. The labels are 12-point muted ink.
+// A header longer than its field is cut there.
 export forward = frame {
   left: 0px,
   top: 0px,
@@ -100,9 +100,9 @@ export forward = frame {
         }
       }
 
-      app-name = text : Text.body {
+      app-name = text : Text.small {
         contents: "应用",
-        line-height: Sizes.line-heights.body-chinese
+        fill: Colors.colors.muted-foreground
       }
 
       app = frame : Field.field {

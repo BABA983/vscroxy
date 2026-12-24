@@ -97,8 +97,9 @@ func SettingRow(o SettingRowOptions) ui.Element {
 }
 
 // SettingsCard groups related rows in one canvas card, its legend above it.
-// A row is at least 44 points high, with its title and one line of
-// description on the left and its control on the right.
+// A row is at least SettingsRowHeight high, with its title and one line of
+// description on the left and its control on the right. The card draws the
+// line between two rows; a row draws none of its own.
 func SettingsCard(legend string, rows func()) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
@@ -106,7 +107,8 @@ func SettingsCard(legend string, rows func()) ui.Element {
 		if legend != "" {
 			Label(legend)
 		}
-		ui.Column().Style(s.Width(s.Fill), s.Overflow(s.Clip), s.Radius(RadiusCard), s.Background(P.Background), s.BorderWidth(HairlineWidth), s.BorderColor(P.Border)).Children(rows)
+		ui.Column().Style(s.Width(s.Fill), s.Overflow(s.Clip), s.Radius(RadiusCard), s.Background(P.Background), s.BorderWidth(HairlineWidth), s.BorderColor(P.Border)).
+			Dividers(s.Rule{Width: HairlineWidth, Color: P.Border}).Children(rows)
 	})
 }
 
@@ -119,14 +121,13 @@ func SettingsCard(legend string, rows func()) ui.Element {
 func SettingsCardRowWithReset[M ui.BoolValue](title, description string, modified M, control func(), menu func(*ui.Menu), tip ...string) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	row := ui.Row().Style(s.Width(s.Fill), s.MinHeight(SettingsRowHeight), s.Padding(CardRowPaddingY, CardPaddingX), s.Gap(t.Space(SpaceM)), s.Align(s.Center), s.BorderColor(s.Palette.
-		Border), s.BorderWidth(0, 0, 1, 0))
+	row := ui.Row().Style(s.Width(s.Fill), s.MinHeight(SettingsRowHeight), s.Padding(CardRowPaddingY, CardPaddingX), s.Gap(t.Space(SpaceM)), s.Align(s.Center))
 	row.Children(func() {
 		// The marker sits on the card's own edge, out of the row's layout: every
 		// row keeps the same inset whether or not its setting is modified, so
 		// titles in one card line up.
 		ui.Show(modified, func() {
-			ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(t.Space(SpaceS)), s.Bottom(t.Space(SpaceS)), s.Width(3), s.Radius(2), s.Background(P.Info))
+			ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(t.Space(SpaceS)), s.Bottom(t.Space(SpaceS)), s.Width(3), s.Radius(RadiusRound), s.Background(P.Info))
 		})
 		head := ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(0))
 		head.Children(func() {
@@ -156,11 +157,10 @@ func SettingsCardRowWithReset[M ui.BoolValue](title, description string, modifie
 func SettingsCardBlockWithReset[M ui.BoolValue](title, description string, modified M, content func(), menu func(*ui.Menu), tip ...string) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	block := ui.Column().Style(s.Width(s.Fill), s.Padding(CardRowPaddingY, CardPaddingX), s.Gap(t.Space(SpaceM)), s.BorderColor(s.Palette.
-		Border), s.BorderWidth(0, 0, 1, 0))
+	block := ui.Column().Style(s.Width(s.Fill), s.Padding(CardRowPaddingY, CardPaddingX), s.Gap(t.Space(SpaceM)))
 	block.Children(func() {
 		ui.Show(modified, func() {
-			ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(t.Space(SpaceS)), s.Bottom(t.Space(SpaceS)), s.Width(3), s.Radius(2), s.Background(P.Info))
+			ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(t.Space(SpaceS)), s.Bottom(t.Space(SpaceS)), s.Width(3), s.Radius(RadiusRound), s.Background(P.Info))
 		})
 		ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceM))).Children(func() {
 			head := ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(0))
@@ -194,8 +194,7 @@ func SettingsCardBlockWithReset[M ui.BoolValue](title, description string, modif
 func SettingsCardRow(title, description string, control func(), tip ...string) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	row := ui.Row().Style(s.Width(s.Fill), s.MinHeight(SettingsRowHeight), s.Padding(CardRowPaddingY, CardPaddingX), s.Gap(t.Space(SpaceXL)), s.Align(s.Center), s.BorderColor(s.Palette.
-		Border), s.BorderWidth(0, 0, 1, 0))
+	row := ui.Row().Style(s.Width(s.Fill), s.MinHeight(SettingsRowHeight), s.Padding(CardRowPaddingY, CardPaddingX), s.Gap(t.Space(SpaceXL)), s.Align(s.Center))
 	row.Children(func() {
 		head := ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(0))
 		head.Children(func() {
@@ -221,8 +220,7 @@ func SettingsCardRow(title, description string, control func(), tip ...string) u
 func SettingsCardBlock(title, description string, content func(), tip ...string) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	block := ui.Column().Style(s.Width(s.Fill), s.Padding(CardRowPaddingY, CardPaddingX), s.Gap(t.Space(SpaceM)), s.BorderColor(s.Palette.
-		Border), s.BorderWidth(0, 0, 1, 0))
+	block := ui.Column().Style(s.Width(s.Fill), s.Padding(CardRowPaddingY, CardPaddingX), s.Gap(t.Space(SpaceM)))
 	block.Children(func() {
 		if title != "" || description != "" {
 			head := ui.Column().Style(s.Gap(0))

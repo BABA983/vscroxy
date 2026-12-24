@@ -153,7 +153,7 @@ func unicodeRevealSpans(raw string, highlights []unicodechars.Highlight, t *ui.T
 		chip = fmt.Appendf(chip, "%c+%04X", 'U', highlight.CodePoint)
 		spans = append(spans, ui.Span{
 			Text:  string(chip),
-			Style: s.Of(s.Font(uikit.FontMono), s.FontSize(uikit.Scaled(uikit.TextMeta)), s.TextColor(t.Warning), s.Background(t.Warning.Alpha(0.14)), s.Radius(uikit.RadiusInner), s.Padding(uikit.Scaled(2), uikit.Scaled(4))),
+			Style: s.Of(s.Font(uikit.FontMono), s.FontSize(uikit.Scaled(uikit.TextMeta)), s.TextColor(t.Warning), s.Background(uikit.WashStatus(t.Warning)), s.Radius(uikit.RadiusInner), s.Padding(uikit.Scaled(2), uikit.Scaled(4))),
 		})
 		at = highlight.End
 	}

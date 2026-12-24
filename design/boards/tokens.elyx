@@ -107,9 +107,6 @@ export tokens = frame {
     role-scrim,
     role-scrim-name,
     role-scrim-use,
-    role-shadow,
-    role-shadow-name,
-    role-shadow-use,
     role-shadow-ring,
     role-shadow-ring-name,
     role-shadow-ring-use,
@@ -167,22 +164,10 @@ export tokens = frame {
     code-editor-warning-use,
     states-section,
     states-note,
-    state-tab-hover-under,
-    state-tab-hover,
-    state-tab-hover-name,
-    state-tab-hover-use,
     state-wash-hover-under,
     state-wash-hover,
     state-wash-hover-name,
     state-wash-hover-use,
-    state-secondary-hover-under,
-    state-secondary-hover,
-    state-secondary-hover-name,
-    state-secondary-hover-use,
-    state-tab-active-under,
-    state-tab-active,
-    state-tab-active-name,
-    state-tab-active-use,
     state-wash-chosen-dim-under,
     state-wash-chosen-dim,
     state-wash-chosen-dim-name,
@@ -207,10 +192,6 @@ export tokens = frame {
     state-muted-pressed,
     state-muted-pressed-name,
     state-muted-pressed-use,
-    state-sidebar-divider-hover-under,
-    state-sidebar-divider-hover,
-    state-sidebar-divider-hover-name,
-    state-sidebar-divider-hover-use,
     state-field-edge-under,
     state-field-edge,
     state-field-edge-name,
@@ -219,10 +200,14 @@ export tokens = frame {
     state-find-toggle-edge,
     state-find-toggle-edge-name,
     state-find-toggle-edge-use,
-    state-split-hover-under,
-    state-split-hover,
-    state-split-hover-name,
-    state-split-hover-use,
+    state-wash-divider-under,
+    state-wash-divider,
+    state-wash-divider-name,
+    state-wash-divider-use,
+    state-wash-hit-under,
+    state-wash-hit,
+    state-wash-hit-name,
+    state-wash-hit-use,
     state-outline-check-edge-under,
     state-outline-check-edge,
     state-outline-check-edge-name,
@@ -295,10 +280,6 @@ export tokens = frame {
     height-menu-row-name,
     height-footer,
     height-footer-name,
-    height-secondary,
-    height-secondary-name,
-    height-menu-command,
-    height-menu-command-name,
     height-grid-row,
     height-grid-row-name,
     height-row,
@@ -318,6 +299,8 @@ export tokens = frame {
     radius-section,
     radius-tip,
     radius-tip-name,
+    radius-tight,
+    radius-tight-name,
     radius-inner,
     radius-inner-name,
     radius-control,
@@ -330,6 +313,8 @@ export tokens = frame {
     radius-card-name,
     radius-dialog,
     radius-dialog-name,
+    radius-round,
+    radius-round-name,
     stroke-section,
     stroke-hairline,
     stroke-hairline-name,
@@ -353,8 +338,8 @@ export tokens = frame {
     shadow-toast-name,
     shadow-dialog,
     shadow-dialog-name,
-    shadow-confirm,
-    shadow-confirm-name,
+    shadow-pick,
+    shadow-pick-name,
     shadow-panel,
     shadow-panel-name,
     icon-size-section,
@@ -1117,34 +1102,8 @@ export tokens = frame {
     height: 16px
   }
 
-  role-shadow = frame {
-    left: 544px,
-    top: 348px,
-    width: 112px,
-    height: 48px,
-    corner-radius: Sizes.radii.control,
-    fill: Colors.colors.shadow,
-    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
-  }
-
-  role-shadow-name = text : Text.meta {
-    left: 544px,
-    top: 401px,
-    contents: "shadow",
-    line-height: 0,
-    height: 16px
-  }
-
-  role-shadow-use = text : Text.meta {
-    left: 544px,
-    top: 416px,
-    contents: "通用阴影",
-    line-height: 0,
-    height: 16px
-  }
-
   role-shadow-ring = frame {
-    left: 670px,
+    left: 544px,
     top: 348px,
     width: 112px,
     height: 48px,
@@ -1154,7 +1113,7 @@ export tokens = frame {
   }
 
   role-shadow-ring-name = text : Text.meta {
-    left: 670px,
+    left: 544px,
     top: 401px,
     contents: "shadow-ring",
     line-height: 0,
@@ -1162,7 +1121,7 @@ export tokens = frame {
   }
 
   role-shadow-ring-use = text : Text.meta {
-    left: 670px,
+    left: 544px,
     top: 416px,
     contents: "浮层外圈",
     line-height: 0,
@@ -1170,7 +1129,7 @@ export tokens = frame {
   }
 
   role-shadow-kbd-ring = frame {
-    left: 796px,
+    left: 670px,
     top: 348px,
     width: 112px,
     height: 48px,
@@ -1180,7 +1139,7 @@ export tokens = frame {
   }
 
   role-shadow-kbd-ring-name = text : Text.meta {
-    left: 796px,
+    left: 670px,
     top: 401px,
     contents: "shadow-kbd-ring",
     line-height: 0,
@@ -1188,7 +1147,7 @@ export tokens = frame {
   }
 
   role-shadow-kbd-ring-use = text : Text.meta {
-    left: 796px,
+    left: 670px,
     top: 416px,
     contents: "键帽外圈",
     line-height: 0,
@@ -1196,7 +1155,7 @@ export tokens = frame {
   }
 
   role-shadow-layer = frame {
-    left: 922px,
+    left: 796px,
     top: 348px,
     width: 112px,
     height: 48px,
@@ -1206,7 +1165,7 @@ export tokens = frame {
   }
 
   role-shadow-layer-name = text : Text.meta {
-    left: 922px,
+    left: 796px,
     top: 401px,
     contents: "shadow-layer",
     line-height: 0,
@@ -1214,7 +1173,7 @@ export tokens = frame {
   }
 
   role-shadow-layer-use = text : Text.meta {
-    left: 922px,
+    left: 796px,
     top: 416px,
     contents: "浮层阴影",
     line-height: 0,
@@ -1222,7 +1181,7 @@ export tokens = frame {
   }
 
   role-shadow-menu-near = frame {
-    left: 1048px,
+    left: 922px,
     top: 348px,
     width: 112px,
     height: 48px,
@@ -1232,7 +1191,7 @@ export tokens = frame {
   }
 
   role-shadow-menu-near-name = text : Text.meta {
-    left: 1048px,
+    left: 922px,
     top: 401px,
     contents: "shadow-menu-near",
     line-height: 0,
@@ -1240,7 +1199,7 @@ export tokens = frame {
   }
 
   role-shadow-menu-near-use = text : Text.meta {
-    left: 1048px,
+    left: 922px,
     top: 416px,
     contents: "菜单近阴影",
     line-height: 0,
@@ -1248,7 +1207,7 @@ export tokens = frame {
   }
 
   role-shadow-menu-far = frame {
-    left: 1174px,
+    left: 1048px,
     top: 348px,
     width: 112px,
     height: 48px,
@@ -1258,7 +1217,7 @@ export tokens = frame {
   }
 
   role-shadow-menu-far-name = text : Text.meta {
-    left: 1174px,
+    left: 1048px,
     top: 401px,
     contents: "shadow-menu-far",
     line-height: 0,
@@ -1266,7 +1225,7 @@ export tokens = frame {
   }
 
   role-shadow-menu-far-use = text : Text.meta {
-    left: 1174px,
+    left: 1048px,
     top: 416px,
     contents: "菜单远阴影",
     line-height: 0,
@@ -1274,7 +1233,7 @@ export tokens = frame {
   }
 
   role-swatch-text = frame {
-    left: 1300px,
+    left: 1174px,
     top: 348px,
     width: 112px,
     height: 48px,
@@ -1284,7 +1243,7 @@ export tokens = frame {
   }
 
   role-swatch-text-name = text : Text.meta {
-    left: 1300px,
+    left: 1174px,
     top: 401px,
     contents: "swatch-text",
     line-height: 0,
@@ -1292,7 +1251,7 @@ export tokens = frame {
   }
 
   role-swatch-text-use = text : Text.meta {
-    left: 1300px,
+    left: 1174px,
     top: 416px,
     contents: "色块上的勾",
     line-height: 0,
@@ -1630,43 +1589,8 @@ export tokens = frame {
     fill: Colors.colors.muted-foreground
   }
 
-  state-tab-hover-under = frame {
-    left: 40px,
-    top: 664px,
-    width: 112px,
-    height: 48px,
-    corner-radius: Sizes.radii.control,
-    fill: Colors.colors.background
-  }
-
-  state-tab-hover = frame {
-    left: 40px,
-    top: 664px,
-    width: 112px,
-    height: 48px,
-    corner-radius: Sizes.radii.control,
-    fill: Colors.colors.tab-hover,
-    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
-  }
-
-  state-tab-hover-name = text : Text.meta {
-    left: 40px,
-    top: 717px,
-    contents: "tab-hover",
-    line-height: 0,
-    height: 16px
-  }
-
-  state-tab-hover-use = text : Text.meta {
-    left: 40px,
-    top: 732px,
-    contents: "文档标签悬停 3%",
-    line-height: 0,
-    height: 16px
-  }
-
   state-wash-hover-under = frame {
-    left: 166px,
+    left: 40px,
     top: 664px,
     width: 112px,
     height: 48px,
@@ -1675,7 +1599,7 @@ export tokens = frame {
   }
 
   state-wash-hover = frame {
-    left: 166px,
+    left: 40px,
     top: 664px,
     width: 112px,
     height: 48px,
@@ -1685,7 +1609,7 @@ export tokens = frame {
   }
 
   state-wash-hover-name = text : Text.meta {
-    left: 166px,
+    left: 40px,
     top: 717px,
     contents: "wash-hover",
     line-height: 0,
@@ -1693,85 +1617,15 @@ export tokens = frame {
   }
 
   state-wash-hover-use = text : Text.meta {
-    left: 166px,
+    left: 40px,
     top: 732px,
-    contents: "行、窗格标签悬停 4%",
-    line-height: 0,
-    height: 16px
-  }
-
-  state-secondary-hover-under = frame {
-    left: 292px,
-    top: 664px,
-    width: 112px,
-    height: 48px,
-    corner-radius: Sizes.radii.control,
-    fill: Colors.colors.background
-  }
-
-  state-secondary-hover = frame {
-    left: 292px,
-    top: 664px,
-    width: 112px,
-    height: 48px,
-    corner-radius: Sizes.radii.control,
-    fill: Colors.colors.secondary-hover,
-    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
-  }
-
-  state-secondary-hover-name = text : Text.meta {
-    left: 292px,
-    top: 717px,
-    contents: "secondary-hover",
-    line-height: 0,
-    height: 16px
-  }
-
-  state-secondary-hover-use = text : Text.meta {
-    left: 292px,
-    top: 732px,
-    contents: "次按钮悬停 5%",
-    line-height: 0,
-    height: 16px
-  }
-
-  state-tab-active-under = frame {
-    left: 418px,
-    top: 664px,
-    width: 112px,
-    height: 48px,
-    corner-radius: Sizes.radii.control,
-    fill: Colors.colors.background
-  }
-
-  state-tab-active = frame {
-    left: 418px,
-    top: 664px,
-    width: 112px,
-    height: 48px,
-    corner-radius: Sizes.radii.control,
-    fill: Colors.colors.tab-active,
-    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
-  }
-
-  state-tab-active-name = text : Text.meta {
-    left: 418px,
-    top: 717px,
-    contents: "tab-active",
-    line-height: 0,
-    height: 16px
-  }
-
-  state-tab-active-use = text : Text.meta {
-    left: 418px,
-    top: 732px,
-    contents: "当前文档标签 5%",
+    contents: "行、标签悬停 4%",
     line-height: 0,
     height: 16px
   }
 
   state-wash-chosen-dim-under = frame {
-    left: 544px,
+    left: 166px,
     top: 664px,
     width: 112px,
     height: 48px,
@@ -1780,7 +1634,7 @@ export tokens = frame {
   }
 
   state-wash-chosen-dim = frame {
-    left: 544px,
+    left: 166px,
     top: 664px,
     width: 112px,
     height: 48px,
@@ -1790,7 +1644,7 @@ export tokens = frame {
   }
 
   state-wash-chosen-dim-name = text : Text.meta {
-    left: 544px,
+    left: 166px,
     top: 717px,
     contents: "wash-chosen-dim",
     line-height: 0,
@@ -1798,7 +1652,7 @@ export tokens = frame {
   }
 
   state-wash-chosen-dim-use = text : Text.meta {
-    left: 544px,
+    left: 166px,
     top: 732px,
     contents: "选中，失焦 6%",
     line-height: 0,
@@ -1806,7 +1660,7 @@ export tokens = frame {
   }
 
   state-muted-under = frame {
-    left: 670px,
+    left: 292px,
     top: 664px,
     width: 112px,
     height: 48px,
@@ -1815,7 +1669,7 @@ export tokens = frame {
   }
 
   state-muted = frame {
-    left: 670px,
+    left: 292px,
     top: 664px,
     width: 112px,
     height: 48px,
@@ -1825,7 +1679,7 @@ export tokens = frame {
   }
 
   state-muted-name = text : Text.meta {
-    left: 670px,
+    left: 292px,
     top: 717px,
     contents: "muted",
     line-height: 0,
@@ -1833,7 +1687,7 @@ export tokens = frame {
   }
 
   state-muted-use = text : Text.meta {
-    left: 670px,
+    left: 292px,
     top: 732px,
     contents: "静态弱底 7%",
     line-height: 0,
@@ -1841,7 +1695,7 @@ export tokens = frame {
   }
 
   state-accent-under = frame {
-    left: 796px,
+    left: 418px,
     top: 664px,
     width: 112px,
     height: 48px,
@@ -1850,7 +1704,7 @@ export tokens = frame {
   }
 
   state-accent = frame {
-    left: 796px,
+    left: 418px,
     top: 664px,
     width: 112px,
     height: 48px,
@@ -1860,7 +1714,7 @@ export tokens = frame {
   }
 
   state-accent-name = text : Text.meta {
-    left: 796px,
+    left: 418px,
     top: 717px,
     contents: "accent",
     line-height: 0,
@@ -1868,7 +1722,7 @@ export tokens = frame {
   }
 
   state-accent-use = text : Text.meta {
-    left: 796px,
+    left: 418px,
     top: 732px,
     contents: "菜单悬停 7%",
     line-height: 0,
@@ -1876,7 +1730,7 @@ export tokens = frame {
   }
 
   state-wash-chosen-under = frame {
-    left: 922px,
+    left: 544px,
     top: 664px,
     width: 112px,
     height: 48px,
@@ -1885,7 +1739,7 @@ export tokens = frame {
   }
 
   state-wash-chosen = frame {
-    left: 922px,
+    left: 544px,
     top: 664px,
     width: 112px,
     height: 48px,
@@ -1895,7 +1749,7 @@ export tokens = frame {
   }
 
   state-wash-chosen-name = text : Text.meta {
-    left: 922px,
+    left: 544px,
     top: 717px,
     contents: "wash-chosen",
     line-height: 0,
@@ -1903,7 +1757,7 @@ export tokens = frame {
   }
 
   state-wash-chosen-use = text : Text.meta {
-    left: 922px,
+    left: 544px,
     top: 732px,
     contents: "选中 9%",
     line-height: 0,
@@ -1911,7 +1765,7 @@ export tokens = frame {
   }
 
   state-muted-hover-under = frame {
-    left: 1048px,
+    left: 670px,
     top: 664px,
     width: 112px,
     height: 48px,
@@ -1920,7 +1774,7 @@ export tokens = frame {
   }
 
   state-muted-hover = frame {
-    left: 1048px,
+    left: 670px,
     top: 664px,
     width: 112px,
     height: 48px,
@@ -1930,7 +1784,7 @@ export tokens = frame {
   }
 
   state-muted-hover-name = text : Text.meta {
-    left: 1048px,
+    left: 670px,
     top: 717px,
     contents: "muted-hover",
     line-height: 0,
@@ -1938,15 +1792,15 @@ export tokens = frame {
   }
 
   state-muted-hover-use = text : Text.meta {
-    left: 1048px,
+    left: 670px,
     top: 732px,
-    contents: "安静按钮悬停 11%",
+    contents: "按钮悬停 7%",
     line-height: 0,
     height: 16px
   }
 
   state-muted-pressed-under = frame {
-    left: 1174px,
+    left: 796px,
     top: 664px,
     width: 112px,
     height: 48px,
@@ -1955,7 +1809,7 @@ export tokens = frame {
   }
 
   state-muted-pressed = frame {
-    left: 1174px,
+    left: 796px,
     top: 664px,
     width: 112px,
     height: 48px,
@@ -1965,7 +1819,7 @@ export tokens = frame {
   }
 
   state-muted-pressed-name = text : Text.meta {
-    left: 1174px,
+    left: 796px,
     top: 717px,
     contents: "muted-pressed",
     line-height: 0,
@@ -1973,50 +1827,15 @@ export tokens = frame {
   }
 
   state-muted-pressed-use = text : Text.meta {
-    left: 1174px,
+    left: 796px,
     top: 732px,
-    contents: "安静按钮按下 15%",
-    line-height: 0,
-    height: 16px
-  }
-
-  state-sidebar-divider-hover-under = frame {
-    left: 1300px,
-    top: 664px,
-    width: 112px,
-    height: 48px,
-    corner-radius: Sizes.radii.control,
-    fill: Colors.colors.background
-  }
-
-  state-sidebar-divider-hover = frame {
-    left: 1300px,
-    top: 664px,
-    width: 112px,
-    height: 48px,
-    corner-radius: Sizes.radii.control,
-    fill: Colors.colors.sidebar-divider-hover,
-    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
-  }
-
-  state-sidebar-divider-hover-name = text : Text.meta {
-    left: 1300px,
-    top: 717px,
-    contents: "sidebar-divider-hover",
-    line-height: 0,
-    height: 16px
-  }
-
-  state-sidebar-divider-hover-use = text : Text.meta {
-    left: 1300px,
-    top: 732px,
-    contents: "侧栏分区线 14%",
+    contents: "按下 11%",
     line-height: 0,
     height: 16px
   }
 
   state-field-edge-under = frame {
-    left: 1426px,
+    left: 922px,
     top: 664px,
     width: 112px,
     height: 48px,
@@ -2025,7 +1844,7 @@ export tokens = frame {
   }
 
   state-field-edge = frame {
-    left: 1426px,
+    left: 922px,
     top: 664px,
     width: 112px,
     height: 48px,
@@ -2035,7 +1854,7 @@ export tokens = frame {
   }
 
   state-field-edge-name = text : Text.meta {
-    left: 1426px,
+    left: 922px,
     top: 717px,
     contents: "field-edge",
     line-height: 0,
@@ -2043,7 +1862,7 @@ export tokens = frame {
   }
 
   state-field-edge-use = text : Text.meta {
-    left: 1426px,
+    left: 922px,
     top: 732px,
     contents: "输入框边 15%",
     line-height: 0,
@@ -2051,8 +1870,8 @@ export tokens = frame {
   }
 
   state-find-toggle-edge-under = frame {
-    left: 40px,
-    top: 764px,
+    left: 1048px,
+    top: 664px,
     width: 112px,
     height: 48px,
     corner-radius: Sizes.radii.control,
@@ -2060,8 +1879,8 @@ export tokens = frame {
   }
 
   state-find-toggle-edge = frame {
-    left: 40px,
-    top: 764px,
+    left: 1048px,
+    top: 664px,
     width: 112px,
     height: 48px,
     corner-radius: Sizes.radii.control,
@@ -2070,59 +1889,94 @@ export tokens = frame {
   }
 
   state-find-toggle-edge-name = text : Text.meta {
-    left: 40px,
-    top: 817px,
+    left: 1048px,
+    top: 717px,
     contents: "find-toggle-edge",
     line-height: 0,
     height: 16px
   }
 
   state-find-toggle-edge-use = text : Text.meta {
-    left: 40px,
-    top: 832px,
+    left: 1048px,
+    top: 732px,
     contents: "查找选项边 28%",
     line-height: 0,
     height: 16px
   }
 
-  state-split-hover-under = frame {
-    left: 166px,
-    top: 764px,
+  state-wash-divider-under = frame {
+    left: 1174px,
+    top: 664px,
     width: 112px,
     height: 48px,
     corner-radius: Sizes.radii.control,
     fill: Colors.colors.background
   }
 
-  state-split-hover = frame {
-    left: 166px,
-    top: 764px,
+  state-wash-divider = frame {
+    left: 1174px,
+    top: 664px,
     width: 112px,
     height: 48px,
     corner-radius: Sizes.radii.control,
-    fill: Colors.colors.split-hover,
+    fill: Colors.colors.wash-divider,
     border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
   }
 
-  state-split-hover-name = text : Text.meta {
-    left: 166px,
-    top: 817px,
-    contents: "split-hover",
+  state-wash-divider-name = text : Text.meta {
+    left: 1174px,
+    top: 717px,
+    contents: "wash-divider",
     line-height: 0,
     height: 16px
   }
 
-  state-split-hover-use = text : Text.meta {
-    left: 166px,
-    top: 832px,
-    contents: "分栏拖动线 32%",
+  state-wash-divider-use = text : Text.meta {
+    left: 1174px,
+    top: 732px,
+    contents: "拖动线 32%",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-wash-hit-under = frame {
+    left: 1300px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.background
+  }
+
+  state-wash-hit = frame {
+    left: 1300px,
+    top: 664px,
+    width: 112px,
+    height: 48px,
+    corner-radius: Sizes.radii.control,
+    fill: Colors.colors.wash-hit,
+    border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
+  }
+
+  state-wash-hit-name = text : Text.meta {
+    left: 1300px,
+    top: 717px,
+    contents: "wash-hit",
+    line-height: 0,
+    height: 16px
+  }
+
+  state-wash-hit-use = text : Text.meta {
+    left: 1300px,
+    top: 732px,
+    contents: "搜索命中 25%",
     line-height: 0,
     height: 16px
   }
 
   state-outline-check-edge-under = frame {
-    left: 292px,
-    top: 764px,
+    left: 1426px,
+    top: 664px,
     width: 112px,
     height: 48px,
     corner-radius: Sizes.radii.control,
@@ -2130,8 +1984,8 @@ export tokens = frame {
   }
 
   state-outline-check-edge = frame {
-    left: 292px,
-    top: 764px,
+    left: 1426px,
+    top: 664px,
     width: 112px,
     height: 48px,
     corner-radius: Sizes.radii.control,
@@ -2140,23 +1994,23 @@ export tokens = frame {
   }
 
   state-outline-check-edge-name = text : Text.meta {
-    left: 292px,
-    top: 817px,
+    left: 1426px,
+    top: 717px,
     contents: "outline-check-edge",
     line-height: 0,
     height: 16px
   }
 
   state-outline-check-edge-use = text : Text.meta {
-    left: 292px,
-    top: 832px,
+    left: 1426px,
+    top: 732px,
     contents: "描边勾选框 45%",
     line-height: 0,
     height: 16px
   }
 
   state-switch-off-under = frame {
-    left: 418px,
+    left: 40px,
     top: 764px,
     width: 112px,
     height: 48px,
@@ -2165,7 +2019,7 @@ export tokens = frame {
   }
 
   state-switch-off = frame {
-    left: 418px,
+    left: 40px,
     top: 764px,
     width: 112px,
     height: 48px,
@@ -2175,7 +2029,7 @@ export tokens = frame {
   }
 
   state-switch-off-name = text : Text.meta {
-    left: 418px,
+    left: 40px,
     top: 817px,
     contents: "switch-off",
     line-height: 0,
@@ -2183,7 +2037,7 @@ export tokens = frame {
   }
 
   state-switch-off-use = text : Text.meta {
-    left: 418px,
+    left: 40px,
     top: 832px,
     contents: "开关关闭 20%",
     line-height: 0,
@@ -2191,7 +2045,7 @@ export tokens = frame {
   }
 
   state-scroll-thumb-under = frame {
-    left: 544px,
+    left: 166px,
     top: 764px,
     width: 112px,
     height: 48px,
@@ -2200,7 +2054,7 @@ export tokens = frame {
   }
 
   state-scroll-thumb = frame {
-    left: 544px,
+    left: 166px,
     top: 764px,
     width: 112px,
     height: 48px,
@@ -2210,7 +2064,7 @@ export tokens = frame {
   }
 
   state-scroll-thumb-name = text : Text.meta {
-    left: 544px,
+    left: 166px,
     top: 817px,
     contents: "scroll-thumb",
     line-height: 0,
@@ -2218,7 +2072,7 @@ export tokens = frame {
   }
 
   state-scroll-thumb-use = text : Text.meta {
-    left: 544px,
+    left: 166px,
     top: 832px,
     contents: "滚动条 40%",
     line-height: 0,
@@ -2226,7 +2080,7 @@ export tokens = frame {
   }
 
   state-scroll-thumb-hover-under = frame {
-    left: 670px,
+    left: 292px,
     top: 764px,
     width: 112px,
     height: 48px,
@@ -2235,7 +2089,7 @@ export tokens = frame {
   }
 
   state-scroll-thumb-hover = frame {
-    left: 670px,
+    left: 292px,
     top: 764px,
     width: 112px,
     height: 48px,
@@ -2245,7 +2099,7 @@ export tokens = frame {
   }
 
   state-scroll-thumb-hover-name = text : Text.meta {
-    left: 670px,
+    left: 292px,
     top: 817px,
     contents: "scroll-thumb-hover",
     line-height: 0,
@@ -2253,7 +2107,7 @@ export tokens = frame {
   }
 
   state-scroll-thumb-hover-use = text : Text.meta {
-    left: 670px,
+    left: 292px,
     top: 832px,
     contents: "滚动条悬停 70%",
     line-height: 0,
@@ -2261,7 +2115,7 @@ export tokens = frame {
   }
 
   state-scroll-thumb-active-under = frame {
-    left: 796px,
+    left: 418px,
     top: 764px,
     width: 112px,
     height: 48px,
@@ -2270,7 +2124,7 @@ export tokens = frame {
   }
 
   state-scroll-thumb-active = frame {
-    left: 796px,
+    left: 418px,
     top: 764px,
     width: 112px,
     height: 48px,
@@ -2280,7 +2134,7 @@ export tokens = frame {
   }
 
   state-scroll-thumb-active-name = text : Text.meta {
-    left: 796px,
+    left: 418px,
     top: 817px,
     contents: "scroll-thumb-active",
     line-height: 0,
@@ -2288,7 +2142,7 @@ export tokens = frame {
   }
 
   state-scroll-thumb-active-use = text : Text.meta {
-    left: 796px,
+    left: 418px,
     top: 832px,
     contents: "滚动条拖动 40%",
     line-height: 0,
@@ -2670,7 +2524,7 @@ export tokens = frame {
   height-menu-row-name = text : Text.meta {
     left: 346px,
     top: 1496px,
-    contents: "选择列表行 28",
+    contents: "菜单和选择列表行 28",
     line-height: 0,
     height: 16px
   }
@@ -2692,42 +2546,8 @@ export tokens = frame {
     height: 16px
   }
 
-  height-secondary = frame {
-    left: 550px,
-    top: 1446px,
-    width: 60px,
-    height: Sizes.heights.secondary,
-    fill: opacity(Colors.colors.info, 24%),
-    border: {color: Colors.colors.info, width: 1px}
-  }
-
-  height-secondary-name = text : Text.meta {
-    left: 550px,
-    top: 1496px,
-    contents: "次按钮 26",
-    line-height: 0,
-    height: 16px
-  }
-
-  height-menu-command = frame {
-    left: 652px,
-    top: 1446px,
-    width: 60px,
-    height: Sizes.heights.menu-command,
-    fill: opacity(Colors.colors.info, 24%),
-    border: {color: Colors.colors.info, width: 1px}
-  }
-
-  height-menu-command-name = text : Text.meta {
-    left: 652px,
-    top: 1496px,
-    contents: "菜单行 26",
-    line-height: 0,
-    height: 16px
-  }
-
   height-grid-row = frame {
-    left: 754px,
+    left: 550px,
     top: 1446px,
     width: 60px,
     height: Sizes.heights.grid-row,
@@ -2736,7 +2556,7 @@ export tokens = frame {
   }
 
   height-grid-row-name = text : Text.meta {
-    left: 754px,
+    left: 550px,
     top: 1496px,
     contents: "表格行 26",
     line-height: 0,
@@ -2744,7 +2564,7 @@ export tokens = frame {
   }
 
   height-row = frame {
-    left: 856px,
+    left: 652px,
     top: 1446px,
     width: 60px,
     height: Sizes.heights.row,
@@ -2753,7 +2573,7 @@ export tokens = frame {
   }
 
   height-row-name = text : Text.meta {
-    left: 856px,
+    left: 652px,
     top: 1496px,
     contents: "列表行 24",
     line-height: 0,
@@ -2761,7 +2581,7 @@ export tokens = frame {
   }
 
   height-control-small = frame {
-    left: 958px,
+    left: 754px,
     top: 1446px,
     width: 60px,
     height: Sizes.heights.control-small,
@@ -2770,7 +2590,7 @@ export tokens = frame {
   }
 
   height-control-small-name = text : Text.meta {
-    left: 958px,
+    left: 754px,
     top: 1496px,
     contents: "小控件 22",
     line-height: 0,
@@ -2778,7 +2598,7 @@ export tokens = frame {
   }
 
   height-switch = frame {
-    left: 1060px,
+    left: 856px,
     top: 1446px,
     width: 60px,
     height: Sizes.heights.switch,
@@ -2787,7 +2607,7 @@ export tokens = frame {
   }
 
   height-switch-name = text : Text.meta {
-    left: 1060px,
+    left: 856px,
     top: 1496px,
     contents: "开关 20",
     line-height: 0,
@@ -2795,7 +2615,7 @@ export tokens = frame {
   }
 
   height-row-action = frame {
-    left: 1162px,
+    left: 958px,
     top: 1446px,
     width: 60px,
     height: Sizes.heights.row-action,
@@ -2804,7 +2624,7 @@ export tokens = frame {
   }
 
   height-row-action-name = text : Text.meta {
-    left: 1162px,
+    left: 958px,
     top: 1496px,
     contents: "行内图标按钮 20",
     line-height: 0,
@@ -2812,7 +2632,7 @@ export tokens = frame {
   }
 
   height-kbd = frame {
-    left: 1264px,
+    left: 1060px,
     top: 1446px,
     width: 60px,
     height: Sizes.heights.kbd,
@@ -2821,7 +2641,7 @@ export tokens = frame {
   }
 
   height-kbd-name = text : Text.meta {
-    left: 1264px,
+    left: 1060px,
     top: 1496px,
     contents: "键帽 19",
     line-height: 0,
@@ -2829,7 +2649,7 @@ export tokens = frame {
   }
 
   height-badge = frame {
-    left: 1366px,
+    left: 1162px,
     top: 1446px,
     width: 60px,
     height: Sizes.heights.badge,
@@ -2838,7 +2658,7 @@ export tokens = frame {
   }
 
   height-badge-name = text : Text.meta {
-    left: 1366px,
+    left: 1162px,
     top: 1496px,
     contents: "徽标 18",
     line-height: 0,
@@ -2846,7 +2666,7 @@ export tokens = frame {
   }
 
   height-chip = frame {
-    left: 1468px,
+    left: 1264px,
     top: 1446px,
     width: 60px,
     height: Sizes.heights.chip,
@@ -2855,7 +2675,7 @@ export tokens = frame {
   }
 
   height-chip-name = text : Text.meta {
-    left: 1468px,
+    left: 1264px,
     top: 1496px,
     contents: "条件标签 18",
     line-height: 0,
@@ -2886,8 +2706,26 @@ export tokens = frame {
     height: 16px
   }
 
-  radius-inner = frame {
+  radius-tight = frame {
     left: 144px,
+    top: 1580px,
+    width: 72px,
+    height: 48px,
+    corner-radius: Sizes.radii.tight,
+    fill: Colors.colors.muted,
+    border: {color: Colors.colors.muted-foreground, width: Sizes.strokes.hairline}
+  }
+
+  radius-tight-name = text : Text.meta {
+    left: 144px,
+    top: 1640px,
+    contents: "tight 3",
+    line-height: 0,
+    height: 16px
+  }
+
+  radius-inner = frame {
+    left: 248px,
     top: 1580px,
     width: 72px,
     height: 48px,
@@ -2897,7 +2735,7 @@ export tokens = frame {
   }
 
   radius-inner-name = text : Text.meta {
-    left: 144px,
+    left: 248px,
     top: 1640px,
     contents: "inner 4",
     line-height: 0,
@@ -2905,7 +2743,7 @@ export tokens = frame {
   }
 
   radius-control = frame {
-    left: 248px,
+    left: 352px,
     top: 1580px,
     width: 72px,
     height: 48px,
@@ -2915,7 +2753,7 @@ export tokens = frame {
   }
 
   radius-control-name = text : Text.meta {
-    left: 248px,
+    left: 352px,
     top: 1640px,
     contents: "control 6",
     line-height: 0,
@@ -2923,7 +2761,7 @@ export tokens = frame {
   }
 
   radius-menu = frame {
-    left: 352px,
+    left: 456px,
     top: 1580px,
     width: 72px,
     height: 48px,
@@ -2933,15 +2771,15 @@ export tokens = frame {
   }
 
   radius-menu-name = text : Text.meta {
-    left: 352px,
+    left: 456px,
     top: 1640px,
-    contents: "menu 6",
+    contents: "menu 8",
     line-height: 0,
     height: 16px
   }
 
   radius-panel = frame {
-    left: 456px,
+    left: 560px,
     top: 1580px,
     width: 72px,
     height: 48px,
@@ -2951,7 +2789,7 @@ export tokens = frame {
   }
 
   radius-panel-name = text : Text.meta {
-    left: 456px,
+    left: 560px,
     top: 1640px,
     contents: "panel 8",
     line-height: 0,
@@ -2959,7 +2797,7 @@ export tokens = frame {
   }
 
   radius-card = frame {
-    left: 560px,
+    left: 664px,
     top: 1580px,
     width: 72px,
     height: 48px,
@@ -2969,7 +2807,7 @@ export tokens = frame {
   }
 
   radius-card-name = text : Text.meta {
-    left: 560px,
+    left: 664px,
     top: 1640px,
     contents: "card 12",
     line-height: 0,
@@ -2977,7 +2815,7 @@ export tokens = frame {
   }
 
   radius-dialog = frame {
-    left: 664px,
+    left: 768px,
     top: 1580px,
     width: 72px,
     height: 48px,
@@ -2987,9 +2825,27 @@ export tokens = frame {
   }
 
   radius-dialog-name = text : Text.meta {
-    left: 664px,
+    left: 768px,
     top: 1640px,
     contents: "dialog 16",
+    line-height: 0,
+    height: 16px
+  }
+
+  radius-round = frame {
+    left: 872px,
+    top: 1580px,
+    width: 72px,
+    height: 48px,
+    corner-radius: Sizes.radii.round,
+    fill: Colors.colors.muted,
+    border: {color: Colors.colors.muted-foreground, width: Sizes.strokes.hairline}
+  }
+
+  radius-round-name = text : Text.meta {
+    left: 872px,
+    top: 1640px,
+    contents: "round 圆",
     line-height: 0,
     height: 16px
   }
@@ -3155,15 +3011,15 @@ export tokens = frame {
     height: 16px
   }
 
-  shadow-confirm = frame : Surface.confirm {
+  shadow-pick = frame : Surface.pick {
     left: 1168px,
     top: 1864px
   }
 
-  shadow-confirm-name = text : Text.meta {
+  shadow-pick-name = text : Text.meta {
     left: 1168px,
     top: 1972px,
-    contents: "确认弹窗",
+    contents: "快速选择",
     line-height: 0,
     height: 16px
   }

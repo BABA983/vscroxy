@@ -898,10 +898,10 @@ func (a *app) requestTitle(t *ui.Theme, d *requestDocument) {
 				a.commitRequestRename()
 			}
 		}))
-		input.Style(style.Height(uikit.HeightSecondary), style.Grow(1), style.MinWidth(0), style.FontSize(uikit.Scaled(uikit.TextBody)), style.Padding(0, t.Space(uikit.SpaceS)), style.Radius(uikit.RadiusControl), style.Background(uikit.P.Background), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(style.Palette.Accent)).FocusRing(false)
+		input.Style(style.Height(uikit.HeightControl), style.Grow(1), style.MinWidth(0), style.FontSize(uikit.Scaled(uikit.TextBody)), style.Padding(0, t.Space(uikit.SpaceS)), style.Radius(uikit.RadiusControl), style.Background(uikit.P.Background), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(style.Palette.Accent)).FocusRing(false)
 	}, func() {
 		button := uikit.ToolbarButton(locales.RenameRequest(), locales.RenameRequest(), false).
-			Style(style.Height(uikit.HeightSecondary), style.Padding(0, t.Space(uikit.SpaceXS)), style.Grow(1), style.MinWidth(0), style.Justify(style.Start))
+			Style(style.Height(uikit.HeightControl), style.Padding(0, t.Space(uikit.SpaceXS)), style.Grow(1), style.MinWidth(0), style.Justify(style.Start))
 		// The document tab's dot and the sidebar's Unsaved group already say a
 		// draft differs; the breadcrumb names the request alone. The name is the
 		// row's one flexible part: a long one ends in an ellipsis and makes room
@@ -1005,7 +1005,7 @@ func (a *app) documentHeader(t *ui.Theme) {
 							uikit.RowIconButton(name, name, icon).OnClick(toggle)
 						})
 					}, func() {
-						uikit.CompactButton(label.Get).OnClick(toggle)
+						ui.DynamicOn(label.Get, func(name string) { uikit.SecondaryButton(name).OnClick(toggle) })
 					})
 				})
 				// The tab's own × closes the request; the header does not repeat it.
@@ -1891,7 +1891,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 					dot = style.Palette.Success
 				}
 				ui.Row().Style(style.NoShrink(true), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
-					ui.Box().Style(style.Width(7), style.Height(7), style.Radius(uikit.RadiusControl), style.Background(dot), style.NoShrink(true))
+					ui.Box().Style(style.Width(7), style.Height(7), style.Radius(uikit.RadiusRound), style.Background(dot), style.NoShrink(true))
 					uikit.Small(state).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
 				})
 				return
@@ -2185,7 +2185,7 @@ func (a *app) requestMethodCombo(t *ui.Theme, d *requestDocument) ui.Element {
 
 // methodPopupMaxHeight bounds the method list's panel: the built-ins, the
 // hint and the protocols fit inside it; remembered methods beyond it scroll.
-const methodPopupMaxHeight = 340
+const methodPopupMaxHeight = 400
 
 // methodPopup fills the method field's list: the built-in methods, the methods
 // typed before, a hint for a new one, and the protocols at the foot. Typing
@@ -2211,7 +2211,7 @@ func (a *app) methodPopup(t *ui.Theme, d *requestDocument, cb *ui.ComboboxParts,
 					func(choice methodChoice) string { return choice.name },
 					func(choice methodChoice) {
 						row := cb.Item(choice.name).Label(choice.name).Group().Style(
-							style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)),
+							style.Height(uikit.MenuRowHeight), style.Padding(0, t.Space(uikit.SpaceM)),
 							style.Gap(t.Space(uikit.SpaceS)), style.Radius(uikit.RadiusInner), style.Align(style.Center),
 							style.Checked(style.Background(uikit.P.Accent)),
 							style.Hover(style.Background(style.Palette.SurfaceHover)))
@@ -2234,7 +2234,7 @@ func (a *app) methodPopup(t *ui.Theme, d *requestDocument, cb *ui.ComboboxParts,
 					ui.Box().Style(style.Width(style.Fill), style.Height(uikit.HairlineWidth),
 						style.Margin(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS)), style.Background(t.Border))
 				})
-				ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				ui.Row().Style(style.Height(uikit.MenuRowHeight), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 					uikit.Hint(locales.TypeANewMethod()).Style(style.SingleLine(true))
 				})
 				// The protocols stay in the method list, the bar's only dropdown: a
@@ -2243,7 +2243,7 @@ func (a *app) methodPopup(t *ui.Theme, d *requestDocument, cb *ui.ComboboxParts,
 				ui.Show(derive(func() bool { return !cb.Filtering() }).Get, func() {
 					ui.Box().Style(style.Width(style.Fill), style.Height(uikit.HairlineWidth),
 						style.Margin(t.Space(uikit.SpaceS), t.Space(uikit.SpaceS)), style.Background(t.Border))
-					ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					ui.Row().Style(style.Height(uikit.MenuRowHeight), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 						uikit.Meta(locales.Protocol())
 					})
 					for _, protocol := range requestProtocols {
@@ -2252,7 +2252,7 @@ func (a *app) methodPopup(t *ui.Theme, d *requestDocument, cb *ui.ComboboxParts,
 						}
 						choice := protocol
 						row := cb.Item(choice).Label(choice).Style(
-							style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)),
+							style.Height(uikit.MenuRowHeight), style.Padding(0, t.Space(uikit.SpaceM)),
 							style.Radius(uikit.RadiusInner), style.Align(style.Center),
 							style.Checked(style.Background(uikit.P.Accent)),
 							style.Hover(style.Background(style.Palette.SurfaceHover)))
@@ -2418,7 +2418,7 @@ func urlSpans(raw string, t *ui.Theme, marks []variableMark) []ui.Span {
 			color = t.Danger
 		}
 		spans = append(spans, ui.Span{Text: raw[mark.Ref.Start:mark.Ref.End], Style: style.Of(style.Font(uikit.FontMono), style.FontSize(uikit.TextBody),
-			style.TextColor(color), style.FontWeight(500), style.Background(color.Alpha(0.12)), style.Radius(uikit.RadiusControl))})
+			style.TextColor(color), style.FontWeight(500), style.Background(uikit.WashStatus(color)), style.Radius(uikit.RadiusControl))})
 		at = mark.Ref.End
 	}
 	if at < len(raw) {
@@ -3295,7 +3295,7 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument, width float32) {
 		}
 		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 			ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-				uikit.SearchField(query, locales.SearchResponseHeaders(), locales.SearchResponseHeaders(), false).Style(style.Grow(1), style.MinWidth(0))
+				uikit.SearchField(query, locales.SearchResponseHeaders(), locales.SearchResponseHeaders()).Style(style.Grow(1), style.MinWidth(0))
 				uikit.Meta(func() string { return locales.ResponseHeadersCount(headerLineCount(matches())) }).Style(style.FontFeatures("tnum"))
 				uikit.RowIconButton(locales.ProtocolInsights(), locales.ProtocolInsights(), layersIcon).OnClick(act(func() { d.responseTab = resViewInsights }))
 				if hasSensitiveHeader(headers) {
@@ -3472,7 +3472,7 @@ func (a *app) checksView(t *ui.Theme, d *requestDocument) {
 	filter := bindField(&d.checksFilter)
 	query := ui.NewSignal("")
 	ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
-		uikit.SearchField(query, locales.SearchCheckResults(), locales.SearchCheckResults(), false).Style(style.Grow(1), style.Basis(uikit.WidthNarrow), style.MinWidth(0))
+		uikit.SearchField(query, locales.SearchCheckResults(), locales.SearchCheckResults()).Style(style.Grow(1), style.Basis(uikit.WidthNarrow), style.MinWidth(0))
 		uikit.LinkButton(locales.EditChecks()).OnClick(act(func() { d.composeTab = composeTabChecks }))
 		uikit.LinkButton(locales.PostResponseScript()).OnClick(act(func() {
 			d.composeTab, d.scriptTab = composeTabScripts, 1

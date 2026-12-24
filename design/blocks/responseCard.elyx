@@ -23,7 +23,7 @@ export status = frame {
   padding: Sizes.space.l,
   children: [back, head, meaning],
 
-  back = frame : Surface.popover {
+  back = frame : Surface.card {
     ignore-stack: .true,
     left: 0px,
     top: 0px,
@@ -73,7 +73,7 @@ export size = frame {
   padding: Sizes.space.l,
   children: [back, response, divider, request],
 
-  back = frame : Surface.popover {
+  back = frame : Surface.card {
     ignore-stack: .true,
     left: 0px,
     top: 0px,
@@ -267,7 +267,7 @@ export time = frame {
   padding: Sizes.space.l,
   children: [back, head, rows],
 
-  back = frame : Surface.popover {
+  back = frame : Surface.card {
     ignore-stack: .true,
     left: 0px,
     top: 0px,

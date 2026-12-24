@@ -969,7 +969,7 @@ export main = frame {
       }
 
       words = text : Text.small {
-        contents: "侧栏的分区线是 1；拖动时只到 14%，比别处浅。",
+        contents: "侧栏的分区平时没有线；拖动时和别处一样，2 宽、32%。",
         width: 100%
       }
     }
@@ -1610,7 +1610,7 @@ export hidden-sidebar = frame {
       }
 
       words = text : Text.small {
-        contents: "窗口不到 860 时侧栏自动收起，这个按钮变成禁用。窗口最小宽度是 960，所以平时到不了这一步。",
+        contents: "窗口不到 860 时侧栏自动收起，这个按钮变成禁用。应用自己的最小宽度是 960，用户拖不到这么窄。",
         width: 100%
       }
     }

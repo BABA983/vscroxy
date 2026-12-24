@@ -211,12 +211,12 @@ func (a *app) captureMarkButtons(id int) {
 		}
 		f := a.flows[i]
 		pin := pinLabel([]flow{f})
-		uikit.IconButton(pin, pin, pinIcon).Checked(m.pinned).Style(s.When(m.pinned, s.Background(uikit.P.MutedHover))).OnClick(act(func() { a.togglePin(f) }))
+		uikit.IconButton(pin, pin, pinIcon).Checked(m.pinned).Style(s.When(m.pinned, s.Background(uikit.WashChosen))).OnClick(act(func() { a.togglePin(f) }))
 		label := locales.AddNote()
 		if m.note != "" {
 			label = locales.EditCaptureNote()
 		}
-		uikit.IconButton(label, cmp.Or(m.note, label), noteIcon).Style(s.When(m.note != "", s.Background(uikit.P.MutedHover))).OnClick(act(func() { a.openMark(f) }))
+		uikit.IconButton(label, cmp.Or(m.note, label), noteIcon).Style(s.When(m.note != "", s.Background(uikit.WashChosen))).OnClick(act(func() { a.openMark(f) }))
 	})
 }
 
@@ -481,7 +481,7 @@ func (a *app) capturedHeaderSearch(t *ui.Theme, f flow, open *ui.Signal[bool]) {
 		query := ui.NewSignal("")
 		uikit.PopoverPanel(panel).Style(s.Width(min(2*uikit.WidthWide, a.windowWidth-2*t.Space(uikit.SpaceL))), s.Gap(t.Space(uikit.SpaceM)))
 		ui.Row().Style(s.Align(s.Center), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-			field, input := uikit.PaneSearchFieldInput(query, label, label, false)
+			field, input := uikit.PaneSearchFieldInput(query, label, label)
 			field.Style(s.Grow(1), s.MinWidth(0))
 			input.Focus()
 			ui.Show(func() bool { return query.Get() != "" }, func() {

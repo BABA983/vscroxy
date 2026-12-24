@@ -202,7 +202,7 @@ func (a *app) requestSettingsEditor(d *requestDocument, t *ui.Theme) {
 				uikit.Input(socket).Placeholder("/var/run/app.sock").Label(locales.SocketPath()).Style(style.Width(style.Fill))
 			}, defaultFor(func(s request.Settings) bool { return s.SocketPath != "" }, func() { d.settings.SocketPath = "" }))
 			if !effective.Verifies() {
-				ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl), style.Background(uikit.P.Warning.Alpha(0.12)), style.Align(style.Start)).Children(func() {
+				ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl), style.Background(uikit.WashStatus(uikit.P.Warning)), style.Align(style.Start)).Children(func() {
 					ui.Icon(warningIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(uikit.P.Warning))
 					uikit.Caption(locales.CertificateVerificationIsOffThis()).Style(style.TextColor(uikit.P.Warning), style.Grow(1))
 				})
@@ -527,7 +527,7 @@ func (a *app) folderSettingsEditor(f *folderEditor, t *ui.Theme) {
 				refreshNumbers()
 			}))
 			if !effective.Verifies() {
-				ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl), style.Background(uikit.P.Warning.Alpha(0.12)), style.Align(style.Start)).Children(func() {
+				ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl), style.Background(uikit.WashStatus(uikit.P.Warning)), style.Align(style.Start)).Children(func() {
 					ui.Icon(warningIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(uikit.P.Warning))
 					uikit.Caption(locales.CertificateVerificationIsOffFor()).Style(style.TextColor(uikit.P.Warning), style.Grow(1))
 				})

@@ -12,9 +12,9 @@ import (
 // tipBreakRun is how many characters a tip lets run before it breaks them.
 const tipBreakRun = 32
 
-// Tip gives e a tip of the kit's look: the canvas on the popover shadow, a
-// hairline edge, RadiusPanel, 6 by 10 of padding and the small text role at
-// the normal ink. It is the one tip the app draws; nothing styles its own.
+// Tip gives e a tip of the kit's look: the canvas on the popover shadow with
+// square corners, 2 by 4 of padding and the small text role at the normal
+// ink. It is the one tip the app draws; nothing styles its own.
 // A URL or another long run breaks after / ? & = - _ . and every 32
 // characters, so a tip never runs off the window. text is a string, or a
 // binding the tip follows.
@@ -88,9 +88,15 @@ func tipFace(tip ui.Element) {
 // cardFace is the rich hover card: a 320-point panel with the same shadow as
 // the small tip and 12 points of inset on all four sides.
 func cardFace(tip ui.Element) {
-	tip.Style(style.Background(P.Background), style.TextColor(style.Palette.Text), style.Radius(RadiusControl),
+	hoverPanel(tip).Style(style.TextColor(style.Palette.Text),
 		style.Width(Scaled(CardTipWidth)), style.MaxWidth(Scaled(TipMaxWidth)),
-		style.Padding(Scaled(CardTipPaddingY), Scaled(CardTipPaddingX), Scaled(CardTipPaddingBottom), Scaled(CardTipPaddingX)), ShadowPopover.Attr())
+		style.Padding(Scaled(CardTipPaddingY), Scaled(CardTipPaddingX), Scaled(CardTipPaddingBottom), Scaled(CardTipPaddingX)))
+}
+
+// hoverPanel is the chrome every hover card shares, the row's and the
+// response's: the menu's corner on the popover shadow.
+func hoverPanel(panel ui.Element) ui.Element {
+	return panel.Style(style.Radius(RadiusMenu), style.Background(P.Background), ShadowPopover.Attr())
 }
 
 // TipSurface gives a tip built by the caller the kit's one face: a square
@@ -114,7 +120,7 @@ func DetailTip(e ui.Element, description string, width float32, body func(panel 
 	t := ui.Untrack(c.Theme)
 	size := c.Size()
 	ui.TooltipBase(e, description, func(tip ui.Element) {
-		PopoverPanel(tip).Style(style.Width(func() float32 {
+		hoverPanel(tip).Style(style.Width(func() float32 {
 			if window := size.Get().Width; window > 0 {
 				return max(1, min(width, window-2*WindowMargin))
 			}
@@ -221,13 +227,6 @@ func CardTip(e ui.Element, card HoverCard) ui.Element {
 		})
 	})
 	return e
-}
-
-// CardTipBeside is CardTip for a sidebar row. MyGo places every tip by its
-// anchor alike, above it or below where there is no room, so the card no
-// longer lies beside the row.
-func CardTipBeside(e ui.Element, card HoverCard) ui.Element {
-	return CardTip(e, card)
 }
 
 // A rich card appears much later than a one-line tip: about 650ms after the

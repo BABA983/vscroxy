@@ -163,7 +163,7 @@ func (card *insight) corsView(t *ui.Theme, method, target string, status int, re
 				active := func() bool { return mode.Get() == (i == 1) }
 				label, color := result([]bool{plain, with}[i])
 				ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
-					uikit.RowButton(name).Checked(active).Style(s.Direction(s.Vertical), s.Gap(gap), s.Padding(gap), s.BorderWidth(uikit.HairlineWidth), s.BorderColor(t.Border), s.When(active, s.Background(uikit.P.Window), s.BorderColor(t.TextMuted)), s.Hover(s.Background(uikit.P.MutedHover))).OnClick(func() { mode.Set(i == 1) }).Children(func() {
+					uikit.RowButton(name).Checked(active).Style(s.Direction(s.Vertical), s.Gap(gap), s.Padding(gap), s.BorderWidth(uikit.HairlineWidth), s.BorderColor(t.Border), s.When(active, s.Background(uikit.P.Window), s.BorderColor(t.TextMuted)), s.Hover(s.Background(uikit.WashHover))).OnClick(func() { mode.Set(i == 1) }).Children(func() {
 						uikit.Small(name)
 						ui.Row().Style(s.Width(s.Fill), s.MaxWidth(uikit.WidthPicker), s.Justify(s.Center)).Children(func() {
 							for j, r := range a.rules {
@@ -171,7 +171,7 @@ func (card *insight) corsView(t *ui.Theme, method, target string, status int, re
 									ui.Box().Style(s.Grow(1), s.MaxWidth(uikit.HeightTabs), s.Height(uikit.HairlineWidth), s.Background(t.Border))
 								}
 								verdict, ink, icon := ruleResult(r, i == 1)
-								uikit.RowIconButton(name+" · "+r.field, r.field+" · "+verdict, icon).Style(s.TextColor(ink)).OnHover(links.preview(fields[j])).OnClick(func() { mode.Set(i == 1); reveal[j]() })
+								uikit.RowIconButton(name+" · "+r.field, r.field+" · "+verdict, icon).Style(s.TextColor(ink), s.Hover(s.TextColor(ink))).OnHover(links.preview(fields[j])).OnClick(func() { mode.Set(i == 1); reveal[j]() })
 							}
 						})
 						uikit.BodyStrong(label).Style(s.TextColor(color))

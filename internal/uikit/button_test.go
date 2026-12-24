@@ -39,7 +39,7 @@ func TestControlHeights(t *testing.T) {
 		want  float32
 	}{
 		{"Primary", HeightControl},
-		{"Secondary", HeightSecondary},
+		{"Secondary", HeightControl},
 		{"Toolbar", HeightControl},
 		{"Chip", HeightControlSmall},
 		{"Compact", HeightControlSmall},

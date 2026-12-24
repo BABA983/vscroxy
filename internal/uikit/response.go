@@ -223,7 +223,7 @@ func ResponseNetwork(label string, facts NetworkFacts) ui.Element {
 				}
 				if facts.Warning != "" {
 					cardDivider()
-					ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(SpaceS)), style.Align(style.Start), style.Radius(RadiusControl), style.Background(P.Warning.Alpha(0.12)), style.Padding(t.Space(SpaceS), t.Space(SpaceM))).Children(func() {
+					ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(SpaceS)), style.Align(style.Start), style.Radius(RadiusControl), style.Background(WashStatus(P.Warning)), style.Padding(t.Space(SpaceS), t.Space(SpaceM))).Children(func() {
 						ui.Icon(lucide.TriangleAlert()).Style(style.Width(IconInline), style.Height(IconInline), style.TextColor(style.Palette.Warning), style.NoShrink(true))
 						Small(facts.Warning).Style(style.TextColor(style.Palette.Warning), style.Grow(1), style.MinWidth(0))
 					})
@@ -361,7 +361,7 @@ func timeCard(panel ui.Element, total string, timing Timing) {
 func timingCard(card ui.Element, total string, timing Timing) {
 	c := ui.Current()
 	window := c.Size()
-	card = PopoverPanel(card).Style(style.Width(func() float32 {
+	card = hoverPanel(card).Style(style.Width(func() float32 {
 		if width := window.Get().Width; width > 0 {
 			return max(1, min(timeCardWidth, width-2*WindowMargin))
 		}
@@ -629,7 +629,7 @@ func ResponseStatus(status int, label, title, meaning string) ui.Element {
 	class := ClassifyStatus(status)
 	ink := class.ink()
 	var text ui.Element
-	pill := ui.Row().Style(style.NoShrink(true), style.Align(style.Center), style.Radius(RadiusInner), style.Background(ink.Alpha(0.12)), style.Padding(statusPillPadY, statusPillPadX)).Children(func() {
+	pill := ui.Row().Style(style.NoShrink(true), style.Align(style.Center), style.Radius(RadiusInner), style.Background(WashStatus(ink)), style.Padding(statusPillPadY, statusPillPadX)).Children(func() {
 		text = Small(label).Style(style.FontWeight(style.Weight(WeightMedium)), style.TextColor(ink), style.SingleLine(true), style.NoShrink(true))
 	})
 	if meaning == "" {

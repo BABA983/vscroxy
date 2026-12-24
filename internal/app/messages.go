@@ -603,7 +603,7 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 		}
 	})
 	ui.Row().Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-		search := uikit.SearchField(query, locales.SearchMessages(), locales.SearchMessagesPlaceholder(), false).
+		search := uikit.SearchField(query, locales.SearchMessages(), locales.SearchMessagesPlaceholder()).
 			Style(s.Width(180), s.Height(uikit.HeightRow), s.Radius(uikit.RadiusControl))
 		uikit.Tip(search, locales.SearchesMetadataAndTheFull())
 		uikit.Segmented(direction, locales.All(), locales.InText(), locales.Out()).Label(locales.Direction())

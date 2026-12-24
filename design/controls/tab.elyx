@@ -53,7 +53,7 @@ export tab-hover = frame : tab {
 export tab-pressed = frame : tab {
   left: 144px,
   top: 0px,
-  fill: Colors.colors.muted,
+  fill: Colors.colors.muted-pressed,
 
   label {
     fill: Colors.colors.foreground

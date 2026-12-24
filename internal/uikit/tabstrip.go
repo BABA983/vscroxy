@@ -138,10 +138,10 @@ func documentTab(item DocumentTab, index int, o DocumentTabsOptions) {
 		minWidth = 0
 	}
 	face := s.Of(s.TextColor(s.Palette.TextMuted),
-		s.Hover(s.Background(P.Foreground.Alpha(0.03)), s.TextColor(s.Palette.Text)),
-		s.Pressed(s.Background(P.Muted), s.TextColor(s.Palette.Text)))
+		s.Hover(s.Background(WashHover), s.TextColor(s.Palette.Text)),
+		s.Pressed(s.Background(P.MutedPressed), s.TextColor(s.Palette.Text)))
 	if item.Active {
-		face = s.Of(s.Background(P.Foreground.Alpha(0.05)), s.TextColor(s.Palette.Text))
+		face = s.Of(s.Background(WashChosen), s.TextColor(s.Palette.Text))
 	}
 	// The tab is a group, so its close mark shows under the pointer on the
 	// tab, not only on the mark.
@@ -249,7 +249,7 @@ func documentTabClose(item DocumentTab) ui.Element {
 		icon := ui.Icon(closeIcon).Style(s.Width(IconInline), s.Height(IconInline), s.TextColor(s.Palette.TextMuted))
 		if item.Dirty {
 			icon.Style(s.Opacity(0), s.GroupHover(s.Opacity(1)))
-			ui.Box().Style(s.Position(s.Absolute), s.Left(4.5), s.Top(4.5), s.Width(7), s.Height(7), s.Radius(4), s.Background(s.Palette.Text),
+			ui.Box().Style(s.Position(s.Absolute), s.Left(4.5), s.Top(4.5), s.Width(7), s.Height(7), s.Radius(RadiusRound), s.Background(s.Palette.Text),
 				s.GroupHover(s.Opacity(0))).PassThrough(true)
 		}
 	})
@@ -264,10 +264,10 @@ func newDocumentTab(o DocumentTabsOptions) {
 		label = locales.NewRequest()
 	}
 	size := HeightTabs - 2*t.Space(SpaceXS)
-	button := ui.ButtonBase().Label(label).Style(s.Width(size), s.Height(size), s.Margin(t.Space(SpaceXS), 0, t.Space(SpaceXS), 0), s.Radius(RadiusControl), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
-		s.Hover(s.Background(P.Foreground.Alpha(0.03))))
+	button := ui.ButtonBase().Label(label).Style(s.Width(size), s.Height(size), s.Margin(t.Space(SpaceXS), 0, t.Space(SpaceXS), 0), s.Radius(RadiusControl), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.TextColor(s.Palette.TextMuted),
+		s.Hover(s.Background(P.MutedHover), s.TextColor(s.Palette.Text)), s.Pressed(s.Background(P.MutedPressed), s.TextColor(s.Palette.Text)))
 	button.Children(func() {
-		ui.Icon(lucide.Plus()).Style(s.Width(IconInline), s.Height(IconInline), s.TextColor(s.Palette.TextMuted))
+		ui.Icon(lucide.Plus()).Style(s.Width(IconInline), s.Height(IconInline))
 	})
 	button.OnClick(o.OnNew)
 	Tip(button, label)
@@ -284,13 +284,13 @@ func overflowTabs(o DocumentTabsOptions) {
 		return locales.AllOpenTabsCount(len(o.Tabs()))
 	}
 	button := ui.ButtonBase().Label(tip).Style(s.Height(HeightControlSmall), s.MinWidth(HeightControlSmall), s.Margin((HeightTabs-HeightControlSmall)/2, 0),
-		s.Padding(0, t.Space(SpaceXS)), s.Gap(t.Space(SpaceHair)), s.Radius(RadiusControl), s.Shrink(0), s.Align(s.Center), s.Justify(s.Center),
-		s.Hover(s.Background(s.Palette.Border)))
+		s.Padding(0, t.Space(SpaceXS)), s.Gap(t.Space(SpaceHair)), s.Radius(RadiusControl), s.Shrink(0), s.Align(s.Center), s.Justify(s.Center), s.TextColor(s.Palette.TextMuted),
+		s.Hover(s.Background(P.MutedHover), s.TextColor(s.Palette.Text)), s.Pressed(s.Background(P.MutedPressed), s.TextColor(s.Palette.Text)))
 	button.Children(func() {
-		ui.Icon(chevronIcon).Style(s.Width(IconLarge), s.Height(IconLarge), s.TextColor(s.Palette.TextMuted))
+		ui.Icon(chevronIcon).Style(s.Width(IconLarge), s.Height(IconLarge))
 		// The count says how many tabs the strip holds, as Postman's list
 		// button does; the tip still names the action.
-		ui.Text(count).Style(s.FontSize(Scaled(TextMeta)), s.FontFeatures("tnum"), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+		ui.Text(count).Style(s.FontSize(Scaled(TextMeta)), s.FontFeatures("tnum"), s.SingleLine(true))
 	})
 	Tip(button, tip)
 	o.OnOverflow(button)

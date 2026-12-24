@@ -22,7 +22,7 @@ export command = frame {
   height: Sizes.heights.palette-row,
   layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
   padding: [0px, Sizes.space.l],
-  corner-radius: Sizes.radii.control,
+  corner-radius: Sizes.radii.panel,
   children: [words, key],
 
   words = frame {
@@ -299,7 +299,7 @@ export command-palette = frame {
   }
 }
 
-// QuickPick: a menu's panel under the button that opened it. The dot is the
+// QuickPick: a 12-point panel under the button that opened it. The dot is the
 // tab already shown; the wash is the keyboard's row.
 export quick-pick = frame {
   left: 760px,
@@ -309,7 +309,7 @@ export quick-pick = frame {
   padding: Sizes.space.s,
   children: [back, query, rows, rule, keys],
 
-  back = frame : Surface.menu {
+  back = frame : Surface.pick {
     ignore-stack: .true,
     left: 0px,
     top: 0px,
@@ -349,7 +349,7 @@ export quick-pick = frame {
       layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
       padding: [0px, Sizes.space.s],
       corner-radius: Sizes.radii.control,
-      fill: Colors.colors.muted,
+      fill: Colors.colors.wash-chosen,
       children: [method, label, detail, current],
 
       method = text : Text.mono {

@@ -77,12 +77,12 @@ func SidebarList(key, label string, chosen *ui.Signal[string], onChoose func(id 
 	// region before a contract row is chosen, rings the whole region while
 	// the keyboard is in it. It is drawn over the region: the rows and the
 	// search fill its box.
-	width := max(float32(2), t.FocusRingWidth)
+	width := t.FocusRingWidth
 	el.DrawOver(func(p *ui.Painter, r ui.Rect) {
 		if !el.FocusVisible() || list.row(chosen.Peek()) != nil {
 			return
 		}
-		p.Border(ui.Rect{X: r.X + width/2, Y: r.Y + width/2, W: r.W - width, H: r.H - width}, P.Primary, width, 0)
+		p.Border(ui.Rect{X: r.X + width/2, Y: r.Y + width/2, W: r.W - width, H: r.H - width}, P.Ring, width, 0)
 	})
 	ui.Effect(func() {
 		el.FocusVisible()
@@ -280,36 +280,28 @@ func LetterSquare(label string, size float32, ink s.Color) ui.Element {
 // sidebarRow draws one row and adds it to its list. Its ink follows the
 // pointer as a style state, so a hover is a color change, not a build.
 func sidebarRow[C, A ui.BoolValue](id, label string, chosen C, active A, icon func(ink s.Attr)) ui.Element {
-	return sidebarRowSized(id, label, Bool(chosen), Bool(active), icon,
-		HeightRow, RadiusControl, SpaceS, TextBody)
+	return newSidebarRow(id, label, Bool(chosen), Bool(active), icon)
 }
 
-// SettingsSidebarItem is the settings navigation row: 32 points tall,
-// 8-point corners, 12-point text and a raised canvas face when selected.
-func SettingsSidebarItem[C, A ui.BoolValue](id string, icon *ui.SVG, label string, chosen C, active A) ui.Element {
-	return sidebarRowSized(id, label, Bool(chosen), Bool(active), func(ink s.Attr) {
-		ui.Icon(cmp.Or(icon, SidebarDot)).Style(s.Width(IconLarge), s.Height(IconLarge), ink)
-	}, HeightSidebarRow, RadiusPanel, SpaceCompact, TextSmall)
-}
-
-func sidebarRowSized(id, label string, chosen, active func() bool, icon func(ink s.Attr), height, radius, padX, textSize float32) ui.Element {
+func newSidebarRow(id, label string, chosen, active func() bool, icon func(ink s.Attr)) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	rec := &sidebarRowRec{id: id, label: label}
+	// The row joins its list first: the ring below watches the list's focus.
+	addSidebarRow(rec)
 	// The label is muted at rest and ink under the pointer or while chosen;
 	// the icon one step quieter than the label.
 	row := ui.Row().Key(id).Group().Role(ui.RoleTreeItem).Level(1).AccessSelected(chosen).Style(
-		s.Height(height), s.NoShrink(true), s.Align(s.Center), s.Gap(t.Space(SpaceS)), s.Padding(0, t.Space(padX)), s.Margin(0, t.Space(SpaceS)), s.Radius(radius),
-		s.TextColor(s.Palette.TextMuted), s.Hover(s.TextColor(s.Palette.Text)),
+		s.Height(HeightRow), s.NoShrink(true), s.Align(s.Center), s.Gap(t.Space(SpaceS)), s.Padding(0, t.Space(SpaceS)), s.Margin(0, t.Space(SpaceS)), s.Radius(RadiusControl),
+		s.TextColor(s.Palette.TextMuted), s.Hover(s.Background(WashHover), s.TextColor(s.Palette.Text)),
 		// A chosen row takes the same wash in either list: Settings draws
 		// its categories on the page's own surface, so a lighter face
 		// would not show there.
-		s.When(chosen, s.TextColor(s.Palette.Text), s.Background(selectedDim)),
-		s.When(func() bool { return chosen() && active() }, s.Background(selectedFocused)),
-		// The keyboard's visit to the list is the theme's focus ring on the
-		// row. A click keeps the tint alone, as a source list's does.
+		s.When(chosen, s.TextColor(s.Palette.Text), s.Background(selectedDim), s.Hover(s.Background(selectedDim))),
+		s.When(func() bool { return chosen() && active() }, s.Background(selectedFocused), s.Hover(s.Background(selectedFocused))),
+		// The keyboard's visit to the list is a focus ring inside the row. A click keeps the tint alone, as a source list's does.
 		s.When(func() bool { return chosen() && rec.list != nil && rec.list.el.FocusVisible() },
-			s.BorderWidth(max(float32(2), t.FocusRingWidth)), s.BorderColor(P.Primary)),
+			InnerRing),
 	)
 	rec.el = row
 	iconInk := s.Of(s.TextColor(P.Faint), s.GroupHover(s.TextColor(s.Palette.TextMuted)), s.When(chosen, s.TextColor(s.Palette.TextMuted)))
@@ -317,7 +309,7 @@ func sidebarRowSized(id, label string, chosen, active func() bool, icon func(ink
 		if icon != nil {
 			ui.Row().Style(s.Width(IconLarge), s.NoShrink(true), s.Justify(s.Center), s.Align(s.Center)).Children(func() { icon(iconInk) })
 		}
-		text := ui.Text(label).Style(s.FontSize(Scaled(textSize)), s.SingleLine(true), s.Grow(1))
+		text := ui.Text(label).Style(s.FontSize(Scaled(TextBody)), s.SingleLine(true), s.Grow(1))
 		if icon == nil {
 			text.Style(s.MinWidth(0), s.Ellipsis("…")).TruncateMiddle()
 		} else if strings.HasPrefix(label, "/") {
@@ -329,7 +321,6 @@ func sidebarRowSized(id, label string, chosen, active func() bool, icon func(ink
 			list.chooseID(id)
 		}
 	})
-	addSidebarRow(rec)
 	return row
 }
 
@@ -516,8 +507,8 @@ func sidebarDivider(panes []SidebarPane, bodies []ui.Element, a, b int, bLast bo
 		// The boundary is a drag handle, not a rule: the regions are told
 		// apart by their space, and the line appears under the pointer or
 		// while dragging.
-		ui.Box().Style(s.Height(HairlineWidth), s.Background(s.Transparent),
-			s.When(func() bool { return hovered.Get() || held.Get() }, s.Background(s.Palette.Text.Alpha(0.14))))
+		ui.Box().Style(s.Height(2), s.Background(s.Transparent),
+			s.When(func() bool { return hovered.Get() || held.Get() }, s.Background(WashDivider)))
 	})
 }
 

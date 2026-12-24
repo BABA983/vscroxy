@@ -782,7 +782,7 @@ func (a *app) runnerModal(t *ui.Theme) {
 							}))
 						})
 					})
-					uikit.PaneSearchField(search, locales.RunnerSearchSteps(), locales.RunnerSearchSteps(), false).Style(style.Margin(t.Space(uikit.SpaceM)))
+					uikit.PaneSearchField(search, locales.RunnerSearchSteps(), locales.RunnerSearchSteps()).Style(style.Margin(t.Space(uikit.SpaceM)))
 					ui.ScrollView().ScrollbarStyle(uikit.OverlayScrollbar(t)).Style(style.Grow(1), style.MinHeight(0)).Children(func() {
 						visible := collectionValues(func() []int {
 							var steps []int
@@ -858,7 +858,7 @@ func (a *app) runnerModal(t *ui.Theme) {
 						failedOnly.Set(false)
 					})
 					ui.Row().Style(style.Align(style.Center), style.Padding(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-						uikit.PaneSearchField(query, locales.RunnerSearchResults(), locales.RunnerSearchResults(), false).Style(style.Grow(1), style.MinWidth(0))
+						uikit.PaneSearchField(query, locales.RunnerSearchResults(), locales.RunnerSearchResults()).Style(style.Grow(1), style.MinWidth(0))
 						uikit.Checkbox(failedOnly, locales.RunnerOnlyFailed())
 					})
 					items := projection(func() []runnerResultItem {

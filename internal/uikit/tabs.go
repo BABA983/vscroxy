@@ -87,13 +87,13 @@ func tabs(selected *ui.Signal[int], prefix string, labels, counts []string, dots
 			}
 			// TabsBase checks the chosen tab, and Checked draws over the
 			// pointer's faces, so the choice always reads first. Every
-			// level is the same chip Postman's rows use: 24 high, a 5%
-			// ink wash when chosen, a lighter wash under the pointer,
+			// level is the same chip Postman's rows use: 24 high, the
+			// chosen wash when chosen, a lighter wash under the pointer,
 			// and a press deeper still, so the row never shows a stronger
 			// box than the choice it is holding.
 			face := s.Of(
 				s.Hover(s.Background(WashHover), s.TextColor(s.Palette.Text)),
-				s.Pressed(s.Background(P.Muted), s.TextColor(s.Palette.Text)),
+				s.Pressed(s.Background(P.MutedPressed), s.TextColor(s.Palette.Text)),
 				s.Checked(s.Background(WashChosen), s.TextColor(s.Palette.Text)),
 			)
 			tab := group.Tab().Label(name).Style(s.Height(HeightRow), s.Padding(0, t.Space(SpaceS)), s.Gap(t.Space(SpaceXS)),

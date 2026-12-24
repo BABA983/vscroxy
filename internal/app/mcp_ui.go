@@ -367,7 +367,7 @@ func (a *app) mcpConnectionEditor(t *ui.Theme, d *requestDocument, u *mcpDocumen
 			}).Get,
 
 				func() {
-					ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl), style.Background(uikit.P.Warning.Alpha(0.12)), style.Align(style.Start)).Children(func() {
+					ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl), style.Background(uikit.WashStatus(uikit.P.Warning)), style.Align(style.Start)).Children(func() {
 						ui.Icon(warningIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(uikit.P.Warning))
 						uikit.Caption(locales.CertificateVerificationIsOffThis2()).Style(style.TextColor(uikit.P.Warning), style.Grow(1))
 					})
@@ -910,7 +910,7 @@ func (a *app) mcpCatalog(t *ui.Theme, d *requestDocument, u *mcpDocument, s mcpS
 					})
 					uikit.Meta(tool.Name).Style(style.SingleLine(true))
 				})
-			}).Select(selectRow).RowStyle(style.Hover(style.Background(uikit.P.MutedHover))).Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceM)))
+			}).Select(selectRow).RowStyle(style.Hover(style.Background(uikit.WashHover))).Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceM)))
 			list.Label(locales.Tools())
 			list.OnActivate(chooseTool)
 		case 1:
@@ -945,7 +945,7 @@ func (a *app) mcpCatalog(t *ui.Theme, d *requestDocument, u *mcpDocument, s mcpS
 					})
 					uikit.Meta(kind).Style(style.SingleLine(true))
 				})
-			}).Select(selectRow).RowStyle(style.Hover(style.Background(uikit.P.MutedHover))).Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceM)))
+			}).Select(selectRow).RowStyle(style.Hover(style.Background(uikit.WashHover))).Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceM)))
 			list.Label(locales.Resources())
 			list.OnActivate(chooseResource)
 		case 2:
@@ -971,7 +971,7 @@ func (a *app) mcpCatalog(t *ui.Theme, d *requestDocument, u *mcpDocument, s mcpS
 					})
 					uikit.Meta(prompt.Name).Style(style.SingleLine(true))
 				})
-			}).Select(selectRow).RowStyle(style.Hover(style.Background(uikit.P.MutedHover))).Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceM)))
+			}).Select(selectRow).RowStyle(style.Hover(style.Background(uikit.WashHover))).Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceM)))
 			list.Label(locales.Prompts())
 			list.OnActivate(choosePrompt)
 		}

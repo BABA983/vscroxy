@@ -216,7 +216,7 @@ func (a *app) profileList(t *ui.Theme) {
 					// A conflict is a state of the row, so the mark follows the
 					// profile's switch.
 					ui.DynamicOn(derive(func() int { return a.profileConflicts()[name] }).Get, func(n int) {
-						uikit.Tip(ui.Box().Style(style.Width(7), style.Height(7), style.Radius(uikit.RadiusControl), style.Background(t.Warning)).
+						uikit.Tip(ui.Box().Style(style.Width(7), style.Height(7), style.Radius(uikit.RadiusRound), style.Background(t.Warning)).
 							Label(locales.ConflictCount(n)), locales.AHigherProfileMapsThe())
 					})
 				})
@@ -382,7 +382,7 @@ func (a *app) profileEditor(t *ui.Theme, i int) {
 	// empty box, and a long one still scrolls inside the cap.
 	lines := max(1, st.Buffer.LineCount())
 	height := min(float32(lines)*uikit.Scaled(uikit.TextBody)*1.5+16, 320)
-	ui.Box().Style(style.Height(height), style.Width(style.Fill), style.BorderWidth(1), style.BorderColor(t.Border), style.Radius(uikit.RadiusControl)).Children(func() {
+	ui.Box().Style(style.Height(height), style.Width(style.Fill), style.BorderWidth(1), style.BorderColor(t.Border), style.Radius(uikit.RadiusControl), style.Overflow(style.Clip)).Children(func() {
 		editor.View(st).Style(style.Grow(1), style.Width(style.Fill)).FocusRing(true)
 	})
 	ui.Show(observeValue(func() bool { return len(h.diag) > 0 }).Get, func() {

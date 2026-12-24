@@ -51,7 +51,7 @@ export title-focus = frame : title {
   border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
 }
 
-// TabMenu: 32 points to press, a 22-point face under the pointer.
+// TabMenu: 32 points to press, a 22-point face for the pointer and the ring.
 @variants(tab-menu-hover, tab-menu-pressed, tab-menu-focus)
 export tab-menu = frame {
   left: 0px,
@@ -85,6 +85,10 @@ export tab-menu-hover = frame : tab-menu {
   face {
     fill: Colors.colors.muted-hover
   }
+
+  label {
+    fill: Colors.colors.foreground
+  }
 }
 
 export tab-menu-pressed = frame : tab-menu {
@@ -94,12 +98,19 @@ export tab-menu-pressed = frame : tab-menu {
   face {
     fill: Colors.colors.muted-pressed
   }
+
+  label {
+    fill: Colors.colors.foreground
+  }
 }
 
 export tab-menu-focus = frame : tab-menu {
   left: 216px,
   top: 40px,
-  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+
+  face {
+    border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  }
 }
 
 // PaneHeader: a title, its tabs, then what it reports. No rule of its own.

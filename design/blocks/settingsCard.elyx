@@ -19,8 +19,7 @@ export row = frame {
   width: 758px,
   min-height: Sizes.heights.settings-row,
   layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-  padding: [Sizes.insets.card-row-y, Sizes.insets.card-x, 13px, Sizes.insets.card-x],
-  border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+  padding: [Sizes.insets.card-row-y, Sizes.insets.card-x],
   children: [words, control],
 
   words = frame {
@@ -58,8 +57,7 @@ export row-modified = frame {
   width: 758px,
   min-height: Sizes.heights.settings-row,
   layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-  padding: [Sizes.insets.card-row-y, Sizes.insets.card-x, 13px, Sizes.insets.card-x],
-  border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+  padding: [Sizes.insets.card-row-y, Sizes.insets.card-x],
   children: [modified, words, more, control],
 
   modified = frame {
@@ -68,7 +66,7 @@ export row-modified = frame {
     top: Sizes.space.s,
     bottom: Sizes.space.s,
     width: 3px,
-    corner-radius: 2px,
+    corner-radius: Sizes.radii.round,
     fill: Colors.colors.info
   }
 
@@ -95,8 +93,8 @@ export row-modified = frame {
   control = frame : Toggle.switch-off {}
 }
 
-// SettingsCardPage: 760 wide. The last row keeps its rule, so each card's
-// lower edge is drawn twice, as the app does.
+// SettingsCardPage: 760 wide. The card draws the line between two rows,
+// and its own edge closes the last.
 export page = frame {
   left: 0px,
   top: 160px,
@@ -147,7 +145,7 @@ export page = frame {
         width: 100%,
         min-height: Sizes.heights.settings-row,
         layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x, 13px, Sizes.insets.card-x],
+        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x],
         border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
         children: [words, control],
 
@@ -183,8 +181,7 @@ export page = frame {
         width: 100%,
         min-height: Sizes.heights.settings-row,
         layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x, 13px, Sizes.insets.card-x],
-        border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x],
         children: [words, control],
 
         words = frame {
@@ -247,7 +244,7 @@ export page = frame {
         width: 100%,
         min-height: Sizes.heights.settings-row,
         layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x, 13px, Sizes.insets.card-x],
+        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x],
         border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
         children: [words, control],
 
@@ -276,8 +273,7 @@ export page = frame {
         width: 100%,
         min-height: Sizes.heights.settings-row,
         layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x, 13px, Sizes.insets.card-x],
-        border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x],
         children: [words, control],
 
         words = frame {

@@ -19,8 +19,8 @@ type FindToggle struct {
 
 // FindToggles draws a find bar's options as compact icon toggles at the
 // trailing edge of its field, as VS Code does. They keep the keyboard in the
-// query, so typing continues after a click. An option that is on takes a
-// faint accent wash and an accent edge; the icon alone marks its meaning.
+// query, so typing continues after a click. An option that is on takes the
+// chosen wash and an ink edge; the icon alone marks its meaning.
 func FindToggles(toggles ...FindToggle) ui.Element {
 	t := ui.Untrack(ui.Current().Theme)
 	row := ui.Row().Style(s.NoShrink(true), s.Gap(t.Space(SpaceHair)), s.Align(s.Center))
@@ -30,8 +30,8 @@ func FindToggles(toggles ...FindToggle) ui.Element {
 				continue
 			}
 			toggle := ui.ToggleBase(option.On).Label(option.Label).KeepFocus().KeyShortcuts(ui.Alt, option.Key).
-				Style(s.Width(HeightControlSmall), s.Height(HeightControlSmall), s.Padding(0), s.NoShrink(true), s.Justify(s.Center), s.Align(s.Center), s.Radius(RadiusInner),
-					s.When(option.On.Get, s.Background(P.Accent), s.BorderWidth(HairlineWidth), s.BorderColor(P.Foreground.Alpha(0.28))))
+				Style(s.Width(HeightControlSmall), s.Height(HeightControlSmall), s.Padding(0), s.NoShrink(true), s.Justify(s.Center), s.Align(s.Center), s.Radius(RadiusTight),
+					s.When(option.On.Get, s.Background(WashChosen), s.BorderWidth(HairlineWidth), s.BorderColor(P.Foreground.Alpha(0.28))))
 			toggle.Children(func() {
 				ui.Icon(option.Icon).Style(s.Width(IconInline), s.Height(IconInline), s.TextColor(s.Palette.TextMuted),
 					s.When(option.On.Get, s.TextColor(s.Palette.Text)))

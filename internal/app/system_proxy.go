@@ -623,7 +623,7 @@ func (a *app) systemProxySettings(t *ui.Theme) {
 		// OS's own summary follows as the quiet third line. The lines keep
 		// SettingsCardRow's own padding and no gap: the title and the first
 		// description line sit as close here as in every other row.
-		ui.Row().Style(style.Width(style.Fill), style.MinHeight(uikit.SettingsRowHeight), style.Padding(uikit.CardRowPaddingY, uikit.CardPaddingX), style.Gap(t.Space(uikit.SpaceXL)), style.Align(style.Center), style.BorderColor(t.Border), style.BorderWidth(0, 0, 1, 0)).
+		ui.Row().Style(style.Width(style.Fill), style.MinHeight(uikit.SettingsRowHeight), style.Padding(uikit.CardRowPaddingY, uikit.CardPaddingX), style.Gap(t.Space(uikit.SpaceXL)), style.Align(style.Center)).
 			Children(func() {
 				left := ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(0))
 				left.Children(func() {

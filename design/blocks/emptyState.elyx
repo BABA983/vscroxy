@@ -64,7 +64,7 @@ export empty = frame {
   }
 }
 
-// NextStepRow: hover is the 7% face, not the 11% of the other quiet buttons.
+// NextStepRow: what an empty pane offers next, with its shortcut.
 @variants(next-step-hover, next-step-pressed, next-step-focus)
 export next-step = frame {
   left: 0px,

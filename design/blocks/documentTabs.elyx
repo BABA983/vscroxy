@@ -76,7 +76,7 @@ export tab = frame {
 export tab-hover = frame : tab {
   left: 140px,
   top: 0px,
-  fill: Colors.colors.tab-hover,
+  fill: Colors.colors.wash-hover,
 
   label {
     fill: Colors.colors.foreground
@@ -93,7 +93,7 @@ export tab-hover = frame : tab {
 export tab-pressed = frame : tab {
   left: 280px,
   top: 0px,
-  fill: Colors.colors.muted,
+  fill: Colors.colors.muted-pressed,
 
   label {
     fill: Colors.colors.foreground
@@ -110,7 +110,7 @@ export tab-pressed = frame : tab {
 export tab-active = frame : tab {
   left: 420px,
   top: 0px,
-  fill: Colors.colors.tab-active,
+  fill: Colors.colors.wash-chosen,
 
   label {
     fill: Colors.colors.foreground
@@ -121,7 +121,7 @@ export tab-active = frame : tab {
 export tab-dirty = frame : tab {
   left: 560px,
   top: 0px,
-  fill: Colors.colors.tab-active,
+  fill: Colors.colors.wash-chosen,
 
   label {
     fill: Colors.colors.foreground
@@ -176,7 +176,7 @@ export tab-fixed-active = frame : tab {
   left: 980px,
   top: 0px,
   min-width: 0px,
-  fill: Colors.colors.tab-active,
+  fill: Colors.colors.wash-chosen,
 
   method {
     display: .none
@@ -218,10 +218,14 @@ export new = frame {
 export new-hover = frame : new {
   left: 48px,
   top: 48px,
-  fill: Colors.colors.tab-hover
+  fill: Colors.colors.muted-hover,
+
+  glyph {
+    fill: Colors.colors.foreground
+  }
 }
 
-// The list of open tabs. Its hover face is the Border color, not a wash.
+// The list of open tabs.
 @variants(overflow-hover)
 export overflow = frame {
   left: 140px,
@@ -248,7 +252,15 @@ export overflow = frame {
 export overflow-hover = frame : overflow {
   left: 204px,
   top: 48px,
-  fill: Colors.colors.border
+  fill: Colors.colors.muted-hover,
+
+  glyph {
+    fill: Colors.colors.foreground
+  }
+
+  count {
+    fill: Colors.colors.foreground
+  }
 }
 
 // DocumentTabs: the strip on chrome over a page.

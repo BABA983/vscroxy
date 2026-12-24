@@ -620,7 +620,7 @@ export settings = frame {
       }
 
       words = text : Text.small {
-        contents: "分类的行之间有 2 的缝，侧栏的行没有。",
+        contents: "分类的行一个挨一个，和侧栏一样。",
         width: 100%
       }
     }

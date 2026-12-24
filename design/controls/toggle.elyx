@@ -84,8 +84,7 @@ export radio-off = frame : radio {
   }
 }
 
-// Checkbox with its label. The focus ring goes round the whole row and is
-// square: MyGo rings the row, which has no radius of its own.
+// Checkbox with its label. The focus ring goes round the box alone.
 @variants(check-off, check-focus, check-disabled, check-off-disabled)
 export check-on = frame {
   top: 40px,
@@ -114,10 +113,14 @@ export check-off = frame : check-on {
 export check-focus = frame : check-on {
   top: 40px,
   left: 240px,
-  border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside},
 
   @with-variant(box-off)
-  mark {}
+  mark {
+    border: [
+      {color: Colors.colors.primary, width: Sizes.strokes.hairline},
+      {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+    ]
+  }
 }
 
 export check-disabled = frame : check-on {
@@ -147,7 +150,7 @@ export check-off-disabled = frame : check-on {
   mark {}
 }
 
-@variants(radio-row-off)
+@variants(radio-row-off, radio-row-focus)
 export radio-row = frame {
   top: 80px,
   layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
@@ -173,6 +176,15 @@ export radio-row-off = frame : radio-row {
 
   label {
     contents: "大"
+  }
+}
+
+export radio-row-focus = frame : radio-row {
+  top: 80px,
+  left: 240px,
+
+  mark {
+    border: {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
   }
 }
 

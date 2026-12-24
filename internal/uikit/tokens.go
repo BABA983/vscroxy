@@ -77,14 +77,12 @@ const (
 	// row, a list row or a sidebar item.
 	HeightControl      = 28
 	HeightControlSmall = 22
-	HeightSecondary    = 26 // the outlined secondary button
 	HeightBadge        = 18 // an h-4.5 status badge
 	HeightRow          = 24
 	// HeightGridRow is one row of a key/value grid, header included. It sits
 	// between a 24-point list row and a 28-point control, as Postman's dense
 	// Params and Headers tables do.
 	HeightGridRow     = 26
-	HeightSidebarRow  = 32            // a settings row before a subtitle adds a line
 	HeightSearchField = 32            // a page's own search, as Settings has
 	HeightPaneSearch  = HeightControl // a filter inside a pane or a sidebar, level with its row's buttons
 	// HeightRowAction is an icon action or a ⋯ inside a row, a sidebar
@@ -119,15 +117,20 @@ const (
 	CardRowPaddingY = SpaceL * SpaceGrid  // 12
 	// Corners stay concentric: something nested in a padded container takes
 	// the container's radius less the padding, which is RadiusInner. The
-	// workspace stops at RadiusPanel; a card and dialog take a step of the
-	// looser floating scale. A dropdown menu matches Amp Web: its panel is
-	// RadiusControl and its items are RadiusInner.
+	// workspace stops at RadiusPanel. What floats takes one of three steps:
+	// a menu or a hover card RadiusMenu, a floating panel RadiusCard, and a
+	// dialog or a toast RadiusDialog. A menu's 4-point padding leaves its
+	// items RadiusInner; the palette's leaves its rows RadiusPanel.
+	RadiusTight   = 3 // a toggle 3 points inside a field, a mark on text
 	RadiusInner   = 4
 	RadiusControl = 6
 	RadiusPanel   = 8
-	RadiusMenu    = 6
+	RadiusMenu    = 8
 	RadiusCard    = 12
 	RadiusDialog  = 16
+	// RadiusRound makes a dot, a disc or a bar's ends round at any size: a
+	// corner is never drawn larger than half its box.
+	RadiusRound = 999
 	// HairlineWidth is the one-point edge every hairline, field edge and
 	// separator is drawn with.
 	HairlineWidth = 1

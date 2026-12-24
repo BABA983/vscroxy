@@ -683,8 +683,8 @@ func overviewBars(t *ui.Theme, rows []overviewCount, limit int, withBytes, byByt
 						share = float32(row.bytes)
 					}
 					if share > 0 {
-						ui.Row().Style(style.Height(4), style.Radius(2), style.Background(uikit.P.Muted)).Children(func() {
-							ui.Box().Style(style.Grow(share), style.Height(4), style.Radius(2), style.Background(color))
+						ui.Row().Style(style.Height(4), style.Radius(uikit.RadiusRound), style.Background(uikit.P.Muted)).Children(func() {
+							ui.Box().Style(style.Grow(share), style.Height(4), style.Radius(uikit.RadiusRound), style.Background(color))
 							ui.Box().Style(style.Grow(float32(total)-share), style.Height(4))
 						})
 					}

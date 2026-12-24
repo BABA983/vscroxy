@@ -914,7 +914,7 @@ func (a *app) bodySide(f flow, side int) {
 	}
 	key := fmt.Sprintf("%d:%d", f.id, side)
 	if notice := strings.TrimSpace(a.bodyNotice[side]); notice != "" {
-		uikit.Tip(uikit.Caption(notice).Style(s.TextColor(s.Palette.Warning), s.Background(s.Palette.Warning.Alpha(0.12)),
+		uikit.Tip(uikit.Caption(notice).Style(s.TextColor(s.Palette.Warning), s.Background(uikit.WashStatus(s.Palette.Warning)),
 			s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.Width(s.Fill)), notice)
 		if body == "" {
 			uikit.Hint(locales.NoBodyBytes()).Style(s.Padding(t.Space(uikit.SpaceXL)))
@@ -960,7 +960,7 @@ func (a *app) bodySide(f flow, side int) {
 	case bodyModeHex:
 		placeholder := locales.FilterHexRows()
 		ui.Row().Style(s.Width(s.Fill), s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM))).Children(func() {
-			uikit.PaneSearchField(bindField(&a.bodyQuery[side]), locales.SearchBody(), placeholder, false).Style(s.Grow(1), s.MinWidth(0))
+			uikit.PaneSearchField(bindField(&a.bodyQuery[side]), locales.SearchBody(), placeholder).Style(s.Grow(1), s.MinWidth(0))
 		})
 		ui.DynamicOn(derive(func() string { return a.bodyQuery[side] }).Get, func(string) { a.hexBody(body, side) })
 	case bodyModeJSON:
@@ -1296,7 +1296,7 @@ func (a *app) mergedBody(f flow, body string, side int) {
 
 func (a *app) jsonTreeToolbar(t *ui.Theme, side int) {
 	query := bindField(&a.bodyQuery[side])
-	field, input := uikit.PaneSearchFieldInput(query, locales.SearchBody(), locales.FilterJSONPaths(), false)
+	field, input := uikit.PaneSearchFieldInput(query, locales.SearchBody(), locales.FilterJSONPaths())
 	field.Style(s.Grow(1), s.MinWidth(0))
 	ui.Show(func() bool { return query.Get() != "" }, func() {
 		uikit.RowIconButton(locales.Clear(), locales.Clear(), closeIcon).OnClick(func() { query.Set(""); input.Focus() })
@@ -1399,7 +1399,7 @@ func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Them
 				a.jsonFieldMenu(m, customColumn{Source: jsonSide[side], Name: row.node.path}, row.node.value, nil)
 			}
 		}
-		line = ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Padding(0, t.Space(uikit.SpaceL)), s.MinHeight(uikit.HeightRow), s.Align(s.Center), s.Hover(s.Background(t.SurfaceHover)))
+		line = ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Padding(0, t.Space(uikit.SpaceL)), s.MinHeight(uikit.HeightRow), s.Align(s.Center), s.Hover(s.Background(uikit.WashHover)))
 		textMenu := func(m *ui.Menu) { menu(m, true) }
 		uikit.ContextMenu(line, func(m *ui.Menu) { menu(m, false) })
 		line.Children(func() {

@@ -175,10 +175,10 @@ func timingComparison(t *ui.Theme, flows []flow, f flow) {
 		}
 		line := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceXS)), s.Padding(0, t.Space(uikit.SpaceXS)))
 		if now >= 0 {
-			line.Style(s.MinHeight(uikit.HeightRow), s.Radius(uikit.RadiusControl), s.Cursor(s.CursorPointer), s.Hover(s.Background(t.SurfaceHover))).OnClick(func() { selected.Set(name) })
+			line.Style(s.MinHeight(uikit.HeightRow), s.Radius(uikit.RadiusControl), s.Cursor(s.CursorPointer), s.Hover(s.Background(uikit.WashHover))).OnClick(func() { selected.Set(name) })
 			ui.Effect(func() {
 				if selected.Get() == name {
-					line.Style(s.Background(uikit.P.MutedHover))
+					line.Style(s.Background(uikit.WashChosen))
 				} else {
 					line.Style(s.Background(s.Transparent))
 				}

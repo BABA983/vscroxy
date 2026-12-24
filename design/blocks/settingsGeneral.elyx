@@ -66,8 +66,7 @@ export page = frame {
         width: 100%,
         min-height: Sizes.heights.settings-row,
         layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x, 13px, Sizes.insets.card-x],
-        border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x],
         children: [words, control],
 
         words = frame {
@@ -129,8 +128,7 @@ export page = frame {
         width: 100%,
         min-height: Sizes.heights.settings-row,
         layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x, 13px, Sizes.insets.card-x],
-        border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x],
         children: [words, control],
 
         words = frame {
@@ -185,8 +183,7 @@ export page = frame {
         width: 100%,
         min-height: Sizes.heights.settings-row,
         layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x, 13px, Sizes.insets.card-x],
-        border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x],
         children: [modified, words, more, control],
 
         modified = frame {
@@ -195,7 +192,7 @@ export page = frame {
           top: Sizes.space.s,
           bottom: Sizes.space.s,
           width: 3px,
-          corner-radius: 2px,
+          corner-radius: Sizes.radii.round,
           fill: Colors.colors.info
         }
 
@@ -253,8 +250,7 @@ export page = frame {
         width: 100%,
         min-height: Sizes.heights.settings-row,
         layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x, 13px, Sizes.insets.card-x],
-        border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x],
         children: [words, control],
 
         words = frame {
@@ -314,8 +310,7 @@ export page = frame {
         width: 100%,
         min-height: Sizes.heights.settings-row,
         layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x, 13px, Sizes.insets.card-x],
-        border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x],
         children: [words, control],
 
         words = frame {
@@ -377,8 +372,7 @@ export page = frame {
         width: 100%,
         min-height: Sizes.heights.settings-row,
         layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x, 13px, Sizes.insets.card-x],
-        border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
+        padding: [Sizes.insets.card-row-y, Sizes.insets.card-x],
         children: [words, open],
 
         words = frame {

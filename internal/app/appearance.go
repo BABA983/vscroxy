@@ -260,7 +260,7 @@ func (a *app) settingsContent(t *ui.Theme, active func() bool, footer func(), se
 							return a.settingsChoice == page.id || page.id == "rules" && a.settingsChoice == "scripts"
 						}).Get, active).Label(locales.ToolsCategory(page.label))
 					}
-				}).Style(s.Width(188), s.Padding(t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceHair)))
+				}).Style(s.Width(188), s.Padding(t.Space(uikit.SpaceM)))
 				if shape.tools {
 					// A tool's page is a list beside its editor, each scrolling
 					// on its own: no page scroll or padding around it.

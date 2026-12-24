@@ -119,8 +119,8 @@ func (a *app) searchReplaceField(t *ui.Theme) {
 		preserve := ui.ToggleBase(bindField(&s.preserve)).Label(locales.PreserveCase()).KeepFocus().
 			KeyShortcuts(ui.Alt, ui.KeyP).
 			Style(style.Width(uikit.HeightControlSmall), style.Height(uikit.HeightControlSmall),
-				style.Padding(0), style.NoShrink(true), style.Justify(style.Center), style.Align(style.Center), style.Radius(uikit.RadiusInner),
-				style.When(preserveOn, style.Background(uikit.P.Accent), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(style.Palette.TextMuted)))
+				style.Padding(0), style.NoShrink(true), style.Justify(style.Center), style.Align(style.Center), style.Radius(uikit.RadiusTight),
+				style.When(preserveOn, style.Background(uikit.WashChosen), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(style.Palette.TextMuted)))
 		preserve.Children(func() {
 			ink := derive(func() style.Color {
 				if s.preserve {
@@ -460,7 +460,7 @@ func searchTreeRow(depth int) ui.Element {
 	return ui.Row().Style(style.Width(style.Fill), style.Height(20), style.Padding(0, searchRowInset),
 		style.PaddingStart(searchRowInset+float32(depth)*searchIndentStep),
 		style.Gap(t.Space(uikit.SpaceXS)), style.Radius(uikit.RadiusControl), style.Align(style.Center),
-		style.Hover(style.Background(style.Palette.SurfaceHover)))
+		style.Hover(style.Background(uikit.WashHover)))
 }
 
 // searchBranchArrow is a group row's disclosure: the chevron says whether the
@@ -605,7 +605,7 @@ func (a *app) searchMatchedLine(result searchResult, inline bool) ui.Element {
 		if inline {
 			ui.RichText(func() {
 				ui.Text(match).Style(style.FontSize(size), style.Strikethrough(true), style.TextColor(p.Faint),
-					style.Background(p.Danger.Alpha(0.18)), style.Radius(2))
+					style.Background(uikit.WashStatus(p.Danger)), style.Radius(uikit.RadiusTight))
 			}).
 				Style(style.Font(uikit.FontMono), style.FontSize(size), style.SingleLine(true), style.NoShrink(true))
 			replacement := a.searchAll.query.expand(result.text, result.start, result.end, a.searchAll.replace.input)
@@ -614,13 +614,13 @@ func (a *app) searchMatchedLine(result searchResult, inline bool) ui.Element {
 			}
 			ui.RichText(func() {
 				ui.Text(replacement).Style(style.FontSize(size), style.TextColor(style.Palette.Text),
-					style.Background(p.Success.Alpha(0.22)), style.Radius(2))
+					style.Background(uikit.WashStatus(p.Success)), style.Radius(uikit.RadiusTight))
 			}).
 				Style(style.Font(uikit.FontMono), style.FontSize(size), style.SingleLine(true), style.NoShrink(true))
 		} else {
 			ui.RichText(func() {
 				ui.Text(match).Style(style.FontSize(size), style.TextColor(style.Palette.Text),
-					style.Background(p.Warning.Alpha(0.30)), style.Radius(2))
+					style.Background(uikit.WashHit), style.Radius(uikit.RadiusTight))
 			}).
 				Style(style.Font(uikit.FontMono), style.FontSize(size), style.SingleLine(true), style.NoShrink(true))
 		}

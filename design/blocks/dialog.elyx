@@ -57,7 +57,7 @@ export save = frame {
   padding: [Sizes.space.l, Sizes.space.xl],
   children: [back, head, message, actions],
 
-  back = frame : Surface.confirm {
+  back = frame : Surface.dialog {
     ignore-stack: .true,
     left: 0px,
     top: 0px,
@@ -129,7 +129,7 @@ export delete = frame {
   padding: [Sizes.space.l, Sizes.space.xl],
   children: [back, head, message, detail, actions],
 
-  back = frame : Surface.confirm {
+  back = frame : Surface.dialog {
     ignore-stack: .true,
     left: 0px,
     top: 0px,

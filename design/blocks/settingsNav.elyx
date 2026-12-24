@@ -4,7 +4,6 @@ use "resources/fonts/Geist-SemiBold.ttf"
 use "resources/fonts/GeistMono-Regular.ttf"
 use "resources/fonts/GeistMono-Bold.ttf"
 
-import "tokens/sizes.elyx" as Sizes
 import "controls/text.elyx" as Text
 import "blocks/sidebar.elyx" as Sidebar
 import "resources/icons/activity.svg" as activity-glyph
@@ -19,13 +18,13 @@ import "resources/icons/settings.svg" as settings-glyph
 import "resources/icons/sliders-horizontal.svg" as sliders-horizontal-glyph
 import "resources/icons/sun-moon.svg" as sun-moon-glyph
 
-// The categories of the settings page: SidebarItem rows with 2 points
-// between them, where the sidebar has none.
+// The categories of the settings page: SidebarItem rows with no gap,
+// as the sidebar has.
 export nav = frame {
   left: 0px,
   top: 0px,
   width: 160px,
-  layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.hair}},
+  layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
   children: [
     settings-label,
     general,

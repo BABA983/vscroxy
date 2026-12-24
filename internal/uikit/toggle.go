@@ -23,7 +23,7 @@ func SegmentedFill(selected *ui.Signal[int], labels ...string) ui.Element {
 // SegmentedLarge is the settings scope tabs: a 38-point Muted track, a
 // 30-point raised canvas segment, 12-point medium text and shadow-sm.
 func SegmentedLarge(selected *ui.Signal[int], labels ...string) ui.Element {
-	return segmented(selected, 38, SpaceXS, RadiusPanel, RadiusControl, TextSmall, true, false, labels...)
+	return segmented(selected, 38, SpaceXS, RadiusPanel, RadiusInner, TextSmall, true, false, labels...)
 }
 
 // segmented draws the groove and its segments. The chosen segment is ink on
@@ -135,7 +135,7 @@ type ModeItem struct {
 
 // ModeSwitch chooses which place a sidebar shows with a row of icons, as
 // Postman's sidebar and VS Code's activity bar do. The chosen icon sits on
-// the menu tint in ink; the others are muted until hovered. Each tip names
+// the chosen wash in ink; the others are muted until hovered. Each tip names
 // the place and its shortcut, since the icon is the only thing drawn.
 func ModeSwitch(selected *ui.Signal[int], items ...ModeItem) ui.Element {
 	c := ui.Current()
@@ -150,7 +150,7 @@ func ModeSwitch(selected *ui.Signal[int], items ...ModeItem) ui.Element {
 					style.TextColor(style.Palette.TextMuted),
 					style.Hover(style.Background(P.MutedHover), style.TextColor(style.Palette.Text)),
 					style.Pressed(style.Background(P.MutedPressed), style.TextColor(style.Palette.Text)),
-					style.Checked(style.Background(P.Accent), style.TextColor(style.Palette.Text)))
+					style.Checked(style.Background(WashChosen), style.TextColor(style.Palette.Text)))
 			b.Children(func() { ui.Icon(item.Icon).Style(style.Width(IconInline), style.Height(IconInline)) })
 			b.OnClick(func() {
 				if selected.Peek() != i {

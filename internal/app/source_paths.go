@@ -16,7 +16,7 @@ func sourcePathFolder(t *ui.Theme, d sourcePathRow, toggle func()) ui.Element {
 	return ui.Row().Focusable().Role(ui.RoleButton).Label(d.name).Expanded(d.open).OnClick(toggle).Style(
 		style.Height(uikit.HeightRow), style.NoShrink(true), style.Align(style.Center), style.Gap(gap),
 		style.Padding(0, gap), style.Margin(0, gap), style.Radius(uikit.RadiusControl),
-		style.TextColor(style.Palette.TextMuted), style.Hover(style.Background(uikit.P.MutedHover), style.TextColor(uikit.P.Foreground)),
+		style.TextColor(style.Palette.TextMuted), style.Hover(style.Background(uikit.WashHover), style.TextColor(uikit.P.Foreground)),
 	).Children(func() {
 		ui.Icon(icon).Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.NoShrink(true), style.TextColor(uikit.P.Faint))
 		uikit.Body(d.label).TruncateMiddle().Style(style.SingleLine(true), style.Grow(1), style.MinWidth(0), style.Ellipsis("…"))

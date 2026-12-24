@@ -98,7 +98,7 @@ func QuickPick(anchor ui.Element, o QuickPickOptions) {
 		}
 	}
 	ui.PopoverBase(anchor, o.Open, func(panel ui.Element) {
-		MenuPanel(panel).Style(style.Width(width), style.Padding(t.Space(SpaceS)), style.Gap(t.Space(SpaceXS)))
+		MenuPanel(panel).Style(style.Radius(RadiusCard), style.Width(width), style.Padding(t.Space(SpaceS)), style.Gap(t.Space(SpaceXS)))
 		field, input := quickPickField(st.Query, o.Placeholder)
 		field.Style(style.Width(style.Fill))
 		// The picker owns these keys while it is open; the field keeps the
@@ -241,7 +241,7 @@ func quickPickRow(item QuickPickItem, selected func() bool, overflow bool) ui.El
 		pad += ScrollbarInset(t)
 	}
 	row := ui.Row().Style(style.Height(HeightRow), style.Padding(0, pad, 0, t.Space(SpaceS)), style.Gap(t.Space(SpaceS)), style.Radius(RadiusControl), style.Align(style.Center),
-		style.When(selected, style.Background(P.Muted)))
+		style.When(selected, style.Background(WashChosen)))
 	row.Children(func() {
 		if item.Method != "" {
 			// The tag is smaller than the label, so the two share a
@@ -257,13 +257,13 @@ func quickPickRow(item QuickPickItem, selected func() bool, overflow bool) ui.El
 			quickPickLabel(item).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
 		}
 		if item.Dirty {
-			ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(style.Palette.Text), style.NoShrink(true))
+			ui.Box().Style(style.Width(6), style.Height(6), style.Radius(RadiusRound), style.Background(style.Palette.Text), style.NoShrink(true))
 		}
 		if item.Detail != "" {
 			Meta(item.Detail).Style(style.SingleLine(true), style.NoShrink(true), style.MaxWidth(132))
 		}
 		if item.Current {
-			ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(style.Palette.Accent), style.NoShrink(true))
+			ui.Box().Style(style.Width(6), style.Height(6), style.Radius(RadiusRound), style.Background(style.Palette.Accent), style.NoShrink(true))
 		}
 	})
 	return row

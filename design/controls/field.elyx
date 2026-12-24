@@ -58,13 +58,13 @@ export field-disabled = frame : field {
   opacity: 0.5
 }
 
-// Select, MenuSelect and Combobox: 8-point corners, where a text field has 6.
+// Select, MenuSelect and Combobox: a text field's face with a chevron.
 @variants(select-focus, select-disabled)
 export select = frame {
   top: 48px,
   width: 140px,
   height: Sizes.heights.control,
-  corner-radius: Sizes.radii.panel,
+  corner-radius: Sizes.radii.control,
   fill: Colors.colors.background,
   border: {color: Colors.colors.field-edge, width: Sizes.strokes.hairline},
   layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .space-between}},
@@ -101,13 +101,13 @@ export select-disabled = frame : select {
   opacity: 0.5
 }
 
-// SearchField: a page's own search, 32 high with 8-point corners.
+// SearchField: a page's own search, 32 high.
 @variants(search-focus)
 export search = frame {
   top: 96px,
   width: 240px,
   height: Sizes.heights.search-field,
-  corner-radius: Sizes.radii.panel,
+  corner-radius: Sizes.radii.control,
   fill: Colors.colors.background,
   border: {color: Colors.colors.field-edge, width: Sizes.strokes.hairline},
   layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
@@ -138,7 +138,7 @@ export search-focus = frame : search {
   ]
 }
 
-// PaneSearchField on chrome: 28 high with 6-point corners.
+// PaneSearchField on chrome: 28 high.
 @variants(pane-search-focus)
 export pane-search = frame {
   top: 144px,
@@ -234,8 +234,7 @@ export number-disabled = frame : number {
   opacity: 0.5
 }
 
-// TextArea keeps MyGo's own Border edge; focus recolors that edge instead of
-// adding a point outside it.
+// TextArea keeps MyGo's own Border edge, with the fields' ring outside it.
 @variants(area-focus, area-disabled)
 export area = frame {
   top: 240px,
@@ -260,7 +259,10 @@ export area = frame {
 export area-focus = frame : area {
   left: 264px,
   top: 240px,
-  border: {color: Colors.colors.ring, width: Sizes.strokes.hairline}
+  border: [
+    {color: Colors.colors.border, width: Sizes.strokes.hairline},
+    {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}
+  ]
 }
 
 export area-disabled = frame : area {

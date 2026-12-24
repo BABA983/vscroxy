@@ -213,8 +213,8 @@ export table = frame {
   }
 }
 
-// Read-only: a long value wraps and its row grows. Every row keeps its rule,
-// so the table's lower edge is drawn twice.
+// Read-only: a long value wraps and its row grows. The table's own
+// edge closes the last one.
 export read-only = frame {
   left: 480px,
   top: 0px,
@@ -278,7 +278,7 @@ export read-only = frame {
 
   accept = frame {
     width: 100%,
-    min-height: 30px,
+    min-height: 28px,
     layout: {stack: {align-items: .stretch, item-gap: 0px}},
     border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
     children: [key, value],
@@ -286,7 +286,7 @@ export read-only = frame {
     key = frame {
       width: 34.2%,
       layout: {stack: {align-items: .start, item-gap: 0px}},
-      padding: [4.5px, Sizes.space.m, 5.5px, Sizes.space.m],
+      padding: [4px, Sizes.space.m],
       children: [label],
 
       label = text : Text.body {
@@ -298,7 +298,7 @@ export read-only = frame {
     value = frame {
       width: 65.8%,
       layout: {stack: {align-items: .start, item-gap: 0px}},
-      padding: [4.5px, Sizes.space.m, 5.5px, Sizes.space.m],
+      padding: [4px, Sizes.space.m],
       border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.left]},
       children: [label],
 
@@ -312,15 +312,14 @@ export read-only = frame {
 
   cookie = frame {
     width: 100%,
-    min-height: 30px,
+    min-height: 28px,
     layout: {stack: {align-items: .stretch, item-gap: 0px}},
-    border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
     children: [key, value],
 
     key = frame {
       width: 34.2%,
       layout: {stack: {align-items: .start, item-gap: 0px}},
-      padding: [4.5px, Sizes.space.m, 5.5px, Sizes.space.m],
+      padding: [4px, Sizes.space.m],
       children: [label],
 
       label = text : Text.body {
@@ -332,7 +331,7 @@ export read-only = frame {
     value = frame {
       width: 65.8%,
       layout: {stack: {align-items: .start, item-gap: 0px}},
-      padding: [4.5px, Sizes.space.m, 5.5px, Sizes.space.m],
+      padding: [4px, Sizes.space.m],
       border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.left]},
       children: [label],
 

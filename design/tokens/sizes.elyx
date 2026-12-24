@@ -85,16 +85,13 @@ export heights = tokens {
   footer: 28px,
   control: 28px,
   control-small: 22px,
-  secondary: 26px,
   badge: 18px,
   chip: 18px,
   row: 24px,
   grid-row: 26px,
   row-action: 20px,
-  sidebar-row: 32px,
   search-field: 32px,
   menu-row: 28px,
-  menu-command: 26px,
   settings-row: 48px,
   switch: 20px,
   kbd: 19px,
@@ -130,12 +127,14 @@ export widths = tokens {
 
 export radii = tokens {
   tip: 0px,
+  tight: 3px,
   inner: 4px,
   control: 6px,
-  menu: 6px,
+  menu: 8px,
   panel: 8px,
   card: 12px,
-  dialog: 16px
+  dialog: 16px,
+  round: 999px
 }
 
 export strokes = tokens {

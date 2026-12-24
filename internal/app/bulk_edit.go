@@ -58,7 +58,7 @@ func (a *app) bulkChangeList(t *ui.Theme, changes []variableMatch) {
 			})
 		}
 		row := ui.Row().Key(fmt.Sprintf("bulk-change-%d", i)).Style(style.Height(uikit.HeightRow), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)),
-			style.Align(style.Center), style.Padding(0, t.Space(uikit.SpaceM)), style.Hover(style.Background(style.Palette.SurfaceHover)))
+			style.Align(style.Center), style.Padding(0, t.Space(uikit.SpaceM)), style.Hover(style.Background(uikit.WashHover)))
 		row.Children(func() {
 			// A checked change is the reader's: it writes back to the change
 			// the dialog counts and applies.

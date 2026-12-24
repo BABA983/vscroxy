@@ -11,7 +11,7 @@ import "resources/marks/sparkline-line.svg" as sparkline-line-mark
 import "resources/marks/sparkline-shade.svg" as sparkline-shade-mark
 import "resources/marks/spinner.svg" as spinner-mark
 
-// Badge: a count or a short status on 10% of its own ink.
+// Badge: a count or a short status on 12% of its own ink.
 @variants(badge-success, badge-warning, badge-danger, badge-info)
 export badge = frame {
   left: 0px,
@@ -20,7 +20,7 @@ export badge = frame {
   layout: {stack: {align-items: .center, item-gap: 0px, justify-content: .center}},
   padding: [0px, Sizes.space.s],
   corner-radius: Sizes.radii.inner,
-  fill: opacity(Colors.colors.muted-foreground, 10%),
+  fill: opacity(Colors.colors.muted-foreground, 12%),
   children: [label],
 
   label = text : Text.label {
@@ -33,7 +33,7 @@ export badge = frame {
 export badge-success = frame : badge {
   left: 56px,
   top: 0px,
-  fill: opacity(Colors.colors.success, 10%),
+  fill: opacity(Colors.colors.success, 12%),
 
   label {
     contents: "2xx",
@@ -44,7 +44,7 @@ export badge-success = frame : badge {
 export badge-warning = frame : badge {
   left: 112px,
   top: 0px,
-  fill: opacity(Colors.colors.warning, 10%),
+  fill: opacity(Colors.colors.warning, 12%),
 
   label {
     contents: "4xx",
@@ -55,7 +55,7 @@ export badge-warning = frame : badge {
 export badge-danger = frame : badge {
   left: 168px,
   top: 0px,
-  fill: opacity(Colors.colors.danger, 10%),
+  fill: opacity(Colors.colors.danger, 12%),
 
   label {
     contents: "5xx",
@@ -66,7 +66,7 @@ export badge-danger = frame : badge {
 export badge-info = frame : badge {
   left: 224px,
   top: 0px,
-  fill: opacity(Colors.colors.info, 10%),
+  fill: opacity(Colors.colors.info, 12%),
 
   label {
     contents: "新",

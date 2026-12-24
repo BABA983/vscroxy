@@ -163,7 +163,7 @@ func (a *app) environmentControl(t *ui.Theme) {
 			style.Align(style.Center), style.Background(style.Transparent),
 			// The selector is chrome, not a field: its face appears under the
 			// pointer, as Postman's environment switcher does.
-			style.Hover(style.Background(t.Border)),
+			style.Hover(style.Background(uikit.P.MutedHover)),
 		)
 		trigger.Children(func() {
 			uikit.Caption(derive(func() string { return cmp.Or(a.activeEnv, locales.NoEnvironment()) }).Get).
@@ -175,7 +175,7 @@ func (a *app) environmentControl(t *ui.Theme) {
 			for _, name := range append([]string{""}, a.envNames()...) {
 				label := cmp.Or(name, locales.NoEnvironment())
 				item := env.Item(name).Label(label).Style(
-					style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)),
+					style.Height(uikit.MenuRowHeight), style.Padding(0, t.Space(uikit.SpaceM)),
 					style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusInner), style.Align(style.Center),
 					style.Checked(style.TextColor(style.Palette.Text)),
 					style.Focused(style.Background(uikit.P.Accent), style.TextColor(style.Palette.Text)))

@@ -143,7 +143,7 @@ func (a *app) certificateBanner(t *ui.Theme) {
 	}).Get
 
 	ui.Show(show, func() {
-		ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Background(style.Palette.Warning.Alpha(0.12))).Children(func() {
+		ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Background(uikit.WashStatus(style.Palette.Warning))).Children(func() {
 			ui.Icon(warningIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.Warning))
 			uikit.Caption(locales.HttpsStaysEncryptedWithoutTrust()).
 				Style(style.TextColor(style.Palette.Warning), style.Grow(1), style.SingleLine(true))

@@ -213,7 +213,7 @@ func (g *Gallery) frame(choice string, dark bool) {
 // shadow and a Close button, so the screen can have the whole window.
 func (g *Gallery) drawer() {
 	ui.Box().Style(style.Position(style.Absolute), style.Left(0), style.Top(0), style.Bottom(0), style.Width(268),
-		style.Shadow(style.BoxShadow{X: 8, Y: 0, Blur: 28, Spread: 0, Color: uikit.P.Shadow}),
+		uikit.ShadowDialog.Attr(),
 		style.Background(uikit.P.Window)).Children(func() { g.catalog(true) })
 }
 

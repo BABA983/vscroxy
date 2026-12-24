@@ -41,7 +41,7 @@ func ModalFlush[T ui.StringValue](open *ui.Signal[bool], title T, content func()
 		backdrop.Style(s.Background(P.Scrim), s.Justify(s.Start), s.Align(s.Center),
 			s.Padding(func() s.Edges { return s.Pad(max(WindowMargin*2, size.Get().Height*0.08), 0, 0, 0) }))
 		panel.Label(title).Style(s.Padding(0), s.Radius(RadiusCard), s.Background(P.Background), s.Overflow(s.Clip),
-			ShadowPopover.Attr(hairline),
+			ShadowPopover.Attr(),
 			s.MaxWidth(func() float32 { return max(0, size.Get().Width-2*WindowMargin) }),
 			s.MaxHeight(func() float32 { return max(0, size.Get().Height*0.5) }))
 		content()
@@ -65,7 +65,8 @@ func Modal[T ui.StringValue](open *ui.Signal[bool], title T, content func()) {
 	})
 }
 
-// hairline is the edge of a floating panel: one Border point inside it.
+// hairline is a dialog's edge, one Border point inside it: ShadowDialog has
+// no ring of its own, as the popover and menu shadows do.
 var hairline = s.BoxShadow{Spread: HairlineWidth, Color: P.Border, Inset: true}
 
 // DialogTitle names a dialog: the heading role in the body text color.
@@ -136,7 +137,7 @@ func ConfirmDialog(open *ui.Signal[bool], options func() ConfirmOptions) {
 				panel := ui.Column().Role(ui.RoleAlertDialog).Label(o.Title).Description(confirmDescription(o)).
 					Style(s.Width(func() float32 { return min(DialogConfirm, max(0, size.Get().Width-2*WindowMargin)) }),
 						s.MaxHeight(func() float32 { return max(0, size.Get().Height-2*WindowMargin) }),
-						s.Overflow(s.Clip), s.Padding(t.Space(SpaceL), t.Space(SpaceXL)), s.Gap(t.Space(SpaceM)), s.Radius(RadiusCard), s.Background(P.Background),
+						s.Overflow(s.Clip), s.Padding(t.Space(SpaceL), t.Space(SpaceXL)), s.Gap(t.Space(SpaceM)), s.Radius(RadiusDialog), s.Background(P.Background),
 						ShadowDialog.Attr(hairline))
 				panel.Children(func() {
 					ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceM)), s.Align(s.Start)).Children(func() {

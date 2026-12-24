@@ -94,7 +94,7 @@ export editor = frame {
       }
     }
 
-    preview = frame : Button.compact {
+    preview = frame : Button.secondary {
 
       label {
         contents: "请求预览"

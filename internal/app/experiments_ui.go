@@ -419,7 +419,7 @@ func (a *app) experimentsView(t *ui.Theme, inline bool) {
 			uikit.Callout(uikit.CalloutDanger, observeField(&s.problem).Get, nil)
 		})
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			uikit.PaneSearchField(bindField(&s.query), locales.HistoryFind(), locales.HistoryFind(), false).Style(style.Grow(1), style.MinWidth(0))
+			uikit.PaneSearchField(bindField(&s.query), locales.HistoryFind(), locales.HistoryFind()).Style(style.Grow(1), style.MinWidth(0))
 			ui.Row().Style(style.Width(2*uikit.WidthFieldWide), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				historyFilters(bindField(&s.status), bindField(&s.sourceFilter))
 			})

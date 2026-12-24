@@ -290,7 +290,7 @@ func (a *app) sessionExchangeRow(t *ui.Theme, item *savedSession, i int) {
 	f := item.data.Flows[i]
 	row := ui.Row().Key(strconv.Itoa(i)).Style(style.Height(uikit.HeightBar), style.Width(style.Fill), style.Padding(0, uikit.ControlPaddingXSmall),
 		style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center), style.Radius(uikit.RadiusControl), style.TextColor(style.Palette.Text),
-		style.Hover(style.Background(uikit.P.MutedHover)), style.Pressed(style.Background(uikit.P.MutedPressed)))
+		style.Hover(style.Background(uikit.WashHover)), style.Pressed(style.Background(uikit.P.MutedPressed)))
 	uikit.Tip(row, f.URL)
 	row.Label(locales.ReadExchange(f.ID))
 	row.Children(func() {
@@ -312,7 +312,7 @@ func (a *app) sessionExchangeRow(t *ui.Theme, item *savedSession, i int) {
 		}).Get,
 
 			func() {
-				uikit.Tip(ui.Box().Style(style.Width(8), style.Height(8), style.Radius(uikit.RadiusControl),
+				uikit.Tip(ui.Box().Style(style.Width(8), style.Height(8), style.Radius(uikit.RadiusRound),
 					style.Background(derive(func() style.Color {
 						dot, _ := highlightColor(item.data.Flows[i].Color)
 						return dot

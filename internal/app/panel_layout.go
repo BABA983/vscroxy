@@ -52,7 +52,7 @@ func (a *app) panelHost(workspace func()) {
 			edge := seam.position()
 			box := host.Bounds()
 			y := box.Y + box.H - a.panelHeight()
-			p.Fill(ui.Rect{X: r.X + edge.X - box.X - 1, Y: r.Y + edge.Y - box.Y, W: 2, H: max(0, y-edge.Y)}, uikit.P.Foreground.Alpha(0.32), 0)
+			p.Fill(ui.Rect{X: r.X + edge.X - box.X - 1, Y: r.Y + edge.Y - box.Y, W: 2, H: max(0, y-edge.Y)}, uikit.WashDivider, 0)
 		}
 	})
 }
@@ -280,6 +280,6 @@ func (a *app) panelGrip() {
 		return true
 	})
 	grip.Children(func() {
-		ui.Box().Style(s.Position(s.Absolute), s.Top(sidebarGrip/2-1), s.Width(s.Fill), s.Height(2), s.When(func() bool { return hot.Get() || held.Get() }, s.Background(uikit.P.Foreground.Alpha(.32)))).PassThrough(true)
+		ui.Box().Style(s.Position(s.Absolute), s.Top(sidebarGrip/2-1), s.Width(s.Fill), s.Height(2), s.When(func() bool { return hot.Get() || held.Get() }, s.Background(uikit.WashDivider))).PassThrough(true)
 	})
 }

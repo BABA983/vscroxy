@@ -11,7 +11,7 @@ import "resources/icons/activity.svg" as activity
 import "resources/marks/chevron.svg" as chevron-mark
 
 // ToolbarButton: a toolbar's action or toggle, quiet at rest.
-@variants(toolbar-hover, toolbar-pressed, toolbar-focus, toolbar-on, toolbar-disabled)
+@variants(toolbar-hover, toolbar-pressed, toolbar-focus, toolbar-on, toolbar-on-hover, toolbar-disabled)
 export toolbar = frame {
   top: 0px,
   height: Sizes.heights.control,
@@ -31,13 +31,21 @@ export toolbar = frame {
 export toolbar-hover = frame : toolbar {
   left: 80px,
   top: 0px,
-  fill: Colors.colors.muted-hover
+  fill: Colors.colors.muted-hover,
+
+  label {
+    fill: Colors.colors.foreground
+  }
 }
 
 export toolbar-pressed = frame : toolbar {
   left: 160px,
   top: 0px,
-  fill: Colors.colors.muted-pressed
+  fill: Colors.colors.muted-pressed,
+
+  label {
+    fill: Colors.colors.foreground
+  }
 }
 
 export toolbar-focus = frame : toolbar {
@@ -50,6 +58,17 @@ export toolbar-on = frame : toolbar {
   left: 320px,
   top: 0px,
   fill: Colors.colors.wash-chosen,
+
+  label {
+    fill: Colors.colors.foreground
+  }
+}
+
+// On and under the pointer it goes deeper, never fainter.
+export toolbar-on-hover = frame : toolbar {
+  left: 480px,
+  top: 0px,
+  fill: Colors.colors.muted-pressed,
 
   label {
     fill: Colors.colors.foreground
@@ -142,13 +161,21 @@ export icon-button = frame {
 export icon-button-hover = frame : icon-button {
   left: 48px,
   top: 96px,
-  fill: Colors.colors.muted-hover
+  fill: Colors.colors.muted-hover,
+
+  glyph {
+    fill: Colors.colors.foreground
+  }
 }
 
 export icon-button-pressed = frame : icon-button {
   left: 96px,
   top: 96px,
-  fill: Colors.colors.muted-pressed
+  fill: Colors.colors.muted-pressed,
+
+  glyph {
+    fill: Colors.colors.foreground
+  }
 }
 
 export icon-button-focus = frame : icon-button {
@@ -184,13 +211,21 @@ export row-icon-button = frame {
 export row-icon-button-hover = frame : row-icon-button {
   left: 48px,
   top: 144px,
-  fill: Colors.colors.muted-hover
+  fill: Colors.colors.muted-hover,
+
+  glyph {
+    fill: Colors.colors.foreground
+  }
 }
 
 export row-icon-button-pressed = frame : row-icon-button {
   left: 96px,
   top: 144px,
-  fill: Colors.colors.muted-pressed
+  fill: Colors.colors.muted-pressed,
+
+  glyph {
+    fill: Colors.colors.foreground
+  }
 }
 
 export row-icon-button-focus = frame : row-icon-button {
@@ -205,7 +240,7 @@ export row-icon-button-disabled = frame : row-icon-button {
   opacity: 0.5
 }
 
-// ModeSwitch: which place the sidebar shows. The chosen face is 7%, a toolbar toggle's is 9%.
+// ModeSwitch: which place the sidebar shows.
 @variants(mode-hover, mode-pressed, mode-focus, mode-on)
 export mode = frame {
   top: 192px,
@@ -252,14 +287,15 @@ export mode-focus = frame : mode {
 export mode-on = frame : mode {
   left: 192px,
   top: 192px,
-  fill: Colors.colors.accent,
+  fill: Colors.colors.wash-chosen,
 
   glyph {
     fill: Colors.colors.foreground
   }
 }
 
-// ChipButton: a filled neutral control with an icon and a shortcut.
+// ChipButton: a filled neutral control with an icon and a shortcut. It rests on
+// the face other buttons show on hover, so hover and press share the next step.
 @variants(chip-hover, chip-pressed, chip-focus, chip-disabled)
 export chip = frame {
   top: 240px,
@@ -288,7 +324,7 @@ export chip = frame {
 export chip-hover = frame : chip {
   left: 80px,
   top: 240px,
-  fill: Colors.colors.muted-hover
+  fill: Colors.colors.muted-pressed
 }
 
 export chip-pressed = frame : chip {

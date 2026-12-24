@@ -556,7 +556,7 @@ export toolbar-wide = frame {
   }
 }
 
-// Column heads. Their rule stops 14 points short of the list's edge.
+// Column heads, over one rule from edge to edge.
 export head = frame {
   left: 0px,
   top: 112px,
@@ -564,6 +564,7 @@ export head = frame {
   height: Sizes.heights.row,
   layout: {stack: {align-items: .center, item-gap: 0px}},
   padding: [0px, 14px, 0px, 0px],
+  border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
   children: [number, status, method, host, path, client, duration, rest],
 
   number = frame {
@@ -572,7 +573,6 @@ export head = frame {
     height: 100%,
     layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
     padding: [0px, 9.5px],
-    border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
     children: [label, sort],
 
     label = text : Text.body-strong {
@@ -596,7 +596,6 @@ export head = frame {
     height: 100%,
     layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
     padding: [0px, 9.5px],
-    border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
     children: [label],
 
     label = text : Text.body-strong {
@@ -613,7 +612,6 @@ export head = frame {
     height: 100%,
     layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
     padding: [0px, 9.5px],
-    border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
     children: [label],
 
     label = text : Text.body-strong {
@@ -630,7 +628,6 @@ export head = frame {
     height: 100%,
     layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
     padding: [0px, 9.5px],
-    border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
     children: [label],
 
     label = text : Text.body-strong {
@@ -646,7 +643,6 @@ export head = frame {
     height: 100%,
     layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
     padding: [0px, 9.5px],
-    border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
     children: [label],
 
     label = text : Text.body-strong {
@@ -663,7 +659,6 @@ export head = frame {
     height: 100%,
     layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
     padding: [0px, 9.5px],
-    border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
     children: [label],
 
     label = text : Text.body-strong {
@@ -680,7 +675,6 @@ export head = frame {
     height: 100%,
     layout: {stack: {align-items: .center, item-gap: Sizes.space.s, justify-content: .end}},
     padding: [0px, 9.5px],
-    border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]},
     children: [label],
 
     label = text : Text.body-strong {
@@ -694,8 +688,7 @@ export head = frame {
   rest = frame {
     width: 16px,
     min-width: 16px,
-    height: 100%,
-    border: {color: Colors.colors.border, width: Sizes.strokes.hairline, sides: [.bottom]}
+    height: 100%
   }
 }
 
@@ -831,7 +824,7 @@ export row-hover = frame : row {
   fill: Colors.colors.wash-hover
 }
 
-// The chosen row has no marker, unlike the lists of Host profiles.
+// The chosen row has no marker, unlike the lists of Rules and Host profiles.
 export row-chosen = frame : row {
   left: 1400px,
   top: 160px,

@@ -880,7 +880,7 @@ func (e *ruleEditor) detailKey() string {
 func (a *app) ruleSearch(t *ui.Theme) {
 	e := &a.ruleUI
 	ui.Row().Children(func() {
-		field, input := uikit.SearchFieldInput(bindField(&e.query), locales.SearchRules(), locales.SearchRules(), false)
+		field, input := uikit.SearchFieldInput(bindField(&e.query), locales.SearchRules(), locales.SearchRules())
 		field.Style(style.Width(style.Fill))
 		input.OnChange(act(func() { e.chosen.Clear() }))
 		input.OnShortcut(0, ui.KeyEscape, func() {
@@ -1251,7 +1251,7 @@ func (a *app) ruleRequests(t *ui.Theme) {
 		})
 		input := func(id, label string, value *string) {
 			a.optional(id, func() {
-				uikit.FormRow(label, "", "", func() {
+				ruleSection(t, label, func() {
 					uikit.Input(bindField(value)).Placeholder(locales.Any()).Label(map[string]string{"method": locales.MatchMethod(), "apps": locales.MatchApps(), "operation": locales.MatchGraphqlOperation()}[id]).
 						Style(style.Width(style.Fill), style.Font(uikit.FontMono))
 				})
@@ -1394,7 +1394,7 @@ func (a *app) ruleFileFields(t *ui.Theme, mono style.Attr) {
 			}
 			e.body.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 			e.body.Theme = uikit.EditorThemeFor(t, e.body.Focused())
-			ui.Box().Style(style.Height(180), style.Width(style.Fill), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusControl)).Children(func() {
+			ui.Box().Style(style.Height(180), style.Width(style.Fill), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusControl), style.Overflow(style.Clip)).Children(func() {
 				view := editor.View(e.body).Style(style.Grow(1), style.Width(style.Fill)).FocusRing(true)
 				view.OnFocus(func(on bool) {
 					e.body.Theme = uikit.EditorThemeFor(t, on)

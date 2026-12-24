@@ -464,71 +464,74 @@ func (a *app) diagnosticRow(t *ui.Theme, i int, check diagnosticCheck, primary, 
 	tip := strings.Join(tipParts, "\n\n")
 	expandable := check.failure != nil || len(check.detail) > 0
 	uikit.SettingsCard("", func() {
-		row := uikit.RowButton(check.title).Style(style.Width(style.Fill), style.Height(uikit.SettingsRowHeight), style.Padding(0, t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL)))
-		row.Children(func() {
-			// A row that does not expand keeps the disclosure's slot empty, so
-			// its status mark and title sit where the other rows' do.
-			if expandable {
-				arrow := statusMoreIcon
-				if expanded {
-					arrow = chevronIcon
+		// One child, so the card draws no line between a check and its details.
+		ui.Column().Style(style.Width(style.Fill)).Children(func() {
+			row := uikit.RowButton(check.title).Style(style.Width(style.Fill), style.Height(uikit.SettingsRowHeight), style.Padding(0, t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL)))
+			row.Children(func() {
+				// A row that does not expand keeps the disclosure's slot empty, so
+				// its status mark and title sit where the other rows' do.
+				if expandable {
+					arrow := statusMoreIcon
+					if expanded {
+						arrow = chevronIcon
+					}
+					ui.Icon(arrow).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.TextMuted))
+				} else {
+					ui.Box().Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
 				}
-				ui.Icon(arrow).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.TextMuted))
-			} else {
-				ui.Box().Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
-			}
-			ui.Icon(icon).Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.TextColor(color))
-			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(0)).Children(func() {
-				uikit.Body(strconv.Itoa(i+1) + ".  " + check.title).Style(style.FontWeight(style.Weight(500)))
-				status := uikit.Small(check.result).Style(style.TextColor(color), style.SingleLine(true))
-				if tip != "" {
-					uikit.Tip(status, tip)
+				ui.Icon(icon).Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.TextColor(color))
+				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(0)).Children(func() {
+					uikit.Body(strconv.Itoa(i+1) + ".  " + check.title).Style(style.FontWeight(style.Weight(500)))
+					status := uikit.Small(check.result).Style(style.TextColor(color), style.SingleLine(true))
+					if tip != "" {
+						uikit.Tip(status, tip)
+					}
+				})
+				if check.fix != "" {
+					button := uikit.SecondaryButton
+					if primary {
+						button = uikit.PrimaryButton
+					}
+					button(check.fix).OnClick(act(func() {
+						if check.run != nil {
+							check.run()
+						}
+					}))
 				}
 			})
-			if check.fix != "" {
-				button := uikit.SecondaryButton
-				if primary {
-					button = uikit.PrimaryButton
-				}
-				button(check.fix).OnClick(act(func() {
-					if check.run != nil {
-						check.run()
+			if expandable {
+				row.OnClick(act(func() {
+					if expanded {
+						d.open = diagnoseNone
+					} else {
+						d.open = i
+						d.reveal++
 					}
 				}))
 			}
-		})
-		if expandable {
-			row.OnClick(act(func() {
-				if expanded {
-					d.open = diagnoseNone
-				} else {
-					d.open = i
-					d.reveal++
-				}
-			}))
-		}
-		if !expanded || !expandable {
-			return
-		}
-		// The details take the row's disclosure and status slots, so their
-		// column starts where the title's does.
-		details := ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL)))
-		if d.revealed != d.reveal {
-			c.CloseToast("") // an earlier toast would cover the fix buttons
-			details.ScrollIntoView(ui.ScrollIntoViewOptions{})
-			d.revealed = d.reveal
-		}
-		details.Children(func() {
-			ui.Box().Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.NoShrink(true))
-			ui.Box().Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.NoShrink(true))
-			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-				if check.failure != nil {
-					a.explainFailure(t, *check.failure)
-					return
-				}
-				for _, line := range check.detail {
-					uikit.Body(line)
-				}
+			if !expanded || !expandable {
+				return
+			}
+			// The details take the row's disclosure and status slots, so their
+			// column starts where the title's does.
+			details := ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL)))
+			if d.revealed != d.reveal {
+				c.CloseToast("") // an earlier toast would cover the fix buttons
+				details.ScrollIntoView(ui.ScrollIntoViewOptions{})
+				d.revealed = d.reveal
+			}
+			details.Children(func() {
+				ui.Box().Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.NoShrink(true))
+				ui.Box().Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.NoShrink(true))
+				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					if check.failure != nil {
+						a.explainFailure(t, *check.failure)
+						return
+					}
+					for _, line := range check.detail {
+						uikit.Body(line)
+					}
+				})
 			})
 		})
 	})

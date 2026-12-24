@@ -39,7 +39,7 @@ export list = frame {
     width: 1240px,
 
     value {
-      contents: "设置、工具、规则、脚本、Host 配置或 @modified"
+      contents: "设置、工具、规则、脚本、主机方案或 @modified"
     }
   }
 
@@ -93,7 +93,7 @@ export add-menu = frame {
     width: 1240px,
 
     value {
-      contents: "设置、工具、规则、脚本、Host 配置或 @modified"
+      contents: "设置、工具、规则、脚本、主机方案或 @modified"
     }
   }
 
@@ -154,7 +154,7 @@ export edit-forward = frame {
     width: 1240px,
 
     value {
-      contents: "设置、工具、规则、脚本、Host 配置或 @modified"
+      contents: "设置、工具、规则、脚本、主机方案或 @modified"
     }
   }
 
@@ -213,7 +213,7 @@ export edit-content = frame {
     width: 1240px,
 
     value {
-      contents: "设置、工具、规则、脚本、Host 配置或 @modified"
+      contents: "设置、工具、规则、脚本、主机方案或 @modified"
     }
   }
 
@@ -282,7 +282,7 @@ export empty = frame {
     width: 1240px,
 
     value {
-      contents: "设置、工具、规则、脚本、Host 配置或 @modified"
+      contents: "设置、工具、规则、脚本、主机方案或 @modified"
     }
   }
 

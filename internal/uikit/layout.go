@@ -12,21 +12,19 @@ func Panel() ui.Element {
 	return ui.Column().Style(s.Background(P.Window), s.BorderWidth(HairlineWidth), s.BorderColor(P.Border), s.Radius(RadiusPanel))
 }
 
-// panelRing is the hairline inside a floating panel's edge.
-var panelRing = s.BoxShadow{Spread: HairlineWidth, Color: P.Border, Inset: true}
-
 // PopoverPanel is the chrome of anything floating above the window short of
-// a menu or a dialog: popovers and timing cards. It is a 12-point canvas
-// panel on the popover shadow. A menu takes MenuPanel; a dialog Modal's own.
+// a menu, a hover card or a dialog. It is a 12-point canvas panel on the
+// popover shadow, whose ring is its only edge. A menu takes MenuPanel, a
+// hover card hoverPanel; a dialog Modal's own.
 func PopoverPanel(panel ui.Element) ui.Element {
-	return panel.Style(s.Radius(RadiusCard), s.Background(P.Background), ShadowPopover.Attr(panelRing))
+	return panel.Style(s.Radius(RadiusCard), s.Background(P.Background), ShadowPopover.Attr())
 }
 
 // ToastPanel is the chrome of a toast: the dialog's 16-point corner and the
 // popover's shadow, so a toast reads as a lighter, temporary dialog rather
 // than a second dialog.
 func ToastPanel(panel ui.Element) ui.Element {
-	return panel.Style(s.Radius(RadiusDialog), s.Background(P.Background), ShadowPopover.Attr(panelRing))
+	return panel.Style(s.Radius(RadiusDialog), s.Background(P.Background), ShadowPopover.Attr())
 }
 
 // EdgeFade fades a row clipped by a scroll into the surface behind it: from

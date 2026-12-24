@@ -54,9 +54,6 @@ type Palette struct {
 	// Scrim dims what a dialog covers: black at 35% in both themes, enough
 	// to put the dialog forward without hiding the screen behind it.
 	Scrim s.Color
-	// Shadow is the soft lift under a popover or a dialog; the hairline
-	// draws its edge. The three Shadow tokens carry the exact elevations.
-	Shadow s.Color
 }
 
 // fills derives the three control faces from the palette's text color.
@@ -89,9 +86,8 @@ var Light = fills(Palette{
 	EditorString: s.Hex("#032f62"), EditorRegexp: s.Hex("#032f62"), EditorComment: s.Hex("#6a737d"),
 	EditorInvalid: s.Hex("#b31d28"),
 	DiffAdded:     s.Hex("#2f8052"), DiffRemoved: s.Hex("#c44f4a"), DiffMeta: s.Hex("#a07013"),
-	Scrim:  s.RGBA(0, 0, 0, 0.35),
-	Shadow: s.RGBA(11, 13, 11, 0.16),
-}, 0.07, 0.11, 0.15)
+	Scrim: s.RGBA(0, 0, 0, 0.35),
+}, 0.07, 0.07, 0.11)
 
 // Dark is the dark theme: the same warm neutral structure on a black board,
 // with the accent lightened to carry on it and green kept for pass and
@@ -117,9 +113,8 @@ var Dark = fills(Palette{
 	EditorString: s.Hex("#9ecbff"), EditorRegexp: s.Hex("#dbedff"), EditorComment: s.Hex("#6a737d"),
 	EditorInvalid: s.Hex("#fdaeb7"),
 	DiffAdded:     s.Hex("#4ba86e"), DiffRemoved: s.Hex("#d67670"), DiffMeta: s.Hex("#d6a038"),
-	Scrim:  s.RGBA(0, 0, 0, 0.35),
-	Shadow: s.RGBA(0, 0, 0, 0.5),
-}, 0.07, 0.11, 0.15)
+	Scrim: s.RGBA(0, 0, 0, 0.35),
+}, 0.07, 0.07, 0.11)
 
 // Theme is MyGo's theme for a palette. Background is the content surface and
 // Window is the shell: MyGo's own table heads, toolbars and panels frame the

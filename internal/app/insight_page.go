@@ -97,7 +97,7 @@ func (a *app) insightPage(t *ui.Theme, width float32, cards []*insight, req, res
 
 func (item *insight) highlight(t *ui.Theme, label, kind, summary, detail string, open func()) {
 	gap := t.Space(uikit.SpaceM)
-	uikit.RowButton(label).Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceL)), s.Gap(gap), s.Background(t.Background), s.Radius(uikit.RadiusPanel), s.BorderWidth(uikit.HairlineWidth), s.BorderColor(item.ink.Alpha(.45)), s.Hover(s.Background(uikit.P.MutedHover))).OnClick(open).Children(func() {
+	uikit.RowButton(label).Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceL)), s.Gap(gap), s.Background(t.Background), s.Radius(uikit.RadiusPanel), s.BorderWidth(uikit.HairlineWidth), s.BorderColor(item.ink.Alpha(.45)), s.Hover(s.Background(uikit.WashHover))).OnClick(open).Children(func() {
 		ui.Icon(item.icon).Style(s.Width(uikit.IconLarge), s.Height(uikit.IconLarge), s.TextColor(item.ink))
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
 			uikit.Meta(kind+" · "+label).Style(s.Width(s.Fill), s.TextColor(item.ink))
@@ -119,7 +119,7 @@ func (item *insight) tile(t *ui.Theme, wide bool, layer *ui.Signal[int], open fu
 	panel := ui.Column().Style(s.Grow(grow), s.Basis(0), s.MinWidth(0), s.Background(t.Background), s.Radius(uikit.RadiusPanel), s.BorderWidth(uikit.HairlineWidth), s.BorderColor(t.Border), s.Overflow(s.Clip))
 	panel.Children(func() {
 		button := uikit.RowButton(item.title).Style(s.Grow(1), s.Direction(s.Vertical), s.Align(s.Stretch), s.Justify(s.Start),
-			s.Padding(gap, pad), s.Gap(t.Space(uikit.SpaceS)), s.Radius(uikit.RadiusPanel), s.Hover(s.Background(uikit.P.MutedHover))).OnClick(open)
+			s.Padding(gap, pad), s.Gap(t.Space(uikit.SpaceS)), s.Radius(uikit.RadiusPanel), s.Hover(s.Background(uikit.WashHover))).OnClick(open)
 		button.Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(gap)).Children(func() {
 				ui.Icon(item.icon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(item.ink))
@@ -183,7 +183,7 @@ func (a *app) insightDetail(t *ui.Theme, card *insight, cards []*insight, width 
 		uikit.BodyStrong(card.title).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"))
 		if width >= max(380, 240+float32(len(cards))*(uikit.HeightRow+gap)) && len(cards) > 1 {
 			for _, other := range cards {
-				uikit.RowIconButton(other.title, other.title, other.icon).Checked(other == card).Style(s.When(other == card, s.Background(uikit.P.MutedHover))).OnClick(func() { selected.Set(other) })
+				uikit.RowIconButton(other.title, other.title, other.icon).Checked(other == card).Style(s.When(other == card, s.Background(uikit.WashChosen))).OnClick(func() { selected.Set(other) })
 			}
 		}
 		if hasFields || card.finding != nil {
@@ -343,7 +343,7 @@ func (l *fieldLinks) strip(t *ui.Theme, hidden func() bool, open func(*fieldLink
 					names = []string{"Location"}
 				}
 				text := strings.Join(names, "   ·   ")
-				uikit.RowButton(text).Style(s.Hover(s.Background(uikit.P.MutedHover))).OnClick(func() { open(all) }).Children(func() {
+				uikit.RowButton(text).Style(s.Hover(s.Background(uikit.WashHover))).OnClick(func() { open(all) }).Children(func() {
 					ui.Icon(lucide.Link2()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(t.TextMuted))
 					uikit.Meta(text).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"))
 				})
@@ -356,7 +356,7 @@ func (l *fieldLinks) strip(t *ui.Theme, hidden func() bool, open func(*fieldLink
 			if f.hop > 0 {
 				label += " #" + strconv.Itoa(f.hop)
 			}
-			uikit.RowButton(label+" · "+f.name).Disabled(len(f.request)+len(f.response) == 0).DimDisabled(false).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Hover(s.Background(uikit.P.MutedHover))).OnClick(func() { open(f) }).Children(func() {
+			uikit.RowButton(label+" · "+f.name).Disabled(len(f.request)+len(f.response) == 0).DimDisabled(false).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Hover(s.Background(uikit.WashHover))).OnClick(func() { open(f) }).Children(func() {
 				uikit.Meta(label)
 				uikit.BodyStrong(f.name).Style(s.SingleLine(true), s.Shrink(1), s.Ellipsis("…"))
 				uikit.Tip(uikit.Mono(f.value).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…")), f.value)
@@ -418,7 +418,7 @@ func (l *fieldLinks) row(t *ui.Theme, label string, f *fieldLink, summary, expla
 		panel.ScrollIntoView(ui.ScrollIntoViewOptions{NearestContainer: true, Align: s.Center})
 	}
 	panel.Children(func() {
-		uikit.RowButton(label).Checked(open.Get).OnHover(l.preview(f)).Style(s.Padding(gap), s.Gap(gap), s.Hover(s.Background(uikit.P.MutedHover)), s.When(open.Get, s.Background(uikit.P.Window))).OnClick(func() {
+		uikit.RowButton(label).Checked(open.Get).OnHover(l.preview(f)).Style(s.Padding(gap), s.Gap(gap), s.Hover(s.Background(uikit.WashHover)), s.When(open.Get, s.Background(uikit.P.Window))).OnClick(func() {
 			open.Set(!open.Peek())
 			if open.Peek() {
 				l.pinned.Set(f)
@@ -538,7 +538,7 @@ func cacheDiagram(t *ui.Theme, layers []cacheLayer, selected *ui.Signal[int]) {
 				label := locales.CacheLayerIndex(strconv.Itoa(i + 1))
 				active := func() bool { return selected.Get() == i }
 				ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
-					uikit.RowButton(label).Checked(active).Style(s.Direction(s.Vertical), s.Gap(0), s.Padding(t.Space(uikit.SpaceXS), 0), s.When(active, s.Background(uikit.P.Window)), s.Hover(s.Background(uikit.P.MutedHover))).OnClick(func() { selected.Set(i) }).Children(func() {
+					uikit.RowButton(label).Checked(active).Style(s.Direction(s.Vertical), s.Gap(0), s.Padding(t.Space(uikit.SpaceXS), 0), s.When(active, s.Background(uikit.P.Window)), s.Hover(s.Background(uikit.WashHover))).OnClick(func() { selected.Set(i) }).Children(func() {
 						ui.Box().Style(s.Width(s.Fill), s.Height(2*uikit.HeightRow)).Draw(func(p *ui.Painter, r ui.Rect) {
 							x, y, d := r.X+r.W/2, r.Y+r.H*.32, min(r.W*.42, r.H*.46)
 							for j := 2; j >= 0; j-- {

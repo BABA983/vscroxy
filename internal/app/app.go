@@ -3024,7 +3024,7 @@ func (a *app) sidebarGrip(t *ui.Theme) {
 		// tick crossing the tabs, while the handle itself still takes the
 		// pointer over the whole height.
 		ui.Box().Style(style.Position(style.Absolute), style.Left((sidebarGrip-sidebarGutter)/2), style.Width(sidebarGutter), style.Top(uikit.HeightTabs), style.Bottom(0),
-			style.When(func() bool { return held.Get() || hovered.Get() }, style.Background(uikit.P.Foreground.Alpha(0.32))))
+			style.When(func() bool { return held.Get() || hovered.Get() }, style.Background(uikit.WashDivider)))
 	})
 }
 
@@ -3625,7 +3625,7 @@ func (a *app) sidebarPanes(t *ui.Theme) {
 }
 
 func captureSidebarSearch(t *ui.Theme, query *ui.Signal[string], label, clearLabel string) ui.Element {
-	field, input := uikit.PaneSearchFieldInput(query, label, label, true)
+	field, input := uikit.PaneSearchFieldInput(query, label, label)
 	field.Style(style.NoShrink(true), style.Margin(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.PaddingEnd(uikit.RowActionInset))
 	clearQuery := func() { query.Set(""); input.Focus() }
 	input.OnShortcut(0, ui.KeyEscape, clearQuery)
@@ -3713,7 +3713,7 @@ func (a *app) collectionsPane(t *ui.Theme) {
 		// what is typed still is not scrolled away with the rows.
 		ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS)), style.Margin(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
 			query := bindField(&a.requestQuery)
-			field, input := uikit.PaneSearchFieldInput(query, locales.SearchCollections(), locales.Search(), true)
+			field, input := uikit.PaneSearchFieldInput(query, locales.SearchCollections(), locales.Search())
 			field.Style(style.Grow(1), style.MinWidth(0))
 			clearQuery := func() { query.Set(""); input.Focus() }
 			input.OnShortcut(0, ui.KeyEscape, clearQuery)
@@ -3796,7 +3796,7 @@ func (a *app) collectionsPane(t *ui.Theme) {
 				id := "contract:" + d.spec.ID
 				uikit.ContextMenu(uikit.SidebarItem(id, apiIcon, d.title(), observeValue(func() bool { return a.sidebarChoice == id }).Get, observeValue(func() bool { return !a.windowBehind }).Get).Label(locales.ApiTitle(d.title())), menu).Children(func() {
 					ui.Show(derive(func() bool { return d.dirty() }), func() {
-						ui.Box().Style(style.Width(5), style.Height(5), style.Radius(uikit.RadiusControl), style.Background(uikit.P.Accent)).Label(locales.UnsavedApi())
+						ui.Box().Style(style.Width(5), style.Height(5), style.Radius(uikit.RadiusRound), style.Background(uikit.P.Accent)).Label(locales.UnsavedApi())
 					})
 				})
 			})
@@ -4038,7 +4038,7 @@ func (a *app) favoriteDomainButton(host string) {
 			label = locales.UnfavoriteDomain(host)
 		}
 		uikit.RowIconButton(label, label, lucide.Star()).Checked(saved).Style(style.TextColor(uikit.P.Faint),
-			style.When(saved, style.TextColor(uikit.P.Foreground), style.Background(uikit.P.MutedHover)), style.Hover(style.TextColor(uikit.P.Foreground))).OnClick(act(func() {
+			style.When(saved, style.TextColor(uikit.P.Foreground), style.Background(uikit.WashChosen)), style.Hover(style.TextColor(uikit.P.Foreground))).OnClick(act(func() {
 			if saved {
 				a.favoriteDomains = slices.DeleteFunc(a.favoriteDomains, func(s string) bool { return s == host })
 			} else {
@@ -4760,14 +4760,13 @@ func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 	selectionTheme := uikit.ListTheme(t, true)
 	pal := uikit.Colors(t)
 	selectionTheme.SurfacePressed = pal.Foreground.Alpha(0.06)
-	selectionTheme.SurfaceHover = pal.Foreground.Alpha(0.04)
 	// Table's built-in row minimum is eight spacing units and its cells pad
 	// 1.5 units around 15px lines. Scope the 3px unit here only: 24px rows
 	// without shrinking the rest of the application.
 	selectionTheme.Spacing = 3
 	// No rules inside the list: the header's columns are told apart by the
 	// grip under the pointer, not by a line at rest. The header keeps its
-	// own edge below it, drawn per cell.
+	// own edge below it, drawn over the table.
 	selectionTheme.Border = style.Color{}
 	ui.Themed(selectionTheme).Style(style.Grow(1), style.MinHeight(0)).Children(func() {
 		order := observeField(&a.rowOrderVersion)
@@ -4846,12 +4845,12 @@ func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 			}
 			actionMenu(m, a.flowActionsForCell(a.flows[row], cell))
 		})
-		table.HeaderCell(func(cell ui.Element, col int) {
-			cell.DrawOver(func(p *ui.Painter, r ui.Rect) {
-				// The table scopes a theme with no Border, so the edge names the
-				// window's own: the header keeps its rule while rows scroll under it.
-				p.Fill(ui.Rect{X: r.X, Y: r.Y + r.H - 1, W: r.W, H: 1}, uikit.P.Border, 0)
-			})
+		// The table scopes a theme with no Border, so the edge names the
+		// window's own: the header keeps its rule while rows scroll under it.
+		// It is drawn over the table, not per cell, so it also runs above the
+		// scroll bar, where the header has no cell.
+		table.DrawOver(func(p *ui.Painter, r ui.Rect) {
+			p.Fill(ui.Rect{X: r.X, Y: r.Y + uikit.HeightRow - uikit.HairlineWidth, W: r.W, H: uikit.HairlineWidth}, uikit.P.Border, 0)
 		})
 		table.Style(style.Grow(1), style.MinHeight(0))
 		table.Label(locales.CapturedRequests())
@@ -4967,7 +4966,7 @@ func (a *app) captureCell(t *ui.Theme, view *captureView, cols []ui.TableColumn,
 						field = locales.ResponseBody()
 					}
 					uikit.Badge(field, uikit.Colors(t).Primary).Style(style.FixedLineHeight(uikit.HeightBadge))
-					uikit.Meta(hit.term).Style(style.TextColor(t.Text), style.Background(uikit.Colors(t).Warning.Alpha(0.25)), style.MaxWidth(uikit.WidthNarrow), style.SingleLine(true), style.Ellipsis("…"))
+					uikit.Meta(hit.term).Style(style.TextColor(t.Text), style.Background(uikit.WashHit), style.MaxWidth(uikit.WidthNarrow), style.SingleLine(true), style.Ellipsis("…"))
 				}
 				glyph := func(icon *ui.SVG) ui.Element {
 					return uikit.Glyph(icon).Style(style.Width(uikit.IconMark), style.Height(uikit.IconMark))
@@ -4984,7 +4983,7 @@ func (a *app) captureCell(t *ui.Theme, view *captureView, cols []ui.TableColumn,
 				if f.color != "" {
 					if dot, ok := highlightColor(f.color); ok {
 						label := locales.Mark() + " · " + optionLabel(f.color)
-						uikit.Tip(ui.Box().Style(style.Width(8), style.Height(8), style.Radius(uikit.RadiusControl), style.Background(dot)).Label(label), label)
+						uikit.Tip(ui.Box().Style(style.Width(8), style.Height(8), style.Radius(uikit.RadiusRound), style.Background(dot)).Label(label), label)
 					}
 				}
 				if f.kind == "connect" {
@@ -5018,7 +5017,7 @@ func (a *app) captureCell(t *ui.Theme, view *captureView, cols []ui.TableColumn,
 							end = len(string(runes[:utf8.RuneCountInString(lower[:end])]))
 						}
 						label := ui.Spans([]ui.Span{
-							{Text: path[:at]}, {Text: path[at:end], Style: style.Background(uikit.Colors(t).Warning.Alpha(0.25))}, {Text: path[end:]},
+							{Text: path[:at]}, {Text: path[at:end], Style: style.Background(uikit.WashHit)}, {Text: path[end:]},
 						}).Label(f.host+f.path).Style(style.FontSize(uikit.Scaled(uikit.TextSmall)), line, style.MinWidth(0), style.Ellipsis("…"), style.Strikethrough(f.strike)).TruncateMiddle()
 						uikit.CardTip(label, captureCard(f))
 						return
@@ -5208,7 +5207,7 @@ func (a *app) remoteCell(t *ui.Theme, f flow, quiet func(string) ui.Element) {
 	}
 	uikit.Tip(ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)), mappedBy(f)).Label(mappedBadgeLabel(f)).Children(func() {
 		quiet(ip).Style(style.TextColor(accent))
-		ui.Box().Style(style.Width(5), style.Height(5), style.Radius(uikit.RadiusControl), style.Background(accent))
+		ui.Box().Style(style.Width(5), style.Height(5), style.Radius(uikit.RadiusRound), style.Background(accent))
 	})
 }
 

@@ -185,7 +185,7 @@ func (a *app) consoleOpen(id int) bool {
 func (a *app) consoleRequestRow(t *ui.Theme, entry consoleEntry) {
 	p := &a.requestConsole
 	row := ui.Row().Style(s.Width(s.Fill), s.MinHeight(uikit.HeightRow), s.Padding(0, t.Space(uikit.SpaceL)),
-		s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center), s.Hover(s.Background(s.Palette.SurfaceHover)))
+		s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center), s.Hover(s.Background(uikit.WashHover)))
 	toggle := func() {
 		if p.expanded == nil {
 			p.expanded = map[int]bool{}

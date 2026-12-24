@@ -48,10 +48,11 @@ export row = frame {
   }
 }
 
-// Hover changes the ink only.
+// Hover is a row's 4% and full ink.
 export row-hover = frame : row {
   left: 232px,
   top: 0px,
+  fill: Colors.colors.wash-hover,
 
   glyph {
     fill: Colors.colors.muted-foreground
@@ -92,12 +93,12 @@ export row-chosen-dim = frame : row {
   }
 }
 
-// The keyboard's ring here is 2 points of Primary, inside the row.
+// The one ring drawn inside its control: the row is flush in its list.
 export row-focus = frame : row {
   left: 928px,
   top: 0px,
   fill: [Colors.colors.background, Colors.colors.wash-chosen],
-  border: {color: Colors.colors.primary, width: Sizes.strokes.row-marker},
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus},
 
   glyph {
     fill: Colors.colors.muted-foreground
@@ -108,7 +109,7 @@ export row-focus = frame : row {
   }
 }
 
-// SidebarButton: a row that acts. Unlike a choosing row it has a hover face.
+// SidebarButton: a row that acts. It hovers as a button, 7%, where a choosing row takes 4%.
 @variants(action-hover, action-pressed, action-focus)
 export action = frame {
   left: 0px,
@@ -291,7 +292,7 @@ export divider = frame {
   height: 7px
 }
 
-// Under the pointer or held: 1 point at 14%, where a pane split is 2 at 32%.
+// Under the pointer or held: the same 2 points at 32% as every split.
 export divider-hover = frame {
   left: 0px,
   top: 240px,
@@ -302,8 +303,8 @@ export divider-hover = frame {
 
   rule = frame {
     width: 100%,
-    height: Sizes.strokes.hairline,
-    fill: Colors.colors.sidebar-divider-hover
+    height: Sizes.strokes.split,
+    fill: Colors.colors.wash-divider
   }
 }
 

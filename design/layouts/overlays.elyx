@@ -244,7 +244,7 @@ export confirm = frame {
       }
 
       words = text : Text.small {
-        contents: "圆角 12，内边距上下 12、左右 16，组与组之间 8。离窗口边至少 16。",
+        contents: "圆角 16，内边距上下 12、左右 16，组与组之间 8。离窗口边至少 16。",
         width: 100%
       }
     }
@@ -1116,7 +1116,7 @@ export anchored = frame {
       }
 
       words = text : Text.small {
-        contents: "菜单和选择列表圆角 6，四周内边距 4，贴着打开它的控件。",
+        contents: "菜单和选择列表圆角 8，四周内边距 4，贴着打开它的控件。",
         width: 100%
       }
     }
@@ -1170,7 +1170,7 @@ export anchored = frame {
       }
 
       words = text : Text.small {
-        contents: "悬停卡片内边距 12，圆角 6。",
+        contents: "悬停卡片内边距 12，圆角 8。",
         width: 100%
       }
     }

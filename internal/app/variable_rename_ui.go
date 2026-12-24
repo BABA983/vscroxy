@@ -112,8 +112,8 @@ func (a *app) referencesModal(t *ui.Theme) {
 func (a *app) variableReferenceRow(t *ui.Theme, i int, m variableMatch) {
 	open := func() { a.openVariableMatch(m) }
 	row := ui.Row().Key(fmt.Sprintf("variable-reference-%d", i)).Style(style.Height(uikit.HeightRow), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center),
-		style.Hover(style.Background(t.SurfaceHover)),
-		style.When(observeValue(func() bool { return i == a.variableRefs.current }).Get, style.Background(t.SurfaceHover))).Role(ui.RoleButton)
+		style.Hover(style.Background(uikit.WashHover)),
+		style.When(observeValue(func() bool { return i == a.variableRefs.current }).Get, style.Background(uikit.WashChosen), style.Hover(style.Background(uikit.WashChosen)))).Role(ui.RoleButton)
 	row.OnClick(act(open))
 	row.Children(func() {
 		ui.Row().Style(style.Width(40), style.NoShrink(true), style.Justify(style.End)).Children(func() {

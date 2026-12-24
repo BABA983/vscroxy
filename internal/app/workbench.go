@@ -92,7 +92,9 @@ func (a *app) contentWidth() float32 {
 
 // sidebarMinWidth is the narrowest window that keeps the sidebar beside the
 // content: under it the sidebar steps aside on its own, and comes back with
-// the choice it was left with when the window widens again.
+// the choice it was left with when the window widens again. The window's own
+// minimum, mainWindowMinWidth, is wider; this is for a window manager that
+// tiles windows below it.
 const sidebarMinWidth = 860
 
 // sidebarShown: the sidebar stays beside every screen, except while it is
@@ -804,7 +806,7 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 								style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceXS)),
 								style.Radius(uikit.RadiusControl), style.Align(style.Center), style.TextColor(t.TextMuted),
 								style.Checked(style.Background(uikit.WashChosen), style.TextColor(t.Text)),
-								style.Pressed(style.Background(uikit.P.Muted)),
+								style.Pressed(style.Background(uikit.P.MutedPressed)),
 								style.Hover(style.Background(uikit.WashHover)))
 							segment.Children(func() {
 								uikit.Caption(label)

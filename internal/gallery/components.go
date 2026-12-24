@@ -149,7 +149,7 @@ func (g *Gallery) components() *Group {
 		{ID: "dialog", Title: "Dialog", Note: "The modal open: title, scrim and the dialog shadow", Height: 520, Click: "Open dialog", build: k.dialogPlate},
 		{ID: "command-palette-loose", Title: "Command palette", Note: "720 wide, a 48-point input and 40-point result rows", Height: 620, build: k.commandPalettePlate},
 		{ID: "settings", Title: "Settings form", Note: "A page, its groups, SettingsRow and its multiline row", Height: 560, Hover: hoverSettings, Focus: focusSettings, build: k.settingsPlate},
-		{ID: "settings-cards", Title: "Settings cards", Note: "The 620-wide card skeleton with 44-point rows", Height: 640, build: k.settingsCardPlate},
+		{ID: "settings-cards", Title: "Settings cards", Note: "The 760-wide card skeleton with 48-point rows", Height: 640, build: k.settingsCardPlate},
 		{ID: "toasts", Title: "Toasts", Note: "16-point corners, the popover shadow and a live action", Height: 320, Hover: hoverToasts, Focus: focusToasts, build: k.toastPlate},
 		{ID: "lists", Title: "List selection", Note: "Selected rows, the marker and a list's theme", Height: 440, Hover: hoverLists, build: k.listPlate},
 	}}
@@ -245,7 +245,7 @@ func (k *components) buttonPlate() {
 		uikit.CompactButton("Copy").Disabled(true)
 		addLink("Add property").Disabled(true)
 	})
-	caption("Three heights: 28 for forms, toolbars and the one primary action, 26 for the outlined secondary button, 22 for inline actions, chips and the footer. A secondary button is clear until a 5% ink hover; focus needs the keyboard (Tab). No loading state: the kit has none, so a screen disables the button and shows progress beside it.")
+	caption("Three heights: 28 for forms, toolbars, the one primary action and the outlined secondary button, 22 for inline actions, chips and the footer. A secondary button is clear until a 7% ink hover; focus needs the keyboard (Tab). No loading state: the kit has none, so a screen disables the button and shows progress beside it.")
 }
 
 func (k *components) quietPlate() {
@@ -327,7 +327,7 @@ func (k *components) inputPlate() {
 	c := ui.Current()
 	stateRow("Rest", func() {
 		uikit.Input(k.host).Placeholder("api.example.com").Style(style.Width(uikit.WidthWide)).Label("Host")
-		uikit.SearchField(k.search, "Search host or path", "Search…", false).Style(style.Width(uikit.WidthWide))
+		uikit.SearchField(k.search, "Search host or path", "Search…").Style(style.Width(uikit.WidthWide))
 		uikit.Select(k.format, []string{"Pretty", "Raw", "Preview"}).Style(style.Width(uikit.WidthPicker))
 		uikit.SelectLabels(k.labels, []string{"Pretty", "Raw"}, func(s string) string { return s }).Style(style.Width(uikit.WidthPicker))
 	})
@@ -366,10 +366,10 @@ func (k *components) inputPlate() {
 	})
 	stateRow("On chrome", func() {
 		ui.Column().Style(style.Width(280), style.Padding(ui.Untrack(c.Theme).Space(uikit.SpaceM)), style.Radius(uikit.RadiusPanel), style.Background(uikit.P.Window)).Children(func() {
-			uikit.SearchField(k.searchChrome, "Search collections", "Search…", true)
+			uikit.SearchField(k.searchChrome, "Search collections", "Search…")
 		})
 	})
-	caption("A field is a near-white Background face on both canvas and chrome: 6-point corners for text, 8 for selects and search. Every field has a 15% ink edge; focus adds one Ring point outside it, and an invalid field uses Danger. FormRow binds its description and error to the control. A field has no hover face.")
+	caption("A field is a near-white Background face on both canvas and chrome: the same 6-point corners for text, selects and search. Every field has a 15% ink edge; focus adds one Ring point outside it, and an invalid field uses Danger. FormRow binds its description and error to the control. A field has no hover face.")
 }
 
 func (k *components) tabPlate() {
@@ -399,7 +399,7 @@ func (k *components) tabPlate() {
 			}
 		}).Style(style.Width(320))
 	})
-	caption("Pane tabs are 24-point ink-washed chips: the chosen one takes a 5% ink wash, a 4-point inner corner and ink text, and the pointer lightens an unchosen one to 3%. A counted tab keeps the same face with a quiet number. A sub-tab is ink text with a rule only. The strip fades the edge that hides more tabs.")
+	caption("Pane tabs are 24-point ink-washed chips: the chosen one takes a 9% ink wash, a 4-point inner corner and ink text, and the pointer lightens an unchosen one to 4%. A counted tab keeps the same face with a quiet number. A sub-tab is ink text with a rule only. The strip fades the edge that hides more tabs.")
 }
 
 func (k *components) segmentedPlate() {
@@ -455,7 +455,7 @@ func (k *components) menuPlate() {
 	stateRow("Tooltip", func() {
 		labelled(uikit.Tip(uikit.SecondaryButton("Hover for a tip"), "Copy as cURL · Ctrl+C").Style(style.Width(180)), hoverMenus)
 	})
-	caption("A menu is a 6-point canvas panel on the three-layer shadow-popover; its rows are 28 points with 4-point corners and a 7% ink highlight. The shortcut is a Kbd, not plain muted text. Tooltips keep their inverse face and wait for the pointer.")
+	caption("A menu is an 8-point canvas panel on the three-layer shadow-popover; its rows are 28 points with 4-point corners and a 7% ink highlight. The shortcut is a Kbd, not plain muted text. Tooltips keep their inverse face and wait for the pointer.")
 }
 
 // longMenuPlate opens a menu taller than its plate. Its panel is MyGo's own
@@ -557,7 +557,7 @@ func (k *components) sidebarCardPlate() {
 	stateRow("Request row", func() {
 		ui.Column().Style(style.Width(300), style.Padding(t.Space(uikit.SpaceXS)), style.Background(uikit.P.Window), style.Radius(uikit.RadiusPanel)).Children(func() {
 			row := ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceS)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl))
-			card := uikit.CardTipBeside(row, uikit.HoverCard{Title: "List projects", Meta: "GET · Workspace", Rows: []uikit.HoverCardRow{{Key: "URL", Value: "https://api.example.com/v1/projects?page=2"}}})
+			card := uikit.CardTip(row, uikit.HoverCard{Title: "List projects", Meta: "GET · Workspace", Rows: []uikit.HoverCardRow{{Key: "URL", Value: "https://api.example.com/v1/projects?page=2"}}})
 			labelled(card, hoverSidebarCard)
 			card.Children(func() {
 				uikit.MethodLabel("GET")
@@ -888,7 +888,7 @@ func (k *components) commandPalettePlate() {
 					{"Copy as cURL", "The chosen capture, with its headers", key("C")},
 					{"Replay 3 requests", "The selection in the capture table", key("R")},
 				} {
-					attrs := []style.Attr{style.Height(uikit.CommandPaletteRow), style.Width(style.Fill), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl), style.Align(style.Center)}
+					attrs := []style.Attr{style.Height(uikit.CommandPaletteRow), style.Width(style.Fill), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusPanel), style.Align(style.Center)}
 					if i == 0 {
 						attrs = append(attrs, style.Background(uikit.P.Accent))
 					}
@@ -914,7 +914,7 @@ func (k *components) commandPalettePlate() {
 			})
 		})
 	})
-	caption("The command palette is 720 points wide: a 48-point input at 16 points, then 40-point rows at 14. The chosen row is inset 4 points and takes RadiusControl, so the highlight never touches the panel edge.")
+	caption("The command palette is 720 points wide: a 48-point input at 16 points, then 40-point rows at 14. The chosen row is inset 4 points and takes RadiusPanel, so the highlight never touches the panel edge.")
 }
 
 func (k *components) settingsCardPlate() {
@@ -936,7 +936,7 @@ func (k *components) settingsCardPlate() {
 			})
 		})
 	})
-	caption("The Settings skeleton is 620 points wide. Each group is one canvas card with a hairline, and each row is at least 44 points: title and one description line on the left, control on the right.")
+	caption("The Settings skeleton is 760 points wide. Each group is one canvas card with a hairline, and each row is at least 48 points: title and one description line on the left, control on the right.")
 }
 
 func (k *components) settingsPlate() {

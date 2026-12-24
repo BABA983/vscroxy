@@ -240,7 +240,7 @@ func (a *app) notificationButton(t *ui.Theme) {
 				if n == 0 {
 					return
 				}
-				ui.Row().Style(s.NoShrink(true), s.Height(uikit.HeightStatus-6), s.Radius(uikit.RadiusControl), s.Background(ink.Alpha(0.14)), s.Align(s.Center), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+				ui.Row().Style(s.NoShrink(true), s.Height(uikit.HeightStatus-6), s.Radius(uikit.RadiusControl), s.Background(uikit.WashStatus(ink)), s.Align(s.Center), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 					uikit.Caption(strconv.Itoa(n)).Style(s.TextColor(ink), s.FontFeatures("tnum"), s.SingleLine(true))
 				})
 			})

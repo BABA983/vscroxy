@@ -9,13 +9,24 @@ import (
 // every list, tab and filter that holds a choice. A row under the pointer is
 // the faintest, a choice whose list lacks the focus is next and the choice
 // itself is strongest, so the pointer never reads as a second selection.
+// Buttons and menu items take the palette's MutedHover (7%) instead, and
+// everything pressed takes MutedPressed (11%).
 // Green stays for status; the primary button and the focus ring are their
 // own marks.
 var (
 	WashHover     = P.Foreground.Alpha(0.04)
 	WashChosenDim = P.Foreground.Alpha(0.06)
 	WashChosen    = P.Foreground.Alpha(0.09)
+	// WashDivider is the 2-point line a dragged divider shows under the
+	// pointer and while it moves.
+	WashDivider = P.Foreground.Alpha(0.32)
+	// WashHit marks the text a search matched.
+	WashHit = P.Warning.Alpha(0.25)
 )
+
+// WashStatus is the face behind a status in its own ink: a badge, a status
+// pill, a notice's strip.
+func WashStatus(ink s.Color) s.Color { return ink.Alpha(0.12) }
 
 // ListTheme is the theme a MyGo table, list or tree paints its selection
 // from. Scope it to the list with ui.Themed; rows draw RowMarker themselves.
@@ -23,6 +34,7 @@ func ListTheme(t *ui.Theme, focused bool) *ui.Theme {
 	p := Colors(t)
 	list := *t
 	list.Accent, list.AccentText = p.Foreground.Alpha(0.09), t.Text
+	list.SurfaceHover = p.Foreground.Alpha(0.04)
 	if !focused {
 		// MyGo paints a chosen row's fill from SurfacePressed while the
 		// list lacks the focus; the ladder's quieter step.

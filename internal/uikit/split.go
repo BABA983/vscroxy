@@ -141,7 +141,7 @@ func flush(build func(*ui.Signal[float32], func(), func()) *ui.SplitElement, siz
 		if vertical {
 			line = ui.Rect{X: r.X, Y: r.Y + pane.Y - box.Y - 1, W: r.W, H: 2}
 		}
-		p.Fill(line, P.Foreground.Alpha(.32), 0)
+		p.Fill(line, WashDivider, 0)
 	})
 	return sp
 }

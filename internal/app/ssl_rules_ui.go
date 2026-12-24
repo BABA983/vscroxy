@@ -129,7 +129,7 @@ func (s *sslRulesEditor) sslRuleTabs(t *ui.Theme) {
 
 func (s *sslRulesEditor) sslRuleSearch(t *ui.Theme) {
 	ui.Row().Style(style.Padding(0, uikit.CardPaddingX, t.Space(uikit.SpaceS), uikit.CardPaddingX), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-		field, input := uikit.SearchFieldInput(bindField(&s.query), locales.SearchDomains(), locales.SearchDomains(), false)
+		field, input := uikit.SearchFieldInput(bindField(&s.query), locales.SearchDomains(), locales.SearchDomains())
 		field.Style(style.Grow(1), style.MinWidth(0))
 		ui.Watch(observeField(&s.focusSearch).Get, func(v, prev uint64) {
 			if v != prev && v != 0 {

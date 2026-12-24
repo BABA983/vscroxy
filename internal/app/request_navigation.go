@@ -28,11 +28,11 @@ func treeRow(depth int) ui.Element {
 		s.Padding(0, t.Space(uikit.SpaceS)),
 		s.PaddingStart(t.Space(uikit.SpaceS)+float32(depth)*t.Space(uikit.SpaceM)),
 		s.Gap(t.Space(uikit.SpaceM)), s.Radius(uikit.RadiusControl), s.Align(s.Center),
-		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.Hover(s.Background(uikit.WashHover)),
 		// TreeBase leaves the keyboard's ring to the row it builds; without
 		// it a Tab into the collection tree moves the focus with nothing on
 		// screen.
-		s.FocusVisible(s.BorderWidth(max(float32(2), t.FocusRingWidth)), s.BorderColor(s.Palette.Accent)),
+		s.FocusVisible(uikit.InnerRing),
 	)
 }
 
@@ -654,7 +654,7 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 			}
 			a.addTreeRow(nav, request)
 			base.OnKey(nav.keys(request))
-			row := uikit.ContextMenuOn(uikit.CardTipBeside(base, card).
+			row := uikit.ContextMenuOn(uikit.CardTip(base, card).
 				OnClick(act(func() {
 					a.previewSaved(r.key())
 					// The row keeps the keyboard: choosing a request in the
@@ -860,5 +860,5 @@ func (a *app) unsavedRequests(hits []fuzzyListHit, nav *treeNav, open *ui.Signal
 // NoShrink keeps it whole: beside a growing name it would otherwise
 // be squeezed to nothing on long-named rows, into the menu's corner.
 func unsavedDot() {
-	ui.Box().Style(s.Width(6), s.Height(6), s.NoShrink(true), s.Radius(uikit.RadiusControl), s.Background(s.Palette.Accent)).Label(locales.UnsavedChanges())
+	ui.Box().Style(s.Width(6), s.Height(6), s.NoShrink(true), s.Radius(uikit.RadiusRound), s.Background(s.Palette.Accent)).Label(locales.UnsavedChanges())
 }

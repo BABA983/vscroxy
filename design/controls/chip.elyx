@@ -78,14 +78,14 @@ export query-focus = frame : query {
 }
 
 // FilterChip: a hairline while off, a wash while on.
-@variants(filter-hover, filter-on, filter-focus)
+@variants(filter-hover, filter-pressed, filter-on, filter-focus)
 export filter = frame {
   left: 0px,
   top: 40px,
   height: Sizes.heights.chip,
   layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
   padding: [0px, Sizes.space.m],
-  corner-radius: 9px,
+  corner-radius: Sizes.radii.round,
   border: {color: Colors.colors.border, width: Sizes.strokes.hairline},
   children: [label],
 
@@ -98,13 +98,27 @@ export filter = frame {
 export filter-hover = frame : filter {
   left: 64px,
   top: 40px,
-  fill: Colors.colors.muted-hover
+  fill: Colors.colors.muted-hover,
+
+  label {
+    fill: Colors.colors.foreground
+  }
+}
+
+export filter-pressed = frame : filter {
+  left: 128px,
+  top: 40px,
+  fill: Colors.colors.muted-pressed,
+
+  label {
+    fill: Colors.colors.foreground
+  }
 }
 
 export filter-on = frame : filter {
-  left: 128px,
+  left: 192px,
   top: 40px,
-  fill: Colors.colors.muted,
+  fill: Colors.colors.wash-chosen,
   border: [],
 
   label {
@@ -113,7 +127,7 @@ export filter-on = frame : filter {
 }
 
 export filter-focus = frame : filter {
-  left: 192px,
+  left: 256px,
   top: 40px,
   border: [{color: Colors.colors.border, width: Sizes.strokes.hairline}, {color: Colors.colors.ring, width: Sizes.strokes.focus, position: .outside}]
 }

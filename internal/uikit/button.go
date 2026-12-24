@@ -19,9 +19,11 @@ func ToolbarButton[A ui.BoolValue](label, tip string, active A, keys ...string) 
 		s.Height(HeightControl), s.Padding(0, Scaled(ControlPaddingX)), s.Gap(t.Space(SpaceM)),
 		s.Radius(RadiusControl), s.Align(s.Center), s.FontSize(Scaled(TextBody)),
 		s.TextColor(s.Palette.TextMuted),
-		s.When(Bool(active), s.TextColor(s.Palette.Text), s.Background(WashChosen)),
-		s.Hover(s.Background(P.MutedHover)),
-		s.Pressed(s.Background(P.MutedPressed)),
+		s.Hover(s.Background(P.MutedHover), s.TextColor(s.Palette.Text)),
+		s.Pressed(s.Background(P.MutedPressed), s.TextColor(s.Palette.Text)),
+		// A state draws over a When, so a button that is on says its hover too:
+		// it answers the pointer by going deeper, never fainter.
+		s.When(Bool(active), s.TextColor(s.Palette.Text), s.Background(WashChosen), s.Hover(s.Background(P.MutedPressed))),
 		// A disabled control keeps its own text color and no face: MyGo
 		// already draws it at half opacity.
 		s.Disabled(s.Background(s.Transparent)),
@@ -126,22 +128,23 @@ func busyButton[B ui.BoolValue](b ui.Element, label string, busy B, ink s.Color)
 	return b
 }
 
-// SecondaryButton is an outlined ghost: clear at rest with a hairline, a 5%
-// ink wash under the pointer, and 8 points of side room. It reads the same on
+// SecondaryButton is an outlined ghost: clear at rest with a hairline, the
+// button wash under the pointer, and 8 points of side room. It is as tall and
+// as round as PrimaryButton, so the two line up in one row. It reads the same on
 // the window, a panel or a selected row.
 func SecondaryButton(label string) ui.Element {
-	return secondary(label, HeightSecondary, ControlPaddingXSmall, TextSmall)
+	return secondary(label, HeightControl, RadiusControl, TextSmall)
 }
 
 // secondary is the face behind SecondaryButton and CompactButton. The button
 // stays clear until hovered, so neither the resting wash nor the pressed face
 // replaces the hairline.
-func secondary[V ui.StringValue](label V, height, inset, size float32) ui.Element {
-	return ui.Button(label).Style(s.Height(height), s.Padding(0, Scaled(inset)), s.FontSize(Scaled(size)),
-		s.Radius(RadiusInner), s.BorderWidth(HairlineWidth), s.BorderColor(P.Border), s.TextColor(s.Palette.Text),
+func secondary[V ui.StringValue](label V, height, radius, size float32) ui.Element {
+	return ui.Button(label).Style(s.Height(height), s.Padding(0, Scaled(ControlPaddingXSmall)), s.FontSize(Scaled(size)),
+		s.Radius(radius), s.BorderWidth(HairlineWidth), s.BorderColor(P.Border), s.TextColor(s.Palette.Text),
 		s.Background(s.Transparent),
-		s.Hover(s.Background(P.Foreground.Alpha(0.05))),
-		s.Pressed(s.Background(P.Foreground.Alpha(0.05))),
+		s.Hover(s.Background(P.MutedHover)),
+		s.Pressed(s.Background(P.MutedPressed)),
 		s.Disabled(s.Background(s.Transparent)))
 }
 
@@ -158,7 +161,7 @@ func ChipButton(label, tip string) ui.Element {
 // CompactButton is a secondary button for dense rows and bars: the same
 // clear/hairline face at the smaller control height and meta type size.
 func CompactButton[V ui.StringValue](label V) ui.Element {
-	return secondary(label, HeightControlSmall, ControlPaddingXSmall, TextMeta)
+	return secondary(label, HeightControlSmall, RadiusInner, TextMeta)
 }
 
 // LinkButton is an inline action, such as "Add property": text at the small
@@ -171,6 +174,7 @@ func LinkButton(label string, icon ...*ui.SVG) ui.Element {
 		s.Gap(t.Space(SpaceXS)), s.Radius(RadiusInner), s.Align(s.Center), s.FontSize(Scaled(TextMeta)),
 		s.TextColor(s.Palette.TextMuted),
 		s.Hover(s.Background(P.MutedHover), s.TextColor(s.Palette.Text)),
+		s.Pressed(s.Background(P.MutedPressed), s.TextColor(s.Palette.Text)),
 		s.Disabled(s.Background(s.Transparent), s.TextColor(s.Palette.TextMuted)))
 	b.Children(func() {
 		if len(icon) > 0 && icon[0] != nil {
@@ -231,10 +235,11 @@ var (
 )
 
 // faced styles a MyGo control with the neutral face and no border: the
-// muted wash at rest, deeper under the pointer and the press.
+// muted wash at rest and the pressed wash under the pointer and the press,
+// since the resting face is already what other buttons show on hover.
 func faced(build func() ui.Element) ui.Element {
 	return build().Style(s.Background(P.Muted), s.BorderWidth(0),
-		s.Hover(s.Background(P.MutedHover)), s.Pressed(s.Background(P.MutedPressed)))
+		s.Hover(s.Background(P.MutedPressed)), s.Pressed(s.Background(P.MutedPressed)))
 }
 
 // SwatchButton picks a color; the chosen one carries a check mark, and a hovered
@@ -257,11 +262,11 @@ func SwatchButton[C ui.BoolValue](label string, color s.Color, chosen C) ui.Elem
 func FilterChip[O ui.BoolValue](label string, on O) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	b := ui.ButtonBase().Label(label).Style(s.Height(18), s.Padding(0, Scaled(SpaceS)+2), s.Radius(9),
+	b := ui.ButtonBase().Label(label).Style(s.Height(18), s.Padding(0, Scaled(SpaceS)+2), s.Radius(RadiusRound),
 		s.Align(s.Center), s.Gap(t.Space(SpaceXS)),
 		s.TextColor(s.Palette.TextMuted), s.Shadow(s.BoxShadow{Spread: HairlineWidth, Color: P.Border, Inset: true}),
-		s.When(Bool(on), s.Background(P.Muted), s.TextColor(s.Palette.Text), s.Shadow(s.BoxShadow{})),
-		s.Hover(s.Background(P.MutedHover)), s.Pressed(s.Background(P.MutedHover)))
+		s.Hover(s.Background(P.MutedHover), s.TextColor(s.Palette.Text)), s.Pressed(s.Background(P.MutedPressed), s.TextColor(s.Palette.Text)),
+		s.When(Bool(on), s.Background(WashChosen), s.TextColor(s.Palette.Text), s.Shadow(s.BoxShadow{}), s.Hover(s.Background(P.MutedPressed))))
 	b.Children(func() {
 		ui.Text(label).Style(s.FontSize(Scaled(TextMeta)), s.LineHeight(LineMeta)).AccessHidden(true)
 	})

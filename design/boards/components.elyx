@@ -49,7 +49,7 @@ export actions = frame {
   left: 0px,
   top: 0px,
   width: 1600px,
-  height: 1989px,
+  height: 1991px,
   fill: Colors.colors.background,
   overflow: .clip,
   children: [
@@ -84,6 +84,8 @@ export actions = frame {
     button-secondary,
     button-secondary-hover-state,
     button-secondary-hover,
+    button-secondary-pressed-state,
+    button-secondary-pressed,
     button-secondary-focus-state,
     button-secondary-focus,
     button-secondary-disabled-state,
@@ -93,6 +95,8 @@ export actions = frame {
     button-compact,
     button-compact-hover-state,
     button-compact-hover,
+    button-compact-pressed-state,
+    button-compact-pressed,
     button-compact-focus-state,
     button-compact-focus,
     button-compact-disabled-state,
@@ -102,6 +106,8 @@ export actions = frame {
     button-link,
     button-link-hover-state,
     button-link-hover,
+    button-link-pressed-state,
+    button-link-pressed,
     button-link-focus-state,
     button-link-focus,
     button-link-disabled-state,
@@ -118,6 +124,8 @@ export actions = frame {
     quietButton-toolbar-focus,
     quietButton-toolbar-on-state,
     quietButton-toolbar-on,
+    quietButton-toolbar-on-hover-state,
+    quietButton-toolbar-on-hover,
     quietButton-toolbar-disabled-state,
     quietButton-toolbar-disabled,
     quietButton-footer-name,
@@ -255,6 +263,8 @@ export actions = frame {
     toggle-radio-row,
     toggle-radio-row-off-state,
     toggle-radio-row-off,
+    toggle-radio-row-focus-state,
+    toggle-radio-row-focus,
     toggle-switch-name,
     toggle-switch-state,
     toggle-switch,
@@ -482,8 +492,21 @@ export actions = frame {
     top: 298px
   }
 
-  button-secondary-focus-state = text : Text.meta {
+  button-secondary-pressed-state = text : Text.meta {
     left: 398.0px,
+    top: 276.0px,
+    contents: "按下",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-secondary-pressed = frame : Button.secondary-pressed {
+    left: 398px,
+    top: 298px
+  }
+
+  button-secondary-focus-state = text : Text.meta {
+    left: 517.0px,
     top: 276.0px,
     contents: "键盘焦点",
     line-height: 0,
@@ -491,12 +514,12 @@ export actions = frame {
   }
 
   button-secondary-focus = frame : Button.secondary-focus {
-    left: 398px,
+    left: 517px,
     top: 298px
   }
 
   button-secondary-disabled-state = text : Text.meta {
-    left: 517.0px,
+    left: 636.0px,
     top: 276.0px,
     contents: "禁用",
     line-height: 0,
@@ -504,13 +527,13 @@ export actions = frame {
   }
 
   button-secondary-disabled = frame : Button.secondary-disabled {
-    left: 517px,
+    left: 636px,
     top: 298px
   }
 
   button-compact-name = text : Text.meta {
     left: 40px,
-    top: 348.0px,
+    top: 350.0px,
     contents: "compact",
     line-height: 0,
     height: 16px,
@@ -519,7 +542,7 @@ export actions = frame {
 
   button-compact-state = text : Text.meta {
     left: 160px,
-    top: 348.0px,
+    top: 350.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -527,12 +550,12 @@ export actions = frame {
 
   button-compact = frame : Button.compact {
     left: 160px,
-    top: 370px
+    top: 372px
   }
 
   button-compact-hover-state = text : Text.meta {
     left: 232.0px,
-    top: 348.0px,
+    top: 350.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -540,38 +563,51 @@ export actions = frame {
 
   button-compact-hover = frame : Button.compact-hover {
     left: 232px,
-    top: 370px
+    top: 372px
+  }
+
+  button-compact-pressed-state = text : Text.meta {
+    left: 308.0px,
+    top: 350.0px,
+    contents: "按下",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-compact-pressed = frame : Button.compact-pressed {
+    left: 308px,
+    top: 372px
   }
 
   button-compact-focus-state = text : Text.meta {
-    left: 308.0px,
-    top: 348.0px,
+    left: 380.0px,
+    top: 350.0px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
   }
 
   button-compact-focus = frame : Button.compact-focus {
-    left: 308px,
-    top: 370px
+    left: 380px,
+    top: 372px
   }
 
   button-compact-disabled-state = text : Text.meta {
-    left: 384.0px,
-    top: 348.0px,
+    left: 456.0px,
+    top: 350.0px,
     contents: "禁用",
     line-height: 0,
     height: 16px
   }
 
   button-compact-disabled = frame : Button.compact-disabled {
-    left: 384px,
-    top: 370px
+    left: 456px,
+    top: 372px
   }
 
   button-link-name = text : Text.meta {
     left: 40px,
-    top: 416.0px,
+    top: 418.0px,
     contents: "link",
     line-height: 0,
     height: 16px,
@@ -580,7 +616,7 @@ export actions = frame {
 
   button-link-state = text : Text.meta {
     left: 160px,
-    top: 416.0px,
+    top: 418.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -588,12 +624,12 @@ export actions = frame {
 
   button-link = frame : Button.link {
     left: 160px,
-    top: 438px
+    top: 440px
   }
 
   button-link-hover-state = text : Text.meta {
     left: 270.0px,
-    top: 416.0px,
+    top: 418.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -601,44 +637,57 @@ export actions = frame {
 
   button-link-hover = frame : Button.link-hover {
     left: 270px,
-    top: 438px
+    top: 440px
+  }
+
+  button-link-pressed-state = text : Text.meta {
+    left: 380.0px,
+    top: 418.0px,
+    contents: "按下",
+    line-height: 0,
+    height: 16px
+  }
+
+  button-link-pressed = frame : Button.link-pressed {
+    left: 380px,
+    top: 440px
   }
 
   button-link-focus-state = text : Text.meta {
-    left: 380.0px,
-    top: 416.0px,
+    left: 490.0px,
+    top: 418.0px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
   }
 
   button-link-focus = frame : Button.link-focus {
-    left: 380px,
-    top: 438px
+    left: 490px,
+    top: 440px
   }
 
   button-link-disabled-state = text : Text.meta {
-    left: 490.0px,
-    top: 416.0px,
+    left: 600.0px,
+    top: 418.0px,
     contents: "禁用",
     line-height: 0,
     height: 16px
   }
 
   button-link-disabled = frame : Button.link-disabled {
-    left: 490px,
-    top: 438px
+    left: 600px,
+    top: 440px
   }
 
   quietButton-section = text : Text.heading {
     left: 40px,
-    top: 504.0px,
+    top: 506.0px,
     contents: "安静按钮 ToolbarButton · FooterButton · IconButton · RowIconButton · ModeSwitch"
   }
 
   quietButton-toolbar-name = text : Text.meta {
     left: 40px,
-    top: 544.0px,
+    top: 546.0px,
     contents: "toolbar",
     line-height: 0,
     height: 16px,
@@ -647,7 +696,7 @@ export actions = frame {
 
   quietButton-toolbar-state = text : Text.meta {
     left: 160px,
-    top: 544.0px,
+    top: 546.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -655,12 +704,12 @@ export actions = frame {
 
   quietButton-toolbar = frame : QuietButton.toolbar {
     left: 160px,
-    top: 566px
+    top: 568px
   }
 
   quietButton-toolbar-hover-state = text : Text.meta {
     left: 242.0px,
-    top: 544.0px,
+    top: 546.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -668,12 +717,12 @@ export actions = frame {
 
   quietButton-toolbar-hover = frame : QuietButton.toolbar-hover {
     left: 242px,
-    top: 566px
+    top: 568px
   }
 
   quietButton-toolbar-pressed-state = text : Text.meta {
     left: 324.0px,
-    top: 544.0px,
+    top: 546.0px,
     contents: "按下",
     line-height: 0,
     height: 16px
@@ -681,12 +730,12 @@ export actions = frame {
 
   quietButton-toolbar-pressed = frame : QuietButton.toolbar-pressed {
     left: 324px,
-    top: 566px
+    top: 568px
   }
 
   quietButton-toolbar-focus-state = text : Text.meta {
     left: 406.0px,
-    top: 544.0px,
+    top: 546.0px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
@@ -694,12 +743,12 @@ export actions = frame {
 
   quietButton-toolbar-focus = frame : QuietButton.toolbar-focus {
     left: 406px,
-    top: 566px
+    top: 568px
   }
 
   quietButton-toolbar-on-state = text : Text.meta {
     left: 488.0px,
-    top: 544.0px,
+    top: 546.0px,
     contents: "选中",
     line-height: 0,
     height: 16px
@@ -707,25 +756,38 @@ export actions = frame {
 
   quietButton-toolbar-on = frame : QuietButton.toolbar-on {
     left: 488px,
-    top: 566px
+    top: 568px
+  }
+
+  quietButton-toolbar-on-hover-state = text : Text.meta {
+    left: 570.0px,
+    top: 546.0px,
+    contents: "选中，鼠标悬停",
+    line-height: 0,
+    height: 16px
+  }
+
+  quietButton-toolbar-on-hover = frame : QuietButton.toolbar-on-hover {
+    left: 570px,
+    top: 568px
   }
 
   quietButton-toolbar-disabled-state = text : Text.meta {
-    left: 570.0px,
-    top: 544.0px,
+    left: 679.0px,
+    top: 546.0px,
     contents: "禁用",
     line-height: 0,
     height: 16px
   }
 
   quietButton-toolbar-disabled = frame : QuietButton.toolbar-disabled {
-    left: 570px,
-    top: 566px
+    left: 679px,
+    top: 568px
   }
 
   quietButton-footer-name = text : Text.meta {
     left: 40px,
-    top: 618.0px,
+    top: 620.0px,
     contents: "footer",
     line-height: 0,
     height: 16px,
@@ -734,7 +796,7 @@ export actions = frame {
 
   quietButton-footer-state = text : Text.meta {
     left: 160px,
-    top: 618.0px,
+    top: 620.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -742,12 +804,12 @@ export actions = frame {
 
   quietButton-footer = frame : QuietButton.footer {
     left: 160px,
-    top: 640px
+    top: 642px
   }
 
   quietButton-footer-hover-state = text : Text.meta {
     left: 232.0px,
-    top: 618.0px,
+    top: 620.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -755,12 +817,12 @@ export actions = frame {
 
   quietButton-footer-hover = frame : QuietButton.footer-hover {
     left: 232px,
-    top: 640px
+    top: 642px
   }
 
   quietButton-footer-pressed-state = text : Text.meta {
     left: 308.0px,
-    top: 618.0px,
+    top: 620.0px,
     contents: "按下",
     line-height: 0,
     height: 16px
@@ -768,12 +830,12 @@ export actions = frame {
 
   quietButton-footer-pressed = frame : QuietButton.footer-pressed {
     left: 308px,
-    top: 640px
+    top: 642px
   }
 
   quietButton-footer-focus-state = text : Text.meta {
     left: 380.0px,
-    top: 618.0px,
+    top: 620.0px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
@@ -781,12 +843,12 @@ export actions = frame {
 
   quietButton-footer-focus = frame : QuietButton.footer-focus {
     left: 380px,
-    top: 640px
+    top: 642px
   }
 
   quietButton-footer-on-state = text : Text.meta {
     left: 456.0px,
-    top: 618.0px,
+    top: 620.0px,
     contents: "选中",
     line-height: 0,
     height: 16px
@@ -794,12 +856,12 @@ export actions = frame {
 
   quietButton-footer-on = frame : QuietButton.footer-on {
     left: 456px,
-    top: 640px
+    top: 642px
   }
 
   quietButton-footer-disabled-state = text : Text.meta {
     left: 528.0px,
-    top: 618.0px,
+    top: 620.0px,
     contents: "禁用",
     line-height: 0,
     height: 16px
@@ -807,12 +869,12 @@ export actions = frame {
 
   quietButton-footer-disabled = frame : QuietButton.footer-disabled {
     left: 528px,
-    top: 640px
+    top: 642px
   }
 
   quietButton-icon-button-name = text : Text.meta {
     left: 40px,
-    top: 686.0px,
+    top: 688.0px,
     contents: "icon-button",
     line-height: 0,
     height: 16px,
@@ -821,7 +883,7 @@ export actions = frame {
 
   quietButton-icon-button-state = text : Text.meta {
     left: 160px,
-    top: 686.0px,
+    top: 688.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -829,12 +891,12 @@ export actions = frame {
 
   quietButton-icon-button = frame : QuietButton.icon-button {
     left: 160px,
-    top: 708px
+    top: 710px
   }
 
   quietButton-icon-button-hover-state = text : Text.meta {
     left: 220.0px,
-    top: 686.0px,
+    top: 688.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -842,12 +904,12 @@ export actions = frame {
 
   quietButton-icon-button-hover = frame : QuietButton.icon-button-hover {
     left: 220px,
-    top: 708px
+    top: 710px
   }
 
   quietButton-icon-button-pressed-state = text : Text.meta {
     left: 296.0px,
-    top: 686.0px,
+    top: 688.0px,
     contents: "按下",
     line-height: 0,
     height: 16px
@@ -855,12 +917,12 @@ export actions = frame {
 
   quietButton-icon-button-pressed = frame : QuietButton.icon-button-pressed {
     left: 296px,
-    top: 708px
+    top: 710px
   }
 
   quietButton-icon-button-focus-state = text : Text.meta {
     left: 356.0px,
-    top: 686.0px,
+    top: 688.0px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
@@ -868,12 +930,12 @@ export actions = frame {
 
   quietButton-icon-button-focus = frame : QuietButton.icon-button-focus {
     left: 356px,
-    top: 708px
+    top: 710px
   }
 
   quietButton-icon-button-disabled-state = text : Text.meta {
     left: 432.0px,
-    top: 686.0px,
+    top: 688.0px,
     contents: "禁用",
     line-height: 0,
     height: 16px
@@ -881,12 +943,12 @@ export actions = frame {
 
   quietButton-icon-button-disabled = frame : QuietButton.icon-button-disabled {
     left: 432px,
-    top: 708px
+    top: 710px
   }
 
   quietButton-row-icon-button-name = text : Text.meta {
     left: 40px,
-    top: 760.0px,
+    top: 762.0px,
     contents: "row-icon-button",
     line-height: 0,
     height: 16px,
@@ -895,7 +957,7 @@ export actions = frame {
 
   quietButton-row-icon-button-state = text : Text.meta {
     left: 160px,
-    top: 760.0px,
+    top: 762.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -903,12 +965,12 @@ export actions = frame {
 
   quietButton-row-icon-button = frame : QuietButton.row-icon-button {
     left: 160px,
-    top: 782px
+    top: 784px
   }
 
   quietButton-row-icon-button-hover-state = text : Text.meta {
     left: 214px,
-    top: 760.0px,
+    top: 762.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -916,12 +978,12 @@ export actions = frame {
 
   quietButton-row-icon-button-hover = frame : QuietButton.row-icon-button-hover {
     left: 214px,
-    top: 782px
+    top: 784px
   }
 
   quietButton-row-icon-button-pressed-state = text : Text.meta {
     left: 290px,
-    top: 760.0px,
+    top: 762.0px,
     contents: "按下",
     line-height: 0,
     height: 16px
@@ -929,12 +991,12 @@ export actions = frame {
 
   quietButton-row-icon-button-pressed = frame : QuietButton.row-icon-button-pressed {
     left: 290px,
-    top: 782px
+    top: 784px
   }
 
   quietButton-row-icon-button-focus-state = text : Text.meta {
     left: 344px,
-    top: 760.0px,
+    top: 762.0px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
@@ -942,12 +1004,12 @@ export actions = frame {
 
   quietButton-row-icon-button-focus = frame : QuietButton.row-icon-button-focus {
     left: 344px,
-    top: 782px
+    top: 784px
   }
 
   quietButton-row-icon-button-disabled-state = text : Text.meta {
     left: 420px,
-    top: 760.0px,
+    top: 762.0px,
     contents: "禁用",
     line-height: 0,
     height: 16px
@@ -955,12 +1017,12 @@ export actions = frame {
 
   quietButton-row-icon-button-disabled = frame : QuietButton.row-icon-button-disabled {
     left: 420px,
-    top: 782px
+    top: 784px
   }
 
   quietButton-mode-name = text : Text.meta {
     left: 40px,
-    top: 826.0px,
+    top: 828.0px,
     contents: "mode",
     line-height: 0,
     height: 16px,
@@ -969,7 +1031,7 @@ export actions = frame {
 
   quietButton-mode-state = text : Text.meta {
     left: 160px,
-    top: 826.0px,
+    top: 828.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -977,12 +1039,12 @@ export actions = frame {
 
   quietButton-mode = frame : QuietButton.mode {
     left: 160px,
-    top: 848px
+    top: 850px
   }
 
   quietButton-mode-hover-state = text : Text.meta {
     left: 220.0px,
-    top: 826.0px,
+    top: 828.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -990,12 +1052,12 @@ export actions = frame {
 
   quietButton-mode-hover = frame : QuietButton.mode-hover {
     left: 220px,
-    top: 848px
+    top: 850px
   }
 
   quietButton-mode-pressed-state = text : Text.meta {
     left: 296.0px,
-    top: 826.0px,
+    top: 828.0px,
     contents: "按下",
     line-height: 0,
     height: 16px
@@ -1003,12 +1065,12 @@ export actions = frame {
 
   quietButton-mode-pressed = frame : QuietButton.mode-pressed {
     left: 296px,
-    top: 848px
+    top: 850px
   }
 
   quietButton-mode-focus-state = text : Text.meta {
     left: 356.0px,
-    top: 826.0px,
+    top: 828.0px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
@@ -1016,12 +1078,12 @@ export actions = frame {
 
   quietButton-mode-focus = frame : QuietButton.mode-focus {
     left: 356px,
-    top: 848px
+    top: 850px
   }
 
   quietButton-mode-on-state = text : Text.meta {
     left: 432.0px,
-    top: 826.0px,
+    top: 828.0px,
     contents: "选中",
     line-height: 0,
     height: 16px
@@ -1029,12 +1091,12 @@ export actions = frame {
 
   quietButton-mode-on = frame : QuietButton.mode-on {
     left: 432px,
-    top: 848px
+    top: 850px
   }
 
   quietButton-chip-name = text : Text.meta {
     left: 40px,
-    top: 900.0px,
+    top: 902.0px,
     contents: "chip",
     line-height: 0,
     height: 16px,
@@ -1043,7 +1105,7 @@ export actions = frame {
 
   quietButton-chip-state = text : Text.meta {
     left: 160px,
-    top: 900.0px,
+    top: 902.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -1051,12 +1113,12 @@ export actions = frame {
 
   quietButton-chip = frame : QuietButton.chip {
     left: 160px,
-    top: 922px
+    top: 924px
   }
 
   quietButton-chip-hover-state = text : Text.meta {
     left: 247.0px,
-    top: 900.0px,
+    top: 902.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -1064,12 +1126,12 @@ export actions = frame {
 
   quietButton-chip-hover = frame : QuietButton.chip-hover {
     left: 247px,
-    top: 922px
+    top: 924px
   }
 
   quietButton-chip-pressed-state = text : Text.meta {
     left: 334.0px,
-    top: 900.0px,
+    top: 902.0px,
     contents: "按下",
     line-height: 0,
     height: 16px
@@ -1077,12 +1139,12 @@ export actions = frame {
 
   quietButton-chip-pressed = frame : QuietButton.chip-pressed {
     left: 334px,
-    top: 922px
+    top: 924px
   }
 
   quietButton-chip-focus-state = text : Text.meta {
     left: 421.0px,
-    top: 900.0px,
+    top: 902.0px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
@@ -1090,12 +1152,12 @@ export actions = frame {
 
   quietButton-chip-focus = frame : QuietButton.chip-focus {
     left: 421px,
-    top: 922px
+    top: 924px
   }
 
   quietButton-chip-disabled-state = text : Text.meta {
     left: 508.0px,
-    top: 900.0px,
+    top: 902.0px,
     contents: "禁用",
     line-height: 0,
     height: 16px
@@ -1103,12 +1165,12 @@ export actions = frame {
 
   quietButton-chip-disabled = frame : QuietButton.chip-disabled {
     left: 508px,
-    top: 922px
+    top: 924px
   }
 
   quietButton-toolbar-select-name = text : Text.meta {
     left: 40px,
-    top: 968.0px,
+    top: 970.0px,
     contents: "toolbar-select",
     line-height: 0,
     height: 16px,
@@ -1117,7 +1179,7 @@ export actions = frame {
 
   quietButton-toolbar-select-state = text : Text.meta {
     left: 160px,
-    top: 968.0px,
+    top: 970.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -1125,12 +1187,12 @@ export actions = frame {
 
   quietButton-toolbar-select = frame : QuietButton.toolbar-select {
     left: 160px,
-    top: 990px
+    top: 992px
   }
 
   quietButton-toolbar-select-hover-state = text : Text.meta {
     left: 248.0px,
-    top: 968.0px,
+    top: 970.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -1138,12 +1200,12 @@ export actions = frame {
 
   quietButton-toolbar-select-hover = frame : QuietButton.toolbar-select-hover {
     left: 248px,
-    top: 990px
+    top: 992px
   }
 
   quietButton-toolbar-select-pressed-state = text : Text.meta {
     left: 336.0px,
-    top: 968.0px,
+    top: 970.0px,
     contents: "按下",
     line-height: 0,
     height: 16px
@@ -1151,12 +1213,12 @@ export actions = frame {
 
   quietButton-toolbar-select-pressed = frame : QuietButton.toolbar-select-pressed {
     left: 336px,
-    top: 990px
+    top: 992px
   }
 
   quietButton-toolbar-select-focus-state = text : Text.meta {
     left: 424.0px,
-    top: 968.0px,
+    top: 970.0px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
@@ -1164,12 +1226,12 @@ export actions = frame {
 
   quietButton-toolbar-select-focus = frame : QuietButton.toolbar-select-focus {
     left: 424px,
-    top: 990px
+    top: 992px
   }
 
   quietButton-toolbar-select-disabled-state = text : Text.meta {
     left: 512.0px,
-    top: 968.0px,
+    top: 970.0px,
     contents: "禁用",
     line-height: 0,
     height: 16px
@@ -1177,12 +1239,12 @@ export actions = frame {
 
   quietButton-toolbar-select-disabled = frame : QuietButton.toolbar-select-disabled {
     left: 512px,
-    top: 990px
+    top: 992px
   }
 
   quietButton-row-name = text : Text.meta {
     left: 40px,
-    top: 1042.0px,
+    top: 1044.0px,
     contents: "row",
     line-height: 0,
     height: 16px,
@@ -1191,7 +1253,7 @@ export actions = frame {
 
   quietButton-row-state = text : Text.meta {
     left: 160px,
-    top: 1042.0px,
+    top: 1044.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -1199,12 +1261,12 @@ export actions = frame {
 
   quietButton-row = frame : QuietButton.row {
     left: 160px,
-    top: 1064px
+    top: 1066px
   }
 
   quietButton-row-pressed-state = text : Text.meta {
     left: 412.0px,
-    top: 1042.0px,
+    top: 1044.0px,
     contents: "按下",
     line-height: 0,
     height: 16px
@@ -1212,12 +1274,12 @@ export actions = frame {
 
   quietButton-row-pressed = frame : QuietButton.row-pressed {
     left: 412px,
-    top: 1064px
+    top: 1066px
   }
 
   quietButton-row-focus-state = text : Text.meta {
     left: 664.0px,
-    top: 1042.0px,
+    top: 1044.0px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
@@ -1225,12 +1287,12 @@ export actions = frame {
 
   quietButton-row-focus = frame : QuietButton.row-focus {
     left: 664px,
-    top: 1064px
+    top: 1066px
   }
 
   quietButton-row-on-state = text : Text.meta {
     left: 916.0px,
-    top: 1042.0px,
+    top: 1044.0px,
     contents: "选中",
     line-height: 0,
     height: 16px
@@ -1238,12 +1300,12 @@ export actions = frame {
 
   quietButton-row-on = frame : QuietButton.row-on {
     left: 916px,
-    top: 1064px
+    top: 1066px
   }
 
   quietButton-row-disabled-state = text : Text.meta {
     left: 1168.0px,
-    top: 1042.0px,
+    top: 1044.0px,
     contents: "禁用",
     line-height: 0,
     height: 16px
@@ -1251,18 +1313,18 @@ export actions = frame {
 
   quietButton-row-disabled = frame : QuietButton.row-disabled {
     left: 1168px,
-    top: 1064px
+    top: 1066px
   }
 
   tab-section = text : Text.heading {
     left: 40px,
-    top: 1136.0px,
+    top: 1138.0px,
     contents: "窗格标签 Tab"
   }
 
   tab-tab-name = text : Text.meta {
     left: 40px,
-    top: 1176.0px,
+    top: 1178.0px,
     contents: "tab",
     line-height: 0,
     height: 16px,
@@ -1271,7 +1333,7 @@ export actions = frame {
 
   tab-tab-state = text : Text.meta {
     left: 160px,
-    top: 1176.0px,
+    top: 1178.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -1279,12 +1341,12 @@ export actions = frame {
 
   tab-tab = frame : Tab.tab {
     left: 160px,
-    top: 1198px
+    top: 1200px
   }
 
   tab-tab-hover-state = text : Text.meta {
     left: 228.0px,
-    top: 1176.0px,
+    top: 1178.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -1292,12 +1354,12 @@ export actions = frame {
 
   tab-tab-hover = frame : Tab.tab-hover {
     left: 228px,
-    top: 1198px
+    top: 1200px
   }
 
   tab-tab-pressed-state = text : Text.meta {
     left: 304.0px,
-    top: 1176.0px,
+    top: 1178.0px,
     contents: "按下",
     line-height: 0,
     height: 16px
@@ -1305,12 +1367,12 @@ export actions = frame {
 
   tab-tab-pressed = frame : Tab.tab-pressed {
     left: 304px,
-    top: 1198px
+    top: 1200px
   }
 
   tab-tab-focus-state = text : Text.meta {
     left: 372.0px,
-    top: 1176.0px,
+    top: 1178.0px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
@@ -1318,12 +1380,12 @@ export actions = frame {
 
   tab-tab-focus = frame : Tab.tab-focus {
     left: 372px,
-    top: 1198px
+    top: 1200px
   }
 
   tab-tab-on-state = text : Text.meta {
     left: 448.0px,
-    top: 1176.0px,
+    top: 1178.0px,
     contents: "选中",
     line-height: 0,
     height: 16px
@@ -1331,18 +1393,18 @@ export actions = frame {
 
   tab-tab-on = frame : Tab.tab-on {
     left: 448px,
-    top: 1198px
+    top: 1200px
   }
 
   segmented-section = text : Text.heading {
     left: 40px,
-    top: 1266.0px,
+    top: 1268.0px,
     contents: "分段控件 Segmented"
   }
 
   segmented-segment-name = text : Text.meta {
     left: 40px,
-    top: 1306.0px,
+    top: 1308.0px,
     contents: "segment",
     line-height: 0,
     height: 16px,
@@ -1351,7 +1413,7 @@ export actions = frame {
 
   segmented-segment-state = text : Text.meta {
     left: 160px,
-    top: 1306.0px,
+    top: 1308.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -1359,7 +1421,7 @@ export actions = frame {
 
   segmented-segment = frame : Segmented.segment {
     left: 160px,
-    top: 1328px,
+    top: 1330px,
     width: 38px,
     height: 20px,
     padding: 0px
@@ -1367,7 +1429,7 @@ export actions = frame {
 
   segmented-segment-hover-state = text : Text.meta {
     left: 230px,
-    top: 1306.0px,
+    top: 1308.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -1375,7 +1437,7 @@ export actions = frame {
 
   segmented-segment-hover = frame : Segmented.segment-hover {
     left: 230px,
-    top: 1328px,
+    top: 1330px,
     width: 38px,
     height: 20px,
     padding: 0px
@@ -1383,7 +1445,7 @@ export actions = frame {
 
   segmented-segment-on-state = text : Text.meta {
     left: 306px,
-    top: 1306.0px,
+    top: 1308.0px,
     contents: "选中",
     line-height: 0,
     height: 16px
@@ -1391,7 +1453,7 @@ export actions = frame {
 
   segmented-segment-on = frame : Segmented.segment-on {
     left: 306px,
-    top: 1328px,
+    top: 1330px,
     width: 38px,
     height: 20px,
     padding: 0px
@@ -1399,7 +1461,7 @@ export actions = frame {
 
   segmented-segment-on-focus-state = text : Text.meta {
     left: 376px,
-    top: 1306.0px,
+    top: 1308.0px,
     contents: "选中，键盘焦点",
     line-height: 0,
     height: 16px
@@ -1407,7 +1469,7 @@ export actions = frame {
 
   segmented-segment-on-focus = frame : Segmented.segment-on-focus {
     left: 376px,
-    top: 1328px,
+    top: 1330px,
     width: 38px,
     height: 20px,
     padding: 0px
@@ -1415,7 +1477,7 @@ export actions = frame {
 
   segmented-small-state = text : Text.meta {
     left: 40px,
-    top: 1372.0px,
+    top: 1374.0px,
     contents: "small",
     line-height: 0,
     height: 16px
@@ -1423,12 +1485,12 @@ export actions = frame {
 
   segmented-small = frame : Segmented.small {
     left: 40px,
-    top: 1394px
+    top: 1396px
   }
 
   segmented-fill-state = text : Text.meta {
     left: 152.0px,
-    top: 1372.0px,
+    top: 1374.0px,
     contents: "fill",
     line-height: 0,
     height: 16px
@@ -1436,12 +1498,12 @@ export actions = frame {
 
   segmented-fill = frame : Segmented.fill {
     left: 152px,
-    top: 1394px
+    top: 1396px
   }
 
   segmented-large-state = text : Text.meta {
     left: 384.0px,
-    top: 1372.0px,
+    top: 1374.0px,
     contents: "large",
     line-height: 0,
     height: 16px
@@ -1449,12 +1511,12 @@ export actions = frame {
 
   segmented-large = frame : Segmented.large {
     left: 384px,
-    top: 1394px
+    top: 1396px
   }
 
   segmented-three-state = text : Text.meta {
     left: 580.0px,
-    top: 1372.0px,
+    top: 1374.0px,
     contents: "three",
     line-height: 0,
     height: 16px
@@ -1462,18 +1524,18 @@ export actions = frame {
 
   segmented-three = frame : Segmented.three {
     left: 580px,
-    top: 1394px
+    top: 1396px
   }
 
   toggle-section = text : Text.heading {
     left: 40px,
-    top: 1476.0px,
+    top: 1478.0px,
     contents: "开关和勾选 Checkbox · Radio · Switch"
   }
 
   toggle-box-name = text : Text.meta {
     left: 40px,
-    top: 1516.0px,
+    top: 1518.0px,
     contents: "box",
     line-height: 0,
     height: 16px,
@@ -1482,7 +1544,7 @@ export actions = frame {
 
   toggle-box-state = text : Text.meta {
     left: 160px,
-    top: 1516.0px,
+    top: 1518.0px,
     contents: "选中",
     line-height: 0,
     height: 16px
@@ -1490,12 +1552,12 @@ export actions = frame {
 
   toggle-box = frame : Toggle.box {
     left: 160px,
-    top: 1538px
+    top: 1540px
   }
 
   toggle-box-off-state = text : Text.meta {
     left: 214px,
-    top: 1516.0px,
+    top: 1518.0px,
     contents: "未选",
     line-height: 0,
     height: 16px
@@ -1503,12 +1565,12 @@ export actions = frame {
 
   toggle-box-off = frame : Toggle.box-off {
     left: 214px,
-    top: 1538px
+    top: 1540px
   }
 
   toggle-outline-box-name = text : Text.meta {
     left: 40px,
-    top: 1578.0px,
+    top: 1580.0px,
     contents: "outline-box",
     line-height: 0,
     height: 16px,
@@ -1517,7 +1579,7 @@ export actions = frame {
 
   toggle-outline-box-state = text : Text.meta {
     left: 160px,
-    top: 1578.0px,
+    top: 1580.0px,
     contents: "选中",
     line-height: 0,
     height: 16px
@@ -1525,12 +1587,12 @@ export actions = frame {
 
   toggle-outline-box = frame : Toggle.outline-box {
     left: 160px,
-    top: 1600px
+    top: 1602px
   }
 
   toggle-outline-box-off-state = text : Text.meta {
     left: 214px,
-    top: 1578.0px,
+    top: 1580.0px,
     contents: "未选",
     line-height: 0,
     height: 16px
@@ -1538,12 +1600,12 @@ export actions = frame {
 
   toggle-outline-box-off = frame : Toggle.outline-box-off {
     left: 214px,
-    top: 1600px
+    top: 1602px
   }
 
   toggle-radio-name = text : Text.meta {
     left: 40px,
-    top: 1640.0px,
+    top: 1642.0px,
     contents: "radio",
     line-height: 0,
     height: 16px,
@@ -1552,7 +1614,7 @@ export actions = frame {
 
   toggle-radio-state = text : Text.meta {
     left: 160px,
-    top: 1640.0px,
+    top: 1642.0px,
     contents: "选中",
     line-height: 0,
     height: 16px
@@ -1560,12 +1622,12 @@ export actions = frame {
 
   toggle-radio = frame : Toggle.radio {
     left: 160px,
-    top: 1662px
+    top: 1664px
   }
 
   toggle-radio-off-state = text : Text.meta {
     left: 214px,
-    top: 1640.0px,
+    top: 1642.0px,
     contents: "未选",
     line-height: 0,
     height: 16px
@@ -1573,12 +1635,12 @@ export actions = frame {
 
   toggle-radio-off = frame : Toggle.radio-off {
     left: 214px,
-    top: 1662px
+    top: 1664px
   }
 
   toggle-check-off-name = text : Text.meta {
     left: 40px,
-    top: 1702.0px,
+    top: 1704.0px,
     contents: "check-off",
     line-height: 0,
     height: 16px,
@@ -1587,7 +1649,7 @@ export actions = frame {
 
   toggle-check-off-state = text : Text.meta {
     left: 160px,
-    top: 1702.0px,
+    top: 1704.0px,
     contents: "未选",
     line-height: 0,
     height: 16px
@@ -1595,12 +1657,12 @@ export actions = frame {
 
   toggle-check-off = frame : Toggle.check-off {
     left: 160px,
-    top: 1724px
+    top: 1726px
   }
 
   toggle-check-off-disabled-state = text : Text.meta {
     left: 281.0px,
-    top: 1702.0px,
+    top: 1704.0px,
     contents: "禁用",
     line-height: 0,
     height: 16px
@@ -1608,12 +1670,12 @@ export actions = frame {
 
   toggle-check-off-disabled = frame : Toggle.check-off-disabled {
     left: 281px,
-    top: 1724px
+    top: 1726px
   }
 
   toggle-radio-row-name = text : Text.meta {
     left: 40px,
-    top: 1769.0px,
+    top: 1771.0px,
     contents: "radio-row",
     line-height: 0,
     height: 16px,
@@ -1622,7 +1684,7 @@ export actions = frame {
 
   toggle-radio-row-state = text : Text.meta {
     left: 160px,
-    top: 1769.0px,
+    top: 1771.0px,
     contents: "选中",
     line-height: 0,
     height: 16px
@@ -1630,12 +1692,12 @@ export actions = frame {
 
   toggle-radio-row = frame : Toggle.radio-row {
     left: 160px,
-    top: 1791px
+    top: 1793px
   }
 
   toggle-radio-row-off-state = text : Text.meta {
     left: 242.0px,
-    top: 1769.0px,
+    top: 1771.0px,
     contents: "未选",
     line-height: 0,
     height: 16px
@@ -1643,12 +1705,25 @@ export actions = frame {
 
   toggle-radio-row-off = frame : Toggle.radio-row-off {
     left: 242px,
-    top: 1791px
+    top: 1793px
+  }
+
+  toggle-radio-row-focus-state = text : Text.meta {
+    left: 311.0px,
+    top: 1771.0px,
+    contents: "键盘焦点",
+    line-height: 0,
+    height: 16px
+  }
+
+  toggle-radio-row-focus = frame : Toggle.radio-row-focus {
+    left: 311px,
+    top: 1793px
   }
 
   toggle-switch-name = text : Text.meta {
     left: 40px,
-    top: 1836.0px,
+    top: 1838.0px,
     contents: "switch",
     line-height: 0,
     height: 16px,
@@ -1657,7 +1732,7 @@ export actions = frame {
 
   toggle-switch-state = text : Text.meta {
     left: 160px,
-    top: 1836.0px,
+    top: 1838.0px,
     contents: "选中",
     line-height: 0,
     height: 16px
@@ -1665,12 +1740,12 @@ export actions = frame {
 
   toggle-switch = frame : Toggle.switch {
     left: 160px,
-    top: 1858px
+    top: 1860px
   }
 
   toggle-switch-off-state = text : Text.meta {
     left: 228.0px,
-    top: 1836.0px,
+    top: 1838.0px,
     contents: "未选",
     line-height: 0,
     height: 16px
@@ -1678,12 +1753,12 @@ export actions = frame {
 
   toggle-switch-off = frame : Toggle.switch-off {
     left: 228px,
-    top: 1858px
+    top: 1860px
   }
 
   toggle-switch-focus-state = text : Text.meta {
     left: 296.0px,
-    top: 1836.0px,
+    top: 1838.0px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
@@ -1691,12 +1766,12 @@ export actions = frame {
 
   toggle-switch-focus = frame : Toggle.switch-focus {
     left: 296px,
-    top: 1858px
+    top: 1860px
   }
 
   toggle-switch-disabled-state = text : Text.meta {
     left: 372.0px,
-    top: 1836.0px,
+    top: 1838.0px,
     contents: "禁用",
     line-height: 0,
     height: 16px
@@ -1704,12 +1779,12 @@ export actions = frame {
 
   toggle-switch-disabled = frame : Toggle.switch-disabled {
     left: 372px,
-    top: 1858px
+    top: 1860px
   }
 
   toggle-switch-off-disabled-state = text : Text.meta {
     left: 440.0px,
-    top: 1836.0px,
+    top: 1838.0px,
     contents: "未选，禁用",
     line-height: 0,
     height: 16px
@@ -1717,12 +1792,12 @@ export actions = frame {
 
   toggle-switch-off-disabled = frame : Toggle.switch-off-disabled {
     left: 440px,
-    top: 1858px
+    top: 1860px
   }
 
   toggle-check-on-state = text : Text.meta {
     left: 40px,
-    top: 1902.0px,
+    top: 1904.0px,
     contents: "check-on",
     line-height: 0,
     height: 16px
@@ -1730,12 +1805,12 @@ export actions = frame {
 
   toggle-check-on = frame : Toggle.check-on {
     left: 40px,
-    top: 1924px
+    top: 1926px
   }
 
   toggle-check-focus-state = text : Text.meta {
     left: 161.0px,
-    top: 1902.0px,
+    top: 1904.0px,
     contents: "check-focus",
     line-height: 0,
     height: 16px
@@ -1743,12 +1818,12 @@ export actions = frame {
 
   toggle-check-focus = frame : Toggle.check-focus {
     left: 161px,
-    top: 1924px
+    top: 1926px
   }
 
   toggle-check-disabled-state = text : Text.meta {
     left: 282.0px,
-    top: 1902.0px,
+    top: 1904.0px,
     contents: "check-disabled",
     line-height: 0,
     height: 16px
@@ -1756,15 +1831,15 @@ export actions = frame {
 
   toggle-check-disabled = frame : Toggle.check-disabled {
     left: 282px,
-    top: 1924px
+    top: 1926px
   }
 }
 
 export inputs = frame {
   left: 0px,
-  top: 2069.0px,
+  top: 2071.0px,
   width: 1600px,
-  height: 1507px,
+  height: 1483px,
   fill: Colors.colors.background,
   overflow: .clip,
   children: [
@@ -1843,6 +1918,8 @@ export inputs = frame {
     chip-filter,
     chip-filter-hover-state,
     chip-filter-hover,
+    chip-filter-pressed-state,
+    chip-filter-pressed,
     chip-filter-on-state,
     chip-filter-on,
     chip-filter-focus-state,
@@ -2259,7 +2336,7 @@ export inputs = frame {
 
   formRow-input-action-state = text : Text.meta {
     left: 40px,
-    top: 810.0px,
+    top: 786.0px,
     contents: "input-action",
     line-height: 0,
     height: 16px
@@ -2267,12 +2344,12 @@ export inputs = frame {
 
   formRow-input-action = frame : FormRow.input-action {
     left: 40px,
-    top: 832px
+    top: 808px
   }
 
   formRow-text-action-state = text : Text.meta {
     left: 612.0px,
-    top: 810.0px,
+    top: 786.0px,
     contents: "text-action",
     line-height: 0,
     height: 16px
@@ -2280,12 +2357,12 @@ export inputs = frame {
 
   formRow-text-action = frame : FormRow.text-action {
     left: 612px,
-    top: 832px
+    top: 808px
   }
 
   formRow-find-state = text : Text.meta {
     left: 1184.0px,
-    top: 810.0px,
+    top: 786.0px,
     contents: "find",
     line-height: 0,
     height: 16px
@@ -2293,18 +2370,18 @@ export inputs = frame {
 
   formRow-find = frame : FormRow.find {
     left: 1184px,
-    top: 832px
+    top: 808px
   }
 
   chip-section = text : Text.heading {
     left: 40px,
-    top: 904.0px,
+    top: 880.0px,
     contents: "条件标签 QueryChip · FilterChip · Swatch"
   }
 
   chip-query-name = text : Text.meta {
     left: 40px,
-    top: 944.0px,
+    top: 920.0px,
     contents: "query",
     line-height: 0,
     height: 16px,
@@ -2313,7 +2390,7 @@ export inputs = frame {
 
   chip-query-state = text : Text.meta {
     left: 160px,
-    top: 944.0px,
+    top: 920.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -2321,12 +2398,12 @@ export inputs = frame {
 
   chip-query = frame : Chip.query {
     left: 160px,
-    top: 966px
+    top: 942px
   }
 
   chip-query-hover-state = text : Text.meta {
     left: 362.0px,
-    top: 944.0px,
+    top: 920.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -2334,12 +2411,12 @@ export inputs = frame {
 
   chip-query-hover = frame : Chip.query-hover {
     left: 362px,
-    top: 966px
+    top: 942px
   }
 
   chip-query-remove-hover-state = text : Text.meta {
     left: 564.0px,
-    top: 944.0px,
+    top: 920.0px,
     contents: "× 悬停",
     line-height: 0,
     height: 16px
@@ -2347,12 +2424,12 @@ export inputs = frame {
 
   chip-query-remove-hover = frame : Chip.query-remove-hover {
     left: 564px,
-    top: 966px
+    top: 942px
   }
 
   chip-query-focus-state = text : Text.meta {
     left: 766.0px,
-    top: 944.0px,
+    top: 920.0px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
@@ -2360,12 +2437,12 @@ export inputs = frame {
 
   chip-query-focus = frame : Chip.query-focus {
     left: 766px,
-    top: 966px
+    top: 942px
   }
 
   chip-filter-name = text : Text.meta {
     left: 40px,
-    top: 1008.0px,
+    top: 984.0px,
     contents: "filter",
     line-height: 0,
     height: 16px,
@@ -2374,7 +2451,7 @@ export inputs = frame {
 
   chip-filter-state = text : Text.meta {
     left: 160px,
-    top: 1008.0px,
+    top: 984.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -2382,12 +2459,12 @@ export inputs = frame {
 
   chip-filter = frame : Chip.filter {
     left: 160px,
-    top: 1030px
+    top: 1006px
   }
 
   chip-filter-hover-state = text : Text.meta {
     left: 230.0px,
-    top: 1008.0px,
+    top: 984.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -2395,38 +2472,51 @@ export inputs = frame {
 
   chip-filter-hover = frame : Chip.filter-hover {
     left: 230px,
-    top: 1030px
+    top: 1006px
+  }
+
+  chip-filter-pressed-state = text : Text.meta {
+    left: 306.0px,
+    top: 984.0px,
+    contents: "按下",
+    line-height: 0,
+    height: 16px
+  }
+
+  chip-filter-pressed = frame : Chip.filter-pressed {
+    left: 306px,
+    top: 1006px
   }
 
   chip-filter-on-state = text : Text.meta {
-    left: 306.0px,
-    top: 1008.0px,
+    left: 376.0px,
+    top: 984.0px,
     contents: "选中",
     line-height: 0,
     height: 16px
   }
 
   chip-filter-on = frame : Chip.filter-on {
-    left: 306px,
-    top: 1030px
+    left: 376px,
+    top: 1006px
   }
 
   chip-filter-focus-state = text : Text.meta {
-    left: 376.0px,
-    top: 1008.0px,
+    left: 446.0px,
+    top: 984.0px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
   }
 
   chip-filter-focus = frame : Chip.filter-focus {
-    left: 376px,
-    top: 1030px
+    left: 446px,
+    top: 1006px
   }
 
   chip-swatch-name = text : Text.meta {
     left: 40px,
-    top: 1072.0px,
+    top: 1048.0px,
     contents: "swatch",
     line-height: 0,
     height: 16px,
@@ -2435,7 +2525,7 @@ export inputs = frame {
 
   chip-swatch-state = text : Text.meta {
     left: 160px,
-    top: 1072.0px,
+    top: 1048.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -2443,12 +2533,12 @@ export inputs = frame {
 
   chip-swatch = frame : Chip.swatch {
     left: 160px,
-    top: 1094px
+    top: 1070px
   }
 
   chip-swatch-hover-state = text : Text.meta {
     left: 220.0px,
-    top: 1072.0px,
+    top: 1048.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -2456,12 +2546,12 @@ export inputs = frame {
 
   chip-swatch-hover = frame : Chip.swatch-hover {
     left: 220px,
-    top: 1094px
+    top: 1070px
   }
 
   chip-swatch-on-state = text : Text.meta {
     left: 296.0px,
-    top: 1072.0px,
+    top: 1048.0px,
     contents: "选中",
     line-height: 0,
     height: 16px
@@ -2469,12 +2559,12 @@ export inputs = frame {
 
   chip-swatch-on = frame : Chip.swatch-on {
     left: 296px,
-    top: 1094px
+    top: 1070px
   }
 
   chip-swatch-focus-state = text : Text.meta {
     left: 356.0px,
-    top: 1072.0px,
+    top: 1048.0px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
@@ -2482,18 +2572,18 @@ export inputs = frame {
 
   chip-swatch-focus = frame : Chip.swatch-focus {
     left: 356px,
-    top: 1094px
+    top: 1070px
   }
 
   text-section = text : Text.heading {
     left: 40px,
-    top: 1166.0px,
+    top: 1142.0px,
     contents: "文字角色 Text"
   }
 
   text-body-state = text : Text.meta {
     left: 40px,
-    top: 1206.0px,
+    top: 1182.0px,
     contents: "body",
     line-height: 0,
     height: 16px
@@ -2501,12 +2591,12 @@ export inputs = frame {
 
   text-body = text : Text.body {
     left: 40px,
-    top: 1228px
+    top: 1204px
   }
 
   text-body-strong-state = text : Text.meta {
     left: 241.0px,
-    top: 1206.0px,
+    top: 1182.0px,
     contents: "body-strong",
     line-height: 0,
     height: 16px
@@ -2514,12 +2604,12 @@ export inputs = frame {
 
   text-body-strong = text : Text.body-strong {
     left: 241px,
-    top: 1228px
+    top: 1204px
   }
 
   text-data-body-state = text : Text.meta {
     left: 406.0px,
-    top: 1206.0px,
+    top: 1182.0px,
     contents: "data-body",
     line-height: 0,
     height: 16px
@@ -2527,12 +2617,12 @@ export inputs = frame {
 
   text-data-body = text : Text.data-body {
     left: 406px,
-    top: 1228px
+    top: 1204px
   }
 
   text-heading-state = text : Text.meta {
     left: 686.0px,
-    top: 1206.0px,
+    top: 1182.0px,
     contents: "heading",
     line-height: 0,
     height: 16px
@@ -2540,12 +2630,12 @@ export inputs = frame {
 
   text-heading = text : Text.heading {
     left: 686px,
-    top: 1228px
+    top: 1204px
   }
 
   text-display-state = text : Text.meta {
     left: 855.0px,
-    top: 1206.0px,
+    top: 1182.0px,
     contents: "display",
     line-height: 0,
     height: 16px
@@ -2553,12 +2643,12 @@ export inputs = frame {
 
   text-display = text : Text.display {
     left: 855px,
-    top: 1228px
+    top: 1204px
   }
 
   text-small-state = text : Text.meta {
     left: 930.4px,
-    top: 1206.0px,
+    top: 1182.0px,
     contents: "small",
     line-height: 0,
     height: 16px
@@ -2566,12 +2656,12 @@ export inputs = frame {
 
   text-small = text : Text.small {
     left: 930.4px,
-    top: 1228px
+    top: 1204px
   }
 
   text-hint-state = text : Text.meta {
     left: 1106.4px,
-    top: 1206.0px,
+    top: 1182.0px,
     contents: "hint",
     line-height: 0,
     height: 16px
@@ -2579,12 +2669,12 @@ export inputs = frame {
 
   text-hint = text : Text.hint {
     left: 1106.4px,
-    top: 1228px
+    top: 1204px
   }
 
   text-error-state = text : Text.meta {
     left: 1354.4px,
-    top: 1206.0px,
+    top: 1182.0px,
     contents: "error",
     line-height: 0,
     height: 16px
@@ -2592,12 +2682,12 @@ export inputs = frame {
 
   text-error = text : Text.error {
     left: 1354.4px,
-    top: 1228px
+    top: 1204px
   }
 
   text-mono-state = text : Text.meta {
     left: 40px,
-    top: 1282.0px,
+    top: 1258.0px,
     contents: "mono",
     line-height: 0,
     height: 16px
@@ -2605,12 +2695,12 @@ export inputs = frame {
 
   text-mono = text : Text.mono {
     left: 40px,
-    top: 1304px
+    top: 1280px
   }
 
   text-code-state = text : Text.meta {
     left: 359.0px,
-    top: 1282.0px,
+    top: 1258.0px,
     contents: "code",
     line-height: 0,
     height: 16px
@@ -2618,12 +2708,12 @@ export inputs = frame {
 
   text-code = text : Text.code {
     left: 359px,
-    top: 1304px
+    top: 1280px
   }
 
   text-caption-state = text : Text.meta {
     left: 601.0px,
-    top: 1282.0px,
+    top: 1258.0px,
     contents: "caption",
     line-height: 0,
     height: 16px
@@ -2631,12 +2721,12 @@ export inputs = frame {
 
   text-caption = text : Text.caption {
     left: 601px,
-    top: 1304px
+    top: 1280px
   }
 
   text-meta-state = text : Text.meta {
     left: 720.0px,
-    top: 1282.0px,
+    top: 1258.0px,
     contents: "meta",
     line-height: 0,
     height: 16px
@@ -2644,12 +2734,12 @@ export inputs = frame {
 
   text-meta = text : Text.meta {
     left: 720px,
-    top: 1304px
+    top: 1280px
   }
 
   text-label-state = text : Text.meta {
     left: 878.0px,
-    top: 1282.0px,
+    top: 1258.0px,
     contents: "label",
     line-height: 0,
     height: 16px
@@ -2657,12 +2747,12 @@ export inputs = frame {
 
   text-label = text : Text.label {
     left: 878px,
-    top: 1304px
+    top: 1280px
   }
 
   text-data-meta-state = text : Text.meta {
     left: 943.0px,
-    top: 1282.0px,
+    top: 1258.0px,
     contents: "data-meta",
     line-height: 0,
     height: 16px
@@ -2670,18 +2760,18 @@ export inputs = frame {
 
   text-data-meta = text : Text.data-meta {
     left: 943px,
-    top: 1304px
+    top: 1280px
   }
 
   kbd-section = text : Text.heading {
     left: 40px,
-    top: 1382.0px,
+    top: 1358.0px,
     contents: "键帽 Kbd"
   }
 
   kbd-kbd-state = text : Text.meta {
     left: 40px,
-    top: 1422.0px,
+    top: 1398.0px,
     contents: "kbd",
     line-height: 0,
     height: 16px
@@ -2689,13 +2779,13 @@ export inputs = frame {
 
   kbd-kbd = frame : Kbd.kbd {
     left: 40px,
-    top: 1444px
+    top: 1420px
   }
 }
 
 export marks = frame {
   left: 0px,
-  top: 3656.0px,
+  top: 3634.0px,
   width: 1600px,
   height: 2148px,
   fill: Colors.colors.background,
@@ -3772,9 +3862,9 @@ export marks = frame {
 
 export overlays = frame {
   left: 0px,
-  top: 5883.75px,
+  top: 5861.75px,
   width: 1600px,
-  height: 2962px,
+  height: 2980px,
   fill: Colors.colors.background,
   overflow: .clip,
   children: [
@@ -3792,8 +3882,8 @@ export overlays = frame {
     surface-toast,
     surface-dialog-state,
     surface-dialog,
-    surface-confirm-state,
-    surface-confirm,
+    surface-pick-state,
+    surface-pick,
     surface-panel-state,
     surface-panel,
     surface-settings-card-state,
@@ -3975,15 +4065,15 @@ export overlays = frame {
     top: 150px
   }
 
-  surface-confirm-state = text : Text.meta {
+  surface-pick-state = text : Text.meta {
     left: 1192.0px,
     top: 128px,
-    contents: "confirm",
+    contents: "pick",
     line-height: 0,
     height: 16px
   }
 
-  surface-confirm = frame : Surface.confirm {
+  surface-pick = frame : Surface.pick {
     left: 1192px,
     top: 150px
   }
@@ -4280,13 +4370,13 @@ export overlays = frame {
 
   tooltip-section = text : Text.heading {
     left: 40px,
-    top: 1252.0px,
+    top: 1270.0px,
     contents: "提示 Tip"
   }
 
   tooltip-tip-state = text : Text.meta {
     left: 40px,
-    top: 1292.0px,
+    top: 1310.0px,
     contents: "tip",
     line-height: 0,
     height: 16px
@@ -4294,12 +4384,12 @@ export overlays = frame {
 
   tooltip-tip = frame : Tooltip.tip {
     left: 40px,
-    top: 1314px
+    top: 1332px
   }
 
   tooltip-shortcut-state = text : Text.meta {
     left: 149.0px,
-    top: 1292.0px,
+    top: 1310.0px,
     contents: "shortcut",
     line-height: 0,
     height: 16px
@@ -4307,12 +4397,12 @@ export overlays = frame {
 
   tooltip-shortcut = frame : Tooltip.shortcut {
     left: 149px,
-    top: 1314px
+    top: 1332px
   }
 
   tooltip-wrapped-state = text : Text.meta {
     left: 262.0px,
-    top: 1292.0px,
+    top: 1310.0px,
     contents: "wrapped",
     line-height: 0,
     height: 16px
@@ -4320,18 +4410,18 @@ export overlays = frame {
 
   tooltip-wrapped = frame : Tooltip.wrapped {
     left: 262px,
-    top: 1314px
+    top: 1332px
   }
 
   hoverCard-section = text : Text.heading {
     left: 40px,
-    top: 1396.0px,
+    top: 1414.0px,
     contents: "悬停卡片 CardTip"
   }
 
   hoverCard-card-state = text : Text.meta {
     left: 40px,
-    top: 1436.0px,
+    top: 1454.0px,
     contents: "card",
     line-height: 0,
     height: 16px
@@ -4339,18 +4429,18 @@ export overlays = frame {
 
   hoverCard-card = frame : HoverCard.card {
     left: 40px,
-    top: 1458px
+    top: 1476px
   }
 
   responseCard-section = text : Text.heading {
     left: 40px,
-    top: 1656.0px,
+    top: 1674.0px,
     contents: "响应卡片"
   }
 
   responseCard-status-state = text : Text.meta {
     left: 40px,
-    top: 1696.0px,
+    top: 1714.0px,
     contents: "status",
     line-height: 0,
     height: 16px
@@ -4358,12 +4448,12 @@ export overlays = frame {
 
   responseCard-status = frame : ResponseCard.status {
     left: 40px,
-    top: 1718px
+    top: 1736px
   }
 
   responseCard-size-state = text : Text.meta {
     left: 352.0px,
-    top: 1696.0px,
+    top: 1714.0px,
     contents: "size",
     line-height: 0,
     height: 16px
@@ -4371,12 +4461,12 @@ export overlays = frame {
 
   responseCard-size = frame : ResponseCard.size {
     left: 352px,
-    top: 1718px
+    top: 1736px
   }
 
   responseCard-time-state = text : Text.meta {
     left: 644.0px,
-    top: 1696.0px,
+    top: 1714.0px,
     contents: "time",
     line-height: 0,
     height: 16px
@@ -4384,18 +4474,18 @@ export overlays = frame {
 
   responseCard-time = frame : ResponseCard.time {
     left: 644px,
-    top: 1718px
+    top: 1736px
   }
 
   dialog-section = text : Text.heading {
     left: 40px,
-    top: 1965.0px,
+    top: 1983.0px,
     contents: "弹窗 ConfirmDialog · Modal · Popover"
   }
 
   dialog-cancel-name = text : Text.meta {
     left: 40px,
-    top: 2005.0px,
+    top: 2023.0px,
     contents: "cancel",
     line-height: 0,
     height: 16px,
@@ -4404,7 +4494,7 @@ export overlays = frame {
 
   dialog-cancel-state = text : Text.meta {
     left: 160px,
-    top: 2005.0px,
+    top: 2023.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -4412,12 +4502,12 @@ export overlays = frame {
 
   dialog-cancel = frame : Dialog.cancel {
     left: 160px,
-    top: 2027px
+    top: 2045px
   }
 
   dialog-cancel-hover-state = text : Text.meta {
     left: 242.0px,
-    top: 2005.0px,
+    top: 2023.0px,
     contents: "鼠标悬停",
     line-height: 0,
     height: 16px
@@ -4425,12 +4515,12 @@ export overlays = frame {
 
   dialog-cancel-hover = frame : Dialog.cancel-hover {
     left: 242px,
-    top: 2027px
+    top: 2045px
   }
 
   dialog-cancel-pressed-state = text : Text.meta {
     left: 324.0px,
-    top: 2005.0px,
+    top: 2023.0px,
     contents: "按下",
     line-height: 0,
     height: 16px
@@ -4438,12 +4528,12 @@ export overlays = frame {
 
   dialog-cancel-pressed = frame : Dialog.cancel-pressed {
     left: 324px,
-    top: 2027px
+    top: 2045px
   }
 
   dialog-cancel-focus-state = text : Text.meta {
     left: 406.0px,
-    top: 2005.0px,
+    top: 2023.0px,
     contents: "键盘焦点",
     line-height: 0,
     height: 16px
@@ -4451,12 +4541,12 @@ export overlays = frame {
 
   dialog-cancel-focus = frame : Dialog.cancel-focus {
     left: 406px,
-    top: 2027px
+    top: 2045px
   }
 
   dialog-save-state = text : Text.meta {
     left: 40px,
-    top: 2079.0px,
+    top: 2097.0px,
     contents: "save",
     line-height: 0,
     height: 16px
@@ -4464,12 +4554,12 @@ export overlays = frame {
 
   dialog-save = frame : Dialog.save {
     left: 40px,
-    top: 2101px
+    top: 2119px
   }
 
   dialog-delete-state = text : Text.meta {
     left: 472.0px,
-    top: 2079.0px,
+    top: 2097.0px,
     contents: "delete",
     line-height: 0,
     height: 16px
@@ -4477,12 +4567,12 @@ export overlays = frame {
 
   dialog-delete = frame : Dialog.delete {
     left: 472px,
-    top: 2101px
+    top: 2119px
   }
 
   dialog-modal-state = text : Text.meta {
     left: 904.0px,
-    top: 2079.0px,
+    top: 2097.0px,
     contents: "modal",
     line-height: 0,
     height: 16px
@@ -4490,12 +4580,12 @@ export overlays = frame {
 
   dialog-modal = frame : Dialog.modal {
     left: 904px,
-    top: 2101px
+    top: 2119px
   }
 
   dialog-popover-state = text : Text.meta {
     left: 40px,
-    top: 2289.0px,
+    top: 2307.0px,
     contents: "popover",
     line-height: 0,
     height: 16px
@@ -4503,18 +4593,18 @@ export overlays = frame {
 
   dialog-popover = frame : Dialog.popover {
     left: 40px,
-    top: 2311px
+    top: 2329px
   }
 
   palette-section = text : Text.heading {
     left: 40px,
-    top: 2426.0px,
+    top: 2444.0px,
     contents: "命令面板和快速选择"
   }
 
   palette-command-name = text : Text.meta {
     left: 40px,
-    top: 2466.0px,
+    top: 2484.0px,
     contents: "command",
     line-height: 0,
     height: 16px,
@@ -4523,7 +4613,7 @@ export overlays = frame {
 
   palette-command-state = text : Text.meta {
     left: 160px,
-    top: 2466.0px,
+    top: 2484.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -4531,12 +4621,12 @@ export overlays = frame {
 
   palette-command = frame : Palette.command {
     left: 160px,
-    top: 2488px
+    top: 2506px
   }
 
   palette-command-chosen-state = text : Text.meta {
     left: 160px,
-    top: 2552.0px,
+    top: 2570.0px,
     contents: "选中",
     line-height: 0,
     height: 16px
@@ -4544,12 +4634,12 @@ export overlays = frame {
 
   palette-command-chosen = frame : Palette.command-chosen {
     left: 160px,
-    top: 2574px
+    top: 2592px
   }
 
   palette-command-palette-state = text : Text.meta {
     left: 40px,
-    top: 2638.0px,
+    top: 2656.0px,
     contents: "command-palette",
     line-height: 0,
     height: 16px
@@ -4557,12 +4647,12 @@ export overlays = frame {
 
   palette-command-palette = frame : Palette.command-palette {
     left: 40px,
-    top: 2660px
+    top: 2678px
   }
 
   palette-quick-pick-state = text : Text.meta {
     left: 792.0px,
-    top: 2638.0px,
+    top: 2656.0px,
     contents: "quick-pick",
     line-height: 0,
     height: 16px
@@ -4570,15 +4660,15 @@ export overlays = frame {
 
   palette-quick-pick = frame : Palette.quick-pick {
     left: 792px,
-    top: 2660px
+    top: 2678px
   }
 }
 
 export navigation = frame {
   left: 0px,
-  top: 8925.75px,
+  top: 8921.75px,
   width: 1600px,
-  height: 2728px,
+  height: 2704px,
   fill: Colors.colors.window,
   overflow: .clip,
   children: [
@@ -5499,9 +5589,9 @@ export navigation = frame {
 
 export rows = frame {
   left: 0px,
-  top: 11733.75px,
+  top: 11705.75px,
   width: 1600px,
-  height: 3421px,
+  height: 3413px,
   fill: Colors.colors.background,
   overflow: .clip,
   children: [
@@ -5930,13 +6020,13 @@ export rows = frame {
 
   codeBlock-section = text : Text.heading {
     left: 40px,
-    top: 1688.0px,
+    top: 1686.0px,
     contents: "代码块 CodeBlock"
   }
 
   codeBlock-block-name = text : Text.meta {
     left: 40px,
-    top: 1728.0px,
+    top: 1726.0px,
     contents: "block",
     line-height: 0,
     height: 16px,
@@ -5945,7 +6035,7 @@ export rows = frame {
 
   codeBlock-block-state = text : Text.meta {
     left: 160px,
-    top: 1728.0px,
+    top: 1726.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -5953,12 +6043,12 @@ export rows = frame {
 
   codeBlock-block = frame : CodeBlock.block {
     left: 160px,
-    top: 1750px
+    top: 1748px
   }
 
   codeBlock-block-copied-state = text : Text.meta {
     left: 632.0px,
-    top: 1728.0px,
+    top: 1726.0px,
     contents: "已复制",
     line-height: 0,
     height: 16px
@@ -5966,18 +6056,18 @@ export rows = frame {
 
   codeBlock-block-copied = frame : CodeBlock.block-copied {
     left: 632px,
-    top: 1750px
+    top: 1748px
   }
 
   codeView-section = text : Text.heading {
     left: 40px,
-    top: 1854.0px,
+    top: 1852.0px,
     contents: "代码编辑器"
   }
 
   codeView-projects-state = text : Text.meta {
     left: 40px,
-    top: 1894.0px,
+    top: 1892.0px,
     contents: "projects",
     line-height: 0,
     height: 16px
@@ -5985,12 +6075,12 @@ export rows = frame {
 
   codeView-projects = frame : CodeView.projects {
     left: 40px,
-    top: 1916px
+    top: 1914px
   }
 
   codeView-hosts-state = text : Text.meta {
     left: 452.0px,
-    top: 1894.0px,
+    top: 1892.0px,
     contents: "hosts",
     line-height: 0,
     height: 16px
@@ -5998,18 +6088,18 @@ export rows = frame {
 
   codeView-hosts = frame : CodeView.hosts {
     left: 452px,
-    top: 1916px
+    top: 1914px
   }
 
   settingsForm-section = text : Text.heading {
     left: 40px,
-    top: 2155.0px,
+    top: 2153.0px,
     contents: "设置表单 SettingsPage"
   }
 
   settingsForm-row-state = text : Text.meta {
     left: 40px,
-    top: 2195.0px,
+    top: 2193.0px,
     contents: "row",
     line-height: 0,
     height: 16px
@@ -6017,12 +6107,12 @@ export rows = frame {
 
   settingsForm-row = frame : SettingsForm.row {
     left: 40px,
-    top: 2217px
+    top: 2215px
   }
 
   settingsForm-page-state = text : Text.meta {
     left: 712.0px,
-    top: 2195.0px,
+    top: 2193.0px,
     contents: "page",
     line-height: 0,
     height: 16px
@@ -6030,18 +6120,18 @@ export rows = frame {
 
   settingsForm-page = frame : SettingsForm.page {
     left: 712px,
-    top: 2217px
+    top: 2215px
   }
 
   settingsCard-section = text : Text.heading {
     left: 40px,
-    top: 2706.0px,
+    top: 2704.0px,
     contents: "设置卡片 SettingsCard"
   }
 
   settingsCard-row-name = text : Text.meta {
     left: 40px,
-    top: 2746.0px,
+    top: 2744.0px,
     contents: "row",
     line-height: 0,
     height: 16px,
@@ -6050,7 +6140,7 @@ export rows = frame {
 
   settingsCard-row-state = text : Text.meta {
     left: 160px,
-    top: 2746.0px,
+    top: 2744.0px,
     contents: "默认",
     line-height: 0,
     height: 16px
@@ -6058,12 +6148,12 @@ export rows = frame {
 
   settingsCard-row = frame : SettingsCard.row {
     left: 160px,
-    top: 2768px
+    top: 2766px
   }
 
   settingsCard-row-modified-state = text : Text.meta {
     left: 160px,
-    top: 2855.0px,
+    top: 2852.0px,
     contents: "改过",
     line-height: 0,
     height: 16px
@@ -6071,12 +6161,12 @@ export rows = frame {
 
   settingsCard-row-modified = frame : SettingsCard.row-modified {
     left: 160px,
-    top: 2877px
+    top: 2874px
   }
 
   settingsCard-page-state = text : Text.meta {
     left: 40px,
-    top: 2964.0px,
+    top: 2960.0px,
     contents: "page",
     line-height: 0,
     height: 16px
@@ -6084,6 +6174,6 @@ export rows = frame {
 
   settingsCard-page = frame : SettingsCard.page {
     left: 40px,
-    top: 2986px
+    top: 2982px
   }
 }

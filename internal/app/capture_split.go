@@ -385,7 +385,7 @@ func (v *captureViews) groupHeader(t *ui.Theme, a *app, group int, view *capture
 		row := ui.Row().Style(style.Height(uikit.HeightControl), style.Gap(t.Space(uikit.SpaceS)), style.Padding(0, t.Space(uikit.SpaceM)),
 			style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(t.Border))
 		if key.focused {
-			row.Style(style.Background(t.SurfaceHover))
+			row.Style(style.Background(uikit.WashChosen))
 		}
 		row.Children(func() {
 			uikit.Caption(locales.CaptureGroup(group + 1)).Style(style.FontWeight(500))

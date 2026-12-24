@@ -53,7 +53,6 @@ var paletteFields = []struct {
 	{"MethodPatch", func(p *uikit.Palette) style.Color { return p.MethodPatch }},
 	{"Socket", func(p *uikit.Palette) style.Color { return p.Socket }},
 	{"Scrim", func(p *uikit.Palette) style.Color { return p.Scrim }},
-	{"Shadow", func(p *uikit.Palette) style.Color { return p.Shadow }},
 }
 
 func palettePlate() {
@@ -145,7 +144,7 @@ func spacePlate() {
 		}{{"SpaceHair", uikit.SpaceHair}, {"SpaceXS", uikit.SpaceXS}, {"SpaceS", uikit.SpaceS}, {"SpaceM", uikit.SpaceM}, {"SpaceCompact", uikit.SpaceCompact}, {"SpaceL", uikit.SpaceL}, {"SpaceXL", uikit.SpaceXL}, {"SpaceXXL", uikit.SpaceXXL}, {"Space2XL", uikit.Space2XL}, {"Space3XL", uikit.Space3XL}} {
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
 				uikit.Meta(s.name).Style(style.Width(uikit.WidthNarrow))
-				ui.Box().Style(style.Height(12), style.Width(t.Space(s.n)), style.Radius(2), style.Background(uikit.P.MutedPressed))
+				ui.Box().Style(style.Height(12), style.Width(t.Space(s.n)), style.Radius(uikit.RadiusTight), style.Background(uikit.P.MutedPressed))
 				uikit.Meta(fmt.Sprintf("%g px", t.Space(s.n)))
 			})
 		}
@@ -156,7 +155,7 @@ func spacePlate() {
 			for _, r := range []struct {
 				name   string
 				radius float32
-			}{{"RadiusInner", uikit.RadiusInner}, {"RadiusControl", uikit.RadiusControl}, {"RadiusPanel", uikit.RadiusPanel}, {"RadiusMenu", uikit.RadiusMenu}, {"RadiusCard", uikit.RadiusCard}, {"RadiusDialog", uikit.RadiusDialog}} {
+			}{{"RadiusTight", uikit.RadiusTight}, {"RadiusInner", uikit.RadiusInner}, {"RadiusControl", uikit.RadiusControl}, {"RadiusPanel", uikit.RadiusPanel}, {"RadiusMenu", uikit.RadiusMenu}, {"RadiusCard", uikit.RadiusCard}, {"RadiusDialog", uikit.RadiusDialog}} {
 				ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 					ui.Box().Style(style.Width(96), style.Height(56), style.Radius(r.radius), style.Background(uikit.P.Muted), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(style.Palette.Border))
 					uikit.Label(r.name)
@@ -173,7 +172,7 @@ func spacePlate() {
 		}{{"HeightBar", uikit.HeightBar}, {"HeightTabs", uikit.HeightTabs}, {"HeightStatus", uikit.HeightStatus}, {"HeightFooter", uikit.HeightFooter}, {"HeightControl", uikit.HeightControl}, {"HeightControlSmall", uikit.HeightControlSmall}, {"HeightRow", uikit.HeightRow}} {
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
 				uikit.Meta(h.name).Style(style.Width(uikit.WidthNarrow))
-				ui.Box().Style(style.Height(h.height), style.Width(uikit.WidthField), style.Radius(2), style.Background(uikit.P.Muted))
+				ui.Box().Style(style.Height(h.height), style.Width(uikit.WidthField), style.Radius(uikit.RadiusTight), style.Background(uikit.P.Muted))
 				uikit.Meta(fmt.Sprintf("%g px", h.height))
 			})
 		}
@@ -186,7 +185,7 @@ func spacePlate() {
 		}{{"WidthNarrow", uikit.WidthNarrow}, {"WidthPicker", uikit.WidthPicker}, {"WidthField", uikit.WidthField}, {"WidthFieldWide", uikit.WidthFieldWide}, {"WidthWide", uikit.WidthWide}} {
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
 				uikit.Meta(w.name).Style(style.Width(uikit.WidthNarrow))
-				ui.Box().Style(style.Height(uikit.HeightControlSmall), style.Width(w.width), style.Radius(2), style.Background(uikit.P.Muted))
+				ui.Box().Style(style.Height(uikit.HeightControlSmall), style.Width(w.width), style.Radius(uikit.RadiusTight), style.Background(uikit.P.Muted))
 				uikit.Meta(fmt.Sprintf("%g px", w.width))
 			})
 		}

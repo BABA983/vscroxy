@@ -203,7 +203,7 @@ func coverBand(p *ui.Painter, r ui.Rect, band float32) {
 }
 
 // Combobox is MyGo's text field with a suggestion popup, in the select face:
-// the panel color in an 8-point field, with the same 15% ink edge and
+// the panel color in a 6-point field, with the same 15% ink edge and
 // one Ring point on focus, and the select's chevron at its end. Its focus
 // edge is Ring, and the one edge it draws is the face's, so callers add no
 // face of their own. options is a slice, or a function, signal or memo of
@@ -218,24 +218,24 @@ func Combobox[V ui.ListValue[string]](value *ui.Signal[string], options V) *ui.T
 	pad, arrow := Scaled(ControlPaddingX), t.Space(SpaceCompact)
 	e.Style(style.Height(HeightControl), style.FontSize(Scaled(TextBody)),
 		style.Padding(0, 0, 0, pad), style.BorderWidth(0, pad+arrow+pad, 0, 0), quietBorder)
-	fieldFaceRadius(e.Element, false, RadiusPanel)
+	fieldFace(e.Element, false)
 	// The face's edge and the arrow share the one DrawOver slot.
 	edge := fieldEdgeColor()
 	e.DrawOver(func(p *ui.Painter, r ui.Rect) {
 		coverBand(p, r, pad+arrow+pad)
-		p.Border(r, edge, HairlineWidth, RadiusPanel)
+		p.Border(r, edge, HairlineWidth, RadiusControl)
 		drawChevron(p, ui.Rect{X: r.X + r.W - pad - arrow, Y: r.Y + (r.H-arrow)/2, W: arrow, H: arrow})
 	})
 	return e
 }
 
-// TextArea is MyGo's multiline text field with the kit's focus edge: its
-// border takes Ring while it has the focus, not the ink accent a primary
-// action uses. The rest of its face stays MyGo's.
+// TextArea is MyGo's multiline text field with the kit's focus edge: one
+// Ring point outside its border while it has the focus, as every field has,
+// not the ink accent a primary action uses. The rest of its face stays MyGo's.
 func TextArea(value *ui.Signal[string], label string) *ui.TextAreaElement {
 	e := ui.TextArea(value)
 	e.Label(label)
-	e.Style(style.Padding(Scaled(ControlPaddingXSmall), Scaled(ControlPaddingX)), style.Focused(style.BorderColor(P.Ring)))
+	e.Style(style.Padding(Scaled(ControlPaddingXSmall), Scaled(ControlPaddingX)), style.Focused(style.BorderColor(P.Border), style.Shadow(style.BoxShadow{Spread: HairlineWidth, Color: P.Ring})))
 	return e
 }
 
@@ -259,33 +259,33 @@ func ChromeFieldFace(field ui.Element) ui.Element {
 }
 
 // SearchField is a one-line field that finds something in a list, with the
-// magnifier that says so. onChrome draws it as a field on chrome: the canvas
-// with a hairline rather than the well it is on the canvas.
-func SearchField(value *ui.Signal[string], label, placeholder string, onChrome bool) ui.Element {
-	field, _ := SearchFieldInput(value, label, placeholder, onChrome)
+// magnifier that says so. It is the canvas with a 15% edge, on chrome and on
+// the canvas alike.
+func SearchField(value *ui.Signal[string], label, placeholder string) ui.Element {
+	field, _ := SearchFieldInput(value, label, placeholder)
 	return field
 }
 
 // SearchFieldInput is SearchField with its text input, for a field a screen
 // focuses from elsewhere.
-func SearchFieldInput(value *ui.Signal[string], label, placeholder string, onChrome bool) (ui.Element, ui.Element) {
-	return searchField(value, label, placeholder, onChrome, HeightSearchField)
+func SearchFieldInput(value *ui.Signal[string], label, placeholder string) (ui.Element, ui.Element) {
+	return searchField(value, label, placeholder, HeightSearchField)
 }
 
 // PaneSearchField is SearchField at HeightPaneSearch, for a filter inside a
 // pane or a sidebar: it lines up with the buttons in its row. A page's own
 // search, as Settings has, keeps SearchField.
-func PaneSearchField(value *ui.Signal[string], label, placeholder string, onChrome bool) ui.Element {
-	field, _ := PaneSearchFieldInput(value, label, placeholder, onChrome)
+func PaneSearchField(value *ui.Signal[string], label, placeholder string) ui.Element {
+	field, _ := PaneSearchFieldInput(value, label, placeholder)
 	return field
 }
 
 // PaneSearchFieldInput is PaneSearchField with its text input.
-func PaneSearchFieldInput(value *ui.Signal[string], label, placeholder string, onChrome bool) (ui.Element, ui.Element) {
-	return searchField(value, label, placeholder, onChrome, HeightPaneSearch)
+func PaneSearchFieldInput(value *ui.Signal[string], label, placeholder string) (ui.Element, ui.Element) {
+	return searchField(value, label, placeholder, HeightPaneSearch)
 }
 
-func searchField(value *ui.Signal[string], label, placeholder string, onChrome bool, height float32) (ui.Element, ui.Element) {
+func searchField(value *ui.Signal[string], label, placeholder string, height float32) (ui.Element, ui.Element) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	field := ui.Row().Style(style.Height(height), style.Align(style.Center), style.Gap(t.Space(SpaceXS)), style.Padding(0, t.Space(SpaceM)))
@@ -298,13 +298,9 @@ func searchField(value *ui.Signal[string], label, placeholder string, onChrome b
 			Style(style.Height(height), style.Padding(0), style.FontSize(Scaled(TextSmall)), style.Grow(1), style.MinWidth(0),
 				style.Background(style.Transparent), style.BorderWidth(0), quietBorder)
 	})
-	var radius float32 = RadiusPanel
-	if onChrome {
-		radius = RadiusControl
-	}
 	// Search is a near-white surface with a 15% edge, not the Input well used
 	// by ordinary text fields, on either chrome or canvas.
-	fieldFaceRadius(field, false, radius)
+	fieldFace(field, false)
 	return field, in
 }
 
@@ -316,13 +312,6 @@ func searchField(value *ui.Signal[string], label, placeholder string, onChrome b
 // over it; it replaces any DrawOver a caller set, and one set after it would
 // drop the edge.
 func fieldFace[B ui.BoolValue](field ui.Element, invalid B) ui.Element {
-	return fieldFaceRadius(field, invalid, RadiusControl)
-}
-
-// fieldFaceRadius is fieldFace at a caller's corner radius: a text input is a
-// 6-point field, its selects and search fields are 8-point. Every face is the
-// near-white background, with the 15% edge carrying the shape.
-func fieldFaceRadius[B ui.BoolValue](field ui.Element, invalid B, radius float32) ui.Element {
 	// The face's radius also clips what sits inside it: a method control's
 	// hover or a chip's fill follows the field's corners instead of squaring
 	// them off. A 15% ink edge stays at rest; hover does not change it. The
@@ -330,7 +319,7 @@ func fieldFaceRadius[B ui.BoolValue](field ui.Element, invalid B, radius float32
 	ring := func(c style.Color) style.Attr {
 		return style.FocusWithin(style.Shadow(style.BoxShadow{Spread: HairlineWidth, Color: c}))
 	}
-	field.Style(style.Radius(radius), style.Background(P.Background), style.Overflow(style.Clip), ring(P.Ring))
+	field.Style(style.Radius(RadiusControl), style.Background(P.Background), style.Overflow(style.Clip), ring(P.Ring))
 	edge := fieldEdgeColor()
 	field.Style(style.When(Bool(invalid), ring(P.Danger)))
 	bad := paintBool(field, invalid)
@@ -339,7 +328,7 @@ func fieldFaceRadius[B ui.BoolValue](field ui.Element, invalid B, radius float32
 			return P.Danger
 		}
 		return edge
-	}, radius)
+	}, RadiusControl)
 	return field
 }
 
@@ -383,7 +372,7 @@ func SelectLabels[V ui.ListValue[string]](selected *ui.Signal[string], options V
 	sel.Popup(func(panel ui.Element) {
 		// MyGo's popover helper attaches a Select panel flush to its
 		// trigger. Select and Menu poppers keep sideOffset 4.
-		panel.Style(style.Margin(t.Space(SpaceXS), 0, 0, 0), style.Padding(t.Space(SpaceXS)), style.Gap(t.Space(SpaceHair)))
+		panel.Style(style.Margin(t.Space(SpaceXS), 0, 0, 0), style.Padding(t.Space(SpaceXS)))
 		popoverFace(panel)
 		ui.For(options, func(option string) string { return option }, func(option string) {
 			// Menu item: one 7% wash while highlighted, the chosen option
@@ -425,7 +414,7 @@ func SelectTyped[V ui.ListValue[string]](selected *ui.Signal[string], options V,
 		chevron()
 	})
 	sel.Popup(func(panel ui.Element) {
-		panel.Style(style.Margin(t.Space(SpaceXS), 0, 0, 0), style.Padding(t.Space(SpaceXS)), style.Gap(t.Space(SpaceHair)))
+		panel.Style(style.Margin(t.Space(SpaceXS), 0, 0, 0), style.Padding(t.Space(SpaceXS)))
 		popoverFace(panel)
 		if header != "" {
 			ui.Row().Style(style.Height(HeightRow), style.Padding(0, t.Space(SpaceM)), style.Align(style.Center)).Children(func() {
@@ -456,11 +445,11 @@ func SelectTyped[V ui.ListValue[string]](selected *ui.Signal[string], options V,
 }
 
 // selectTrigger gives a select's trigger the select face: the panel
-// color in an 8-point field, with a 15% ink edge that does not react to the
+// color in a 6-point field, with a 15% ink edge that does not react to the
 // pointer and one Ring point outside it while focused. A select's trigger is
 // a button with no look of its own, so the face is painted here.
 func selectTrigger(b ui.Element, _ bool) ui.Element {
-	fieldFaceRadius(b, false, RadiusPanel)
+	fieldFace(b, false)
 	return b.Style(style.Height(HeightControl), style.Padding(0, Scaled(ControlPaddingX)), style.FontSize(Scaled(TextBody)),
 		style.Align(style.Center), style.MinWidth(WidthPicker))
 }

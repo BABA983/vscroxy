@@ -184,10 +184,10 @@ func (o *overview) view(dark bool) {
 				// canvas with a hairline, a field on the canvas is a well.
 				row(func() {
 					ui.Field("On chrome", func() {
-						SearchField(o.empty, "Search collections", "Search…", true)
+						SearchField(o.empty, "Search collections", "Search…")
 					}).Style(style.Width(240))
 					ui.Field("On the canvas", func() {
-						SearchField(o.empty, "Search host or path", "Search…", false)
+						SearchField(o.empty, "Search host or path", "Search…")
 					}).Style(style.Width(240))
 				})
 				row(func() {

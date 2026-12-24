@@ -172,14 +172,14 @@ export divider = frame {
   }
 }
 
-// What the app's own menus draw: MyGo builds these rows, and they are 26 high
-// where an open select and the gallery's sample menu are 28. Icons are 16.
+// What the app's own menus draw: the same 28-point row, built by MyGo.
+// Icons are 16.
 @variants(command-hover, command-shortcut, command-submenu, command-disabled)
 export command = frame {
   left: 0px,
   top: 108px,
   width: 228px,
-  height: Sizes.heights.menu-command,
+  height: Sizes.heights.menu-row,
   layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
   padding: [0px, Sizes.space.m],
   corner-radius: Sizes.radii.inner,
@@ -234,11 +234,10 @@ export command-hover = frame : command {
   fill: Colors.colors.accent
 }
 
-// A shortcut is one keycap, and its row is 2 points taller.
+// A shortcut is one keycap; the row keeps its height.
 export command-shortcut = frame : command {
   left: 520px,
   top: 108px,
-  height: Sizes.heights.menu-row,
 
   key {
     display: .visible

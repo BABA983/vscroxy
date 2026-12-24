@@ -52,7 +52,7 @@ export hosts = frame {
     width: 1240px,
 
     value {
-      contents: "设置、工具、规则、脚本、Host 配置或 @modified"
+      contents: "设置、工具、规则、脚本、主机方案或 @modified"
     }
   }
 
@@ -130,7 +130,7 @@ export hosts-narrow = frame {
     width: 920px,
 
     value {
-      contents: "设置、工具、规则、脚本、Host 配置或 @modified"
+      contents: "设置、工具、规则、脚本、主机方案或 @modified"
     }
   }
 

@@ -73,7 +73,7 @@ func popoverFace(panel ui.Element) {
 	MenuPanel(panel)
 }
 
-// MenuPanel is the chrome of a drawn menu: a 6-point panel on the
+// MenuPanel is the chrome of a drawn menu: an 8-point panel on the
 // shadow-popover's three layers. MyGo builds the items; this is the face
 // they sit on. The 1-point ring is part of the shadow, not a Border token.
 // The panel itself is the scroll container, so a menu long enough to run
@@ -90,12 +90,13 @@ func menuPanelStyle() s.Attr {
 }
 
 // menuItemStyle is the menu face of a drawn Menu's items: a 7% ink wash
-// with ink text while highlighted, a 4-point item corner and 12-point type.
+// with ink text while highlighted, a 4-point item corner, 12-point type and
+// one height, with a shortcut or without.
 // The highlighted item holds the focus, and a Focused style draws over
 // MyGo's own highlight, the primary ink, which would read as a pressed
 // button.
 func menuItemStyle() s.Attr {
-	return s.Of(s.Radius(RadiusInner), s.FontSize(Scaled(TextSmall)),
+	return s.Of(s.MinHeight(MenuRowHeight), s.Radius(RadiusInner), s.FontSize(Scaled(TextSmall)),
 		s.Focused(s.Background(P.Accent), s.TextColor(s.Palette.Text)))
 }
 
@@ -198,7 +199,7 @@ func MoreMenu(label string, menu func(*ui.Menu)) ui.Element {
 	b.Children(func() { ui.Icon(lucide.Ellipsis()).Style(s.Width(IconInline), s.Height(IconInline)) })
 	return Tip(b, label).Style(s.Width(HeightRowAction), s.Height(HeightRowAction), s.NoShrink(true), s.Padding(0), s.Radius(RadiusInner),
 		s.Justify(s.Center), s.Align(s.Center), s.TextColor(s.Palette.TextMuted),
-		s.Hover(s.Background(P.MutedHover)), s.Pressed(s.Background(P.MutedPressed)))
+		s.Hover(s.Background(P.MutedHover), s.TextColor(s.Palette.Text)), s.Pressed(s.Background(P.MutedPressed), s.TextColor(s.Palette.Text)))
 }
 
 // TabMenu is a tab that opens a menu instead of choosing a view: where a pane
@@ -211,20 +212,22 @@ func TabMenu(label, name string, menu func(*ui.Menu)) ui.Element {
 	// ButtonBase paints nothing of its own: the tab's words are its child.
 	b.Children(func() { ui.Text(label).Style(s.FontSize(Scaled(TextBody)), s.SingleLine(true)) })
 	// The button keeps the header's full height as its click area, but
-	// its hover face is a tab-height pill centred in it: a full-height
+	// its hover face and focus ring are a tab-height pill centred in it: a full-height
 	// wash towered over the 22-point tabs and the 24-point row actions
 	// beside it. Painted here, since a Hover background fills the box.
 	b.DrawOver(func(p *ui.Painter, r ui.Rect) {
-		if !p.Hovered() && !p.Pressed() {
-			return
-		}
-		face := P.MutedHover
-		if p.Pressed() {
-			face = P.MutedPressed
-		}
 		inset := float32(HeightTabs-HeightControlSmall) / 2
-		p.Fill(ui.Rect{X: r.X, Y: r.Y + inset, W: r.W, H: r.H - 2*inset}, face, RadiusControl)
-	})
+		pill := ui.Rect{X: r.X, Y: r.Y + inset, W: r.W, H: r.H - 2*inset}
+		switch {
+		case p.Pressed():
+			p.Fill(pill, P.MutedPressed, RadiusControl)
+		case p.Hovered():
+			p.Fill(pill, P.MutedHover, RadiusControl)
+		}
+		if b.FocusVisible() {
+			p.FocusRing(pill, RadiusControl)
+		}
+	}).FocusRing(false)
 	return Tip(b.Label(name), name).Style(s.Height(HeightTabs), s.Padding(0, Scaled(ControlPaddingXSmall)), s.Radius(RadiusControl), s.Align(s.Center),
-		s.Gap(t.Space(SpaceXS)), s.FontSize(Scaled(TextBody)), s.TextColor(s.Palette.TextMuted))
+		s.Gap(t.Space(SpaceXS)), s.FontSize(Scaled(TextBody)), s.TextColor(s.Palette.TextMuted), s.Hover(s.TextColor(s.Palette.Text)))
 }

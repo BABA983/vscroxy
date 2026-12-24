@@ -44,7 +44,7 @@ func (a *app) collectionWizardModal(t *ui.Theme) {
 							}
 							return s.BorderColor(t.Border)
 						}), s.BorderWidth(0, 0, 1, 0)).Children(func() {
-						ui.Box().Style(s.Width(22), s.Height(22), s.Radius(11), s.BorderWidth(1), s.BorderColor(t.Border),
+						ui.Box().Style(s.Width(22), s.Height(22), s.Radius(uikit.RadiusRound), s.BorderWidth(1), s.BorderColor(t.Border),
 							s.Align(s.Center), s.Justify(s.Center),
 							s.Dynamic(func() s.Attr {
 								switch {
@@ -495,7 +495,7 @@ func (a *app) collectionWizardTree(t *ui.Theme) {
 				hover := ui.NewSignal(false)
 				heading.Style(s.Dynamic(func() s.Attr {
 					if hover.Get() {
-						return s.Background(t.SurfaceHover)
+						return s.Background(uikit.WashHover)
 					}
 					return s.Attr{}
 				}))

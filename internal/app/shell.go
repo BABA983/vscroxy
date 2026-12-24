@@ -249,7 +249,7 @@ func (a *app) proxyIndicatorNow(t *ui.Theme, stateName string) {
 		// pulse would ask the window for frames while it records. A drawing
 		// that animates with p.AnimationFrameRate also lowers the display's
 		// own refresh rate on macOS, which paced every scroll at 30 fps.
-		ui.Box().Style(style.Width(7), style.Height(7), style.Radius(uikit.RadiusControl), style.Background(dot), style.NoShrink(true))
+		ui.Box().Style(style.Width(7), style.Height(7), style.Radius(uikit.RadiusRound), style.Background(dot), style.NoShrink(true))
 		uikit.Small(state).Style(style.TextColor(t.Text), style.SingleLine(true))
 		if addr != "" {
 			uikit.Small("· "+addr).Style(style.TextColor(t.TextMuted), style.SingleLine(true))

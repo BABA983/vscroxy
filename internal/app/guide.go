@@ -211,7 +211,7 @@ func (a *app) guideBanner(t *ui.Theme) {
 			steps := guideStepTexts()
 			ui.Column().Style(style.NoShrink(true), style.Width(style.Fill)).Children(func() {
 				ui.Row().Style(style.MinHeight(uikit.HeightControl), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Background(uikit.P.Accent)).Children(func() {
-					mark := ui.Row().Style(style.Width(20), style.Height(20), style.NoShrink(true), style.Radius(10), style.Justify(style.Center), style.Align(style.Center), style.Background(uikit.P.Primary), style.TextColor(uikit.P.PrimaryForeground))
+					mark := ui.Row().Style(style.Width(20), style.Height(20), style.NoShrink(true), style.Radius(uikit.RadiusRound), style.Justify(style.Center), style.Align(style.Center), style.Background(uikit.P.Primary), style.TextColor(uikit.P.PrimaryForeground))
 					mark.Children(func() {
 						uikit.Caption(fmt.Sprint(current + 1)).Style(style.FontWeight(style.Weight(500)))
 					})
@@ -277,7 +277,7 @@ func (a *app) guideStep(t *ui.Theme, i int, title, summary string, done, current
 		row.Style(style.Background(uikit.P.Accent))
 	}
 	row.Label(locales.StepTitle(i+1, title)).Children(func() {
-		mark := ui.Row().Style(style.Width(20), style.Height(20), style.NoShrink(true), style.Radius(10), style.Justify(style.Center), style.Align(style.Center))
+		mark := ui.Row().Style(style.Width(20), style.Height(20), style.NoShrink(true), style.Radius(uikit.RadiusRound), style.Justify(style.Center), style.Align(style.Center))
 		switch {
 		case done:
 			// A step that is behind you passed: green is that, and nothing

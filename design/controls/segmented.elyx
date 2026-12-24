@@ -115,7 +115,7 @@ export large = frame {
 
   on = frame : segment {
     padding: [0px, Sizes.space.l],
-    corner-radius: Sizes.radii.control,
+    corner-radius: Sizes.radii.inner,
     fill: Colors.colors.background,
     shadow: [
       {drop-shadow: {color: Colors.colors.shadow-layer, offset: point(0px, 1px), blur-radius: 1.5px, spread: 0px}},
@@ -132,7 +132,7 @@ export large = frame {
 
   off = frame : segment {
     padding: [0px, Sizes.space.l],
-    corner-radius: Sizes.radii.control,
+    corner-radius: Sizes.radii.inner,
 
     label {
       contents: "工作区设置",

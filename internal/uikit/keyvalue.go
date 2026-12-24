@@ -141,8 +141,14 @@ func KeyValueTable(o KeyValueTableOptions) ui.Element {
 						}
 					})
 				})
-				ui.Column().Style(s.Width(s.Fill), s.BorderColor(P.Border), s.Radius(0, 0, RadiusControl, RadiusControl),
-					s.Overflow(s.Clip), s.BorderWidth(0, HairlineWidth, HairlineWidth, HairlineWidth)).Children(func() {
+				body := ui.Column().Style(s.Width(s.Fill), s.BorderColor(P.Border), s.Radius(0, 0, RadiusControl, RadiusControl),
+					s.Overflow(s.Clip), s.BorderWidth(0, HairlineWidth, HairlineWidth, HairlineWidth))
+				if readOnly {
+					// The table's edge closes the last row. An editable
+					// table ends in its empty row, which has no line.
+					body.Dividers(s.Rule{Width: HairlineWidth, Color: P.Border})
+				}
+				body.Children(func() {
 					rows := func() []int {
 						n := 0
 						if o.Rows != nil {
@@ -155,11 +161,11 @@ func KeyValueTable(o KeyValueTableOptions) ui.Element {
 						return indices
 					}
 					ui.For(rows, func(row int) int { return row }, func(row int) {
-						line := ui.Row().Style(s.Width(s.Fill), s.Align(s.Stretch), s.BorderColor(P.Border), s.BorderWidth(0, 0, HairlineWidth, 0))
+						line := ui.Row().Style(s.Width(s.Fill), s.Align(s.Stretch))
 						if readOnly {
 							line.Style(s.MinHeight(HeightGridRow))
 						} else {
-							line.Style(s.Height(HeightGridRow))
+							line.Style(s.Height(HeightGridRow), s.BorderColor(P.Border), s.BorderWidth(0, 0, HairlineWidth, 0))
 						}
 						line.Children(func() {
 							for i, col := range o.Columns {

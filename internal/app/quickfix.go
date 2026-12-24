@@ -625,7 +625,7 @@ func (a *app) quickFixContextMenu(anchor ui.Element, owner any) {
 		t := ui.Current().Theme()
 		panel.Style(s.Width(360))
 		for i := range fixes {
-			item := menu.Item().Style(s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), s.Radius(uikit.RadiusInner),
+			item := menu.Item().Style(s.MinHeight(uikit.MenuRowHeight), s.Align(s.Center), s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), s.Radius(uikit.RadiusInner),
 				s.Focused(s.Background(uikit.P.Accent)))
 			item.Label(fixes[i].label).Children(func() { uikit.Small(fixes[i].label).Style(s.SingleLine(true)) })
 			fix := fixes[i]

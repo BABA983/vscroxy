@@ -193,7 +193,7 @@ func (a *app) rightSidebarView() {
 // scopeBadge is a scope's one-letter mark: E environment, C collection,
 // F folder, G globals, V vault, D dynamic.
 func scopeBadge(letter, label string) {
-	box := ui.Box().Style(style.Width(14), style.Height(14), style.Radius(3), style.Background(uikit.P.Muted), style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center))
+	box := ui.Box().Style(style.Width(14), style.Height(14), style.Radius(uikit.RadiusTight), style.Background(uikit.P.Muted), style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center))
 	box.Children(func() {
 		uikit.Meta(letter).Style(style.FontSize(uikit.Scaled(uikit.TextMeta)), style.TextColor(style.Palette.TextMuted))
 	})
@@ -319,7 +319,7 @@ func (a *app) rightSidebarVariables(t *ui.Theme) {
 				arrow = chevronIcon
 			}
 			row := ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceXS)), style.Gap(t.Space(uikit.SpaceS)), style.Radius(uikit.RadiusControl), style.Align(style.Center),
-				style.Hover(style.Background(uikit.P.MutedHover)))
+				style.Hover(style.Background(uikit.WashHover)))
 			row.Children(func() {
 				ui.Box().Style(style.Width(14), style.Height(14), style.NoShrink(true)).Children(func() {
 					ui.Icon(arrow).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.TextMuted))

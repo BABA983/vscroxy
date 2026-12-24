@@ -238,7 +238,7 @@ func (card *insight) cacheDecisionView(t *ui.Theme, method string, status int, r
 		uikit.Meta(locales.CacheFreshness() + " · " + strconv.FormatInt(d.age, 10) + " s").Style(s.Width(s.Fill))
 		for _, w := range d.windows {
 			field := links.fields("", "Cache-Control Age")
-			uikit.RowButton(w.scope).Style(s.Padding(0), s.Gap(gap), s.Hover(s.Background(uikit.P.MutedHover))).OnHover(links.preview(field)).OnClick(func() { links.pinned.Set(field) }).Children(func() {
+			uikit.RowButton(w.scope).Style(s.Padding(0), s.Gap(gap), s.Hover(s.Background(uikit.WashHover))).OnHover(links.preview(field)).OnClick(func() { links.pinned.Set(field) }).Children(func() {
 				uikit.Small(w.scope)
 				ui.Box().Style(s.Grow(1), s.MinWidth(0), s.Height(t.Space(uikit.SpaceS)), s.Background(uikit.P.Border), s.Radius(uikit.RadiusInner)).Children(func() {
 					if w.left > 0 {
