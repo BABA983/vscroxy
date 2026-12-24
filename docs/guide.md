@@ -92,7 +92,9 @@ collection is also a quick tour of the Runner: all of them pass, and the gRPC
 error request fails on purpose. A run lists MQTT and MCP requests unchecked,
 in any collection, since only their interactive clients open them. Edit or delete
 the requests freely; **Open the Playground** in the command palette adds the
-collection again if it is gone and opens its first request.
+collection again if it is gone and opens its first request. **Remove the
+Playground** in the Collections sidebar's … menu deletes the collection and
+stops its server; Undo brings both back.
 
 ## One-click client setup
 

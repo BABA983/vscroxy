@@ -30,7 +30,7 @@ func within(collection, path string) bool {
 // confirmDeleteRequest asks before deleting the saved request with key.
 func (a *app) confirmDeleteRequest(key, name string) {
 	a.deleting = deletion{open: true, key: key, name: locales.RequestQuoted(name), kind: locales.RequestNoun(),
-		detail: "Its file and examples are removed from the library."}
+		detail: a.keepsEdited(locales.DeleteRequestDetail(), func(r savedRequest) bool { return r.key() == key })}
 }
 
 // confirmDeleteFolder asks before deleting the collection or folder at path
@@ -46,8 +46,26 @@ func (a *app) confirmDeleteFolder(path string) {
 	if strings.Contains(path, "/") {
 		name, kind = locales.FolderQuoted(path), locales.FolderNoun()
 	}
-	a.deleting = deletion{open: true, path: path, name: name, kind: kind, detail: locales.DeleteDetail(n)}
+	a.deleting = deletion{open: true, path: path, name: name, kind: kind, detail: a.keepsEdited(locales.DeleteDetail(n), func(r savedRequest) bool { return within(r.Collection, path) })}
 }
+
+// keepsEdited adds to detail how many open requests of those gone names have
+// unsaved edits: deleteAssets keeps them open.
+func (a *app) keepsEdited(detail string, gone func(savedRequest) bool) string {
+	n := 0
+	for _, r := range a.requests {
+		if gone(r) && slices.ContainsFunc(a.documents, func(d *requestDocument) bool { return d.savedKey == r.key() && d.edited() }) {
+			n++
+		}
+	}
+	if n == 0 {
+		return detail
+	}
+	return locales.DeleteKeepsEdited(detail, n)
+}
+
+// edited says closing d would lose something.
+func (d *requestDocument) edited() bool { return d.dirty() || d.composeWaiting }
 
 // deleteAssets removes what the confirmation names. Open tabs of deleted
 // requests close when they hold nothing unsaved; edited ones stay open as
@@ -86,12 +104,13 @@ func (a *app) deleteAssets(del deletion) (*undo.Handle, error) {
 		if d.savedKey == "" || !slices.Contains(keys, d.savedKey) {
 			continue
 		}
-		if d.dirty() || d.composeWaiting {
+		if d.edited() {
 			d.detachAsset()
 			continue
 		}
 		a.closeDocument(d)
 	}
+	a.playgroundFollowsLibrary()
 	after, afterErr := a.snapshotUndoLibrary()
 	if afterErr != nil {
 		return nil, afterErr

@@ -201,6 +201,11 @@ func (s undoState) apply(a *app, counterpart *undoState) error {
 			a.envs, a.globals, a.globalsCurrent = vars.envs, vars.globals, vars.globalsCurrent
 			a.folderCurrent, a.folderCredentials = vars.folderCurrent, vars.folderCredentials
 		}
+		if s.library {
+			// After the variables: a restarted server has new ports, which
+			// replace the addresses the snapshot just restored.
+			a.playgroundFollowsLibrary()
+		}
 	}
 	if s.rules {
 		var ruleErr error

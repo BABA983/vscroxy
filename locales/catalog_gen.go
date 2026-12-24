@@ -26038,6 +26038,30 @@ func (msgs Messages) DeleteRequest() string {
 	return Catalog.Format(msgs.locale, "deleteRequest", nil)
 }
 
+// DeleteRequestDetail says "Its file and examples are removed from the library."
+// in the language the app shows.
+func DeleteRequestDetail() string {
+	return Catalog.Say("deleteRequestDetail", nil)
+}
+
+// DeleteRequestDetail says "Its file and examples are removed from the library."
+// in the language of msgs.
+func (msgs Messages) DeleteRequestDetail() string {
+	return Catalog.Format(msgs.locale, "deleteRequestDetail", nil)
+}
+
+// DeleteKeepsEdited says "{detail} {count, plural, one {# request with unsaved edits stays} other {# requests with unsaved edits stay}} open un…"
+// in the language the app shows.
+func DeleteKeepsEdited(detail string, count int) string {
+	return Catalog.Say("deleteKeepsEdited", map[string]any{"detail": detail, "count": count})
+}
+
+// DeleteKeepsEdited says "{detail} {count, plural, one {# request with unsaved edits stays} other {# requests with unsaved edits stay}} open un…"
+// in the language of msgs.
+func (msgs Messages) DeleteKeepsEdited(detail string, count int) string {
+	return Catalog.Format(msgs.locale, "deleteKeepsEdited", map[string]any{"detail": detail, "count": count})
+}
+
 // DeleteSelectedRequests says "Delete selected requests"
 // in the language the app shows.
 func DeleteSelectedRequests() string {
@@ -62700,6 +62724,18 @@ func OpenPlayground() string {
 // in the language of msgs.
 func (msgs Messages) OpenPlayground() string {
 	return Catalog.Format(msgs.locale, "openPlayground", nil)
+}
+
+// RemovePlayground says "Remove the Playground…"
+// in the language the app shows.
+func RemovePlayground() string {
+	return Catalog.Say("removePlayground", nil)
+}
+
+// RemovePlayground says "Remove the Playground…"
+// in the language of msgs.
+func (msgs Messages) RemovePlayground() string {
+	return Catalog.Format(msgs.locale, "removePlayground", nil)
 }
 
 // SendYourFirstRequest says "Send your first request"

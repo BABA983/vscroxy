@@ -137,7 +137,7 @@ func (a *app) startPlayground(path string) error {
 	return nil
 }
 
-// stopPlayground closes the server; the app calls it on quit.
+// stopPlayground closes the server, if it runs.
 func (a *app) stopPlayground() {
 	if a.playground != nil {
 		_ = a.playground.Close()
@@ -145,11 +145,13 @@ func (a *app) stopPlayground() {
 	}
 }
 
-// startPlaygroundForLoadedLibrary keeps the Playground's server running after
-// a restart; it is quiet at launch and stops when the app quits.
-func (a *app) startPlaygroundForLoadedLibrary() {
+// playgroundFollowsLibrary runs the server while the library has a Playground
+// request and stops it once the last one is gone: at launch, and after a
+// deletion, its undo or its redo.
+func (a *app) playgroundFollowsLibrary() {
 	path, ok := a.playgroundPath()
 	if !ok {
+		a.stopPlayground()
 		return
 	}
 	if err := a.startPlayground(path); err != nil {

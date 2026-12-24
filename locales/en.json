@@ -6286,6 +6286,18 @@
   "deleteKind": "Delete {kind}",
   "deleteNamed": "Delete {name}",
   "deleteRequest": "Delete request…",
+  "deleteRequestDetail": "Its file and examples are removed from the library.",
+  "@deleteKeepsEdited": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteKeepsEdited": "{detail} {count, plural, one {# request with unsaved edits stays} other {# requests with unsaved edits stay}} open under Unsaved.",
   "deleteSelectedRequests": "Delete selected requests",
   "deleteRule": "Delete rule…",
   "deleteRuleMessage": "New requests will no longer use this rule. Local response files are kept for reuse.",
@@ -10506,6 +10518,7 @@
   "autoHeaderConnectionHelp": "The capture proxy's replay client closes its connection after each response.",
   "playgroundName": "Playground",
   "openPlayground": "Open the Playground",
+  "removePlayground": "Remove the Playground…",
   "sendYourFirstRequest": "Send your first request",
   "openPlaygroundNoSetup": "Enter a URL, paste cURL, or try a local example in the Playground. No system proxy or certificate setup needed.",
   "requestTabsWithContent": "More options · In use: {tabs}",

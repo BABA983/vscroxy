@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json/v2"
+	"net"
 	"os"
 	"path/filepath"
 	"slices"
@@ -12,6 +13,8 @@ import (
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/datadir"
 	"github.com/baba983/vscroxy/internal/request"
+	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/ui"
 )
 
 // playgroundApp is an app with a private library, environments file and
@@ -231,6 +234,92 @@ func TestOpenPlaygroundRestoresADeletedCollection(t *testing.T) {
 	path, _ := a.playgroundPath()
 	if a.playground == nil || !strings.HasPrefix(a.folderCurrent[path]["baseUrl"], "http://127.0.0.1:") {
 		t.Fatalf("restored Playground has no server/baseUrl: %+v current %q", a.playground, a.folderCurrent[path]["baseUrl"])
+	}
+}
+
+// Deleting the Playground stops its server; Undo starts it again and points
+// the collection at its new ports, and Redo stops it once more.
+func TestPlaygroundServerFollowsADeletionAndItsUndo(t *testing.T) {
+	a := playgroundApp(t)
+	a.openPlayground()
+	path, ok := a.playgroundPath()
+	if !ok || a.playground == nil {
+		t.Fatal("Open the Playground started no server")
+	}
+	first := a.playground.HTTP
+	keys := func() (out []string) {
+		for _, r := range a.requests {
+			out = append(out, r.key())
+		}
+		return out
+	}
+	order := keys()
+	a.confirmDeleteFolder(path)
+	if _, err := a.deleteAssets(a.deleting); err != nil {
+		t.Fatal(err)
+	}
+	stopped := func(step, addr string) {
+		t.Helper()
+		if a.playground != nil {
+			t.Fatalf("%s left the server running", step)
+		}
+		if c, err := net.DialTimeout("tcp", addr, time.Second); err == nil {
+			_ = c.Close()
+			t.Fatalf("%s: %s still answers", step, addr)
+		}
+	}
+	stopped("delete", first)
+	for range 2 {
+		a.undo()
+		if a.playground == nil {
+			t.Fatal("Undo did not start the server again")
+		}
+		second := a.playground.HTTP
+		if got := keys(); !slices.Equal(got, order) {
+			t.Fatalf("Undo changed the order of the requests: %q, want %q", got, order)
+		}
+		if got := a.folderCurrent[path]["baseUrl"]; got != "http://"+second {
+			t.Fatalf("after Undo baseUrl is %q, want the server at %s", got, second)
+		}
+		c, err := net.DialTimeout("tcp", second, time.Second)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = c.Close()
+		a.redo()
+		stopped("redo", second)
+		if len(a.requests) != 0 {
+			t.Fatalf("Redo left %d requests", len(a.requests))
+		}
+	}
+}
+
+// The Collections menu offers to remove the Playground only while there is
+// one, and says that a request being edited stays.
+func TestCollectionsMenuRemovesThePlayground(t *testing.T) {
+	a := playgroundApp(t)
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
+	showCollections(t, tt)
+	if err := tt.Click(locales.CollectionOptions()); err != nil {
+		t.Fatal(err)
+	}
+	if menu := drawnMenu(tt); slices.Contains(menu, locales.RemovePlayground()) {
+		t.Fatalf("the menu offers to remove a Playground that is not there: %q", menu)
+	}
+	tt.Key(0, ui.KeyEscape)
+	a.openPlayground()
+	a.requestDocument.composeURL += "&edited=1"
+	tt.Frame()
+	if err := tt.Click(locales.CollectionOptions()); err != nil {
+		t.Fatal(err)
+	}
+	if err := pickMenu(tt, locales.RemovePlayground()); err != nil {
+		t.Fatal(err)
+	}
+	want := locales.DeleteCanBeUndone(locales.DeleteKeepsEdited(locales.DeleteDetail(len(playgroundOrder())), 1))
+	if !tt.HasText(want) {
+		t.Fatalf("the confirmation does not say %q: %q", want, tt.Texts())
 	}
 }
 

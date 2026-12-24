@@ -1290,7 +1290,7 @@ func newApp() *app {
 	// The Playground's server starts with the rest of the after-first-frame
 	// work: the window is up, and tests that build an app without a native
 	// main loop do not leave a listener behind.
-	a.startup.register(startupAfterFirstFrame, startupStep{id: "playground.startServer", run: a.startPlaygroundForLoadedLibrary})
+	a.startup.register(startupAfterFirstFrame, startupStep{id: "playground.startServer", run: a.playgroundFollowsLibrary})
 	markStartup(markRequestAssetsLoaded)
 	a.loadCookies()
 	markStartup(markCookiesLoaded)
@@ -4166,7 +4166,7 @@ func (a *app) collectionsMenu(m *ui.Menu) { actionMenu(m, a.collectionsActions()
 // collectionsActions are the Collections header's: importing, the tools that
 // run requests, API contracts, and the stores requests draw on.
 func (a *app) collectionsActions() []action {
-	return []action{
+	actions := []action{
 		do("collection.collapse-all", locales.CollapseAll(), func() {
 			for _, open := range a.collectionOpen {
 				open.Set(false)
@@ -4189,6 +4189,10 @@ func (a *app) collectionsActions() []action {
 		do("api.generate", locales.GenerateApiFromCollection(), a.openAPIGeneration).
 			when(len(a.requests) > 0, locales.SaveARequestToA()).in("api"),
 	}
+	if path, ok := a.playgroundPath(); ok {
+		actions = append(actions, do("playground.remove", locales.RemovePlayground(), func() { a.confirmDeleteFolder(path) }).in("danger"))
+	}
+	return actions
 }
 
 // showRunRecords shows every run record in the content area.
