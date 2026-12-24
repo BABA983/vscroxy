@@ -405,8 +405,8 @@ func TestMoveToCommandOpensDialog(t *testing.T) {
 	for _, entry := range globalCommands().entries {
 		if entry.id == "library.move" {
 			found = true
-			if entry.label != locales.MoveToEllipsis() {
-				t.Errorf("registry label = %q", entry.label)
+			if entry.label() != locales.MoveToEllipsis() {
+				t.Errorf("registry label = %q", entry.label())
 			}
 			break
 		}

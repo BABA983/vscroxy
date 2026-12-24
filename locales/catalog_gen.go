@@ -30958,6 +30958,114 @@ func (msgs Messages) HostHeader() string {
 	return Catalog.Format(msgs.locale, "hostHeader", nil)
 }
 
+// HostLineNoApp says "no app after @"
+// in the language the app shows.
+func HostLineNoApp() string {
+	return Catalog.Say("hostLineNoApp", nil)
+}
+
+// HostLineNoApp says "no app after @"
+// in the language of msgs.
+func (msgs Messages) HostLineNoApp() string {
+	return Catalog.Format(msgs.locale, "hostLineNoApp", nil)
+}
+
+// HostLineOneHost says "one host before ="
+// in the language the app shows.
+func HostLineOneHost() string {
+	return Catalog.Say("hostLineOneHost", nil)
+}
+
+// HostLineOneHost says "one host before ="
+// in the language of msgs.
+func (msgs Messages) HostLineOneHost() string {
+	return Catalog.Format(msgs.locale, "hostLineOneHost", nil)
+}
+
+// HostLineNoAddress says "no address before @"
+// in the language the app shows.
+func HostLineNoAddress() string {
+	return Catalog.Say("hostLineNoAddress", nil)
+}
+
+// HostLineNoAddress says "no address before @"
+// in the language of msgs.
+func (msgs Messages) HostLineNoAddress() string {
+	return Catalog.Format(msgs.locale, "hostLineNoAddress", nil)
+}
+
+// HostLineNotAnAddress says "\"{address}\" is not an address"
+// in the language the app shows.
+func HostLineNotAnAddress(address string) string {
+	return Catalog.Say("hostLineNotAnAddress", map[string]any{"address": address})
+}
+
+// HostLineNotAnAddress says "\"{address}\" is not an address"
+// in the language of msgs.
+func (msgs Messages) HostLineNotAnAddress(address string) string {
+	return Catalog.Format(msgs.locale, "hostLineNotAnAddress", map[string]any{"address": address})
+}
+
+// HostLineNoHost says "no host for {address}"
+// in the language the app shows.
+func HostLineNoHost(address string) string {
+	return Catalog.Say("hostLineNoHost", map[string]any{"address": address})
+}
+
+// HostLineNoHost says "no host for {address}"
+// in the language of msgs.
+func (msgs Messages) HostLineNoHost(address string) string {
+	return Catalog.Format(msgs.locale, "hostLineNoHost", map[string]any{"address": address})
+}
+
+// HostLineHidden says "{place} wins ({ip})"
+// in the language the app shows.
+func HostLineHidden(place string, ip string) string {
+	return Catalog.Say("hostLineHidden", map[string]any{"place": place, "ip": ip})
+}
+
+// HostLineHidden says "{place} wins ({ip})"
+// in the language of msgs.
+func (msgs Messages) HostLineHidden(place string, ip string) string {
+	return Catalog.Format(msgs.locale, "hostLineHidden", map[string]any{"place": place, "ip": ip})
+}
+
+// HostLineHides says "overrides {place} ({ip})"
+// in the language the app shows.
+func HostLineHides(place string, ip string) string {
+	return Catalog.Say("hostLineHides", map[string]any{"place": place, "ip": ip})
+}
+
+// HostLineHides says "overrides {place} ({ip})"
+// in the language of msgs.
+func (msgs Messages) HostLineHides(place string, ip string) string {
+	return Catalog.Format(msgs.locale, "hostLineHides", map[string]any{"place": place, "ip": ip})
+}
+
+// HostLinePlace says "line {line}"
+// in the language the app shows.
+func HostLinePlace(line int) string {
+	return Catalog.Say("hostLinePlace", map[string]any{"line": line})
+}
+
+// HostLinePlace says "line {line}"
+// in the language of msgs.
+func (msgs Messages) HostLinePlace(line int) string {
+	return Catalog.Format(msgs.locale, "hostLinePlace", map[string]any{"line": line})
+}
+
+// HostLinePlaceIn says "{profile} line {line}"
+// in the language the app shows.
+func HostLinePlaceIn(profile string, line int) string {
+	return Catalog.Say("hostLinePlaceIn", map[string]any{"profile": profile, "line": line})
+}
+
+// HostLinePlaceIn says "{profile} line {line}"
+// in the language of msgs.
+func (msgs Messages) HostLinePlaceIn(profile string, line int) string {
+	return Catalog.Format(msgs.locale, "hostLinePlaceIn", map[string]any{"profile": profile, "line": line})
+}
+
 // HostProfile says "Host profile"
 // in the language the app shows.
 func HostProfile() string {

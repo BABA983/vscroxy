@@ -64,7 +64,7 @@ func TestBreadcrumbBarSegmentsAndClipboard(t *testing.T) {
 
 	found := false
 	for _, cmd := range globalCommands().entries {
-		if cmd.id == "json.copy-path" && cmd.label == locales.JsonBreadcrumbCopyPath() {
+		if cmd.id == "json.copy-path" && cmd.label() == locales.JsonBreadcrumbCopyPath() {
 			found = true
 		}
 	}

@@ -5352,13 +5352,6 @@
   "whileTheAllowListIs": "While the allow list is on, the table shows only these apps, one name per line, as the Apps section spells them, besides the allowed hosts.",
   "whileTheAllowListIs2": "While the allow list is on, the table shows only these hosts and their subdomains, one per line, besides the allowed apps. A leading dot matches subdomains only; * is a wildcard.",
   "willResponseTopic": "Will response topic",
-  "@windowTooNarrowForTheSidebar": {
-    "placeholders": {
-      "width": {
-        "type": "int"
-      }
-    }
-  },
   "aChangeAppliesToNew": "A change applies to new connections; existing connections keep theirs.",
   "aColorShowsInThe": "A color shows in the table beside the method, and the note in the URL cell and the detail header.",
   "aFileOrAFolder": "A file or a folder",
@@ -5423,6 +5416,13 @@
   "@allChecks": {
     "placeholders": {
       "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@windowTooNarrowForTheSidebar": {
+    "placeholders": {
+      "width": {
         "type": "int"
       }
     }
@@ -6822,6 +6822,66 @@
   "hostExactIncludingPort": "Host (exact, including port)",
   "hostFilterIsActiveRemove": "Host filter is active; remove it in the condition bar",
   "hostHeader": "Host header",
+  "hostLineNoApp": "no app after @",
+  "hostLineOneHost": "one host before =",
+  "hostLineNoAddress": "no address before @",
+  "@hostLineNotAnAddress": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "hostLineNotAnAddress": "\"{address}\" is not an address",
+  "@hostLineNoHost": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "hostLineNoHost": "no host for {address}",
+  "@hostLineHidden": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "ip": {
+        "type": "String"
+      }
+    }
+  },
+  "hostLineHidden": "{place} wins ({ip})",
+  "@hostLineHides": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "ip": {
+        "type": "String"
+      }
+    }
+  },
+  "hostLineHides": "overrides {place} ({ip})",
+  "@hostLinePlace": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      }
+    }
+  },
+  "hostLinePlace": "line {line}",
+  "@hostLinePlaceIn": {
+    "placeholders": {
+      "profile": {
+        "type": "String"
+      },
+      "line": {
+        "type": "int"
+      }
+    }
+  },
+  "hostLinePlaceIn": "{profile} line {line}",
   "hostProfile": "Host profile",
   "hostProfileMode": "Host profile mode",
   "hostProfileNamed": "Host profile: {name}",

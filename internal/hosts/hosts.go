@@ -22,6 +22,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/baba983/vscroxy/internal/rules"
+	"github.com/baba983/vscroxy/locales"
 )
 
 // Rule maps a host to an address: Name is a host pattern and Apps app
@@ -61,7 +62,7 @@ func Parse(text string) ([]Rule, []Problem) {
 			}
 		}
 		if scoped && len(apps) == 0 {
-			problems = append(problems, Problem{n, "no app after @"})
+			problems = append(problems, Problem{n, locales.HostLineNoApp()})
 			continue
 		}
 		var address string
@@ -69,24 +70,24 @@ func Parse(text string) ([]Rule, []Problem) {
 		if name, addr, ok := strings.Cut(spec, "="); ok {
 			address, names = strings.TrimSpace(addr), strings.Fields(name)
 			if len(names) > 1 {
-				problems = append(problems, Problem{n, "one host before ="})
+				problems = append(problems, Problem{n, locales.HostLineOneHost()})
 				continue
 			}
 		} else {
 			fields := strings.Fields(spec)
 			if len(fields) == 0 {
-				problems = append(problems, Problem{n, "no address before @"})
+				problems = append(problems, Problem{n, locales.HostLineNoAddress()})
 				continue
 			}
 			address, names = fields[0], fields[1:]
 		}
 		ip := net.ParseIP(address)
 		if ip == nil {
-			problems = append(problems, Problem{n, fmt.Sprintf("%q is not an address", address)})
+			problems = append(problems, Problem{n, locales.HostLineNotAnAddress(address)})
 			continue
 		}
 		if len(names) == 0 {
-			problems = append(problems, Problem{n, "no host for " + address})
+			problems = append(problems, Problem{n, locales.HostLineNoHost(address)})
 			continue
 		}
 		for _, name := range names {

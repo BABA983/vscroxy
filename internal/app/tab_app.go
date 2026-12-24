@@ -205,6 +205,16 @@ func (a *app) pageTab(kind page) tab {
 	}
 }
 
+// pageTitle is what a page's tab is called now: a tab keeps the name it was
+// opened with, which a change of language leaves behind. A tab that is not
+// the one its page would open keeps its title.
+func (a *app) pageTitle(kind page, key, title string) string {
+	if t := a.pageTab(kind); t.key == key {
+		return t.title
+	}
+	return title
+}
+
 // openPageTab opens or activates the tab for a page and makes it active.
 func (a *app) openPageTab(kind page, opts tabOpen) tabID {
 	t := a.pageTab(kind)
@@ -441,6 +451,8 @@ func (a *app) syncTabLabels(g *tabGroup) {
 			if d := a.apiForID(strings.TrimPrefix(e.key, "api:")); d != nil {
 				g.setTitle(e.id(), d.title())
 			}
+		default:
+			g.setTitle(e.id(), a.pageTitle(e.kind, e.key, e.title))
 		}
 	}
 	if a.dirtyRequests != nil {

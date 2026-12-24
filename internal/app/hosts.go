@@ -59,6 +59,7 @@ type hostsState struct {
 		name    string
 		version uint64
 		rev     int
+		locale  string
 	}
 	diag []editor.Diagnostic // what the editor underlines
 

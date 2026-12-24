@@ -320,7 +320,7 @@ func (a *app) tabPickGroups() []uikit.QuickPickGroup {
 	closed := uikit.QuickPickGroup{Title: locales.RecentlyClosedGroup()}
 	for _, c := range g.recentlyClosed() {
 		id := c.tab.id()
-		item := uikit.QuickPickItem{ID: tabPickID(tabPickClosed, id), Label: cmp.Or(c.tab.title, locales.UntitledRequest())}
+		item := uikit.QuickPickItem{ID: tabPickID(tabPickClosed, id), Label: cmp.Or(a.pageTitle(id.kind, id.key, c.tab.title), locales.UntitledRequest())}
 		a.fillTabPickItem(&item, id)
 		closed.Items = append(closed.Items, item)
 	}

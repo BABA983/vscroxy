@@ -15,6 +15,7 @@ import (
 	"github.com/baba983/vscroxy/internal/hosts"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
@@ -271,19 +272,7 @@ func profileFreshness(p hosts.Profile, fetching bool) string {
 	case p.Updated.IsZero():
 		return locales.NotFetchedYet()
 	}
-	return locales.UpdatedAgo(sinceLabel(time.Since(p.Updated)))
-}
-
-func sinceLabel(d time.Duration) string {
-	switch {
-	case d < time.Minute:
-		return "just now"
-	case d < time.Hour:
-		return fmt.Sprintf("%d min ago", int(d.Minutes()))
-	case d < 48*time.Hour:
-		return fmt.Sprintf("%d h ago", int(d.Hours()))
-	}
-	return fmt.Sprintf("%d days ago", int(d.Hours()/24))
+	return locales.UpdatedAgo(historyEntryAge(p.Updated))
 }
 
 // profileToSave is the profile Save writes: the chosen one, when it is local
@@ -465,10 +454,10 @@ func (a *app) profileDiagnostics(st *editor.State, i int) {
 	h := &a.profiles
 	p := h.set.Profiles[i]
 	version := st.Buffer.Version()
-	if h.diagFor.name == p.Name && h.diagFor.version == version && h.diagFor.rev == h.rev {
+	if h.diagFor.name == p.Name && h.diagFor.version == version && h.diagFor.rev == h.rev && h.diagFor.locale == i18n.Locale() {
 		return
 	}
-	h.diagFor.name, h.diagFor.version, h.diagFor.rev = p.Name, version, h.rev
+	h.diagFor.name, h.diagFor.version, h.diagFor.rev, h.diagFor.locale = p.Name, version, h.rev, i18n.Locale()
 	text := st.Buffer.String()
 	lineRange := func(n int) (int, int) {
 		start := st.Buffer.Offset(editor.Pos{Line: n - 1})
@@ -491,10 +480,10 @@ func (a *app) profileDiagnostics(st *editor.State, i int) {
 			switch p.Name {
 			case conflict.Loser.Profile:
 				mine, other = conflict.Loser, conflict.Winner
-				message = fmt.Sprintf("%s wins (%s)", where(other, p.Name), other.IP)
+				message = locales.HostLineHidden(where(other, p.Name), other.IP.String())
 			case conflict.Winner.Profile:
 				mine, other = conflict.Winner, conflict.Loser
-				message = fmt.Sprintf("overrides %s (%s)", where(other, p.Name), other.IP)
+				message = locales.HostLineHides(where(other, p.Name), other.IP.String())
 			default:
 				continue
 			}
@@ -510,9 +499,9 @@ func (a *app) profileDiagnostics(st *editor.State, i int) {
 // where names a conflicting line: its profile, or its line in this one.
 func where(r hosts.Rule, current string) string {
 	if r.Profile == current {
-		return fmt.Sprintf("line %d", r.Line)
+		return locales.HostLinePlace(r.Line)
 	}
-	return fmt.Sprintf("%s line %d", r.Profile, r.Line)
+	return locales.HostLinePlaceIn(r.Profile, r.Line)
 }
 
 // hostsLanguage highlights hosts files: comments, addresses, = and the apps
