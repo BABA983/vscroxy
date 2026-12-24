@@ -251,10 +251,15 @@ type truncatedCut struct {
 // overhang its advance, as a g's tail does.
 const truncateGap = 1.5
 
+// gridText is the type of a GridInput: the interface font at the small size.
+// Text shaped outside an element does not inherit the theme's font, so what
+// measures or paints over a cell names it.
+func gridText() s.Attr { return s.Of(s.Font(FontUI), s.FontSize(Scaled(TextSmall))) }
+
 // cutText measures where text cut to avail points ends, with an ellipsis
 // after it, in the small type of a grid cell.
 func cutText(text string, avail float32) truncatedCut {
-	font := s.FontSize(Scaled(TextSmall))
+	font := gridText()
 	width := func(str string) float32 { return ui.ShapeText(str, font, 0).Width }
 	var cut truncatedCut
 	if cut.truncated = width(text) > avail; !cut.truncated {
@@ -344,7 +349,7 @@ func TruncatedCell[V ui.StringValue, M ui.BoolValue](field *ui.TextInputElement,
 		if end := r.X + r.W; patchX < end {
 			p.Fill(ui.Rect{X: patchX, Y: y, W: end - patchX, H: h}, fill, 0)
 		}
-		p.Text(p.ShapeText("…", s.FontSize(Scaled(TextSmall)), 0), ellipsisX, y+max((h-shown.ellipsisH)/2, 0), ink)
+		p.Text(p.ShapeText("…", gridText(), 0), ellipsisX, y+max((h-shown.ellipsisH)/2, 0), ink)
 	})
 	// The tip is for the pointer, and only while the text is cut: a focused
 	// cell already scrolls its text with the caret, and a tip on focus would
