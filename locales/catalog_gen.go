@@ -18862,13 +18862,13 @@ func (msgs Messages) ArgumentsJsonObjectVariablesSupported() string {
 	return Catalog.Format(msgs.locale, "argumentsJsonObjectVariablesSupported", nil)
 }
 
-// ArgumentsOnePerLineVariables says "Arguments · one per line · '{{variables}}' supported"
+// ArgumentsOnePerLineVariables says "One per line · '{{variables}}' supported"
 // in the language the app shows.
 func ArgumentsOnePerLineVariables() string {
 	return Catalog.Say("argumentsOnePerLineVariables", nil)
 }
 
-// ArgumentsOnePerLineVariables says "Arguments · one per line · '{{variables}}' supported"
+// ArgumentsOnePerLineVariables says "One per line · '{{variables}}' supported"
 // in the language of msgs.
 func (msgs Messages) ArgumentsOnePerLineVariables() string {
 	return Catalog.Format(msgs.locale, "argumentsOnePerLineVariables", nil)
@@ -52316,6 +52316,18 @@ func Transport() string {
 // in the language of msgs.
 func (msgs Messages) Transport() string {
 	return Catalog.Format(msgs.locale, "transport", nil)
+}
+
+// ProtocolVersion says "Protocol version"
+// in the language the app shows.
+func ProtocolVersion() string {
+	return Catalog.Say("protocolVersion", nil)
+}
+
+// ProtocolVersion says "Protocol version"
+// in the language of msgs.
+func (msgs Messages) ProtocolVersion() string {
+	return Catalog.Format(msgs.locale, "protocolVersion", nil)
 }
 
 // TransportAppliesToSendAnd says "TRANSPORT · applies to Send and the Collection Runner"

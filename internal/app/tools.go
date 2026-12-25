@@ -439,17 +439,19 @@ func (a *app) profileEditor(i int) {
 // hostTest asks the profiles that are on where a host goes.
 func (a *app) hostTest() {
 	h := &a.profiles
-	ui.Column().Style(style.Width(uikit.WidthWide), style.Gap(uikit.SpaceHair)).Children(func() {
-		uikit.Input(bindField(&h.test)).Placeholder(locales.TestAHostApiExample()).Label(locales.TestAHost()).
-			Style(style.Font(uikit.FontMono), style.Width(style.Fill))
-		host := derive(func() string { return strings.TrimSpace(h.test) }).Get
-		ui.Show(derive(func() bool { return host() != "" }).Get, func() {
-			ui.DynamicOn(derive(host).Get, func(host string) {
-				if r, ok := hosts.Lookup(h.set.Rules(), host, ""); ok {
-					uikit.Meta(locales.MappedRule(r.IP.String(), r.Profile, r.Line)).Style(style.Font(uikit.FontMono), style.SingleLine(true))
-					return
-				}
-				uikit.Meta(locales.NotMappedResolvedAsUsual()).Style(style.SingleLine(true))
+	uikit.FormRow(locales.TestAHost(), "", "", func() {
+		ui.Column().Style(style.MaxWidth(320), style.Gap(uikit.SpaceHair)).Children(func() {
+			uikit.Input(bindField(&h.test)).Placeholder(locales.TestAHostApiExample()).Label(locales.TestAHost()).
+				Style(style.Font(uikit.FontMono), style.Width(style.Fill))
+			host := derive(func() string { return strings.TrimSpace(h.test) }).Get
+			ui.Show(derive(func() bool { return host() != "" }).Get, func() {
+				ui.DynamicOn(derive(host).Get, func(host string) {
+					if r, ok := hosts.Lookup(h.set.Rules(), host, ""); ok {
+						uikit.Meta(locales.MappedRule(r.IP.String(), r.Profile, r.Line)).Style(style.Font(uikit.FontMono), style.SingleLine(true))
+						return
+					}
+					uikit.Meta(locales.NotMappedResolvedAsUsual()).Style(style.SingleLine(true))
+				})
 			})
 		})
 	})

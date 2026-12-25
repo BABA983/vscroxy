@@ -327,25 +327,36 @@ func (a *app) mcpConnectionEditor(d *requestDocument, u *mcpDocument) {
 		changed()
 	})
 	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceM)).Disabled(observeField(&d.composeWaiting).Get).Children(func() {
-		ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Align(style.Center)).Children(func() {
-			uikit.Select(transport, []string{request.MCPTransportStreamableHTTP, request.MCPTransportSSE, request.MCPTransportStdio}).
-				Label(locales.McpTransport()).Style(style.Width(190))
-			uikit.Tip(uikit.Select(timeout, []string{"10", "30", "60", "300", "3600"}).Label(locales.McpTimeoutSeconds()).Style(style.Width(96)),
-				locales.ConnectAndEachRequestUse())
+		ui.Form(func() {
+			uikit.FormRow(locales.Transport(), "", "", func() {
+				uikit.Select(transport, []string{request.MCPTransportStreamableHTTP, request.MCPTransportSSE, request.MCPTransportStdio}).
+					Label(locales.McpTransport())
+			})
+			uikit.FormRow(locales.Timeout(), "", "", func() {
+				uikit.Tip(uikit.SelectLabels(timeout, []string{"10", "30", "60", "300", "3600"}, func(v string) string { return v + " s" }).Label(locales.McpTimeoutSeconds()),
+					locales.ConnectAndEachRequestUse())
+			})
+			uikit.FormRow(locales.ProtocolVersion(), "", "", func() {
+				uikit.Tip(uikit.Select(version, []string{"auto", "2025-06-18", "2025-11-25", "2026-07-28"}).Label(locales.McpProtocolVersion()),
+					locales.AutoNegotiatesTheLatestVersion())
+			})
+			ui.Show(observeValue(func() bool { return d.mcpConfig.Transport == request.MCPTransportStdio }).Get, func() {
+				uikit.FormRow(locales.Command(), "", "", func() {
+					a.placeholderInput("mcp-command", &d.mcpConfig.Command, "/path/to/mcp-server", locales.Command(), d.composeCollection, false).
+						Style(style.Font(uikit.FontMono))
+				})
+				uikit.FormRow(locales.Arguments(), locales.ArgumentsOnePerLineVariables(), "", func() {
+					a.variableTextArea("mcp-args", &d.mcpConfig.Args, locales.CommandArguments(), d.composeCollection).Style(style.Height(64), style.Font(uikit.FontMono))
+				})
+				uikit.FormRow(locales.WorkingDirectory(), "", "", func() {
+					a.placeholderInput("mcp-dir", &d.mcpConfig.WorkingDir, locales.OptionalTheAppSDirectory(), locales.WorkingDirectory(), d.composeCollection, false).
+						Style(style.Font(uikit.FontMono))
+				})
+			})
 		})
-		uikit.Tip(uikit.Select(version, []string{"auto", "2025-06-18", "2025-11-25", "2026-07-28"}).Label(locales.McpProtocolVersion()).Style(style.Width(180)),
-			locales.AutoNegotiatesTheLatestVersion())
 		ui.DynamicOn(observeValue(func() bool { return d.mcpConfig.Transport == request.MCPTransportStdio }).Get, func(stdio bool) {
 			if stdio {
-				a.placeholderInput("mcp-command", &d.mcpConfig.Command, "/path/to/mcp-server", locales.Command(), d.composeCollection, false).
-					Style(style.Font(uikit.FontMono))
-				ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
-					uikit.Meta(locales.ArgumentsOnePerLineVariables()).Style(style.Grow(1))
-				})
-				a.variableTextArea("mcp-args", &d.mcpConfig.Args, locales.CommandArguments(), d.composeCollection).Style(style.Height(64), style.Font(uikit.FontMono))
-				a.placeholderInput("mcp-dir", &d.mcpConfig.WorkingDir, locales.OptionalTheAppSDirectory(), locales.WorkingDirectory(), d.composeCollection, false).
-					Style(style.Font(uikit.FontMono))
-				uikit.Meta(locales.EnvironmentValuesMayUseVariables()).Style(style.Padding(0, uikit.SpaceXS))
+				uikit.Meta(locales.EnvironmentValuesMayUseVariables())
 				a.requestFieldsEditor(&d.mcpConfig.Env, fieldsOptions{secret: true, collection: d.composeCollection, key: "mcp-env"}, locales.EnvironmentVariable())
 				uikit.Hint(locales.TheCommandStartsOnlyWhen())
 				return
