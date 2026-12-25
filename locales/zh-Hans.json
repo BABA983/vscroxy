@@ -2198,6 +2198,7 @@
   "exactValueMatchTokenCapture": "精确值匹配 · 令牌 •••• · 按抓包时间排序",
   "exampleName": "示例名称",
   "examples": "示例",
+  "exampleActions": "示例操作",
   "examplesCount": "{count} 个示例",
   "examplesCountLabel": "{count, plural, other {# 个示例}}",
   "examplesFor": "{name} 的示例",

@@ -28126,6 +28126,18 @@ func (msgs Messages) Examples() string {
 	return Catalog.Format(msgs.locale, "examples", nil)
 }
 
+// ExampleActions says "Example actions"
+// in the language the app shows.
+func ExampleActions() string {
+	return Catalog.Say("exampleActions", nil)
+}
+
+// ExampleActions says "Example actions"
+// in the language of msgs.
+func (msgs Messages) ExampleActions() string {
+	return Catalog.Format(msgs.locale, "exampleActions", nil)
+}
+
 // ExamplesCount says "{count} examples"
 // in the language the app shows.
 func ExamplesCount(count int) string {

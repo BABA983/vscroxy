@@ -144,6 +144,12 @@ func (a *app) examplesEditor(d *requestDocument) {
 	}, func() {
 		ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Gap(uikit.SpaceL), s.Align(s.Stretch)).Children(func() {
 			ui.Column().Style(s.Width(168), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 1, 0, 0)).Children(func() {
+				ui.Row().Style(s.Height(uikit.HeightRow), s.NoShrink(true), s.Padding(0, uikit.SpaceM, 0, 0), s.Align(s.Center)).Children(func() {
+					uikit.Label(locales.Examples()).Style(s.Grow(1))
+					uikit.RowIconButton(locales.NewExample(), locales.NewExample(), plusIcon).OnClick(act(func() {
+						d.addExample(d.blankExample())
+					}))
+				})
 				ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(0, uikit.SpaceM, 0, 0)).Children(func() {
 					examples := collectionValues(func() []request.Example { return d.examples })
 					ui.For(examples, func(e request.Example) string { return e.ID }, func(e request.Example) {
@@ -161,13 +167,10 @@ func (a *app) examplesEditor(d *requestDocument) {
 							}))
 					})
 				})
-				ui.Column().Style(s.Padding(uikit.SpaceM)).Children(func() {
-					uikit.SecondaryButton(locales.NewExample()).Style(s.Width(s.Fill)).OnClick(act(func() {
-						d.addExample(d.blankExample())
-					}))
-				})
 			})
-			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0), s.Gap(uikit.SpaceM)).Children(func() {
+			// Where the window is too low for the fields and a readable editor,
+			// the column scrolls.
+			uikit.FillScroll(uikit.PaneScroll().Style(s.MinWidth(0)), uikit.SpaceM, func() {
 				ui.DynamicOn(derive(func() string {
 					return a.chosenExampleID(d) + "\x00" + strconv.Itoa(d.exampleView)
 				}).Get, func(string) {
@@ -182,37 +185,42 @@ func (a *app) examplesEditor(d *requestDocument) {
 							uikit.Input(bindField(&e.Name)).Label(locales.ExampleName())
 						})
 					})
-					// Beside the response the editor has half the width: the
-					// actions take their own line rather than run off the pane.
-					ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center), s.Wrap(true)).Children(func() {
+					ui.Row().Style(s.Gap(uikit.SpaceM)).Children(func() {
 						// The status is typed; NumberField keeps values outside 100 to 599 out.
-						statusText, status := bindField(&d.exampleStatusText), ui.NewSignal(float64(e.Status))
-						uikit.NumberField(statusText, status, 100, 599, 1, "", locales.Status(), "", act(func() {
+						exampleNumber(locales.Status(), &d.exampleStatusText, e.Status, 100, 599, 1, func(v int) {
 							if i := exampleIndex(d, id); i >= 0 {
-								d.examples[i].Status = int(status.Peek())
+								d.examples[i].Status = v
 							}
-						}))
-						delayText, delay := bindField(&d.exampleDelayText), ui.NewSignal(float64(e.DelayMS))
-						uikit.NumberField(delayText, delay, 0, 60000, 100, "", locales.DelayMs(), "", act(func() {
+						})
+						exampleNumber(locales.DelayMs(), &d.exampleDelayText, e.DelayMS, 0, 60000, 100, func(v int) {
 							if i := exampleIndex(d, id); i >= 0 {
-								d.examples[i].DelayMS = int(delay.Peek())
+								d.examples[i].DelayMS = v
 							}
-						}))
-						uikit.Meta(derive(func() string { return http.StatusText(a.exampleStatus(d, id)) }).Get)
-						uikit.Meta(derive(func() string { return humanBytes(a.exampleBodySize(d, id)) }).Get).Style(s.FontFeatures("tnum"))
-						ui.Spacer()
+						})
+					})
+					ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 						view := bindField(&d.exampleView)
 						ui.Watch(view.Get, func(v, _ int) {
 							d.exampleEditor = nil
 						})
 						uikit.Tabs(view, locales.Examples(), locales.Body(), locales.RequestHeadersLabel(), locales.Request())
-						uikit.Tip(uikit.SecondaryButton(locales.Mock()).Label(locales.MockThisExample()), locales.AnswerMatchingRequestsWithThis()).
+						uikit.Meta(derive(func() string {
+							text := humanBytes(a.exampleBodySize(d, id))
+							if status := http.StatusText(a.exampleStatus(d, id)); status != "" {
+								text = status + " · " + text
+							}
+							return text
+						}).Get).Style(s.FontFeatures("tnum"), s.SingleLine(true), s.Grow(1), s.MinWidth(0), s.TextAlign(s.End))
+					})
+					ui.Row().Style(s.Gap(uikit.SpaceXS), s.Align(s.Center)).Children(func() {
+						uikit.Tip(uikit.Meta(e.Request.Method+" "+e.Request.URL).Style(s.Font(uikit.FontMono), s.SingleLine(true), s.Grow(1), s.MinWidth(0)).Selectable(), e.Request.URL)
+						uikit.Tip(uikit.CompactButton(locales.Mock()).Label(locales.MockThisExample()), locales.AnswerMatchingRequestsWithThis()).
 							OnClick(act(func() {
 								if i := exampleIndex(d, id); i >= 0 {
 									a.mockExample(d.value().Request, d.examples[i])
 								}
 							}))
-						uikit.SecondaryButton(locales.Snapshot()).Label(locales.UseAsSnapshot()).OnClick(act(func() {
+						uikit.CompactButton(locales.Snapshot()).Label(locales.UseAsSnapshot()).OnClick(act(func() {
 							i := exampleIndex(d, id)
 							if i < 0 {
 								return
@@ -221,29 +229,42 @@ func (a *app) examplesEditor(d *requestDocument) {
 							d.checks.Headers = snapshotHeaders(d.examples[i].Headers)
 							d.checks.Snapshot = &request.Snapshot{Body: d.examples[i].Body}
 						}))
-						uikit.SecondaryButton(locales.Duplicate()).Label(locales.DuplicateExample()).OnClick(act(func() {
-							i := exampleIndex(d, id)
-							if i < 0 {
-								return
-							}
-							dup := d.examples[i]
-							dup.ID, dup.Name = uuid.New().String(), uniqueExampleName(d.examples, dup.Name)
-							d.addExample(dup)
-						}))
-						uikit.SecondaryButton(locales.Delete()).Label(locales.DeleteExample()).OnClick(act(func() {
-							i := exampleIndex(d, id)
-							if i < 0 {
-								return
-							}
-							d.examples = slices.Delete(d.examples, i, i+1)
-							d.exampleEditor = nil
-						}))
+						uikit.MoreMenu(locales.ExampleActions(), func(m *ui.Menu) {
+							actionMenu(m, []action{
+								do("example.duplicate", locales.DuplicateExample(), func() {
+									i := exampleIndex(d, id)
+									if i < 0 {
+										return
+									}
+									dup := d.examples[i]
+									dup.ID, dup.Name = uuid.New().String(), uniqueExampleName(d.examples, dup.Name)
+									d.addExample(dup)
+								}),
+								do("example.delete", locales.DeleteExample(), func() {
+									i := exampleIndex(d, id)
+									if i < 0 {
+										return
+									}
+									d.examples = slices.Delete(d.examples, i, i+1)
+									d.exampleEditor = nil
+								}).in("danger"),
+							})
+						})
 					})
-					uikit.Meta(e.Request.Method+" "+e.Request.URL).Style(s.Font(uikit.FontMono), s.SingleLine(true)).Selectable()
 					a.exampleEditorBody(d, id)
 				})
 			})
 		})
+	})
+}
+
+// exampleNumber is one of an example's numbers under its name, at half the
+// editor's width.
+func exampleNumber(label string, text *string, value int, lo, hi, step float64, set func(int)) {
+	ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(uikit.SpaceXS)).Children(func() {
+		uikit.Small(label)
+		number := ui.NewSignal(float64(value))
+		uikit.NumberField(bindField(text), number, lo, hi, step, "", label, "", act(func() { set(int(number.Peek())) })).Style(s.Width(s.Fill))
 	})
 }
 
@@ -281,7 +302,7 @@ func (a *app) exampleEditorBody(d *requestDocument, id string) {
 	// the example, so the draft is dirty and Save keeps it. The request view is
 	// what was sent, so it stays read-only.
 	d.exampleEditor.ReadOnly = d.exampleView == 2
-	requestCodeEditor(d.exampleEditor)
+	requestCodeEditor(d.exampleEditor).Style(uikit.FillHeight(fillTextHeight))
 	st, view := d.exampleEditor, d.exampleView
 	ui.Watch(st.Version, func(uint64, uint64) {
 		if d.exampleEditor != st || st.ReadOnly {

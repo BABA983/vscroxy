@@ -6521,6 +6521,7 @@
   "exactValueMatchTokenCapture": "Exact value match · token •••• · capture-time ordering",
   "exampleName": "Example name",
   "examples": "Examples",
+  "exampleActions": "Example actions",
   "examplesCount": "{count} examples",
   "examplesCountLabel": "{count, plural, one {# example} other {# examples}}",
   "@examplesFor": {

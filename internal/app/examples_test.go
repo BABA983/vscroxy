@@ -207,8 +207,11 @@ func TestExampleStatusNewAndDuplicateByHand(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if err := tt.Click("Duplicate example"); err != nil {
-		t.Fatal(err)
+	for _, label := range []string{"Example actions", "Duplicate example"} {
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
 	}
 	tt.Frame()
 	if len(d.examples) != 3 || d.example != 1 {
