@@ -57,7 +57,7 @@ func (s *structuredInspector) view(a *app, source inspectionBody, contentType st
 			}
 			uikit.Tip(uikit.Meta(label).Style(style.Grow(1), style.SingleLine(true)), label)
 			ui.Row().Disabled(s.job.result == nil).Children(func() {
-				uikit.SecondaryButton(locales.CopyView()).OnClick(act(func() {
+				uikit.IconButton(locales.CopyView(), locales.CopyView(), copyIcon).OnClick(act(func() {
 					if s.job.result != nil {
 						c.WriteClipboard(s.job.result.Buffer.String())
 					}

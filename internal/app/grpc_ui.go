@@ -530,7 +530,7 @@ func (a *app) grpcResponse(d *requestDocument) {
 					uikit.ErrorText(derive(func() string { return d.grpcState().session.snapshot().problem }).Get).
 						Style(style.MaxHeight(55), style.Padding(uikit.SpaceXS, uikit.SpaceL))
 				})
-				uikit.Meta("JSON · " + locales.RetainedPreviewMethods(len(s.events), s.evicted)).Style(style.Padding(uikit.SpaceXS, uikit.SpaceL))
+				uikit.Tip(uikit.Meta(messageCount(len(s.events), s.evicted)).Style(style.Padding(uikit.SpaceXS, uikit.SpaceL)), locales.SessionKeeps(200))
 				events := collectionValues(func() []grpcEvent { return d.grpcState().session.snapshot().events })
 				sel := g.eventSelection()
 				uikit.Split(bindField(&g.split), func() {
@@ -554,9 +554,9 @@ func (a *app) grpcResponse(d *requestDocument) {
 						g.reader = &editor.State{Buffer: editor.NewBuffer(text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.GrpcMessagePayload()}
 					}
 					ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-						ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceM)).Children(func() {
+						ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceM), style.Align(style.Center)).Children(func() {
 							uikit.Meta(locales.ProtobufJSONDirection(e.direction)).Style(style.Grow(1))
-							uikit.SecondaryButton(locales.CopyShownMessage()).OnClick(func() {
+							uikit.IconButton(locales.CopyShownMessage(), locales.CopyShownMessage(), copyIcon).OnClick(func() {
 								c.Clipboard().SetText(g.reader.Buffer.String())
 							})
 						})

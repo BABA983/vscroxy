@@ -257,7 +257,7 @@ func (a *app) socketModal() {
 							uikit.SelectLabels(bindField(&s.direction), directions, optionLabel).Label(locales.SessionDirection()).Style(style.Width(100))
 							uikit.Tip(uikit.Meta(derive(func() string {
 								_, events, evicted := snapshot()
-								return locales.RetainedEvicted(len(events), evicted)
+								return messageCount(len(events), evicted)
 							}).Get), locales.Latest200Events64Kib2())
 							uikit.SecondaryButton(locales.LatestMessage()).OnClick(act(func() {
 								if list != nil {

@@ -322,7 +322,7 @@ func TestMQTTMessageBurstUpdatesOnlyTimeline(t *testing.T) {
 	if copies != 1 {
 		t.Fatalf("timeline made %d snapshots for one burst, want 1", copies)
 	}
-	if !tt.HasText(locales.RetainedPreview3(count, 0, 0)) || a.updates.trace.scans != 0 {
+	if !tt.HasText(locales.MessagesCount(count)) || a.updates.trace.scans != 0 {
 		t.Fatalf("message count stale or workspace scanned: %+v", a.updates.trace)
 	}
 }
@@ -345,7 +345,7 @@ func TestMQTTTimelineRefreshesFilterAndReplacementSession(t *testing.T) {
 	u.session.recordLocked(mqttEvent{direction: "In", name: "replacement"})
 	u.fuzzyGen++
 	step(tt)
-	if tt.HasText(locales.NoMatchingMqttMessages()) || !tt.HasText(locales.RetainedPreview3(1, 0, 0)) {
+	if tt.HasText(locales.NoMatchingMqttMessages()) || !tt.HasText(locales.MessagesCount(1)) {
 		t.Fatal("timeline retained filtered results from the previous session")
 	}
 }

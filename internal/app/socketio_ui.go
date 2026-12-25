@@ -259,10 +259,10 @@ func (a *app) socketIOResponse(d *requestDocument) {
 			ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 				uikit.Input(bindField(&u.query)).Placeholder(locales.SearchEventOrPayload()).Label(locales.SearchSocketIoMessages()).
 					Style(style.Grow(1), style.MinWidth(0))
-				uikit.Meta(derive(func() string {
+				uikit.Tip(uikit.Meta(derive(func() string {
 					s := snapshot()
-					return locales.RetainedPreview2(len(s.events), s.evicted)
-				}).Get).Style(style.SingleLine(true))
+					return messageCount(len(s.events), s.evicted)
+				}).Get).Style(style.SingleLine(true)), locales.SessionKeeps(200))
 			})
 			ui.Show(derive(func() bool { return len(shown()) == 0 }).Get, func() {
 				ui.DynamicOn(derive(func() bool { return strings.TrimSpace(u.query) != "" }).Get, func(searching bool) {
@@ -333,10 +333,10 @@ func (a *app) socketIOResponse(d *requestDocument) {
 							u.reader = &editor.State{Buffer: editor.NewBuffer(e.text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.SocketIoMessagePayload()}
 						}
 						ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-							ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceM), style.Gap(uikit.SpaceM)).Children(func() {
+							ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceM), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 								uikit.Meta(e.direction+" · "+e.name).Style(style.Grow(1), style.SingleLine(true))
 								text := e.text
-								uikit.SecondaryButton(locales.CopyShownMessage()).OnClick(func() { ui.Current().WriteClipboard(text) })
+								uikit.IconButton(locales.CopyShownMessage(), locales.CopyShownMessage(), copyIcon).OnClick(func() { ui.Current().WriteClipboard(text) })
 							})
 							if e.note != "" {
 								// Attachments and other payload notes describe the

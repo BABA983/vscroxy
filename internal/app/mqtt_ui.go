@@ -771,13 +771,16 @@ func (a *app) mqttResponse(d *requestDocument) {
 					}
 				})
 				uikit.Input(query).Placeholder(locales.SearchTopicPayloadOrProperties()).Label(locales.SearchMqttMessages()).Style(style.Grow(1), style.MinWidth(0))
-				uikit.Meta(ui.NewMemo(func() string {
+				uikit.Tip(uikit.Meta(ui.NewMemo(func() string {
 					s := snapshot.Get()
 					if u.session == nil {
 						return ""
 					}
-					return locales.RetainedPreview3(len(s.events), s.evicted, s.dropped)
-				}).Get).Style(style.SingleLine(true))
+					if s.dropped > 0 {
+						return locales.RetainedEvictedDropped(len(s.events), s.evicted, s.dropped)
+					}
+					return messageCount(len(s.events), s.evicted)
+				}).Get).Style(style.SingleLine(true)), locales.SessionKeeps(mqttTimelineLimit))
 			})
 			// The timeline and the filter are read on every tick; the list is
 			// made again only when what it shows changed, and the search field

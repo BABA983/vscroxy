@@ -43810,40 +43810,28 @@ func (msgs Messages) RetainedEvicted(retained int, evicted int) string {
 	return Catalog.Format(msgs.locale, "retainedEvicted", map[string]any{"retained": retained, "evicted": evicted})
 }
 
-// RetainedPreview2 says "{retained} retained · {evicted} evicted · 64 KiB preview"
+// RetainedEvictedDropped says "{retained} retained · {evicted} evicted · {dropped} dropped"
 // in the language the app shows.
-func RetainedPreview2(retained int, evicted int) string {
-	return Catalog.Say("retainedPreview2", map[string]any{"retained": retained, "evicted": evicted})
+func RetainedEvictedDropped(retained int, evicted int, dropped int) string {
+	return Catalog.Say("retainedEvictedDropped", map[string]any{"retained": retained, "evicted": evicted, "dropped": dropped})
 }
 
-// RetainedPreview2 says "{retained} retained · {evicted} evicted · 64 KiB preview"
+// RetainedEvictedDropped says "{retained} retained · {evicted} evicted · {dropped} dropped"
 // in the language of msgs.
-func (msgs Messages) RetainedPreview2(retained int, evicted int) string {
-	return Catalog.Format(msgs.locale, "retainedPreview2", map[string]any{"retained": retained, "evicted": evicted})
+func (msgs Messages) RetainedEvictedDropped(retained int, evicted int, dropped int) string {
+	return Catalog.Format(msgs.locale, "retainedEvictedDropped", map[string]any{"retained": retained, "evicted": evicted, "dropped": dropped})
 }
 
-// RetainedPreview3 says "{retained} retained · {evicted} evicted · {dropped} dropped · 64 KiB preview"
+// SessionKeeps says "Keeps the latest {limit} messages, and up to 64 KiB of each for preview."
 // in the language the app shows.
-func RetainedPreview3(retained int, evicted int, dropped int) string {
-	return Catalog.Say("retainedPreview3", map[string]any{"retained": retained, "evicted": evicted, "dropped": dropped})
+func SessionKeeps(limit int) string {
+	return Catalog.Say("sessionKeeps", map[string]any{"limit": limit})
 }
 
-// RetainedPreview3 says "{retained} retained · {evicted} evicted · {dropped} dropped · 64 KiB preview"
+// SessionKeeps says "Keeps the latest {limit} messages, and up to 64 KiB of each for preview."
 // in the language of msgs.
-func (msgs Messages) RetainedPreview3(retained int, evicted int, dropped int) string {
-	return Catalog.Format(msgs.locale, "retainedPreview3", map[string]any{"retained": retained, "evicted": evicted, "dropped": dropped})
-}
-
-// RetainedPreviewMethods says "{retained} retained · {evicted} evicted · 64 KiB preview per message"
-// in the language the app shows.
-func RetainedPreviewMethods(retained int, evicted int) string {
-	return Catalog.Say("retainedPreviewMethods", map[string]any{"retained": retained, "evicted": evicted})
-}
-
-// RetainedPreviewMethods says "{retained} retained · {evicted} evicted · 64 KiB preview per message"
-// in the language of msgs.
-func (msgs Messages) RetainedPreviewMethods(retained int, evicted int) string {
-	return Catalog.Format(msgs.locale, "retainedPreviewMethods", map[string]any{"retained": retained, "evicted": evicted})
+func (msgs Messages) SessionKeeps(limit int) string {
+	return Catalog.Format(msgs.locale, "sessionKeeps", map[string]any{"limit": limit})
 }
 
 // RetainedResultFromThisExperiment says "Retained result from this experiment; opening it does not send the draft"

@@ -380,7 +380,7 @@ func (m messageView) detail(a *app, f flow, p *messagePanel) {
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		ui.Row().Style(s.Padding(uikit.SpaceXS, uikit.SpaceL), s.Gap(uikit.SpaceM), s.MinHeight(uikit.HeightControl), s.Align(s.Center)).Children(func() {
 			uikit.Tip(uikit.DataBody(m.headline()).Style(s.FontFeatures("tnum"), s.TextColor(s.Palette.Text), s.SingleLine(true), s.Grow(1)), m.headline())
-			uikit.SecondaryButton(locales.Copy()).OnClick(act(func() {
+			uikit.IconButton(locales.Copy(), locales.Copy(), copyIcon).OnClick(act(func() {
 				c.WriteClipboard(payload)
 				a.done(locales.CopiedMessage(m.label(), humanBytes(len(payload))))
 			}))
@@ -942,4 +942,13 @@ func (p *messagePanel) searchMessages(a *app, list []messageView) {
 			a.workerReady(messageSearchReady)
 		})
 	}
+}
+
+// messageCount is how many messages a live session shows. What it no longer
+// keeps joins the count only once something is gone.
+func messageCount(kept, evicted int) string {
+	if evicted == 0 {
+		return locales.MessagesCount(kept)
+	}
+	return locales.RetainedEvicted(kept, evicted)
 }

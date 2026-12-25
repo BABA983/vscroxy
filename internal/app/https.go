@@ -435,10 +435,7 @@ func (a *app) connectPanel(f flow) {
 					ui.Column().Style(style.Width(style.Fill), style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceXS), style.BorderColor(style.Palette.Danger), style.BorderWidth(0, 0, 0, 2)).Children(func() {
 						ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 							uikit.Label(locales.RecordedFailure(cmp.Or(f.conn.errorStage, locales.UnknownStage()))).Style(style.Grow(1))
-							uikit.ToolbarButton(locales.CopyError(), locales.CopyTheRecordedError(), false).Style(style.Gap(uikit.SpaceXS)).Children(func() {
-								ui.Icon(copyIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
-								uikit.Caption(locales.Copy())
-							}).OnClick(act(func() {
+							uikit.IconButton(locales.CopyError(), locales.CopyTheRecordedError(), copyIcon).OnClick(act(func() {
 								c.WriteClipboard(f.conn.error)
 								a.done(locales.CopiedTheRecordedError())
 							}))

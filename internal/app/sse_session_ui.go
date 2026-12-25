@@ -141,7 +141,7 @@ func (a *app) sseModal() {
 						Style(style.Grow(1), style.MinWidth(0))
 					uikit.Tip(uikit.Meta(derive(func() string {
 						_, _, events, evicted := snapshot()
-						return locales.RetainedEvicted(len(events), evicted)
+						return messageCount(len(events), evicted)
 					}).Get).Style(style.FontFeatures("tnum")), locales.Latest200Events64Kib())
 					uikit.SecondaryButton(locales.LatestEvent()).OnClick(act(func() {
 						if list != nil {

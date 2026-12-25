@@ -2485,7 +2485,7 @@ func (a *app) rawSide(f flow, side int) {
 	}
 	ui.Row().Style(s.Padding(uikit.SpaceM, uikit.SpaceL), s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 		uikit.Meta(locales.AsSentAndReceivedCapture()).Style(s.Grow(1))
-		uikit.SecondaryButton(locales.CopyRaw()).Disabled(a.rawText[side] == "").OnClick(act(func() {
+		uikit.IconButton(locales.CopyRaw(), locales.CopyRaw(), copyIcon).Disabled(a.rawText[side] == "").OnClick(act(func() {
 			c.WriteClipboard(a.rawText[side])
 			a.done(locales.CopiedRawMessageReviewCredentials())
 		}))

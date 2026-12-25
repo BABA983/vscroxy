@@ -5220,13 +5220,13 @@ var infoIcon = lucide.Info()
 func (a *app) connectionView(f flow) {
 	c := ui.Current()
 	uikit.FillScroll(ui.ScrollView(), 0, func() {
-		ui.Row().Style(style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceM)).Children(func() {
+		ui.Row().Style(style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			if f.conn.error != "" {
 				uikit.Body(locales.StageFailed(cmp.Or(f.conn.errorStage, locales.Connection()))).Style(style.TextColor(style.Palette.Danger), style.Grow(1))
 			} else {
 				uikit.Hint(locales.ConnectionLogSnapshotAtCapture()).Style(style.Grow(1))
 			}
-			uikit.SecondaryButton(locales.CopyConnectionLog()).Disabled(f.conn.log == "").OnClick(func() {
+			uikit.IconButton(locales.CopyConnectionLog(), locales.CopyConnectionLog(), copyIcon).Disabled(f.conn.log == "").OnClick(func() {
 				c.WriteClipboard(f.conn.log)
 				a.done(locales.CopiedConnectionLog())
 			})

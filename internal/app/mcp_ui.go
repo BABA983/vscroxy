@@ -680,13 +680,13 @@ func (a *app) mcpTimeline(u *mcpDocument, s mcpSnapshot) {
 	})
 	ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 		uikit.Input(query).Placeholder(locales.SearchKindNameOrPayload()).Label(locales.SearchMcpTimeline()).Style(style.Grow(1), style.MinWidth(0))
-		uikit.Meta(derive(func() string {
+		uikit.Tip(uikit.Meta(derive(func() string {
 			if u.session == nil {
 				return ""
 			}
 			snapshot := u.session.snapshot()
-			return locales.RetainedPreview2(len(snapshot.events), snapshot.evicted)
-		}).Get).Style(style.SingleLine(true))
+			return messageCount(len(snapshot.events), snapshot.evicted)
+		}).Get).Style(style.SingleLine(true)), locales.SessionKeeps(mcpTimelineLimit))
 	})
 	// The timeline is read again on every tick; the list and the detail are
 	// made anew only when the events or the query change.
@@ -755,9 +755,9 @@ func (a *app) mcpTimeline(u *mcpDocument, s mcpSnapshot) {
 				u.reader = &editor.State{Buffer: editor.NewBuffer(event.text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.McpEventPayload()}
 			}
 			ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-				ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceM), style.Gap(uikit.SpaceM)).Children(func() {
+				ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceM), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 					uikit.Meta(locales.EventLineKind(event.seq, event.kind, event.name, event.at.Format("15:04:05.000"))).Style(style.Grow(1), style.SingleLine(true))
-					uikit.SecondaryButton(locales.CopyShownEvent()).OnClick(act(func() {
+					uikit.IconButton(locales.CopyShownEvent(), locales.CopyShownEvent(), copyIcon).OnClick(act(func() {
 						c.WriteClipboard(u.reader.Buffer.String())
 					}))
 				})
@@ -792,7 +792,7 @@ func (a *app) mcpResult(u *mcpDocument, s mcpSnapshot) {
 				uikit.Meta(locales.Ok()).Style(style.SingleLine(true))
 			}
 			uikit.Meta(locales.ResultSize(int(result.Bytes), len(result.Content))).Style(style.SingleLine(true))
-			uikit.SecondaryButton(locales.CopyResult()).OnClick(act(func() {
+			uikit.IconButton(locales.CopyResult(), locales.CopyResult(), copyIcon).OnClick(act(func() {
 				ui.Current().WriteClipboard(result.Text)
 			}))
 		})
@@ -1034,7 +1034,7 @@ func (a *app) mcpSessionPane(u *mcpDocument, s mcpSnapshot) {
 				uikit.Meta(strings.Join(settings, " · ")).Style(style.MaxLines(2))
 				ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 					uikit.Meta(locales.Capabilities()).Style(style.Grow(1))
-					uikit.SecondaryButton(locales.CopyCapabilities()).OnClick(act(func() {
+					uikit.IconButton(locales.CopyCapabilities(), locales.CopyCapabilities(), copyIcon).OnClick(act(func() {
 						ui.Current().WriteClipboard(s.server.Capabilities)
 					}))
 				})

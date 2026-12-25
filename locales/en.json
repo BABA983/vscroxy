@@ -4667,6 +4667,13 @@
       }
     }
   },
+  "@sessionKeeps": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
   "@retainedEvicted": {
     "placeholders": {
       "retained": {
@@ -4677,17 +4684,7 @@
       }
     }
   },
-  "@retainedPreview2": {
-    "placeholders": {
-      "retained": {
-        "type": "int"
-      },
-      "evicted": {
-        "type": "int"
-      }
-    }
-  },
-  "@retainedPreview3": {
+  "@retainedEvictedDropped": {
     "placeholders": {
       "retained": {
         "type": "int"
@@ -4696,16 +4693,6 @@
         "type": "int"
       },
       "dropped": {
-        "type": "int"
-      }
-    }
-  },
-  "@retainedPreviewMethods": {
-    "placeholders": {
-      "retained": {
-        "type": "int"
-      },
-      "evicted": {
         "type": "int"
       }
     }
@@ -8119,9 +8106,8 @@
   },
   "qosLevel": "QoS {qos}",
   "retainedEvicted": "{retained} retained · {evicted} evicted",
-  "retainedPreview2": "{retained} retained · {evicted} evicted · 64 KiB preview",
-  "retainedPreview3": "{retained} retained · {evicted} evicted · {dropped} dropped · 64 KiB preview",
-  "retainedPreviewMethods": "{retained} retained · {evicted} evicted · 64 KiB preview per message",
+  "retainedEvictedDropped": "{retained} retained · {evicted} evicted · {dropped} dropped",
+  "sessionKeeps": "Keeps the latest {limit} messages, and up to 64 KiB of each for preview.",
   "retainedResultFromThisExperiment": "Retained result from this experiment; opening it does not send the draft",
   "retry": "Retry",
   "reusedConnection": "Reused connection: request {number} on it, so no connect or TLS in the wait.",
