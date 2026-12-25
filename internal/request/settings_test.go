@@ -772,3 +772,37 @@ func TestHTTP2RequiresTheOriginToNegotiateIt(t *testing.T) {
 		t.Fatalf("HTTP 2 against an HTTP/1.1 origin = %s: %v; want a required-HTTP/2 error", out.Stage, out.Err)
 	}
 }
+
+// curl -L with -X keeps the method through a 302 but drops the body, and the
+// multipart type goes with it: a server given that type and no body answers
+// that the form ended early.
+func TestCurlRedirectDropsTheMultipartTypeWithItsBody(t *testing.T) {
+	type arrival struct {
+		method, contentType string
+		size                int
+	}
+	for _, status := range []int{http.StatusFound, http.StatusTemporaryRedirect} {
+		got := make(chan arrival, 1)
+		upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			body, _ := io.ReadAll(r.Body)
+			if r.URL.Path == "/start" {
+				http.Redirect(w, r, "/end", status)
+				return
+			}
+			got <- arrival{r.Method, r.Header.Get("Content-Type"), len(body)}
+		}))
+		path, _ := largeUpload(t, 1000)
+		out := (Request{Method: "POST", URL: upstream.URL + "/start", BodyMode: "Multipart",
+			Form:     []Field{{Name: "file", Value: path, File: true}},
+			Settings: Settings{RedirectMode: capture.RedirectCurl, KeepMethod: true}}).Execute(t.Context(), testProxy(t), Context{}, nil, nil)
+		upstream.Close()
+		if out.Err != nil {
+			t.Fatal(out.Err)
+		}
+		end := <-got
+		kept := status == http.StatusTemporaryRedirect
+		if end.method != "POST" || (end.size > 1000) != kept || strings.HasPrefix(end.contentType, "multipart/form-data") != kept {
+			t.Fatalf("after %d the server got %+v, want the body and its type together: %v", status, end, kept)
+		}
+	}
+}

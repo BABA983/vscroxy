@@ -1951,7 +1951,12 @@ func (p RedirectPolicy) Checker(first *http.Request) func(*http.Request, []*http
 					next.Header[name] = slices.Clone(values)
 				}
 			}
-			if bodyDropped && p.DropContentType && first.Header.Get("Content-Type") == "application/x-www-form-urlencoded" {
+			// A multipart type names the boundary of the body it came with. curl
+			// writes it for that body alone, so it goes when the body does: a
+			// server given only the type waits for a form that never comes.
+			contentType := strings.ToLower(first.Header.Get("Content-Type"))
+			if bodyDropped && (strings.HasPrefix(contentType, "multipart/form-data") ||
+				p.DropContentType && contentType == "application/x-www-form-urlencoded") {
 				next.Header.Del("Content-Type")
 			}
 			// curl does not enable automatic Referer generation without --auto-referer.
