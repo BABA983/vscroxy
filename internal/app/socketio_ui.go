@@ -172,9 +172,9 @@ func (a *app) socketIOEditor(d *requestDocument) {
 							a.actionButton("request.socketio-ack", locales.ReplyAck())
 						})
 					})
-					uikit.Panel().Style(style.Grow(1), style.MinHeight(0), style.Padding(uikit.SpaceM)).Children(func() {
+					uikit.CodeFrame(func() {
 						jsonPayloadEditor(d.bodyTextField().editor(locales.SocketIoArgumentsJson(), "json"))
-					})
+					}).Style(style.Grow(1), style.MinHeight(0))
 					ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 						namespace := cmp.Or(d.socketIOConfig.Namespace, "/")
 						uikit.Meta(derive(func() string {
