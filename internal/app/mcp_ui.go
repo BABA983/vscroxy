@@ -352,6 +352,12 @@ func (a *app) mcpConnectionEditor(d *requestDocument, u *mcpDocument) {
 					a.placeholderInput("mcp-dir", &d.mcpConfig.WorkingDir, locales.OptionalTheAppSDirectory(), locales.WorkingDirectory(), d.composeCollection, false).
 						Style(style.Font(uikit.FontMono))
 				})
+			}, func() {
+				uikit.FormRow(locales.Tls(), locales.SystemRootsPlusSettingsCertificates(), "", func() {
+					uikit.Checkbox(following(func() bool {
+						return a.inheritance(d.composeCollection).InheritSettings(d.settings).Verifies()
+					}, d.setVerify), locales.VerifyTlsCertificate())
+				})
 			})
 		})
 		ui.DynamicOn(observeValue(func() bool { return d.mcpConfig.Transport == request.MCPTransportStdio }).Get, func(stdio bool) {
@@ -362,17 +368,6 @@ func (a *app) mcpConnectionEditor(d *requestDocument, u *mcpDocument) {
 				return
 			}
 			uikit.Hint(locales.TheAddressBarIsThe())
-			ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
-				verify := ui.NewSignal(a.inheritance(d.composeCollection).InheritSettings(d.settings).Verifies())
-				ui.Watch(verify.Get, func(value, before bool) {
-					if value != before {
-						d.setVerify(value)
-						changed()
-					}
-				})
-				uikit.Switch(verify).Label(locales.VerifyTlsCertificate())
-				uikit.Meta(locales.SystemRootsPlusSettingsCertificates()).Style(style.Grow(1), style.SingleLine(true))
-			})
 			ui.Show(derive(func() bool {
 				return !a.inheritance(d.composeCollection).InheritSettings(d.settings).Verifies()
 			}).Get,
