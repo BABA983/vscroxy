@@ -15,6 +15,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/certs"
 	"golang.org/x/text/encoding/unicode"
 )
@@ -57,7 +58,7 @@ func ReceiveSSE(ctx context.Context, proxy string, req *Prepared, ca []byte, cer
 	base.Proxy = http.ProxyURL(proxyURL)
 	base.DisableKeepAlives = true
 	base.ResponseHeaderTimeout = 15 * time.Second
-	client := &http.Client{Transport: certificates.Transport(base, ca, false), Jar: jar}
+	client := &http.Client{Transport: capture.ConnectByURL{Base: certificates.Transport(base, ca, false)}, Jar: jar}
 	header := req.Header.Clone()
 	if header == nil {
 		header = http.Header{}

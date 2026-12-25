@@ -2284,7 +2284,7 @@ func (s *Server) ReplayWithPolicy(ctx context.Context, f Flow, jar http.CookieJa
 		// presents that host's certificate, never the first host's. A tunneled
 		// upstream also sees the request's protocol and cipher choices here;
 		// an intercepted one gets them on CONNECT.
-		Transport: s.certificates().TransportWithOptions(base, s.CACertificate(), policy.TLS == TLSInsecure, tlsOptions),
+		Transport: ConnectByURL{s.certificates().TransportWithOptions(base, s.CACertificate(), policy.TLS == TLSInsecure, tlsOptions)},
 	}
 	client.CheckRedirect = policy.Redirects.Checker(req)
 	defer client.CloseIdleConnections()
@@ -2379,6 +2379,10 @@ func (a *addon) Requestheaders(f *proxy.Flow) {
 		f.ConnContext.StrictHTTP = f.Request.Header.Get(proxy.HeaderStrictHTTP) == "1"
 	}
 	f.Request.Header.Del(proxy.HeaderStrictHTTP)
+	if host := f.Request.Header.Get(authoredHostHeader); host != "" {
+		f.Request.Header.Set("Host", host)
+		f.Request.Header.Del(authoredHostHeader)
+	}
 	// A reverse proxy names the remote in the request so the engine dials
 	// and records it, and carries the local client's Host beside it when the
 	// entry keeps that Host. Restore it before rules, scripts or the table

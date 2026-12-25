@@ -12,6 +12,7 @@ import (
 
 	"github.com/lqqyt2423/go-mitmproxy/proxy"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/certs"
 )
 
@@ -60,7 +61,7 @@ func (rs *ReplaySession) RoundTrip(req *http.Request) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
-	resp, err := transport.RoundTrip(req)
+	resp, err := ConnectByURL{transport}.RoundTrip(req)
 	if err != nil {
 		return nil, err
 	}
@@ -198,4 +199,30 @@ func (rs *ReplaySession) Close() {
 		delete(rs.server.replayClients, addr)
 	}
 	rs.server.mu.Unlock()
+}
+
+// authoredHostHeader carries the Host an authored http:// request sets to the
+// proxy, which restores it before rules, scripts or the table see the request.
+const authoredHostHeader = brand.HeaderPrefix + "Authored-Host"
+
+// ConnectByURL sends http:// requests to this proxy so that their URL decides
+// which server they reach and their Host header is only what it is told.
+// net/http writes Request.Host into the address it gives a proxy, and a server
+// reading that address drops the Host header, so a Host naming another server
+// would move the connection there. https:// needs nothing: its CONNECT names
+// the URL's host.
+type ConnectByURL struct{ Base http.RoundTripper }
+
+func (t ConnectByURL) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req.Host == "" || req.URL == nil || req.Host == req.URL.Host || !strings.EqualFold(req.URL.Scheme, "http") {
+		return t.Base.RoundTrip(req)
+	}
+	sent := req.Clone(req.Context())
+	sent.Header.Set(authoredHostHeader, req.Host)
+	sent.Host = req.URL.Host
+	resp, err := t.Base.RoundTrip(sent)
+	if resp != nil {
+		resp.Request = req
+	}
+	return resp, err
 }

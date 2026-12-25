@@ -806,3 +806,61 @@ func TestCurlRedirectDropsTheMultipartTypeWithItsBody(t *testing.T) {
 		}
 	}
 }
+
+// A Host header is what the server is told, as in curl: the URL alone decides
+// which server that is, over http and https and through a redirect.
+func TestHostHeaderDoesNotMoveTheConnection(t *testing.T) {
+	const host = "named.example.test"
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		for name := range r.Header {
+			if strings.HasPrefix(name, "X-Vscroxy") {
+				t.Errorf("the server received the proxy's own header %s", name)
+			}
+		}
+		switch r.URL.Path {
+		case "/start":
+			http.Redirect(w, r, "/end", http.StatusTemporaryRedirect)
+		case "/events":
+			w.Header().Set("Content-Type", "text/event-stream")
+			_, _ = io.WriteString(w, "data: "+r.Host+"\n\n")
+		default:
+			_, _ = io.WriteString(w, r.Host)
+		}
+	})
+	plain, secure := httptest.NewServer(handler), httptest.NewTLSServer(handler)
+	defer plain.Close()
+	defer secure.Close()
+	srv, off := testProxy(t), false
+	for _, tc := range []struct {
+		name, url string
+		auth      Auth
+	}{
+		{"http", plain.URL + "/end", Auth{}},
+		{"http redirect", plain.URL + "/start", Auth{}},
+		{"http NTLM", plain.URL + "/end", Auth{Type: AuthNTLM, NTLM: NTLMAuth{Username: "user", Password: "secret"}}},
+		{"https", secure.URL + "/end", Auth{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out := (Request{Method: "POST", URL: tc.url, Headers: "Host: " + host, Body: "x", Auth: tc.auth, Settings: Settings{VerifyTLS: &off}}).
+				Execute(t.Context(), srv, Context{}, nil, nil)
+			if out.Err != nil || out.Response.ResponseBody != host {
+				t.Fatalf("send = %+v, %v; want the URL's server, told %s", out.Response, out.Err, host)
+			}
+			flow := <-srv.Flows()
+			if got := flow.RequestHeader.Get("Host"); tc.url[:5] == "http:" && got != host {
+				t.Fatalf("the capture shows Host %q, want %q", got, host)
+			}
+		})
+	}
+	t.Run("SSE", func(t *testing.T) {
+		var got string
+		err := ReceiveSSE(t.Context(), srv.Addr(), &Prepared{URL: plain.URL + "/events", Header: http.Header{"Host": {host}}}, nil, certs.Settings{}, nil, false, func(u SSEUpdate) {
+			if u.Event != nil {
+				got = u.Event.Data
+			}
+		})
+		if err != nil || got != host {
+			t.Fatalf("event = %q, %v; want %s", got, err, host)
+		}
+	})
+}
