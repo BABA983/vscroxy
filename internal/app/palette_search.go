@@ -496,7 +496,7 @@ func paletteCommandCandidates(actions []action, available bool, query fuzzy.IPre
 		}
 		candidates = append(candidates, paletteCandidate{
 			kind: paletteRunAction, key: "command:" + item.id, label: item.label,
-			detail: detail, meta: item.shortcut.keycap(), why: why, action: item,
+			detail: detail, meta: item.shortcut.String(), why: why, action: item,
 			enabled: item.enabled, isAction: true,
 			score: score.Score, matches: score.LabelMatch, itemScore: score,
 		})
@@ -765,7 +765,7 @@ func paletteHomeCommands(actions []action, ranks map[string]int) []paletteCandid
 		}
 		enabled = append(enabled, paletteCandidate{
 			kind: paletteRunAction, key: "command:" + item.id, label: item.label,
-			meta: item.shortcut.keycap(), action: item, enabled: true, isAction: true, score: 1,
+			meta: item.shortcut.String(), action: item, enabled: true, isAction: true, score: 1,
 			itemScore: &fuzzy.IItemScore{Score: 1},
 		})
 	}

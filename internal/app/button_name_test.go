@@ -70,7 +70,7 @@ func misnamedButtons(tt *ui.Tester) map[string]string {
 // isShortcut reports whether text is a shortcut hint. On a Mac a keycap draws
 // its modifiers as a text of their own, before the key.
 func isShortcut(before, text string) bool {
-	return strings.HasPrefix(text, "Ctrl") || strings.HasPrefix(text, "Cmd+") ||
+	return strings.HasPrefix(text, "Ctrl") ||
 		before != "" && strings.Trim(before, "⌘⇧⌥⌃") == ""
 }
 

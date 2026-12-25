@@ -2966,7 +2966,7 @@ func keyedDialogButton(primary bool, label string, key shortcut) ui.Element {
 	b.Style(style.Gap(uikit.SpaceXS))
 	b.Children(func() {
 		ui.Text(label).Style(style.SingleLine(true))
-		uikit.Kbd(key.keycap())
+		uikit.Kbd(key.String())
 	})
 	return b
 }

@@ -226,7 +226,7 @@ func (a *app) proxyIndicatorNow(stateName string) {
 		if stateName == "paused" {
 			label, icon = locales.ResumeCapture(), resumeIcon
 		}
-		uikit.IconButton(label, label, icon, keybindingOf("capture.recording").keycap()).
+		uikit.IconButton(label, label, icon, keybindingOf("capture.recording").String()).
 			OnClick(func() { a.runAction("capture.recording") })
 	}
 	b := uikit.ToolbarButton(locales.ProxyStatus(), "", false).

@@ -3358,7 +3358,7 @@ func (a *app) responseNextSteps(d *requestDocument) {
 				ui.Box().Style(style.Grow(1), style.Height(uikit.HairlineWidth), style.Background(style.Palette.Border))
 			})
 			step := func(label string, icon *ui.SVG, id string) {
-				uikit.NextStepRow(label, icon, keybindingOf(id).keycap()).OnClick(func() { a.runAction(id) })
+				uikit.NextStepRow(label, icon, keybindingOf(id).String()).OnClick(func() { a.runAction(id) })
 			}
 			ui.Show(derive(func() bool {
 				return a.page == pageRequest && d.protocol == "" && requestURLNeedsHost(d.observeURL().Get())

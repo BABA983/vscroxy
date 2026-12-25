@@ -171,7 +171,7 @@ func (a *app) shortcutsModal() {
 						ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightRow), s.Gap(uikit.SpaceM), s.Align(s.Center)).Label(row.label).Children(func() {
 							uikit.Body(row.label).Style(s.Grow(1), s.SingleLine(true))
 							for _, key := range row.keys {
-								uikit.Kbd(key.keycap())
+								uikit.Kbd(key.String())
 							}
 						})
 					}

@@ -141,7 +141,7 @@ func (x action) tip() (string, []string) {
 	if !x.enabled {
 		text += " · " + x.why()
 	}
-	if key := x.shortcut.keycap(); key != "" {
+	if key := x.shortcut.String(); key != "" {
 		return text, []string{key}
 	}
 	return text, nil
@@ -187,7 +187,7 @@ func actionMenu(m *ui.Menu, actions []action) {
 			continue
 		}
 		item := m.Item(x.label).Disabled(!x.enabled)
-		if key := x.shortcut.keycap(); key != "" || x.icon != nil {
+		if key := x.shortcut.String(); key != "" || x.icon != nil {
 			// Draw the shortcut as a keycap in the item's label column.
 			// MyGo's own Shortcut would print plain text after it, so the
 			// keycap replaces that text; the app still owns the keys. A
@@ -260,7 +260,7 @@ func (a *app) globalActionButton(id, label string, button func(string) ui.Elemen
 		return ui.Element{}
 	}
 	var keys []string
-	if key := initial.shortcut.keycap(); key != "" {
+	if key := initial.shortcut.String(); key != "" {
 		keys = []string{key}
 	}
 	b := uikit.TipKeys(button(label), func() string { return state.Get().tip }, keys...)
@@ -546,28 +546,24 @@ func (s shortcut) accelerator() string {
 	return ""
 }
 
-func (s shortcut) String() string {
-	modifier := "Ctrl"
-	if runtime.GOOS == "darwin" {
-		modifier = "Cmd"
-	}
-	text := strings.ReplaceAll(s.accelerator(), "CmdOrCtrl", modifier)
-	// Native accelerators name the arrow keys; visible hints draw arrows.
-	return strings.NewReplacer("+Left", "+←", "+Right", "+→", "+Up", "+↑", "+Down", "+↓").Replace(text)
-}
+func (s shortcut) String() string { return s.spelled(runtime.GOOS) }
 
-// keycap spells the shortcut as a keycap: symbols on macOS, words elsewhere.
-func (s shortcut) keycap() string {
-	text := s.String()
-	if runtime.GOOS != "darwin" {
-		return text
+// spelled is the shortcut as every hint, keycap and menu row on goos shows
+// it: symbols on macOS, words elsewhere.
+func (s shortcut) spelled(goos string) string {
+	// Native accelerators name the arrow keys; visible hints draw arrows.
+	text := strings.NewReplacer("+Left", "+←", "+Right", "+→", "+Up", "+↑", "+Down", "+↓").Replace(s.accelerator())
+	if goos != "darwin" {
+		return strings.ReplaceAll(text, "CmdOrCtrl", "Ctrl")
 	}
 	return strings.NewReplacer(
-		"Cmd+", "⌘",
+		"CmdOrCtrl+", "⌘",
 		"Ctrl+", "⌃",
 		"Alt+", "⌥",
 		"Shift+", "⇧",
 		"Enter", "↩",
 		"Tab", "⇥",
+		"Backspace", "⌫",
+		"Delete", "⌦",
 	).Replace(text)
 }

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/ui"
 )
 
 func navigationTestApp(t *testing.T) *app {
@@ -197,7 +198,7 @@ func TestNavigationKeysAreSpelled(t *testing.T) {
 		"navigation.back":    {navigationBackKey, locales.GoBack()},
 		"navigation.forward": {navigationForwardKey, locales.GoForward()},
 	} {
-		accel, cap := item.s.accelerator(), item.s.keycap()
+		accel, cap := item.s.accelerator(), item.s.String()
 		if accel == "" || cap == "" {
 			t.Fatalf("%s has no accelerator or keycap: %q / %q", id, accel, cap)
 		}
@@ -237,5 +238,23 @@ func TestNavigationCommandsFollowTheStack(t *testing.T) {
 	a.updates.publish()
 	if again := a.actions(); !pick(again, "navigation.forward").enabled {
 		t.Fatal("Go Forward stayed disabled with a forward stop")
+	}
+}
+
+// TestShortcutsHaveOneSpelling checks what a hint shows on each system. A
+// menu that wrote "Cmd+Shift+H" beside another's "⌘⇧H" read as two keys.
+func TestShortcutsHaveOneSpelling(t *testing.T) {
+	for _, tc := range []struct {
+		s          shortcut
+		mac, other string
+	}{
+		{shortcut{ui.Cmd | ui.Shift, ui.KeyH}, "⌘⇧H", "Ctrl+Shift+H"},
+		{shortcut{ui.Cmd, ui.KeyBackspace}, "⌘⌫", "Ctrl+Backspace"},
+		{shortcut{0, ui.KeyDelete}, "⌦", "Delete"},
+		{shortcut{ui.Cmd | ui.Alt, ui.KeyLeft}, "⌘⌥←", "Ctrl+Alt+←"},
+	} {
+		if mac, other := tc.s.spelled("darwin"), tc.s.spelled("windows"); mac != tc.mac || other != tc.other {
+			t.Errorf("%+v is %q and %q, want %q and %q", tc.s, mac, other, tc.mac, tc.other)
+		}
 	}
 }
