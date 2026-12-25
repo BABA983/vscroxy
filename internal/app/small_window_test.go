@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -11,6 +12,7 @@ import (
 // smallest window. Whatever takes the keyboard has to show: a part squeezed to
 // nothing by the rows above it can be neither read nor scrolled to, and only a
 // short window tells. uikit.FillScroll is the layout that keeps such a part.
+// It has to be read out too.
 func TestSmallWindowReachesEverything(t *testing.T) {
 	snapshotUTC(t)
 	for _, state := range snapshotStates(t) {
@@ -23,7 +25,8 @@ func TestSmallWindowReachesEverything(t *testing.T) {
 	}
 }
 
-// unreachable lists what Tab focuses in tt without bringing it into view.
+// unreachable lists what Tab focuses in tt without bringing it into view or
+// without assistive technology being told.
 func unreachable(tt *ui.Tester) []string {
 	type stop struct {
 		role  ui.AccessRole
@@ -48,8 +51,13 @@ func unreachable(tt *ui.Tester) []string {
 		tt.Frame() // A row's actions show once one of them has the focus.
 		a, after := focused()
 		if stopOf(a) == (stop{}) {
-			// A button inside a tab or a tree's row has the focus, which
-			// assistive technology is not told of.
+			// A button, a tab or a tree's row is read as one, so a control
+			// inside it takes the focus in silence: TabStop(false) leaves
+			// such a control to the pointer.
+			unread := fmt.Sprintf("what Tab focuses after %q is not read to assistive technology", last.name)
+			if !slices.Contains(hidden, unread) {
+				hidden = append(hidden, unread)
+			}
 			continue
 		}
 		if stopOf(a) == last {

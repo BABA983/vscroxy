@@ -160,7 +160,7 @@ func (a *app) desktopContent() {
 		if inspectorOnly && k.page.capture() && !k.focused {
 			c.Post(func() {
 				view := a.views.activeView()
-				if view != nil && view.list.Valid() && !c.FocusTakesText() && !a.dialogShown() {
+				if view != nil && view.list.Valid() && !c.FocusTakesText() && !c.FocusInOverlay() && !a.dialogShown() {
 					view.list.Focus()
 					view.rows.ScrollTo(view.traffic.position(a.visible, a.picked), 0)
 				}

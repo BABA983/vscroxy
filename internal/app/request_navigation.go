@@ -21,6 +21,9 @@ import (
 // quiet face under the pointer. A branch puts its arrow in the row's slot; a
 // leaf starts with what it holds, so a request's name follows its method with
 // no empty slot between them.
+//
+// The row is read as one item, so the buttons in it are the pointer's
+// (TabStop(false)): the keyboard finds what they do in the row's own menu.
 func treeRow(depth int) ui.Element {
 	return ui.Row().Group().Role(ui.RoleTreeItem).Level(depth+1).Focusable().Style(
 		s.Height(uikit.HeightRow), s.Margin(0, uikit.SpaceS),
@@ -497,6 +500,10 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 					do("collection.delete", locales.DeletePathEllipsis(path), func() { a.confirmDeleteFolder(path) }).in("danger")))
 			}
 			base := treeRow(depth).Label(locales.CollectionPath(path)).Drag(folderDrag)
+			if a.folderRename.path == path {
+				// An item is read as one: the name being typed would not be.
+				base.Role(ui.RoleGroup)
+			}
 			base = treeRowShortcuts(base, func() { a.startFolderRename(path) }, func() { a.confirmDeleteFolder(path) })
 			row := uikit.ContextMenu(base, menu)
 			folder := &treeNavRow{id: folderNavID(path), depth: depth, el: row, parent: folderNavID(parent), open: open.Peek, toggle: func() {
@@ -547,10 +554,10 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 						return s.Opacity(0)
 					}))
 				actions.Children(func() {
-					uikit.RowIconButton(locales.NewRequest(), locales.NewRequest(), plusIcon).OnClick(act(func() {
+					uikit.RowIconButton(locales.NewRequest(), locales.NewRequest(), plusIcon).TabStop(false).OnClick(act(func() {
 						a.newRequestIn(path)
 					}))
-					uikit.MoreMenu(locales.CollectionActionsPrefix(path), menu)
+					uikit.MoreMenu(locales.CollectionActionsPrefix(path), menu).TabStop(false)
 				})
 			})
 			if open.Peek() {
@@ -698,7 +705,7 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 						// The row being edited reserves the action slot in its
 						// flow: the name ends at an ellipsis before ⋯, and the
 						// unsaved dot never sits under the menu.
-						uikit.MoreMenu(locales.RequestActionsPrefix(r.Name), menu).Style(s.Shrink(0))
+						uikit.MoreMenu(locales.RequestActionsPrefix(r.Name), menu).TabStop(false).Style(s.Shrink(0))
 						return
 					}
 					// As on a folder row: while the actions show, the name
@@ -712,7 +719,7 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 						}
 						return 0
 					}), s.NoShrink(true))
-					action := uikit.MoreMenu(locales.RequestActionsPrefix(r.Name), menu).
+					action := uikit.MoreMenu(locales.RequestActionsPrefix(r.Name), menu).TabStop(false).
 						Style(s.Position(s.Absolute), s.Right(uikit.RowActionInset), s.Top(uikit.RowActionInset))
 					// The other requests wait for the pointer or for focus to
 					// enter the row.

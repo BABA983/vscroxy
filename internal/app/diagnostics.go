@@ -466,27 +466,45 @@ func (a *app) diagnosticRow(i int, check diagnosticCheck, primary, expanded bool
 	uikit.SettingsCard("", func() {
 		// One child, so the card draws no line between a check and its details.
 		ui.Column().Style(style.Width(style.Fill)).Children(func() {
-			row := uikit.RowButton(check.title).Style(style.Width(style.Fill), style.Height(uikit.SettingsRowHeight), style.Padding(0, uikit.SpaceXL), style.Gap(uikit.SpaceL))
-			row.Children(func() {
-				// A row that does not expand keeps the disclosure's slot empty, so
-				// its status mark and title sit where the other rows' do.
-				if expandable {
-					arrow := statusMoreIcon
-					if expanded {
-						arrow = chevronIcon
+			// The fix is beside the button that opens the details, not in it: a
+			// button is read as one, and the fix would go unread.
+			end := uikit.SpaceXL
+			if check.fix != "" {
+				end = 0
+			}
+			ui.Row().Style(style.Width(style.Fill), style.Height(uikit.SettingsRowHeight), style.Padding(0, uikit.SpaceXL-end, 0, 0), style.Gap(uikit.SpaceL), style.Align(style.Center)).Children(func() {
+				row := uikit.RowButton(check.title).Style(style.Grow(1), style.MinWidth(0), style.Height(style.Fill), style.Padding(0, end, 0, uikit.SpaceXL), style.Gap(uikit.SpaceL))
+				row.Children(func() {
+					// A row that does not expand keeps the disclosure's slot empty, so
+					// its status mark and title sit where the other rows' do.
+					if expandable {
+						arrow := statusMoreIcon
+						if expanded {
+							arrow = chevronIcon
+						}
+						ui.Icon(arrow).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.TextMuted))
+					} else {
+						ui.Box().Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
 					}
-					ui.Icon(arrow).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.TextMuted))
-				} else {
-					ui.Box().Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
-				}
-				ui.Icon(icon).Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.TextColor(color))
-				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(0)).Children(func() {
-					uikit.Body(strconv.Itoa(i+1) + ".  " + check.title).Style(style.FontWeight(style.Weight(500)))
-					status := uikit.Small(check.result).Style(style.TextColor(color), style.SingleLine(true))
-					if tip != "" {
-						uikit.Tip(status, tip)
-					}
+					ui.Icon(icon).Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.TextColor(color))
+					ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(0)).Children(func() {
+						uikit.Body(strconv.Itoa(i+1) + ".  " + check.title).Style(style.FontWeight(style.Weight(500)))
+						status := uikit.Small(check.result).Style(style.TextColor(color), style.SingleLine(true))
+						if tip != "" {
+							uikit.Tip(status, tip)
+						}
+					})
 				})
+				if expandable {
+					row.OnClick(act(func() {
+						if expanded {
+							d.open = diagnoseNone
+						} else {
+							d.open = i
+							d.reveal++
+						}
+					}))
+				}
 				if check.fix != "" {
 					button := uikit.SecondaryButton[string]
 					if primary {
@@ -499,16 +517,6 @@ func (a *app) diagnosticRow(i int, check diagnosticCheck, primary, expanded bool
 					}))
 				}
 			})
-			if expandable {
-				row.OnClick(act(func() {
-					if expanded {
-						d.open = diagnoseNone
-					} else {
-						d.open = i
-						d.reveal++
-					}
-				}))
-			}
 			if !expanded || !expandable {
 				return
 			}

@@ -91,11 +91,12 @@ func DocumentTabs(o DocumentTabsOptions) ui.Element {
 		}
 	}
 	same := func(p placedTab) placedTab { return p }
+	var open ui.Element
 	return ui.Row().Style(s.NoShrink(true), s.Height(HeightDocumentTabs), s.Width(s.Fill), s.Align(s.Stretch), s.Gap(SpaceHair), s.ZIndex(1)).Children(func() {
-		ui.For(placed(true), same, func(p placedTab) { documentTab(p.tab, p.index, o) })
+		ui.For(placed(true), same, func(p placedTab) { documentTab(p.tab, p.index, o, &open) })
 		tabStripOn(P.Window, func() {
 			ui.Row().Style(s.Height(HeightDocumentTabs), s.Align(s.Stretch), s.Gap(SpaceHair), s.Padding(0, tabFoot)).Children(func() {
-				ui.For(placed(false), same, func(p placedTab) { documentTab(p.tab, p.index, o) })
+				ui.For(placed(false), same, func(p placedTab) { documentTab(p.tab, p.index, o, &open) })
 				if o.OnNew != nil {
 					newDocumentTab(o)
 				}
@@ -120,7 +121,9 @@ type placedTab struct {
 	tab   DocumentTab
 }
 
-func documentTab(item DocumentTab, index int, o DocumentTabsOptions) {
+// documentTab draws one tab of the strip. open is the strip's handle on the
+// open tab, for the keyboard to go to as the focused one closes.
+func documentTab(item DocumentTab, index int, o DocumentTabsOptions, open *ui.Element) {
 	// A tab is as wide as its name: the strip holds several short documents
 	// side by side instead of one long empty cell each, as VS Code's tabs.
 	// The floor keeps the close mark and the dirty dot in the same place on
@@ -149,6 +152,7 @@ func documentTab(item DocumentTab, index int, o DocumentTabsOptions) {
 	tab := ui.ButtonBase().Label(item.Title).Group().Style(s.MinWidth(minWidth), s.MaxWidth(WidthFieldWide), s.NoShrink(true), s.Padding(0, end, 0, SpaceL), s.Gap(SpaceS), s.Align(s.Center), s.BorderWidth(0), s.BorderColor(s.Transparent),
 		face, s.Italic(item.Preview))
 	if item.Active {
+		*open = tab
 		tab.Draw(func(p *ui.Painter, r ui.Rect) { drawOpenTab(p, r, index == 0 && item.Fixed) })
 	}
 	// A movable tab takes a drop on either half: the pointer decides whether
@@ -240,14 +244,33 @@ func documentTab(item DocumentTab, index int, o DocumentTabsOptions) {
 	if o.OnActivate != nil {
 		tab.OnClick(func() { o.OnActivate(index) })
 	}
+	if item.Closable && o.OnClose != nil {
+		// Backspace is the key a Mac's keyboard calls Delete.
+		tab.OnKey(func(ev ui.KeyEvent) bool {
+			if ev.Mods != 0 || ev.Key != ui.KeyDelete && ev.Key != ui.KeyBackspace {
+				return false
+			}
+			o.OnClose(index)
+			// The keyboard goes on from the tab that shows now. One that
+			// asks about its changes first is still here, and keeps it.
+			ui.Current().Post(func() {
+				if !tab.Valid() && open.Valid() {
+					open.Focus(ui.FocusOptions{FocusVisible: true})
+				}
+			})
+			return true
+		})
+	}
 }
 
 // documentTabClose is a tab's close mark. The open tab shows it; another
 // keeps it out of the strip until the tab is under the pointer or keyboard. A
-// dirty tab's dot stays visible, and becomes the mark under the pointer.
+// dirty tab's dot stays visible, and becomes the mark under the pointer. The tab
+// is read as one button, so the mark is the pointer's: the keyboard closes the
+// focused tab with Delete, or from its menu.
 func documentTabClose(item DocumentTab) ui.Element {
 	shown := s.Of(s.GroupHover(s.Opacity(1)), s.GroupFocusWithin(s.Opacity(1)))
-	close := ui.ButtonBase().Label(locales.CloseTabNamed(item.Title)).Style(s.Width(16), s.Height(16), s.NoShrink(true), s.Radius(RadiusInner), s.Align(s.Center), s.Justify(s.Center),
+	close := ui.ButtonBase().TabStop(false).Label(locales.CloseTabNamed(item.Title)).Style(s.Width(16), s.Height(16), s.NoShrink(true), s.Radius(RadiusInner), s.Align(s.Center), s.Justify(s.Center),
 		s.Hover(s.Background(P.MutedHover)))
 	if !item.Dirty && !item.Active {
 		close.Style(s.Opacity(0), shown)

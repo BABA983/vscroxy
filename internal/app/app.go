@@ -2886,7 +2886,7 @@ func (a *app) syncCaptureSelection(c *ui.Context) {
 			case list.FocusWithin():
 				a.workbench.listFocusAsked = true
 			case !a.workbench.listFocusAsked && !(a.search.Valid() && a.search.Focused()) &&
-				!a.dialogShown() && (c == nil || !c.FocusTakesText()):
+				!a.dialogShown() && (c == nil || !c.FocusTakesText() && !c.FocusInOverlay()):
 				// The first frame's focus is cleared as it finishes: ask for
 				// the list's once the frame has laid it out. The visit asked
 				// then, so a click before the focus lands is not taken back.
@@ -2972,8 +2972,10 @@ func keyedDialogButton(primary bool, label string, key shortcut) ui.Element {
 }
 
 // dialogShown reports whether a modal the app opens on its own has the
-// window. The traffic list asks for the keys as LIVE opens; a pause, a
-// consent or a picker already in front keeps them instead.
+// window, or is about to: its open state is set before it is drawn. The
+// traffic list asks for the keys as LIVE opens; a pause, a consent or a
+// picker in front keeps them instead. Any dialog already drawn has the focus,
+// which ui.Context.FocusInOverlay tells.
 func (a *app) dialogShown() bool {
 	return a.bpOpen || a.trustAskOpen || a.conflict != nil && a.conflict.open ||
 		a.importReport.open || a.mcpConsent.open || a.deviceAskWaiting() || a.tabPicker.open
@@ -3056,7 +3058,7 @@ func (a *app) breakpointBody(c *ui.Context) {
 	}
 	message := a.bp.Phase == capture.PhaseMessage
 	applyKey, originalKey, dropKey := shortcut{ui.Cmd, ui.KeyEnter}, shortcut{ui.Cmd, ui.KeyPeriod}, shortcut{ui.Cmd, ui.KeyBackslash}
-	column := uikit.DialogColumn(uikit.DialogLarge).Focusable().AutoFocus()
+	column := uikit.DialogColumn(uikit.DialogLarge).TabStop(false).Label(a.breakpointTitle()).AutoFocus()
 	column.Style(style.Height(func() float32 { return min(640, c.Size().Get().Height-80) }))
 	// The dialog keeps the keyboard, so the window's Cmd/Ctrl+. capture
 	// toggle waits while this is open. These three keys belong to the

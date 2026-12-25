@@ -4696,6 +4696,8 @@ Proxyman or Postman use identical Windows/Linux defaults.
 | Back to original traffic view | Cmd/Ctrl+[; preserves the draft and original capture conditions |
 | Cycle open requests | Ctrl+Tab / Ctrl+Shift+Tab |
 | Close current request | Cmd/Ctrl+W; asks about unsaved changes; unavailable while sending |
+| Close the focused tab | Delete or Backspace, with the keyboard on a tab; asks about unsaved changes |
+| Actions of a collection row | Shift+F10, with the keyboard on the row |
 | Close window | Cmd/Ctrl+Shift+W (separate from closing a request) |
 | Manage Host profiles | Cmd/Ctrl+Shift+H |
 

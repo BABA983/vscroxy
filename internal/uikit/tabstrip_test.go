@@ -150,3 +150,35 @@ func TestOpenTabClearsTheFade(t *testing.T) {
 		}
 	}
 }
+
+// A tab is read as one button, so Tab passes its close mark by and Delete
+// closes the focused tab instead, leaving the keyboard on the tab that shows
+// then. Live is fixed and stays.
+func TestTabStripClosesTheFocusedTabFromTheKeyboard(t *testing.T) {
+	tabs := ui.NewSignalFunc([]DocumentTab{{Title: "Live", Fixed: true}, {Title: "A", Closable: true}, {Title: "B", Closable: true, Active: true}}, nil)
+	tt := ui.NewTester(func() {
+		DocumentTabs(DocumentTabsOptions{Tabs: tabs.Get, OnClose: func(i int) {
+			left := slices.Delete(slices.Clone(tabs.Peek()), i, i+1)
+			left[len(left)-1].Active = true
+			tabs.Set(left)
+		}})
+	}, 600, 32)
+	tt.Frame()
+	press := func(key ui.Key, focused string, left int) {
+		t.Helper()
+		tt.Key(0, key)
+		tt.Frame()
+		if a, ok := tt.AccessNamed(focused); !ok || !a.Focused {
+			t.Fatalf("the keyboard is not on %q", focused)
+		}
+		if n := len(tabs.Peek()); n != left {
+			t.Fatalf("%d tabs are open, want %d", n, left)
+		}
+	}
+	press(ui.KeyTab, "Live", 3)
+	press(ui.KeyDelete, "Live", 3)
+	press(ui.KeyTab, "A", 3)
+	press(ui.KeyTab, "B", 3)
+	press(ui.KeyDelete, "A", 2)
+	press(ui.KeyDelete, "Live", 1)
+}
