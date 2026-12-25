@@ -121,6 +121,33 @@ func TestCurlMultipartRoundTrip(t *testing.T) {
 	}
 }
 
+// TestCurlKeepsAnotherMultipartType states a multipart type cURL would not
+// choose itself, and leaves the boundary to cURL.
+func TestCurlKeepsAnotherMultipartType(t *testing.T) {
+	req := multipartCurlPrepared()
+	req.Header.Set("Content-Type", "multipart/mixed; boundary=prepared-boundary")
+	copied, err := requestCopyTextPrepared(req, "cURL", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	shown, err := sidebarSnippetText(req, "cURL")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, command := range []string{copied, shown} {
+		if !strings.Contains(command, "'Content-Type: multipart/mixed'") || strings.Contains(command, "prepared-boundary") {
+			t.Errorf("command does not state multipart/mixed alone:\n%s", command)
+		}
+		got, _, err := imports.ParseCurl(command)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if contentType := request.ParseHeaderBlock(got.Headers).Get("Content-Type"); contentType != "multipart/mixed" {
+			t.Errorf("reimported Content-Type %q", contentType)
+		}
+	}
+}
+
 // TestRightSidebarMultipartCodeIsStable renders the Code panel twice. The
 // prepared request gets a new random multipart boundary each frame, but the
 // generated text must not, or the editor would be rebuilt every frame.

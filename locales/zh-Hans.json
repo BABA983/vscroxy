@@ -5887,7 +5887,7 @@
   "autoHeaderHostHelp": "请求 URL 的主机名。发送方会将其写为请求的 Host 头。",
   "autoHeaderUserAgentHelp": "请求未设置 User-Agent 时，Go 的 HTTP 客户端会发送此默认值。",
   "autoHeaderAcceptEncodingHelp": "请求未设置 Accept-Encoding 且未发送 Range 时，HTTP 客户端会请求 gzip。",
-  "autoHeaderContentTypeHelp": "请求体类型的媒体类型。表单编码器总会设置它；其他请求体仅在请求未设置 Content-Type 时使用。",
+  "autoHeaderContentTypeHelp": "请求体类型对应的媒体类型，在请求未设置 Content-Type 时使用。表单还会替换与它不符的类型。",
   "autoHeaderContentLengthHelp": "编码后请求体的大小，在发送请求时写入。",
   "autoHeaderConnectionHelp": "抓包代理的重放客户端会在每次响应后关闭连接。",
   "playgroundName": "练习场",

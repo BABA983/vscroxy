@@ -257,6 +257,11 @@ func (r Request) Execute(ctx context.Context, srv *capture.Server, in Context, v
 			req.Header.Add(name, ExpandVars(expandDynamic(value, effective), effective))
 		}
 	}
+	// A script cannot know the boundary, so a multipart type it sets gets the
+	// body's. Any other type, or none, is a deliberate choice and is sent.
+	if contentType, fits := formContentType(r.BodyMode, req.Header.Get("Content-Type"), req.boundary); fits {
+		req.Header.Set("Content-Type", contentType)
+	}
 	// Sign again: the script's headers are part of what is signed.
 	switch r.Auth.Type {
 	case AuthAWS:

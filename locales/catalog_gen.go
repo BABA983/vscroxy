@@ -62666,13 +62666,13 @@ func (msgs Messages) AutoHeaderAcceptEncodingHelp() string {
 	return Catalog.Format(msgs.locale, "autoHeaderAcceptEncodingHelp", nil)
 }
 
-// AutoHeaderContentTypeHelp says "The body type's media type. A form encoder always sets it; other bodies use it when the request sets no Content-Type."
+// AutoHeaderContentTypeHelp says "The body type's media type, used when the request sets no Content-Type. A form also replaces a type that does not fit…"
 // in the language the app shows.
 func AutoHeaderContentTypeHelp() string {
 	return Catalog.Say("autoHeaderContentTypeHelp", nil)
 }
 
-// AutoHeaderContentTypeHelp says "The body type's media type. A form encoder always sets it; other bodies use it when the request sets no Content-Type."
+// AutoHeaderContentTypeHelp says "The body type's media type, used when the request sets no Content-Type. A form also replaces a type that does not fit…"
 // in the language of msgs.
 func (msgs Messages) AutoHeaderContentTypeHelp() string {
 	return Catalog.Format(msgs.locale, "autoHeaderContentTypeHelp", nil)

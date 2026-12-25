@@ -142,10 +142,15 @@ func curlCommandWith(f flow, settings *request.Settings, cmd bool) (string, erro
 		b.WriteString(" -X " + quote(method))
 	}
 	for _, key := range slices.Sorted(maps.Keys(headers)) {
-		if skip[strings.ToLower(key)] || len(f.form) > 0 && strings.EqualFold(key, "Content-Type") {
+		if skip[strings.ToLower(key)] {
 			continue
 		}
 		for _, value := range headers[key] {
+			if len(f.form) > 0 && strings.EqualFold(key, "Content-Type") {
+				if value = request.CurlFormContentType(value); value == "" {
+					continue
+				}
+			}
 			line := key + ": " + value
 			if value == "" {
 				line = key + ";"

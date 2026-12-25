@@ -2,8 +2,11 @@ package request
 
 import (
 	"io"
+	"mime"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -113,6 +116,9 @@ func TestGeneratedHeadersBodyTypeAndOverrides(t *testing.T) {
 		{bodyType: "URL encoded", header: http.Header{"content-type": {"text/plain"}}, want: "application/x-www-form-urlencoded"},
 		{bodyType: "Multipart", want: "multipart/form-data"},
 		{bodyType: "Multipart", header: http.Header{"Content-Type": {"text/plain"}}, want: "multipart/form-data"},
+		{bodyType: "Multipart", header: http.Header{"content-type": {"multipart/mixed"}}},
+		{bodyType: "URL encoded", header: http.Header{"Content-Type": {"application/x-www-form-urlencoded; charset=utf-8"}}},
+		{bodyType: "URL encoded", header: http.Header{"Content-Type": {"multipart/form-data"}}, want: "application/x-www-form-urlencoded"},
 	} {
 		got := GeneratedHeaders("POST", "http://example.test/items", tc.header, tc.bodyType, 1)
 		value := ""
@@ -177,4 +183,83 @@ func containsHeader(headers []GeneratedHeader, name string) bool {
 		}
 	}
 	return false
+}
+
+// TestFormContentTypeKeepsTheTypeAndOwnsTheBoundary reads each form the way a
+// server does, with the boundary its Content-Type names. A header row and a
+// script may choose a fitting type and its parameters, never the boundary. A
+// type that does not fit is replaced in a row and sent from a script.
+func TestFormContentTypeKeepsTheTypeAndOwnsTheBoundary(t *testing.T) {
+	type received struct {
+		types []string
+		note  string
+	}
+	got := make(chan received, 1)
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		out := received{types: r.Header.Values("Content-Type")}
+		if _, params, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err == nil && params["boundary"] != "" {
+			if part, err := multipart.NewReader(r.Body, params["boundary"]).NextPart(); err == nil && part.FormName() == "note" {
+				text, _ := io.ReadAll(part)
+				out.note = string(text)
+			}
+		}
+		got <- out
+	}))
+	defer upstream.Close()
+	srv := testProxy(t)
+	path, _ := largeUpload(t, 100)
+	text := []Field{{Name: "note", Value: "hello"}}
+	file := append(slices.Clone(text), Field{Name: "file", Value: path, File: true})
+
+	const encoded, formData = "application/x-www-form-urlencoded", "multipart/form-data"
+	for _, tc := range []struct {
+		name, mode, written string
+		form                []Field
+		// row and script are the Content-Type sent, without the boundary.
+		row, script string
+		readable    bool // from a script; a row's form always is
+	}{
+		{"no boundary", "Multipart", formData, text, formData, formData, true},
+		{"no boundary, with a file", "Multipart", formData, file, formData, formData, true},
+		{"wrong boundary", "Multipart", formData + "; boundary=wrong", file, formData, formData, true},
+		{"empty boundary", "Multipart", formData + "; boundary=", text, formData, formData, true},
+		{"another multipart type", "Multipart", `multipart/related; type="text/xml"; boundary=wrong`, file,
+			`multipart/related; type="text/xml"`, `multipart/related; type="text/xml"`, true},
+		{"a type that is not multipart", "Multipart", "application/json", file, formData, "application/json", false},
+		{"URL encoded with a charset", "URL encoded", encoded + "; charset=utf-8", text, encoded + "; charset=utf-8", encoded + "; charset=utf-8", false},
+		{"URL encoded with another type", "URL encoded", "text/plain", text, encoded, "text/plain", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			send := func(r Request, want string, readable bool) {
+				t.Helper()
+				r.Method, r.URL, r.BodyMode, r.Form = "POST", upstream.URL, tc.mode, tc.form
+				if out := r.Execute(t.Context(), srv, Context{}, nil, nil); out.Err != nil {
+					t.Fatalf("send: %s: %v", out.Stage, out.Err)
+				}
+				sent := <-got
+				if len(sent.types) != 1 {
+					t.Fatalf("sent Content-Type %q, want one", sent.types)
+				}
+				media, params, err := mime.ParseMediaType(sent.types[0])
+				delete(params, "boundary")
+				if contentType := mime.FormatMediaType(media, params); err != nil || contentType != want {
+					t.Errorf("sent Content-Type %q, want %q", sent.types[0], want)
+				}
+				if (sent.note == "hello") != readable {
+					t.Errorf("form read as %q with Content-Type %q, want readable %v", sent.note, sent.types[0], readable)
+				}
+			}
+			send(Request{Headers: "Content-Type: " + tc.written}, tc.row, tc.mode == "Multipart")
+			send(Request{Pre: "pm.request.headers.upsert({key: 'Content-Type', value: '" + tc.written + "'})"}, tc.script, tc.readable)
+		})
+	}
+
+	out := Request{Method: "POST", URL: upstream.URL, BodyMode: "Multipart", Form: text,
+		Pre: "pm.request.headers.remove('Content-Type')"}.Execute(t.Context(), srv, Context{}, nil, nil)
+	if out.Err != nil {
+		t.Fatal(out.Err)
+	}
+	if sent := <-got; len(sent.types) != 0 {
+		t.Errorf("a script removed Content-Type, but %q was sent", sent.types)
+	}
 }

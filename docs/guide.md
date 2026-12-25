@@ -2991,6 +2991,15 @@ keys, disabled rows and a 16 MiB total form limit. The body's type and **Format*
 share the Body tab's row instead of a toolbar of their own. File paths are
 stored, not file contents; sending or generating code reads the selected local files.
 
+A form keeps the Content-Type you write when it fits the body: any `multipart/…`
+type, or `application/x-www-form-urlencoded`, with its parameters. The app always
+writes the multipart `boundary`, because it must match the body, in a header row
+and in a pre-request script alike. A row with any other type is replaced by the
+form's own; a script that sets another type, or removes the header, is obeyed.
+To send a boundary of your own, write the whole body in **Raw**. **Copy as cURL**
+keeps a multipart type other than `multipart/form-data`; code for other
+languages always sends `multipart/form-data`.
+
 **Binary** sends a single file as the entire body, without multipart wrapping.
 Choose **Body → Binary → Choose file…**, or enter a local path such as
 `{{upload_path}}`. Paths support variables (including pre-request script and

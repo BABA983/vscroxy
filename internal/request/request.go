@@ -390,7 +390,7 @@ func (r Request) prepare(ctx context.Context, vars map[string]string, hashStream
 			}
 			req.Stream = stream
 			req.Body = ""
-			req.bodyContentType = "multipart/form-data; boundary=" + stream.boundary
+			req.boundary = stream.boundary
 			req.Remove("Content-Length")
 			break
 		}
@@ -408,7 +408,7 @@ func (r Request) prepare(ctx context.Context, vars map[string]string, hashStream
 		if len(req.Body) > 16<<20 {
 			return nil, fmt.Errorf("form body exceeds 16 MiB")
 		}
-		req.bodyContentType = writer.FormDataContentType()
+		req.boundary = writer.Boundary()
 		req.Remove("Content-Length")
 	default:
 		return nil, fmt.Errorf("unsupported body type %q", r.BodyMode)
@@ -434,17 +434,20 @@ func (r Request) prepare(ctx context.Context, vars map[string]string, hashStream
 			}
 		}
 	}
-	// The body type adds Content-Type when the request has none; the encoder
-	// knows the exact value, a multipart boundary included. Auth signing runs
-	// after this so it sees the header the request will carry.
+	// The body type adds Content-Type when the request has none, and a form
+	// adds its boundary to the one it has. Auth signing runs after this so it
+	// sees the header the request will carry.
 	bodySize := len(req.Body)
 	if req.Stream != nil {
 		bodySize = int(req.Stream.Len())
 	}
 	for _, header := range GeneratedHeaders(req.Method, req.URL, req.Header, r.BodyMode, bodySize) {
 		if header.Name == "Content-Type" {
-			req.Header.Set(header.Name, cmp.Or(req.bodyContentType, header.Value))
+			req.Header.Set(header.Name, header.Value)
 		}
+	}
+	if contentType, fits := formContentType(r.BodyMode, req.Header.Get("Content-Type"), req.boundary); fits {
+		req.Header.Set("Content-Type", contentType)
 	}
 	switch r.Auth.Type {
 	case AuthAWS:

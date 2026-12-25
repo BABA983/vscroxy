@@ -10503,7 +10503,7 @@
   "autoHeaderHostHelp": "The request URL's host. The sender writes it as the request's Host header.",
   "autoHeaderUserAgentHelp": "Go's HTTP client sends this default when the request sets no User-Agent.",
   "autoHeaderAcceptEncodingHelp": "The HTTP client asks for gzip when the request sets no Accept-Encoding and sends no Range.",
-  "autoHeaderContentTypeHelp": "The body type's media type. A form encoder always sets it; other bodies use it when the request sets no Content-Type.",
+  "autoHeaderContentTypeHelp": "The body type's media type, used when the request sets no Content-Type. A form also replaces a type that does not fit it.",
   "autoHeaderContentLengthHelp": "The encoded body's size, written when the request is sent.",
   "autoHeaderConnectionHelp": "The capture proxy's replay client closes its connection after each response.",
   "playgroundName": "Playground",

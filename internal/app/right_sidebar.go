@@ -626,10 +626,13 @@ func sidebarCurl(req *request.Prepared, cmd bool) string {
 		lines = append(lines, "--request "+quote(method))
 	}
 	for _, name := range slices.Sorted(maps.Keys(req.Header)) {
-		if curlSkip[strings.ToLower(name)] || multipart && strings.EqualFold(name, "Content-Type") {
+		if curlSkip[strings.ToLower(name)] {
 			continue
 		}
 		for _, value := range req.Header[name] {
+			if multipart && strings.EqualFold(name, "Content-Type") {
+				value = request.CurlFormContentType(value)
+			}
 			if strings.TrimSpace(value) == "" {
 				continue
 			}

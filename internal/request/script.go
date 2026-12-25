@@ -181,10 +181,9 @@ type Prepared struct {
 	// Body stays empty for these bodies.
 	Stream *BodyStream
 	Header http.Header
-	// bodyContentType is the exact Content-Type the encoded body needs,
-	// including a multipart boundary. GeneratedHeaders reports the type
-	// Prepare adds; this field keeps the value only the encoder knows.
-	bodyContentType string
+	// boundary separates the parts of an encoded multipart body. Every
+	// Content-Type sent with that body must name it.
+	boundary string
 	// Auth is the effective auth a pre-request script edits in place: it points
 	// at the request Execute sends, never at the saved document. Nil where no
 	// auth is edited.

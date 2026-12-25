@@ -2,6 +2,7 @@ package request
 
 import (
 	"maps"
+	"mime"
 	"net/http"
 	"net/url"
 	"slices"
@@ -63,9 +64,8 @@ type GeneratedHeader struct {
 
 // GeneratedHeaders returns the headers the HTTP sender adds to a request with
 // this method, URL, headers, body type and body size, in table order. A
-// header the request already has is left out, except a form body's
-// Content-Type, which its encoder always sets; the request's own values win
-// everywhere else.
+// header the request already has is left out, and the request's own value
+// wins, except a Content-Type that does not name the form it sends.
 //
 // bodySize is the encoded body's length, or a negative number when the body
 // will carry a size only the send can calculate, as a multipart boundary
@@ -101,9 +101,16 @@ func GeneratedHeaders(method, rawURL string, header http.Header, bodyType string
 	if !set("Accept-Encoding") && !set("Range") && method != http.MethodHead {
 		out = append(out, GeneratedHeader{Name: "Accept-Encoding", Value: "gzip", Source: GeneratedAcceptEncoding})
 	}
-	if !set("Content-Type") || bodyType == "URL encoded" || bodyType == "Multipart" {
-		// A form encoder always sets its own Content-Type, over any value the
-		// request carries; every other body type only fills one in.
+	written := ""
+	for key, values := range header {
+		if strings.EqualFold(key, "Content-Type") && len(values) > 0 {
+			written = values[0]
+		}
+	}
+	form := bodyType == "URL encoded" || bodyType == "Multipart"
+	if _, fits := formContentType(bodyType, written, ""); !set("Content-Type") || form && !fits {
+		// A type that does not fit the form is often left from another body
+		// type, so the form's own replaces it.
 		if contentType := generatedContentType(bodyType); contentType != "" {
 			out = append(out, GeneratedHeader{Name: "Content-Type", Value: contentType, Source: GeneratedContentType})
 		}
@@ -123,6 +130,45 @@ func GeneratedHeaders(method, rawURL string, header http.Header, bodyType string
 		out = append(out, GeneratedHeader{Name: "Connection", Value: "close", Source: GeneratedConnection})
 	}
 	return out
+}
+
+// formContentType is the Content-Type a form body sends when the request says
+// written, and whether written fits that form. The request owns the type and
+// its parameters; the encoder owns the boundary, which only it knows. An empty
+// boundary leaves the parameter out.
+func formContentType(bodyType, written, boundary string) (string, bool) {
+	// A malformed parameter still leaves the media type readable.
+	media, params, _ := mime.ParseMediaType(written)
+	fits := false
+	switch bodyType {
+	case "URL encoded":
+		if media == generatedContentType(bodyType) {
+			return written, true
+		}
+	case "Multipart":
+		if fits = strings.HasPrefix(media, "multipart/"); !fits {
+			media, params = generatedContentType(bodyType), nil
+		}
+		kept := map[string]string{}
+		maps.Copy(kept, params)
+		delete(kept, "boundary")
+		if boundary != "" {
+			kept["boundary"] = boundary
+		}
+		return mime.FormatMediaType(media, kept), fits
+	}
+	return generatedContentType(bodyType), false
+}
+
+// CurlFormContentType is the Content-Type a cURL command with --form options
+// must state, or "" when cURL writes the same one itself. cURL adds the
+// boundary to the type it is given.
+func CurlFormContentType(contentType string) string {
+	contentType, _ = formContentType("Multipart", contentType, "")
+	if contentType == generatedContentType("Multipart") {
+		return ""
+	}
+	return contentType
 }
 
 // generatedContentType is the media type a body type needs when the request
