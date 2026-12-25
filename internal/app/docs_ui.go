@@ -115,7 +115,7 @@ func (a *app) docsEntryView(entry docsEntry) {
 		}
 		uikit.Meta(locales.Auth() + " · " + entry.Auth)
 		if len(entry.Headers) > 0 {
-			uikit.Label(locales.Headers())
+			uikit.Label(locales.RequestHeadersLabel())
 			for _, header := range entry.Headers {
 				ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Start)).Children(func() {
 					uikit.Mono(header.Name).Style(s.TextColor(s.Palette.TextMuted), s.MinWidth(uikit.WidthNarrow), s.NoShrink(true))

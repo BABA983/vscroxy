@@ -82,7 +82,7 @@ func TestVariableReferencesAcrossFieldsAndScriptLiterals(t *testing.T) {
 			t.Fatalf("unrelated {{tenant2}} listed as a tenant reference: %+v", m)
 		}
 	}
-	for _, want := range []string{locales.Url(), locales.Headers(), locales.RequestBody(), locales.FormFields(), locales.Auth()} {
+	for _, want := range []string{locales.Url(), locales.RequestHeadersLabel(), locales.RequestBody(), locales.FormFields(), locales.Auth()} {
 		if !slices.ContainsFunc(matches, func(m variableMatch) bool { return strings.Contains(m.Field, want) }) {
 			t.Errorf("no %s field among %v", want, fields)
 		}

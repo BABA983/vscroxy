@@ -61,7 +61,7 @@ func (p *protoInspector) grpcInsights(f flow, response bool) {
 	if f.resTrailer.Get("Grpc-Status") != "" {
 		source = "Trailer"
 	} else if f.respHeader.Get("Grpc-Status") != "" {
-		source = locales.Headers()
+		source = locales.ResponseHeadersLabel()
 	}
 	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(uikit.SpaceL), s.Gap(uikit.SpaceM)).Children(func() {

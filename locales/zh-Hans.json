@@ -2530,7 +2530,6 @@
   "headerPrefix": "头部前缀",
   "headerQueryBodyValuesAnd": "头部/查询/正文值和脚本已省略。路径保持原样。认证、类型和响应 schema 需要检查。这会创建新的规范；现有规范永远不会被覆盖。",
   "headerValue": "头部 {index} 值",
-  "headers": "请求头",
   "headersCookiesAndBodiesOf": "这些主机的头部、Cookie 和正文将变为可读。更多规则见 HTTPS 解密。",
   "headersMore": "+{count} 个头部",
   "headersOneNameValuePer": "头部 · 每行一个「名称: 值」；重复名称表示多个值",

@@ -303,7 +303,7 @@ func (s variableFieldSource) fields() []variableField {
 	// The block and the rows are two views of one value, so scanning both
 	// would show every use twice.
 	if s.headerBulk || len(s.value.HeaderList) == 0 {
-		add(problemFieldHeaderRaw, locales.Headers(), false)
+		add(problemFieldHeaderRaw, locales.RequestHeadersLabel(), false)
 	} else {
 		for _, field := range variableRowFields("header-", s.value.HeaderList) {
 			add(field.code, field.label, false)

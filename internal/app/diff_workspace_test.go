@@ -144,7 +144,7 @@ func TestDiffWorkspaceRequestHeadersPart(t *testing.T) {
 	if err := tt.Click(locales.Request()); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.Click(locales.Headers()); err != nil {
+	if err := tt.Click(locales.RequestHeadersLabel()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -332,5 +332,29 @@ func TestDiffWorkspaceEmptyStateSteps(t *testing.T) {
 	tt.Frame()
 	if len(a.analysis.pool) != 2 || a.analysis.diffText == nil {
 		t.Fatalf("Add selected rows left pool=%v diff=%v", a.analysis.pool, a.analysis.diffText)
+	}
+}
+
+// In Chinese the two sides' headers have different names, so the control names
+// the side it shows.
+func TestDiffWorkspaceNamesTheSidesHeaders(t *testing.T) {
+	a := workspaceApp()
+	tt := newTester(t, a.view, 1280, 800)
+	diffWorkspaceOpenFromRows(t, tt)
+	setLocale(t, tt, "zh-Hans")
+
+	for _, step := range []struct{ side, headers, part string }{
+		{"响应", "响应头", "Response headers"},
+		{"请求", "请求头", "Request headers"},
+	} {
+		for _, name := range []string{step.side, step.headers} {
+			if err := tt.Click(name); err != nil {
+				t.Fatal(err)
+			}
+			tt.Frame()
+		}
+		if got := a.analysis.diffWorkspacePart(); got != step.part {
+			t.Fatalf("part = %q, want %q", got, step.part)
+		}
 	}
 }

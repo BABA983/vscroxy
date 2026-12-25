@@ -155,7 +155,7 @@ func (a *app) socketModal() {
 								in := uikit.Input(bindField(&s.subprotocols)).Placeholder(locales.SubprotocolsInPreferenceOrderE()).Label(locales.WebsocketSubprotocols())
 								uikit.Tip(in, locales.WebsocketSubprotocolsHelp())
 							})
-							uikit.FormRow(locales.Headers(), locales.WebsocketHeadersHelp(), "", func() {
+							uikit.FormRow(locales.RequestHeadersLabel(), locales.WebsocketHeadersHelp(), "", func() {
 								uikit.TextArea(bindField(&s.headers), locales.WebsocketHandshakeHeaders()).Placeholder("Authorization: Bearer …").
 									Style(style.Height(54), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
 							})

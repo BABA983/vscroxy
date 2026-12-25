@@ -1045,7 +1045,7 @@ func (a *app) headerEditor(d *requestDocument) {
 	ui.DynamicOn(observeField(&d.headerBulk).Get, func(bulk bool) {
 		if bulk {
 			ui.Row().Style(style.Height(uikit.HeightControl), style.Align(style.Center)).Children(func() {
-				uikit.Small(locales.Headers()).Style(style.TextColor(style.Palette.Text))
+				uikit.Small(locales.RequestHeadersLabel()).Style(style.TextColor(style.Palette.Text))
 				ui.Spacer()
 				uikit.LinkButton(locales.KeyValueEdit()).OnClick(act(func() { a.toggleHeaderBulk(d) }))
 			})

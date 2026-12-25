@@ -112,10 +112,10 @@ func ResponseSize(size string, facts SizeFacts) ui.Element {
 	e := Small(size).Label(locales.ResponseSizeValue(size)).Style(style.FontFeatures("tnum"), style.SingleLine(true), style.NoShrink(true))
 	return DetailTip(e, locales.ResponseSize(), sizeCardWidth, func(panel ui.Element) {
 		panel.Children(func() {
-			sizeRows(lucide.ArrowDown(), style.Palette.Accent, locales.ResponseSize(),
+			sizeRows(lucide.ArrowDown(), style.Palette.Accent, locales.ResponseSize(), locales.ResponseHeadersLabel(),
 				facts.ResponseHeaders, facts.ResponseBody, facts.ResponseUncompressed)
 			cardDivider()
-			sizeRows(lucide.ArrowUp(), style.Palette.Warning, locales.RequestSize(),
+			sizeRows(lucide.ArrowUp(), style.Palette.Warning, locales.RequestSize(), locales.RequestHeadersLabel(),
 				facts.RequestHeaders, facts.RequestBody, 0)
 		})
 	})
@@ -124,10 +124,10 @@ func ResponseSize(size string, facts SizeFacts) ui.Element {
 // sizeRows is one side of the size card: its icon, name and total, then its
 // header and body bytes and, when it differs, the body after its content
 // encoding was undone.
-func sizeRows(icon *ui.SVG, ink style.Color, title string, headers, body, uncompressed int) {
+func sizeRows(icon *ui.SVG, ink style.Color, title, headersLabel string, headers, body, uncompressed int) {
 	cardHeader(icon, ink, title, ByteSize(headers+body))
 	cardRows(func() {
-		detailRow(locales.Headers(), ByteSize(headers))
+		detailRow(headersLabel, ByteSize(headers))
 		detailRow(locales.Body(), ByteSize(body))
 		if uncompressed > 0 && uncompressed != body {
 			detailRow(locales.Uncompressed(), ByteSize(uncompressed))

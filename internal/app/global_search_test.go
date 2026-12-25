@@ -97,7 +97,7 @@ func TestGlobalSearchFindsEverySourceAndField(t *testing.T) {
 		}
 	}
 	want := map[searchSource][]string{
-		searchCollections:  {locales.Name(), locales.Url(), locales.Headers(), locales.RequestBody(), locales.PreRequestScript(), locales.PostResponseScript(), locales.Description()},
+		searchCollections:  {locales.Name(), locales.Url(), locales.RequestHeadersLabel(), locales.RequestBody(), locales.PreRequestScript(), locales.PostResponseScript(), locales.Description()},
 		searchEnvironments: {locales.Name(), locales.Initial(), locales.Current(), locales.GlobalVariable()},
 		searchFlows:        {locales.Url(), locales.RequestHeaders(), locales.ResponseHeaders(), locales.RequestBody(), locales.ResponseBody()},
 	}

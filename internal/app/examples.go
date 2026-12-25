@@ -203,7 +203,7 @@ func (a *app) examplesEditor(d *requestDocument) {
 						ui.Watch(view.Get, func(v, _ int) {
 							d.exampleEditor = nil
 						})
-						uikit.Tabs(view, locales.Examples(), locales.Body(), locales.RequestHeadersLabel(), locales.Request())
+						uikit.Tabs(view, locales.Examples(), locales.Body(), locales.ResponseHeadersLabel(), locales.Request())
 						uikit.Meta(derive(func() string {
 							text := humanBytes(a.exampleBodySize(d, id))
 							if status := http.StatusText(a.exampleStatus(d, id)); status != "" {

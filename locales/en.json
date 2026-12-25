@@ -6784,7 +6784,6 @@
   "headerPrefix": "Header prefix",
   "headerQueryBodyValuesAnd": "Header/query/body values and scripts are omitted. Paths remain literal. Authentication, types and response schemas need review. This creates a new specification; existing ones are never overwritten.",
   "headerValue": "Header {index} value",
-  "headers": "Headers",
   "headersCookiesAndBodiesOf": "Headers, cookies and bodies of these become readable. More rules in HTTPS decryption.",
   "headersMore": "+{count} headers",
   "headersOneNameValuePer": "Headers · one Name: Value per line; repeat a name for multiple values",

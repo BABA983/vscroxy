@@ -427,7 +427,7 @@ func TestResponseTabsFitTheirStrip(t *testing.T) {
 					width, name, b.X, b.X+b.W, strip.X, strip.X+strip.W)
 			}
 		}
-		want := []string{locales.Body(), locales.Headers(), locales.Cookies2(), locales.TimingTab()}
+		want := []string{locales.Body(), locales.ResponseHeadersLabel(), locales.Cookies2(), locales.TimingTab()}
 		withRaw := append(slices.Clone(want), locales.Raw())
 		if !slices.Equal(names, want) && !slices.Equal(names, withRaw) {
 			t.Fatalf("%d wide: the response row shows %q, want %q, or Raw after it when the row has room", width, names, want)

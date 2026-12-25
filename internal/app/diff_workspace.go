@@ -331,7 +331,13 @@ func (a *app) diffWorkspace(left, right flow) {
 					changed()
 				}
 			})
-			uikit.Segmented(section, locales.Headers(), locales.Body(), locales.Both()).Label(locales.CompareContent())
+			ui.DynamicOn(side.Get, func(v int) {
+				headers := locales.RequestHeadersLabel()
+				if v == 1 {
+					headers = locales.ResponseHeadersLabel()
+				}
+				uikit.Segmented(section, headers, locales.Body(), locales.Both()).Label(locales.CompareContent())
+			})
 			uikit.Label(locales.View())
 			view := a.workspaceDiffView()
 			layoutSignal := ui.NewSignal(view)

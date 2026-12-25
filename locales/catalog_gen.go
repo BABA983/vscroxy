@@ -30622,18 +30622,6 @@ func (msgs Messages) HeaderValue(index int) string {
 	return Catalog.Format(msgs.locale, "headerValue", map[string]any{"index": index})
 }
 
-// Headers says "Headers"
-// in the language the app shows.
-func Headers() string {
-	return Catalog.Say("headers", nil)
-}
-
-// Headers says "Headers"
-// in the language of msgs.
-func (msgs Messages) Headers() string {
-	return Catalog.Format(msgs.locale, "headers", nil)
-}
-
 // HeadersCookiesAndBodiesOf says "Headers, cookies and bodies of these become readable. More rules in HTTPS decryption."
 // in the language the app shows.
 func HeadersCookiesAndBodiesOf() string {

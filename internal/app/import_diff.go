@@ -90,7 +90,7 @@ func (a *app) compareImport(tree *transferTree, keep bool) importDiff {
 				fields = append(fields, locales.Url())
 			}
 			if old.Headers != r.Headers || !reflect.DeepEqual(old.HeaderList, r.HeaderList) {
-				fields = append(fields, locales.Headers())
+				fields = append(fields, locales.RequestHeadersLabel())
 			}
 			if old.Body != r.Body || old.BodyFile != r.BodyFile || !reflect.DeepEqual(old.Form, r.Form) || !reflect.DeepEqual(old.GraphQL, r.GraphQL) {
 				fields = append(fields, locales.Body())
