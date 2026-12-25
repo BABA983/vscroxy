@@ -2939,13 +2939,17 @@ func (a *app) requestResponsePane(d *requestDocument, width float32) {
 				return locales.LastSend() + " · " + d.sent.Method + " " + draftTarget(d.sent.URL, d.observeURL().Get())
 			}).Get
 
-			attempt := uikit.ToolbarButton(locales.LastSendDetails(), locales.ShowTheFullDraftUrl(), false).Value(label).
-				Style(style.Grow(1), style.MinWidth(0), style.Justify(style.Start)).Children(func() {
-				arrow := "›"
-				if d.lastAttemptOpen {
-					arrow = "⌄"
-				}
-				uikit.Heading(arrow)
+			// The face fits inside the row, and its chevron stands on the
+			// line the rows above and the details below start at.
+			open := d.lastAttemptOpen
+			arrow := lucide.ChevronRight()
+			if open {
+				arrow = lucide.ChevronDown()
+			}
+			attempt := uikit.ToolbarButton(locales.LastSendDetails(), locales.ShowTheFullDraftUrl(), false).Value(label).Expanded(open).
+				Style(style.Grow(1), style.MinWidth(0), style.Justify(style.Start), style.Height(uikit.HeightControlSmall), style.Radius(uikit.RadiusInner),
+					style.Padding(0, uikit.SpaceXS), style.MarginStart(-uikit.SpaceXS), style.Gap(uikit.SpaceS)).Children(func() {
+				ui.Icon(arrow).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.NoShrink(true))
 				uikit.Caption(label).Style(style.SingleLine(true), style.MinWidth(0), style.Ellipsis("…"))
 			})
 			attempt.OnClick(act(func() { d.lastAttemptOpen = !d.lastAttemptOpen }))
@@ -2969,37 +2973,46 @@ func (a *app) requestResponsePane(d *requestDocument, width float32) {
 					locales.PreviewLimitedTo8Mib())
 			}
 		})
-		if d.lastAttemptOpen {
-			ui.Column().Style(style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Background(uikit.P.Window)).Children(func() {
-				uikit.Meta(locales.LastAttempt(d.sentAt.Local().Format("15:04:05"), d.sent.Method))
-				ui.Row().Style(style.Gap(uikit.SpaceXS), style.Align(style.Start)).Children(func() {
-					uikit.Body(d.sent.Method + " " + d.sent.URL).Label(locales.LastSentDraftUrl()).Selectable().Style(style.Shrink(1))
-					a.unicodeMarker("last-sent-url", d.sent.URL, false)
-				})
-				uikit.Meta(locales.DraftSnapshotVariablesScriptsRedirects())
-				if d.response != nil {
-					uikit.Meta(locales.ResponseFromTime(d.response.At.Local().Format("15:04:05")))
-				}
-			})
+	}
+	rest := func() {
+		if outcome == "Cancelled" && (d.response != nil || len(d.composeReplies) > 0 || d.responseTab == resViewConsole) {
+			ui.Column().Style(style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceM)).Children(func() { a.cancelledResult(d) })
+		} else if outcome == "Network error" && d.response != nil || outcome == request.StagePostResponseScript || outcome == "Timed out" && d.response != nil {
+			a.sendFailureLine(d, outcome, detail)
 		}
-	}
-	if outcome == "Cancelled" && (d.response != nil || len(d.composeReplies) > 0 || d.responseTab == resViewConsole) {
-		ui.Column().Style(style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceM)).Children(func() { a.cancelledResult(d) })
-	} else if outcome == "Network error" && d.response != nil || outcome == request.StagePostResponseScript || outcome == "Timed out" && d.response != nil {
-		a.sendFailureLine(d, outcome, detail)
-	}
-	if d.response == nil && len(d.composeReplies) == 0 && len(d.console) == 0 {
-		// Nothing has come back yet: the empty state says what to do, and
-		// the tabs wait for something to read.
+		if d.response == nil && len(d.composeReplies) == 0 && len(d.console) == 0 {
+			// Nothing has come back yet: the empty state says what to do, and
+			// the tabs wait for something to read.
+			a.responseBody(d, width)
+			return
+		}
+		if d.comparing {
+			a.responseBody(d, width)
+			a.responseProvenance(d)
+			return
+		}
 		a.responseBody(d, width)
+	}
+	if !d.sentSet || d.sent.Method == "" || !d.lastAttemptOpen {
+		rest()
 		return
 	}
-	if d.comparing {
-		a.responseBody(d, width)
-		a.responseProvenance(d)
-		return
-	}
-	a.responseBody(d, width)
+	// The details may be taller than a short pane: they scroll with the body
+	// instead of squeezing it to nothing.
+	uikit.FillScroll(ui.ScrollView(), 0, func() {
+		ui.Column().Style(style.Padding(uikit.SpaceM, uikit.SpaceL), style.MarginTop(uikit.SpaceXS), style.Gap(uikit.SpaceM), style.Background(uikit.P.Window)).Children(func() {
+			uikit.Meta(locales.LastAttempt(d.sentAt.Local().Format("15:04:05"), d.sent.Method))
+			ui.Row().Style(style.Gap(uikit.SpaceXS), style.Align(style.Start)).Children(func() {
+				uikit.Body(d.sent.Method + " " + d.sent.URL).Label(locales.LastSentDraftUrl()).Selectable().Style(style.Shrink(1))
+				a.unicodeMarker("last-sent-url", d.sent.URL, false)
+			})
+			uikit.Meta(locales.DraftSnapshotVariablesScriptsRedirects())
+			if d.response != nil {
+				uikit.Meta(locales.ResponseFromTime(d.response.At.Local().Format("15:04:05")))
+			}
+		})
+		ui.Column().Style(uikit.FillHeight(fillListHeight)).Children(rest)
+	})
 }
 
 func (a *app) cancelledResult(d *requestDocument) {
@@ -3590,7 +3603,8 @@ func runConsole(entries []request.ConsoleMessage) {
 // capture it came from, and puts the response tabs back when it closes.
 func (a *app) responseCompare(d *requestDocument) {
 	ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
-		back := uikit.ToolbarButton(locales.BackToResponse(), locales.BackToTheResponse(), false).Style(style.Gap(uikit.SpaceXS)).Children(func() {
+		back := uikit.ToolbarButton(locales.BackToResponse(), locales.BackToTheResponse(), false).
+			Style(style.Height(uikit.HeightControlSmall), style.Radius(uikit.RadiusInner), style.Padding(0, uikit.SpaceXS), style.MarginStart(-uikit.SpaceXS), style.Gap(uikit.SpaceXS)).Children(func() {
 			ui.Icon(backIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
 			uikit.Caption(locales.BackToResponse())
 		})

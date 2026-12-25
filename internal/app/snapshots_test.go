@@ -31,6 +31,7 @@ import (
 	"github.com/baba983/vscroxy/internal/rules"
 	"github.com/baba983/vscroxy/internal/runner"
 	"github.com/baba983/vscroxy/internal/system"
+	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/internal/upstream"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
@@ -795,6 +796,14 @@ func snapshotStates(t *testing.T) []snapshot {
 		}, want: "No response"},
 		{name: "capture-edited", setup: edited, want: "Edited"},
 		{name: "capture-sent", setup: func(a *app) { edited(a); sent(a) }, want: "Last sent · GET /projects?page=2"},
+		{name: "capture-sent-open", setup: func(a *app) { edited(a); sent(a) }, act: func(t *testing.T, tt *ui.Tester) {
+			click("Last send details")(t, tt)
+			row, _ := tt.Find("Last send details")
+			url, ok := tt.Find("Last sent draft URL")
+			if !ok || row.H > uikit.HeightRow || row.Y+row.H > url.Y {
+				t.Fatalf("the last-send row %+v runs into its details at %+v", row, url)
+			}
+		}, want: "Response from"},
 		{name: "capture-no-matches", act: func(t *testing.T, tt *ui.Tester) {
 			click("Search traffic")(t, tt)
 			tt.Type("no-match")
