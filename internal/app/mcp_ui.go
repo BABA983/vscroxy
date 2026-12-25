@@ -285,11 +285,11 @@ func (a *app) mcpEditor(d *requestDocument) {
 				case mcpTabConnection:
 					a.mcpConnectionEditor(d, u)
 				case mcpTabTools:
-					a.mcpToolsEditor(d, u, s)
+					uikit.FillScroll(uikit.PaneScroll(), uikit.SpaceM, func() { a.mcpToolsEditor(d, u, s) })
 				case mcpTabResources:
-					a.mcpResourcesEditor(d, u)
+					uikit.FillScroll(uikit.PaneScroll(), uikit.SpaceM, func() { a.mcpResourcesEditor(d, u) })
 				case mcpTabPrompts:
-					a.mcpPromptsEditor(d, u)
+					uikit.FillScroll(uikit.PaneScroll(), uikit.SpaceM, func() { a.mcpPromptsEditor(d, u) })
 				case mcpTabHeaders:
 					if d.mcpConfig.Transport == request.MCPTransportStdio {
 						uikit.Hint(locales.StdioMcpServersReceiveCredentials())
@@ -456,13 +456,15 @@ func (a *app) mcpToolsEditor(d *requestDocument, u *mcpDocument, s mcpSnapshot) 
 				u.schemaReader = &editor.State{Buffer: editor.NewBuffer(text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.McpToolInputSchema()}
 				u.schemaReader.Buffer.SetLanguage(editor.LanguageNamed("json"))
 			}
-			requestCodeEditor(u.schemaReader)
+			requestCodeEditor(u.schemaReader).Style(uikit.FillHeight(fillTextHeight))
 			return
 		}
 		ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			uikit.Meta(locales.ArgumentsJsonObjectVariablesSupported()).Style(style.Grow(1), style.SingleLine(true))
 		})
-		jsonPayload(&d.mcpConfig.ToolArgs, &u.argsEditor, &u.argsFor, locales.McpToolArguments())
+		ui.Column().Style(uikit.FillHeight(fillTextHeight), style.Width(style.Fill)).Children(func() {
+			jsonPayload(&d.mcpConfig.ToolArgs, &u.argsEditor, &u.argsFor, locales.McpToolArguments())
+		})
 		a.wireVariableEditor(u.argsEditor, d.composeCollection)
 		a.setVariableDiagnostics(u.argsEditor, d.composeCollection)
 	})
@@ -591,7 +593,9 @@ func (a *app) mcpPromptsEditor(d *requestDocument, u *mcpDocument) {
 		ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			uikit.Meta(locales.ArgumentsJsonObjectStringValues()).Style(style.Grow(1), style.SingleLine(true))
 		})
-		jsonPayload(&d.mcpConfig.PromptArgs, &u.argsEditor, &u.argsFor, locales.McpPromptArguments())
+		ui.Column().Style(uikit.FillHeight(fillTextHeight), style.Width(style.Fill)).Children(func() {
+			jsonPayload(&d.mcpConfig.PromptArgs, &u.argsEditor, &u.argsFor, locales.McpPromptArguments())
+		})
 		a.wireVariableEditor(u.argsEditor, d.composeCollection)
 		a.setVariableDiagnostics(u.argsEditor, d.composeCollection)
 	})
@@ -712,7 +716,7 @@ func (a *app) mcpTimeline(u *mcpDocument, s mcpSnapshot) {
 			changed()
 		})
 		uikit.Split(bindField(&u.split), func() {
-			uikit.DataListIndexed(len(events), func(i int) {
+			list := uikit.DataListIndexed(len(events), func(i int) {
 				event := events[i]
 				ui.Column().Style(style.Padding(uikit.SpaceXS, uikit.SpaceM)).Children(func() {
 					label := event.kind + " · " + event.name
@@ -722,6 +726,9 @@ func (a *app) mcpTimeline(u *mcpDocument, s mcpSnapshot) {
 			}).Select(selected).RowLabel(func(i int) string {
 				return fmt.Sprintf("MCP event %d %s %s", events[i].seq, events[i].kind, events[i].name)
 			}).Style(style.Grow(1))
+			// The list is made anew as events come: it opens at the event the
+			// detail shows, not at the first one.
+			list.ScrollTo(u.selected, 0)
 		}, func() {
 			// A selected key the list no longer has comes back as -1: the event
 			// went away, and the detail says nothing is selected rather than

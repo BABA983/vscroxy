@@ -1702,72 +1702,7 @@ func (a *app) requestBodyEditorBody(d *requestDocument) {
 		}
 		a.requestBodyText(d)
 	} else if d.bodyMode == "GraphQL" {
-		ui.Row().Children(func() {
-			uikit.Tabs(bindField(&d.graphqlTab), locales.Body(), locales.Query(), locales.Variables())
-		})
-		a.graphqlSchemaRow(d)
-		ops, _ := d.graphqlOperations()
-		subscription := false
-		for _, op := range ops {
-			subscription = subscription || op.Type == "subscription"
-		}
-		if subscription {
-			transport := d.graphql.Transport
-			label := "HTTP POST"
-			if transport != "" {
-				label = transport
-			}
-			ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
-				uikit.Meta(locales.GraphqlTransport()).Style(style.Grow(1))
-				transportChoice := ui.NewSignal(label)
-				settingWatch(transportChoice, func(v string) {
-					if v == "HTTP POST" {
-						d.graphql.Transport = ""
-					} else {
-						d.graphql.Transport = v
-					}
-					changed()
-				})
-				uikit.Select(transportChoice, []string{"HTTP POST", "graphql-ws", "graphql-transport-ws"}).Style(style.Width(190))
-				if d.graphql.Transport != "" {
-					wait := ui.NewSignal(float64(cmp.Or(d.graphql.WaitMS, 5000)))
-					numberText(&d.graphqlWaitText, wait.Peek())
-					text := bindField(&d.graphqlWaitText)
-					uikit.NumberField(text, wait, 100, 60000, 100, "ms", locales.WaitMilliseconds(), "", func() {
-						d.graphql.WaitMS = int(wait.Peek())
-						changed()
-					})
-				}
-			})
-			if d.graphql.Transport != "" {
-				uikit.Hint(locales.GraphqlSubscriptionHint())
-			}
-		}
-		if d.graphqlTab == 1 {
-			uikit.Hint(locales.JsonObjectVariablesSupportedBlank())
-			jsonPayload(&d.graphql.Variables, &d.varsEditor, &d.varsFor, locales.GraphqlVariables())
-			a.wireVariableEditor(d.varsEditor, d.composeCollection)
-			// The marks follow the text as it is typed and the variables it
-			// names as they are defined.
-			vars := d.varsEditor
-			a.watchRequestDiagnostics(d, vars, false, func() {
-				a.setVariableDiagnostics(vars, d.composeCollection)
-			})
-		} else {
-			uikit.Hint(locales.QueryOrMutationVariablesSupported())
-			a.authoredTextOutlinedHint(&d.graphql.Query, &d.queryEditor, &d.queryFor,
-				locales.GraphqlQuery(), "GraphQL", "", outlineTarget{key: "draft:graphql", kind: outlineGraphQL},
-				d.unicodeHandle("graphql-query"))
-			a.wireGraphQLQueryEditor(d)
-			a.installUnicodeHover(d.queryEditor)
-			// The marks follow the query as it is typed, the schema and the
-			// variables it names.
-			query := d.queryEditor
-			a.watchRequestDiagnostics(d, query, true, func() {
-				a.setGraphQLDiagnostics(d)
-				a.appendUnicodeDiagnostics(query, d.graphql.Query)
-			})
-		}
+		uikit.FillScroll(uikit.PaneScroll(), uikit.SpaceM, func() { a.graphqlBodyEditor(d) })
 	} else if d.bodyMode == "Binary" {
 		uikit.Meta(locales.BinaryFileUpTo16())
 		ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Align(style.Center)).Children(func() {
@@ -1830,6 +1765,81 @@ func (a *app) requestBodyEditorBody(d *requestDocument) {
 			}
 		}
 		a.requestFieldsEditor(&d.formFields, opts, locales.Field())
+	}
+}
+
+// graphqlBodyEditor is the query or its variables under the schema and the
+// operation they belong to: the content of a uikit.FillScroll.
+func (a *app) graphqlBodyEditor(d *requestDocument) {
+	ui.Row().Children(func() {
+		uikit.Tabs(bindField(&d.graphqlTab), locales.Body(), locales.Query(), locales.Variables())
+	})
+	a.graphqlSchemaRow(d)
+	ops, _ := d.graphqlOperations()
+	subscription := false
+	for _, op := range ops {
+		subscription = subscription || op.Type == "subscription"
+	}
+	if subscription {
+		transport := d.graphql.Transport
+		label := "HTTP POST"
+		if transport != "" {
+			label = transport
+		}
+		ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
+			uikit.Meta(locales.GraphqlTransport()).Style(style.Grow(1))
+			transportChoice := ui.NewSignal(label)
+			settingWatch(transportChoice, func(v string) {
+				if v == "HTTP POST" {
+					d.graphql.Transport = ""
+				} else {
+					d.graphql.Transport = v
+				}
+				changed()
+			})
+			uikit.Select(transportChoice, []string{"HTTP POST", "graphql-ws", "graphql-transport-ws"}).Style(style.Width(190))
+			if d.graphql.Transport != "" {
+				wait := ui.NewSignal(float64(cmp.Or(d.graphql.WaitMS, 5000)))
+				numberText(&d.graphqlWaitText, wait.Peek())
+				text := bindField(&d.graphqlWaitText)
+				uikit.NumberField(text, wait, 100, 60000, 100, "ms", locales.WaitMilliseconds(), "", func() {
+					d.graphql.WaitMS = int(wait.Peek())
+					changed()
+				})
+			}
+		})
+		if d.graphql.Transport != "" {
+			uikit.Hint(locales.GraphqlSubscriptionHint())
+		}
+	}
+	if d.graphqlTab == 1 {
+		uikit.Hint(locales.JsonObjectVariablesSupportedBlank())
+		ui.Column().Style(uikit.FillHeight(fillTextHeight), style.Width(style.Fill)).Children(func() {
+			jsonPayload(&d.graphql.Variables, &d.varsEditor, &d.varsFor, locales.GraphqlVariables())
+		})
+		a.wireVariableEditor(d.varsEditor, d.composeCollection)
+		// The marks follow the text as it is typed and the variables it
+		// names as they are defined.
+		vars := d.varsEditor
+		a.watchRequestDiagnostics(d, vars, false, func() {
+			a.setVariableDiagnostics(vars, d.composeCollection)
+		})
+	} else {
+		uikit.Hint(locales.QueryOrMutationVariablesSupported())
+		ui.Column().Style(uikit.FillHeight(fillTextHeight), style.Width(style.Fill)).Children(func() {
+			a.authoredTextOutlinedHint(&d.graphql.Query, &d.queryEditor, &d.queryFor,
+				locales.GraphqlQuery(), "GraphQL", "", outlineTarget{key: "draft:graphql", kind: outlineGraphQL},
+				d.unicodeHandle("graphql-query"))
+		})
+		a.wireGraphQLQueryEditor(d)
+		a.installUnicodeHover(d.queryEditor)
+		// The marks follow the query as it is typed, the schema and the
+		// variables it names.
+		query := d.queryEditor
+		a.watchRequestDiagnostics(d, query, true, func() {
+			a.setGraphQLDiagnostics(d)
+			a.appendUnicodeDiagnostics(query, d.graphql.Query)
+		})
 	}
 }
 

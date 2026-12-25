@@ -1169,7 +1169,9 @@ func snapshotStates(t *testing.T) []snapshot {
 			d := graphqlDraft(a)
 			d.graphql.Query, d.graphql.OperationName = "", ""
 		}, act: func(t *testing.T, tt *ui.Tester) {
-			if err := tt.Click("GraphQL query"); err != nil {
+			// A click would need the editor in view, which a short window
+			// scrolls to.
+			if err := tt.Focus("GraphQL query"); err != nil {
 				t.Fatal(err)
 			}
 			tt.Frame()
