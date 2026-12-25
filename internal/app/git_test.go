@@ -145,7 +145,7 @@ func TestGitDiffTracksEditsAndShowsNewFiles(t *testing.T) {
 	if err != nil || cut {
 		t.Fatalf("new file diff: %v cut=%v", err, cut)
 	}
-	if !strings.Contains(diff, "new file mode") || !strings.Contains(diff, "+old") {
+	if gitPatch(diff) == nil || !strings.Contains(diff, "new file mode") || !strings.Contains(diff, "+old") {
 		t.Fatalf("new file diff = %q", diff)
 	}
 	if err := gitCommit(tree.Root, tree.Files, "add"); err != nil {
@@ -163,6 +163,9 @@ func TestGitDiffTracksEditsAndShowsNewFiles(t *testing.T) {
 	if !strings.Contains(diff, "-old") || !strings.Contains(diff, "+new") {
 		t.Fatalf("diff = %q", diff)
 	}
+	if shown := gitPatch(diff); shown == nil || shown.Old.String() != "old" || shown.New.String() != "new" {
+		t.Fatalf("the diff is not shown as a change: %q", diff)
+	}
 	writeFile(t, dir, "raw.bin", "\x00\xff")
 	tree, err = gitStatus(dir)
 	if err != nil {
@@ -170,7 +173,7 @@ func TestGitDiffTracksEditsAndShowsNewFiles(t *testing.T) {
 	}
 	bin := tree.Files[slices.IndexFunc(tree.Files, func(f gitFile) bool { return f.Path == "raw.bin" })]
 	diff, _, err = gitDiff(tree.Root, bin)
-	if err != nil || !strings.Contains(diff, "Binary file") {
+	if err != nil || !strings.Contains(diff, "Binary file") || gitPatch(diff) != nil {
 		t.Fatalf("binary diff = %q, %v", diff, err)
 	}
 }
@@ -196,6 +199,10 @@ func TestGitDiffIsCutAtTheLimit(t *testing.T) {
 	}
 	if !cut || len(diff) > gitDiffLimit {
 		t.Fatalf("cut=%v len=%d", cut, len(diff))
+	}
+	// Half a hunk is not a change: the page keeps the text it has.
+	if gitPatch(diff) != nil {
+		t.Fatal("a cut diff is shown as a whole change")
 	}
 }
 

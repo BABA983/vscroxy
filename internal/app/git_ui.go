@@ -9,6 +9,7 @@ import (
 	"github.com/baba983/vscroxy/locales"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
@@ -331,13 +332,33 @@ func (a *app) gitBody(active bool) {
 						ui.Show(observeValue(func() bool { return a.git.diffCut }), func() {
 							uikit.Meta(locales.GitDiffIsCutAt1Mib())
 						})
-						uikit.TextArea(bindField(&a.git.diff), locales.GitDiff()).ReadOnly(true).
-							Key("git-diff-"+file.Path).
-							Style(s.Font(uikit.FontMono), s.Grow(1), s.MinHeight(0), s.Width(s.Fill))
+						ui.DynamicOn(observeField(&a.git.diff).Get, func(text string) {
+							if diff := gitPatch(text); diff != nil {
+								uikit.DiffView(diff).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill))
+								return
+							}
+							uikit.TextArea(bindField(&a.git.diff), locales.GitDiff()).ReadOnly(true).
+								Key("git-diff-"+file.Path).
+								Style(s.Font(uikit.FontMono), s.Grow(1), s.MinHeight(0), s.Width(s.Fill))
+						})
 					})
 				})
 		})
 	})
+}
+
+// gitPatch is the diff of one file as added and removed lines, or nil for a
+// text that holds none: a binary file, a change of mode alone, a note, or a
+// diff cut in the middle.
+func gitPatch(text string) *editor.DiffState {
+	files, err := editor.ParsePatch(text)
+	if err != nil || len(files) != 1 || len(files[0].Hunks) == 0 {
+		return nil
+	}
+	diff := &editor.DiffState{Layout: editor.DiffUnified, Wrap: true,
+		Font: editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}, Theme: uikit.EditorThemeFor(false)}
+	diff.SetPatch(files[0])
+	return diff
 }
 
 // gitProblem is the page without a repository: missing git, or a folder to
