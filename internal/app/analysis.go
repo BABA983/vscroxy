@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 // content is the compared part of a capture, in the part names the selector
@@ -273,6 +274,19 @@ func (s *captureAnalysis) compareRows(left, right flow, labels [2]string, split 
 		}
 		return compareKey{l.id, r.id, s.part, s.swapped, layoutNow()}
 	}
+	// The toolbar stands outside, so its controls keep the focus.
+	ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
+		uikit.SelectLabels(bindField(&s.part), []string{"Response body", "Response headers", "Request body", "Request headers"}, optionLabel).
+			Label(locales.CompareContent()).Style(style.Width(165), style.Height(uikit.HeightRow), style.Radius(uikit.RadiusControl))
+		if open != nil {
+			uikit.SecondaryButton(locales.OpenInDiff()).OnClick(act(open))
+		}
+		swapSidesButton().OnClick(act(func() { s.swapped = !s.swapped }))
+		diffLayoutSwitch(&s.diff)
+		if export != nil {
+			uikit.SecondaryButton(locales.ExportUnifiedDiff()).OnClick(act(export))
+		}
+	})
 	ui.DynamicOn(derive(key).Get, func(key compareKey) {
 		left, right := left, right
 		labs := labels
@@ -280,27 +294,6 @@ func (s *captureAnalysis) compareRows(left, right flow, labels [2]string, split 
 			left, right = right, left
 			labs[0], labs[1] = labs[1], labs[0]
 		}
-		ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
-			uikit.SelectLabels(bindField(&s.part), []string{"Response body", "Response headers", "Request body", "Request headers"}, optionLabel).
-				Label(locales.CompareContent()).Style(style.Width(165), style.Height(uikit.HeightRow), style.Radius(uikit.RadiusControl))
-			if open != nil {
-				uikit.SecondaryButton(locales.OpenInDiff()).OnClick(act(open))
-			}
-			uikit.SecondaryButton(locales.SwapSides()).OnClick(act(func() { s.swapped = !s.swapped }))
-			uikit.SecondaryButton(locales.Split()).OnClick(act(func() {
-				if s.diff != nil {
-					s.diff.Layout = editor.DiffSplit
-				}
-			}))
-			uikit.SecondaryButton(locales.Unified()).OnClick(act(func() {
-				if s.diff != nil {
-					s.diff.Layout = editor.DiffUnified
-				}
-			}))
-			if export != nil {
-				uikit.SecondaryButton(locales.ExportUnifiedDiff()).OnClick(act(export))
-			}
-		})
 		s.diff = &editor.DiffState{Old: editor.NewBuffer(diffContent(left, s.part)), New: editor.NewBuffer(diffContent(right, s.part)),
 			Layout: key.layout, SplitPercent: *split}
 		s.pair, s.diffPart = [2]int{key.left, key.right}, s.part
@@ -320,4 +313,23 @@ func (s *captureAnalysis) compareRows(left, right flow, labels [2]string, split 
 		uikit.DiffView(s.diff).Style(uikit.FillHeight(fillTextHeight), style.Width(style.Fill))
 		*split = s.diff.SplitPercent
 	})
+}
+
+func swapSidesButton() ui.Element {
+	return uikit.IconButton(locales.SwapSides(), locales.SwapSides(), lucide.ArrowLeftRight())
+}
+
+// diffLayoutSwitch chooses how the comparison in diff is laid out.
+func diffLayoutSwitch(diff **editor.DiffState) {
+	layout := following(func() int {
+		if *diff == nil {
+			return int(editor.DiffSplit)
+		}
+		return int((*diff).Layout)
+	}, func(layout int) {
+		if *diff != nil {
+			(*diff).Layout = editor.DiffLayout(layout)
+		}
+	})
+	uikit.Segmented(layout, locales.Split(), locales.Unified()).Label(locales.View())
 }

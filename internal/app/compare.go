@@ -459,32 +459,27 @@ func (a *app) compareModal() {
 					return strings.Join([]string{strconv.Itoa(int(s.part)), strconv.FormatBool(s.raw), left.target.label(),
 						right.target.label(), strconv.FormatBool(s.swapped), strconv.Itoa(int(layout))}, "|")
 				}
-				ui.DynamicOn(derive(key).Get, func(key string) {
-					ui.Row().Style(style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
-						uikit.MenuSelect(s.part.label(), func(m *ui.Menu) {
+				ui.Row().Style(style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
+					ui.DynamicOn(observeField(&s.part).Get, func(part comparePartKind) {
+						uikit.MenuSelect(part.label(), func(m *ui.Menu) {
 							for _, part := range comparePartOptions {
 								m.Item(part.label()).OnClick(act(func() {
 									s.part = part
 								}))
 							}
 						}).Label(locales.CompareContent()).Style(style.Width(165), style.Height(uikit.HeightRow), style.Radius(uikit.RadiusControl))
+					})
+					ui.DynamicOn(observeField(&s.raw).Get, func(raw bool) {
 						label, tip := locales.CompareNormalized(), locales.CompareNormalizedTip()
-						if s.raw {
+						if raw {
 							label, tip = locales.CompareRaw(), locales.CompareRawTip()
 						}
 						uikit.Tip(uikit.SecondaryButton(label), tip).OnClick(act(func() { s.raw = !s.raw }))
-						uikit.SecondaryButton(locales.SwapSides()).OnClick(act(func() { s.swapped = !s.swapped }))
-						uikit.SecondaryButton(locales.Split()).OnClick(act(func() {
-							if s.diff != nil {
-								s.diff.Layout = editor.DiffSplit
-							}
-						}))
-						uikit.SecondaryButton(locales.Unified()).OnClick(act(func() {
-							if s.diff != nil {
-								s.diff.Layout = editor.DiffUnified
-							}
-						}))
 					})
+					swapSidesButton().OnClick(act(func() { s.swapped = !s.swapped }))
+					diffLayoutSwitch(&s.diff)
+				})
+				ui.DynamicOn(derive(key).Get, func(key string) {
 					ui.Row().Style(style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceL)).Children(func() {
 						for i := range 2 {
 							e := s.exchange(i)

@@ -3882,14 +3882,20 @@ func (a *app) sourcesRows(query *ui.Signal[string]) {
 		})
 }
 
+// starButton adds a favorite or removes it; a kept one stands on the chosen
+// wash.
+func starButton(label, tip string, starred bool) ui.Element {
+	return uikit.RowIconButton(label, tip, lucide.Star()).Checked(starred).Style(style.TextColor(uikit.P.Faint),
+		style.When(starred, style.TextColor(uikit.P.Foreground), style.Background(uikit.WashChosen)), style.Hover(style.TextColor(uikit.P.Foreground)))
+}
+
 func (a *app) favoriteDomainButton(host string) {
 	ui.DynamicOn(derive(func() bool { return slices.Contains(a.favoriteDomains, host) }).Get, func(saved bool) {
 		label := locales.FavoriteDomain(host)
 		if saved {
 			label = locales.UnfavoriteDomain(host)
 		}
-		uikit.RowIconButton(label, label, lucide.Star()).Checked(saved).Style(style.TextColor(uikit.P.Faint),
-			style.When(saved, style.TextColor(uikit.P.Foreground), style.Background(uikit.WashChosen)), style.Hover(style.TextColor(uikit.P.Foreground))).OnClick(act(func() {
+		starButton(label, label, saved).OnClick(act(func() {
 			if saved {
 				a.favoriteDomains = slices.DeleteFunc(a.favoriteDomains, func(s string) bool { return s == host })
 			} else {

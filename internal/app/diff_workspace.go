@@ -323,7 +323,7 @@ func (a *app) diffWorkspace(left, right flow) {
 					changed()
 				}
 			})
-			ui.Segmented(side, locales.Request(), locales.Response()).Label(locales.Part())
+			uikit.Segmented(side, locales.Request(), locales.Response()).Label(locales.Part())
 			section := ui.NewSignal(s.diffSection)
 			ui.Watch(section.Get, func(v, _ int) {
 				if v != s.diffSection {
@@ -331,7 +331,7 @@ func (a *app) diffWorkspace(left, right flow) {
 					changed()
 				}
 			})
-			ui.Segmented(section, locales.Headers(), locales.Body(), locales.Both()).Label(locales.CompareContent())
+			uikit.Segmented(section, locales.Headers(), locales.Body(), locales.Both()).Label(locales.CompareContent())
 			uikit.Label(locales.View())
 			view := a.workspaceDiffView()
 			layoutSignal := ui.NewSignal(view)
@@ -341,8 +341,8 @@ func (a *app) diffWorkspace(left, right flow) {
 					changed()
 				}
 			})
-			ui.Segmented(layoutSignal, locales.SideBySide(), locales.Unified()).Label(locales.View())
-			uikit.SecondaryButton(locales.SwapSides()).OnClick(act(func() {
+			uikit.Segmented(layoutSignal, locales.SideBySide(), locales.Unified()).Label(locales.View())
+			swapSidesButton().OnClick(act(func() {
 				s.poolLeft, s.poolRight = s.poolRight, s.poolLeft
 				s.swapped = false
 				s.diffTextKey = ""

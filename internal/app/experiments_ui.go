@@ -408,12 +408,10 @@ func (a *app) experimentsView(inline bool) {
 			uikit.SecondaryButton(locales.ClearHistory()).
 				Disabled(observeValue(func() bool { return s.readOnly || len(s.log.Records) == 0 }).Get).
 				OnClick(act(func() { s.clearing = true }))
-			uikit.SecondaryButton(locales.Close()).OnClick(act(func() {
-				s.open = false
-				if inline {
-					a.showRequestWorkspace()
-				}
-			}))
+			// The page closes with its tab; only the dialog needs a button.
+			if !inline {
+				uikit.SecondaryButton(locales.Close()).OnClick(act(func() { s.open = false }))
+			}
 		})
 		ui.Show(observeValue(func() bool { return s.problem != "" }), func() {
 			uikit.Callout(uikit.CalloutDanger, observeField(&s.problem).Get, nil)
@@ -542,11 +540,11 @@ func (s *experimentWorkbench) isFavorite(id int) bool {
 
 func (s *experimentWorkbench) favoriteButton(id int) {
 	ui.DynamicOn(derive(func() bool { return s.isFavorite(id) }).Get, func(starred bool) {
-		label := "☆ " + locales.HistoryStar()
+		label := locales.HistoryStar()
 		if starred {
-			label = "★ " + locales.HistoryUnstar()
+			label = locales.HistoryUnstar()
 		}
-		uikit.Tip(uikit.SecondaryButton(label), locales.HistoryStarHint()).Disabled(s.readOnly).OnClick(act(func() {
+		starButton(label, label+"\n"+locales.HistoryStarHint(), starred).Disabled(s.readOnly).OnClick(act(func() {
 			if record := s.record(id); record != nil {
 				record.Favorite = !record.Favorite
 				s.persist()

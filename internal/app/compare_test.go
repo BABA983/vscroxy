@@ -9,6 +9,8 @@ import (
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
 )
 
 func TestCompareHeadersIgnoreCaseAndOrder(t *testing.T) {
@@ -121,6 +123,20 @@ func TestCompareRawToggleSwitchesTheDiffBuffers(t *testing.T) {
 	}
 	if !tt.HasText(locales.CompareRaw()) {
 		t.Fatalf("raw label missing: %v", tt.Texts())
+	}
+
+	// The layout is a choice that shows and that another side keeps.
+	for _, label := range []string{locales.Unified(), locales.SwapSides()} {
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	}
+	if chosen, ok := tt.AccessByRole(ui.RoleRadio, locales.Unified()); !ok || !chosen.Checked {
+		t.Fatalf("Unified is not shown as chosen: %+v", chosen)
+	}
+	if a.compare.diff.Layout != editor.DiffUnified || a.compare.diff.Old.String() != "Accept: text/plain\nZ-Trace: two" {
+		t.Fatalf("layout %v, left %q after a swap", a.compare.diff.Layout, a.compare.diff.Old.String())
 	}
 }
 
