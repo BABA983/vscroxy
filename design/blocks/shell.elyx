@@ -1123,7 +1123,7 @@ export right-column = frame {
   overflow: .clip,
   layout: {stack: {direction: .column, align-items: .start, item-gap: 0px}},
   fill: Colors.colors.window,
-  children: [modes, used, none, every, local],
+  children: [modes, used, none, missing, every, local],
 
   modes = frame {
     width: 100%,
@@ -1177,6 +1177,45 @@ export right-column = frame {
 
     label = text : Text.body {
       contents: "请求中的变量",
+      line-height: 0
+    }
+  }
+
+  missing = frame {
+    width: 100%,
+    height: 25px,
+    layout: {stack: {align-items: .center, item-gap: Sizes.space.s}},
+    padding: [0px, 23px, 0px, 16px],
+    display: .none,
+    children: [mark, label, why, add],
+
+    mark = frame {
+      width: 14px,
+      height: 14px,
+      layout: {stack: {align-items: .center, justify-content: .center}},
+      children: [label],
+
+      label = text : Text.meta {
+        contents: "!",
+        line-height: 0,
+        fill: Colors.colors.warning
+      }
+    }
+
+    label = text : Text.data-meta {
+      contents: "team",
+      line-height: 0
+    }
+
+    why = text : Text.meta {
+      contents: "未在任何作用域中定义",
+      width: 100%,
+      line-height: 0,
+      fill: Colors.colors.warning
+    }
+
+    add = text : Text.meta {
+      contents: "添加",
       line-height: 0
     }
   }

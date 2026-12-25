@@ -43,7 +43,7 @@ export editor = frame {
     height: Sizes.heights.page-row,
     layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
     padding: [0px, Sizes.insets.page-icon],
-    children: [locate, workspace, step-1, folder, step-2, name, preview, save, more],
+    children: [locate, workspace, step-1, folder, step-2, name, missing, preview, save, more],
 
     locate = frame : QuietButton.row-icon-button {
 
@@ -88,6 +88,10 @@ export editor = frame {
         contents: "Create project",
         line-height: 0
       }
+    }
+
+    missing = frame : QuietButton.row-warning {
+      display: .none
     }
 
     preview = frame : QuietButton.row-icon-button {
@@ -159,11 +163,25 @@ export editor = frame {
         width: 100%,
         layout: {stack: {align-items: .center, item-gap: 0px}},
         padding: [0px, Sizes.space.m],
-        children: [label],
+        children: [label, unknown],
 
         label = text : Text.data-body {
           contents: "https://api.example.com/v1/projects",
           line-height: 0
+        }
+
+        unknown = frame {
+          layout: {stack: {align-items: .center}},
+          corner-radius: Sizes.radii.control,
+          fill: opacity(Colors.colors.danger, 12%),
+          display: .none,
+          children: [label],
+
+          label = text : Text.data-body {
+            contents: "{{team}}",
+            line-height: 0,
+            fill: Colors.colors.danger
+          }
         }
       }
     }
@@ -1128,6 +1146,37 @@ export editor-stacked = frame {
 
       code = frame : CodeView.created {
         width: 100%
+      }
+    }
+  }
+}
+
+// The URL uses a name nothing defines: the name is red in place, and the
+// warning beside Save counts such names. The rows below do not move.
+export editor-unresolved = frame : editor {
+  left: 0px,
+  top: 780px,
+
+  crumbs {
+
+    missing {
+      display: .visible
+    }
+  }
+
+  url {
+
+    address {
+
+      url {
+
+        label {
+          contents: "https://api.example.com/v1/projects?team="
+        }
+
+        unknown {
+          display: .visible
+        }
       }
     }
   }

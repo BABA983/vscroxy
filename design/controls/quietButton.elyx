@@ -10,6 +10,7 @@ import "resources/icons/search.svg" as search
 import "resources/icons/activity.svg" as activity
 import "resources/marks/chevron.svg" as chevron-mark
 import "resources/icons/braces.svg" as braces-glyph
+import "resources/icons/triangle-alert.svg" as triangle-alert-glyph
 
 // ToolbarButton: a toolbar's action or toggle, quiet at rest.
 @variants(toolbar-hover, toolbar-pressed, toolbar-focus, toolbar-on, toolbar-on-hover, toolbar-disabled)
@@ -239,6 +240,52 @@ export row-icon-button-disabled = frame : row-icon-button {
   left: 192px,
   top: 144px,
   opacity: 0.5
+}
+
+// A warning among a row's actions, as the unresolved variables beside Save:
+// the icon and how many. Its tip says which.
+@variants(row-warning-hover, row-warning-pressed, row-warning-focus)
+export row-warning = frame {
+  left: 240px,
+  top: 144px,
+  height: Sizes.heights.row-action,
+  layout: {stack: {align-items: .center, item-gap: Sizes.space.xs}},
+  padding: [0px, Sizes.space.xs],
+  corner-radius: Sizes.radii.inner,
+  children: [glyph, count],
+
+  glyph = asset {
+    width: Sizes.icons.inline,
+    height: Sizes.icons.inline,
+    fill: Colors.colors.warning,
+    contents: triangle-alert-glyph
+  }
+
+  count = text {
+    contents: "1",
+    font-family: Sizes.families.ui,
+    font-size: Sizes.type-sizes.small,
+    line-height: 0,
+    fill: Colors.colors.warning
+  }
+}
+
+export row-warning-hover = frame : row-warning {
+  left: 288px,
+  top: 144px,
+  fill: Colors.colors.muted-hover
+}
+
+export row-warning-pressed = frame : row-warning {
+  left: 336px,
+  top: 144px,
+  fill: Colors.colors.muted-pressed
+}
+
+export row-warning-focus = frame : row-warning {
+  left: 384px,
+  top: 144px,
+  border: {color: Colors.colors.ring, width: Sizes.strokes.focus}
 }
 
 // ModeSwitch: which place the sidebar shows.

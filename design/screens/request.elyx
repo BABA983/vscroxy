@@ -123,3 +123,61 @@ export request-narrow = frame {
     }
   }
 }
+
+// The same request with a variable nothing defines: the warning beside Save
+// takes its room from the name, and nothing below moves.
+export request-unresolved = frame {
+  left: 0px,
+  top: 860px,
+  width: 1280px,
+  height: 800px,
+  overflow: .clip,
+  children: [shell, page],
+
+  shell = frame : Shell.window-request {
+    left: 0px,
+    top: 0px,
+    width: 100%,
+    height: 100%,
+
+    column {
+
+      pane {
+
+        none {
+          display: .none
+        }
+
+        missing {
+          display: .visible
+        }
+      }
+    }
+  }
+
+  page = frame : RequestEditor.editor-unresolved {
+    left: 223px,
+    top: 76px,
+    corner-radius: [Sizes.radii.panel, Sizes.radii.panel, Sizes.radii.panel, Sizes.radii.panel],
+
+    halves {
+
+      response {
+
+        views {
+
+          tabs {
+
+            tab-1 {
+
+              count {
+                contents: "1/2",
+                fill: Colors.colors.danger
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

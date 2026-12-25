@@ -59,7 +59,7 @@ elyx render screens/capture.elyx --ref capture --no-annotations --scale 2 --cont
 | 稿子 | Go |
 | --- | --- |
 | `controls/button.elyx` | `PrimaryButton`、`SecondaryButton`、`CompactButton`、`LinkButton`、`DestructiveButton` |
-| `controls/quietButton.elyx` | `ToolbarButton`、`IconButton`、`RowIconButton`、`MoreMenu`、`FooterButton`、`ModeSwitch`、`ChipButton`、`RowButton`、`ToolbarSelect`、`CompactToolbarSelect` |
+| `controls/quietButton.elyx` | `ToolbarButton`、`IconButton`、`RowIconButton`、`MoreMenu`、`FooterButton`、`ModeSwitch`、`ChipButton`、`RowButton`、`ToolbarSelect`、`CompactToolbarSelect`；`row-warning` 是请求名那一行的 `unresolvedVariables` |
 | `controls/toggle.elyx` | `Checkbox`、`OutlineCheckbox`、`Radio`、`CompactRadio`、`Switch` |
 | `controls/field.elyx` | `Input`、`Select`、`Combobox`、`SearchField`、`NumberField`、`TextArea` |
 | `controls/tab.elyx` | `Tabs`，数字、颜色和圆点写在 `Tab` 里 |
