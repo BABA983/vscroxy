@@ -193,6 +193,25 @@ func TestSnapshotText(t *testing.T) {
 	}
 }
 
+// scrollToward turns the wheel over the nearest area above label that moves it,
+// until label's middle is that much closer. It reports whether anything moved.
+func scrollToward(tt *ui.Tester, label string) bool {
+	from, ok := tt.Find(label)
+	if !ok {
+		return false
+	}
+	height := float32(tt.Image().Bounds().Dy())
+	x := from.X + from.W/2
+	for y := min(from.Y, height-8); y > 0; y -= 24 {
+		tt.Scroll(ui.Point{X: x, Y: y}, 0, 60)
+		tt.Frame()
+		if to, ok := tt.Find(label); !ok || to.Y != from.Y {
+			return ok
+		}
+	}
+	return false
+}
+
 // snapshotHasMenu checks a drawn menu item. Tester.Menu exposes the top-level
 // items; a submenu's label is drawn and visible through HasText.
 func snapshotHasMenu(tt *ui.Tester, label string) bool {
@@ -280,10 +299,19 @@ type snapshot struct {
 // opt-in image export. Keep this table the only source of scenes.
 func snapshotStates(t *testing.T) []snapshot {
 	t.Helper()
+	// click brings what it presses into view first, as a reader does: a scene
+	// is also drawn in the smallest window, where more of it scrolls.
 	click := func(label string) func(*testing.T, *ui.Tester) {
 		return func(t *testing.T, tt *ui.Tester) {
 			t.Helper()
-			if err := tt.Click(label); err != nil {
+			err := tt.Click(label)
+			for range 12 {
+				if err == nil || !scrollToward(tt, label) {
+					break
+				}
+				err = tt.Click(label)
+			}
+			if err != nil {
 				t.Fatal(err)
 			}
 		}

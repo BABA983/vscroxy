@@ -244,8 +244,15 @@ func (a *app) compareCapturesWith(left, right flow, open func()) {
 	})
 }
 
-// Each reader owns its diff buffers and position, including request documents.
+// compare fills a pane with a comparison, which scrolls in a short one.
 func (s *captureAnalysis) compare(left, right flow, labels [2]string, split *float32, open, export func()) {
+	uikit.FillScroll(ui.ScrollView(), 0, func() { s.compareRows(left, right, labels, split, open, export) })
+}
+
+// compareRows is the content of a comparison, for a uikit.FillScroll that holds
+// more than it. Each reader owns its diff buffers and position, including
+// request documents.
+func (s *captureAnalysis) compareRows(left, right flow, labels [2]string, split *float32, open, export func()) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	if s.part == "" {
@@ -316,7 +323,7 @@ func (s *captureAnalysis) compare(left, right flow, labels [2]string, split *flo
 		uikit.Meta(locales.ReadOnlyComparisonBodiesLimited()).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
 		s.diff.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 		s.diff.Theme = uikit.EditorThemeFor(false)
-		uikit.DiffView(s.diff).Style(style.Grow(1), style.Width(style.Fill))
+		uikit.DiffView(s.diff).Style(uikit.FillHeight(fillTextHeight), style.Width(style.Fill))
 		*split = s.diff.SplitPercent
 	})
 }

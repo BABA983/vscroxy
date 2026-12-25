@@ -287,6 +287,17 @@ func (a *app) desktopContent() {
 					}
 					split := uikit.SplitVerticalPercent(bindField(percent), table, dynamicDetail)
 					split.OnDragChange = w.resizing.Set
+					drafting := derive(func() bool {
+						f, ok := a.current()
+						return ok && a.draftFor(f) != nil
+					})
+					ui.Effect(func() {
+						limits := ui.SplitLimits{}
+						if drafting.Get() {
+							limits.SecondMin = draftDetailMinHeight
+						}
+						split.Limits(limits)
+					})
 					split.Reset(reset).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
 				}
 			})

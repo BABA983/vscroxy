@@ -47,6 +47,19 @@ const splitShare = 45
 // header cuts the table off at its top edge.
 const requestPaneMinHeight = 2*uikit.HeightTabs + uikit.HeightBar + 2*uikit.HeightRow + uikit.HeightControl + 2*uikit.HeightControlSmall
 
+// fillListHeight is the least a list with its detail beside it keeps in a
+// uikit.FillScroll: four rows. fillTextHeight is a log's or an editor's.
+const (
+	fillListHeight = 200
+	fillTextHeight = 120
+)
+
+// draftDetailMinHeight is the least the detail keeps under the list while a
+// capture is edited there. The draft adds a saved-request row, the URL bar and
+// the last send to the rows a capture has, and the response body still shows
+// two lines below them.
+const draftDetailMinHeight = 2*uikit.HeightPageRow + 5*uikit.HeightRow + uikit.HeightControl + 2*uikit.HeightControlSmall
+
 // responsePaneMinHeight is the least the response keeps when stacked: its tab
 // row and one row of the table or body beneath it.
 const responsePaneMinHeight = uikit.HeightPageRow + uikit.HeightRow

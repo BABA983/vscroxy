@@ -27,6 +27,28 @@ func PaneScroll() ui.Element {
 	return ui.ScrollView().Style(s.MarginEnd(-gutter), s.PaddingEnd(gutter))
 }
 
+// FillScroll is the body of a pane whose fixed rows stand above a part that
+// takes the room left, as a form over a list or an editor. scroll is the area
+// that holds it: PaneScroll, or ui.ScrollView in a pane with no side padding.
+// The part that takes the room asks for FillHeight.
+//
+// Without it, a part with Grow(1) and MinHeight(0) is squeezed to nothing as
+// the rows above it use the pane up, and a scroll area inside that part has no
+// height left to scroll in.
+func FillScroll(scroll ui.Element, gap float32, content func()) ui.Element {
+	scroll.Style(s.Grow(1), s.MinHeight(0))
+	room := scroll.Size()
+	return scroll.Children(func() {
+		ui.Column().Style(s.MinHeight(func() float32 { return room.Get().Height }), s.Shrink(0), s.Gap(gap)).Children(content)
+	})
+}
+
+// FillHeight is the height of the part of a FillScroll that takes the room
+// left: all of it, and never less than least, where the pane scrolls instead.
+func FillHeight(least float32) s.Attr {
+	return s.Of(s.Grow(1), s.Shrink(0), s.Height(least))
+}
+
 // DialogFooter holds a dialog's actions at its end. It has no rule above it:
 // the dialog's own gap and the actions' inset carry the separation, as they do
 // between every other pair of groups on the surface.

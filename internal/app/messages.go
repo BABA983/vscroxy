@@ -633,7 +633,7 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 
 	// The frame around the split keeps its size across a remake of what it
 	// holds, so a narrow pane's orientation is decided once.
-	frame := ui.Box().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Ref(&p.panes)
+	frame := ui.Column().Style(s.Grow(1), s.Shrink(0), s.Width(s.Fill)).Ref(&p.panes)
 	frameSize := p.panes.Size()
 	ui.Watch(frameSize.Get, func(size, before ui.Size) {
 		vertical := size.Width > 0 && size.Width < 640
@@ -726,9 +726,9 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 					})
 				}
 				if vertical {
-					uikit.SplitVertical(bindField(&p.rowHeight), first, second).Style(s.Grow(1))
+					uikit.SplitVertical(bindField(&p.rowHeight), first, second).Style(uikit.FillHeight(2 * fillListHeight))
 				} else {
-					uikit.Split(bindField(&p.split), first, second).Style(s.Grow(1))
+					uikit.Split(bindField(&p.split), first, second).Style(uikit.FillHeight(fillListHeight))
 				}
 			})
 		})

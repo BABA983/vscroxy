@@ -452,13 +452,16 @@ func (a *app) experimentsView(t *ui.Theme, inline bool) {
 						uikit.Meta(derive(func() string { return a.experimentSummary(r.ID) }).Get).Style(style.SingleLine(true))
 					}), derive(func() string { return a.experimentSummary(r.ID) }).Get),
 						func(m *ui.Menu) { actionMenu(m, a.runCompareActions(runTarget(r))) })
-				}).Select(sel).RowLabel(func(r experimentRecord) string { return locales.ExperimentNumber(r.ID) }).Style(style.Width(style.Fill))
+				}).Select(sel).RowLabel(func(r experimentRecord) string { return locales.ExperimentNumber(r.ID) }).Style(style.Width(style.Fill)).
+					Hidden(func() bool { return len(runs()) == 0 }) // An empty list has nothing to show the focus on.
 			})
 			ui.Divider()
-			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Padding(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-				ui.Show(func() bool { return len(runs()) == 0 && filtered() }, func() {
-					uikit.EmptyState(locales.NoMatches(), locales.NoRunsMatchFilters(), nil)
-				}, func() { a.experimentDetail(t) })
+			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Padding(t.Space(uikit.SpaceM))).Children(func() {
+				uikit.FillScroll(uikit.PaneScroll(), t.Space(uikit.SpaceM), func() {
+					ui.Show(func() bool { return len(runs()) == 0 && filtered() }, func() {
+						uikit.EmptyState(locales.NoMatches(), locales.NoRunsMatchFilters(), nil)
+					}, func() { a.experimentDetail(t) })
+				})
 			})
 		})
 	})
@@ -517,7 +520,7 @@ func (a *app) experimentDetail(t *ui.Theme) {
 			if s.reader == nil {
 				s.reader = &editor.State{Buffer: editor.NewBuffer(f.body(true)), ReadOnly: true, Label: locales.SourceSnapshotLabel(), NoScrollPastEnd: true}
 			}
-			requestCodeEditor(s.reader)
+			requestCodeEditor(s.reader).Style(uikit.FillHeight(fillTextHeight))
 		}
 	}, func() {
 		// The run and the tab are the detail's shape: a new one is a new
@@ -642,7 +645,7 @@ func (a *app) experimentRunDetail(t *ui.Theme, r *experimentRecord) {
 			}
 			s.reader = &editor.State{Buffer: editor.NewBuffer(text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.SentRequestSnapshot()}
 		}
-		requestCodeEditor(s.reader)
+		requestCodeEditor(s.reader).Style(uikit.FillHeight(fillTextHeight))
 	case 2:
 		s.compareSource(*r, &a.diffSplit)
 	case 1:
@@ -653,7 +656,7 @@ func (a *app) experimentRunDetail(t *ui.Theme, r *experimentRecord) {
 		// tab is made once, so the panes follow the field below it.
 		ui.DynamicOn(observeField(&s.ignore).Get, func(ignore string) {
 			if left := s.record(cmp.Or(s.left, s.log.Baseline)); left != nil && left.ID != r.ID {
-				s.comparison.compare(left.compared(ignore), r.compared(ignore), [2]string{fmt.Sprintf("Run #%d", left.ID), fmt.Sprintf("Run #%d", r.ID)}, &a.diffSplit, nil, nil)
+				s.comparison.compareRows(left.compared(ignore), r.compared(ignore), [2]string{fmt.Sprintf("Run #%d", left.ID), fmt.Sprintf("Run #%d", r.ID)}, &a.diffSplit, nil, nil)
 			} else {
 				uikit.EmptyState(locales.ChooseABaseline(), locales.ChooseAnotherRunAsLeft(), nil)
 			}
@@ -671,7 +674,7 @@ func (a *app) experimentRunDetail(t *ui.Theme, r *experimentRecord) {
 				}
 			})
 		}
-		requestCodeEditor(s.reader)
+		requestCodeEditor(s.reader).Style(uikit.FillHeight(fillTextHeight))
 	}
 }
 

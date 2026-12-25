@@ -230,7 +230,7 @@ func (s *experimentWorkbench) compareSource(r experimentRecord, split *float32) 
 	}
 	left, right := r.Source.Exchange.flow(), r.compared("")
 	left.id, right.id = 1, 2
-	s.sourceComparison.compare(left, right, [2]string{fmt.Sprintf("Source #%d · snapshot", r.Source.Exchange.ID), fmt.Sprintf("Experiment #%d", r.ID)}, split, nil, nil)
+	s.sourceComparison.compareRows(left, right, [2]string{fmt.Sprintf("Source #%d · snapshot", r.Source.Exchange.ID), fmt.Sprintf("Experiment #%d", r.ID)}, split, nil, nil)
 }
 
 func newDebugSource(f flow) *debugSource {

@@ -279,125 +279,127 @@ func (a *app) grpcEditor(t *ui.Theme, d *requestDocument) {
 		grpcTabRow(tab, locales.GrpcEditorTabPrefix(), []string{
 			locales.Message(), locales.Metadata(), locales.Auth(), locales.Schema2(), locales.Checks(), locales.Examples(),
 		}, width)
-		ui.Column().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
-			ui.Form(func() {
-				uikit.FormGroup(locales.Call(), func() {
-					uikit.FormRow(locales.Method(), "", "", func() {
-						field := uikit.Combobox(bindField(&d.grpcConfig.Method), collectionValues(func() []string {
-							if g := d.grpcState(); g.schema != nil {
-								return g.schema.methods
-							}
-							return nil
-						}))
-						field.Placeholder(locales.SelectServiceMethod()).Label(locales.GrpcMethod())
-						field.Style(style.Grow(1), style.MinWidth(0)).Disabled(derive(func() bool {
-							g := d.grpcState()
-							return d.composeWaiting || g.loading != nil
-						}).Get)
-						uikit.Tip(field.Element, locales.GrpcTransportHelp())
-					})
-					uikit.FormRow(locales.Deadline(), "", "", func() {
-						seconds := ui.NewSignal(cmp.Or(d.grpcConfig.TimeoutSeconds, 30))
-						ui.Watch(seconds.Get, func(v, _ int) {
-							if s := cmp.Or(v, 30); d.grpcConfig.TimeoutSeconds != s {
-								d.grpcConfig.TimeoutSeconds = s
-								changed()
-							}
-						})
-						sel := uikit.SelectLabels(uiLabelOf(seconds), []string{"10", "30", "60", "300", "3600"},
-							func(value string) string { return value + " s" })
-						sel.Label(locales.GrpcDeadlineSeconds()).Style(style.Width(uikit.WidthNarrow), style.Height(uikit.HeightControl)).
-							Disabled(waiting)
-						uikit.Tip(sel, locales.CallDeadlineInSecondsCancelling())
-					})
-					ui.Show(derive(func() bool {
-						_, err := d.grpcState().schema.method(d.grpcConfig.Method)
-						return err == nil
-					}),
-
-						func() {
-							uikit.Meta(derive(func() string {
-								g := d.grpcState()
-								method, err := g.schema.method(d.grpcConfig.Method)
-								if err != nil {
-									return ""
+		uikit.FillScroll(ui.ScrollView(), 0, func() {
+			ui.Column().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
+				ui.Form(func() {
+					uikit.FormGroup(locales.Call(), func() {
+						uikit.FormRow(locales.Method(), "", "", func() {
+							field := uikit.Combobox(bindField(&d.grpcConfig.Method), collectionValues(func() []string {
+								if g := d.grpcState(); g.schema != nil {
+									return g.schema.methods
 								}
-								return grpcMethodKind(method) + " · " + string(method.Input().FullName()) + " → " + string(method.Output().FullName())
-							}).Get).Style(style.SingleLine(true))
+								return nil
+							}))
+							field.Placeholder(locales.SelectServiceMethod()).Label(locales.GrpcMethod())
+							field.Style(style.Grow(1), style.MinWidth(0)).Disabled(derive(func() bool {
+								g := d.grpcState()
+								return d.composeWaiting || g.loading != nil
+							}).Get)
+							uikit.Tip(field.Element, locales.GrpcTransportHelp())
 						})
-				})
-			})
-		})
-		ui.Show(observeValue(func() bool { return g.problem != "" }), func() {
-			uikit.ErrorText(derive(func() string { return d.grpcState().problem }).Get).
-				Style(style.Padding(0, t.Space(uikit.SpaceL)), style.MaxHeight(55))
-		})
-		ui.Show(observeValue(func() bool { return g.loading != nil }), func() {
-			ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-				uikit.Meta(locales.LoadingSchema()).Style(style.Grow(1))
-				a.actionButton("request.grpc-cancel-discovery", locales.CancelDiscovery())
-			})
-		})
-		ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-			ui.DynamicOn(tab.Get, func(tab int) {
-				switch tab {
-				case 0:
-					// A running call adds the message row: the waiting state
-					// changes while the editor stays, so it is a binding, not
-					// a read made once when the tab was made.
-					ui.Show(observeField(&d.composeWaiting).Get, func() {
-						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-							ui.Spacer().Style(style.Grow(1))
-							a.actionButton("request.grpc-send-message", locales.SendMessage())
-							a.actionButton("request.grpc-finish", locales.FinishSending())
-						})
-					})
-					if method, err := g.schema.method(d.grpcConfig.Method); err == nil && method.IsStreamingClient() {
-						a.grpcSavedMessages(t, d, g)
-					}
-					jsonPayloadEditor(d.bodyTextField().editor(locales.GrpcRequestJson(), "json"))
-				case 1:
-					ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(waiting).Children(func() { a.headerEditor(d, t) })
-				case 2:
-					ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(waiting).Children(func() { a.authEditor(d, t) })
-				case 3:
-					uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Disabled(waiting).Children(func() {
-						uikit.Meta(locales.ImportProtoDescriptorSetOr())
-						ui.Form(func() {
-							uikit.FormGroup(locales.Schema2(), func() {
-								uikit.FormRow(locales.SchemaFile(), "", "", func() {
-									field := uikit.Input(bindField(&g.source)).Placeholder("/path/to/service.proto").Label(locales.GrpcSchemaFile())
-									field.Disabled(derive(func() bool { return d.grpcState().loading != nil }).Get)
-								})
-								uikit.FormRow(locales.IncludeRoots(), "", "", func() {
-									area := uikit.TextArea(bindField(&g.roots), locales.GrpcIncludeRoots()).Placeholder(locales.IncludeRootsOnePerLine())
-									area.Style(style.Height(50)).Disabled(derive(func() bool { return d.grpcState().loading != nil }).Get)
-								})
+						uikit.FormRow(locales.Deadline(), "", "", func() {
+							seconds := ui.NewSignal(cmp.Or(d.grpcConfig.TimeoutSeconds, 30))
+							ui.Watch(seconds.Get, func(v, _ int) {
+								if s := cmp.Or(v, 30); d.grpcConfig.TimeoutSeconds != s {
+									d.grpcConfig.TimeoutSeconds = s
+									changed()
+								}
 							})
-						})
-						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-							a.actionButton("request.grpc-import", locales.ImportSchema())
-							a.actionButton("request.grpc-reflect", locales.ReflectServices())
+							sel := uikit.SelectLabels(uiLabelOf(seconds), []string{"10", "30", "60", "300", "3600"},
+								func(value string) string { return value + " s" })
+							sel.Label(locales.GrpcDeadlineSeconds()).Style(style.Width(uikit.WidthNarrow), style.Height(uikit.HeightControl)).
+								Disabled(waiting)
+							uikit.Tip(sel, locales.CallDeadlineInSecondsCancelling())
 						})
 						ui.Show(derive(func() bool {
-							g := d.grpcState()
-							return g.schema != nil
+							_, err := d.grpcState().schema.method(d.grpcConfig.Method)
+							return err == nil
 						}),
 
 							func() {
 								uikit.Meta(derive(func() string {
-									if g := d.grpcState(); g.schema != nil {
-										return locales.GrpcMethods(len(g.schema.methods))
+									g := d.grpcState()
+									method, err := g.schema.method(d.grpcConfig.Method)
+									if err != nil {
+										return ""
 									}
-									return ""
-								}).Get)
+									return grpcMethodKind(method) + " · " + string(method.Input().FullName()) + " → " + string(method.Output().FullName())
+								}).Get).Style(style.SingleLine(true))
 							})
 					})
-				case 4:
-					ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(waiting).Children(func() { a.checksEditor(d, t) })
-				case 5:
-					ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(waiting).Children(func() { a.examplesEditor(d, t) })
-				}
+				})
+			})
+			ui.Show(observeValue(func() bool { return g.problem != "" }), func() {
+				uikit.ErrorText(derive(func() string { return d.grpcState().problem }).Get).
+					Style(style.Padding(0, t.Space(uikit.SpaceL)), style.MaxHeight(55))
+			})
+			ui.Show(observeValue(func() bool { return g.loading != nil }), func() {
+				ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					uikit.Meta(locales.LoadingSchema()).Style(style.Grow(1))
+					a.actionButton("request.grpc-cancel-discovery", locales.CancelDiscovery())
+				})
+			})
+			ui.Column().Style(style.Grow(1), style.Shrink(0), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				ui.DynamicOn(tab.Get, func(tab int) {
+					switch tab {
+					case 0:
+						// A running call adds the message row: the waiting state
+						// changes while the editor stays, so it is a binding, not
+						// a read made once when the tab was made.
+						ui.Show(observeField(&d.composeWaiting).Get, func() {
+							ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+								ui.Spacer().Style(style.Grow(1))
+								a.actionButton("request.grpc-send-message", locales.SendMessage())
+								a.actionButton("request.grpc-finish", locales.FinishSending())
+							})
+						})
+						if method, err := g.schema.method(d.grpcConfig.Method); err == nil && method.IsStreamingClient() {
+							a.grpcSavedMessages(t, d, g)
+						}
+						ui.Column().Style(uikit.FillHeight(fillTextHeight), style.Width(style.Fill)).Children(func() { jsonPayloadEditor(d.bodyTextField().editor(locales.GrpcRequestJson(), "json")) })
+					case 1:
+						ui.Column().Style(style.Width(style.Fill), uikit.FillHeight(fillListHeight)).Disabled(waiting).Children(func() { a.headerEditor(d, t) })
+					case 2:
+						ui.Column().Style(style.Width(style.Fill), uikit.FillHeight(fillListHeight)).Disabled(waiting).Children(func() { a.authEditor(d, t) })
+					case 3:
+						ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Disabled(waiting).Children(func() {
+							uikit.Meta(locales.ImportProtoDescriptorSetOr())
+							ui.Form(func() {
+								uikit.FormGroup(locales.Schema2(), func() {
+									uikit.FormRow(locales.SchemaFile(), "", "", func() {
+										field := uikit.Input(bindField(&g.source)).Placeholder("/path/to/service.proto").Label(locales.GrpcSchemaFile())
+										field.Disabled(derive(func() bool { return d.grpcState().loading != nil }).Get)
+									})
+									uikit.FormRow(locales.IncludeRoots(), "", "", func() {
+										area := uikit.TextArea(bindField(&g.roots), locales.GrpcIncludeRoots()).Placeholder(locales.IncludeRootsOnePerLine())
+										area.Style(style.Height(50)).Disabled(derive(func() bool { return d.grpcState().loading != nil }).Get)
+									})
+								})
+							})
+							ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+								a.actionButton("request.grpc-import", locales.ImportSchema())
+								a.actionButton("request.grpc-reflect", locales.ReflectServices())
+							})
+							ui.Show(derive(func() bool {
+								g := d.grpcState()
+								return g.schema != nil
+							}),
+
+								func() {
+									uikit.Meta(derive(func() string {
+										if g := d.grpcState(); g.schema != nil {
+											return locales.GrpcMethods(len(g.schema.methods))
+										}
+										return ""
+									}).Get)
+								})
+						})
+					case 4:
+						ui.Column().Style(style.Width(style.Fill), uikit.FillHeight(fillListHeight)).Disabled(waiting).Children(func() { a.checksEditor(d, t) })
+					case 5:
+						ui.Column().Style(style.Width(style.Fill), uikit.FillHeight(fillListHeight)).Disabled(waiting).Children(func() { a.examplesEditor(d, t) })
+					}
+				})
 			})
 		})
 	})

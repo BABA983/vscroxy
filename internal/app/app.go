@@ -5226,46 +5226,48 @@ var infoIcon = lucide.Info()
 func (a *app) connectionView(f flow) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-		if f.conn.error != "" {
-			uikit.Body(locales.StageFailed(cmp.Or(f.conn.errorStage, locales.Connection()))).Style(style.TextColor(style.Palette.Danger), style.Grow(1))
-		} else {
-			uikit.Hint(locales.ConnectionLogSnapshotAtCapture()).Style(style.Grow(1))
-		}
-		uikit.SecondaryButton(locales.CopyConnectionLog()).Disabled(f.conn.log == "").OnClick(func() {
-			c.WriteClipboard(f.conn.log)
-			a.done(locales.CopiedConnectionLog())
-		})
-	})
-	if f.conn.error != "" {
-		uikit.Tip(uikit.ErrorText(f.conn.error).Selectable().Style(style.MaxLines(3)), f.conn.error).Style(style.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM)))
-	}
-	if f.kind == "connect" {
-		// What decides whether the next connection is decrypted: the tunnel's
-		// own tab says what this one was, not what today's rules would do.
-		trust, trustColor := a.certificateStatus(t)
-		domain := locales.OffFor(hostOnly(f.host))
-		if a.inspectionConfig().Decrypts(f.host) {
-			domain = locales.OnFor(hostOnly(f.host))
-		}
-		app := locales.NoLocalExecutableWasRecorded()
-		if filepath.IsAbs(f.processPath) {
-			app = locales.OffFor(cmp.Or(f.process, filepath.Base(f.processPath)))
-			if a.appInspectionEnabled(f.processPath) {
-				app = locales.OnFor(cmp.Or(f.process, filepath.Base(f.processPath)))
+	uikit.FillScroll(ui.ScrollView(), 0, func() {
+		ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			if f.conn.error != "" {
+				uikit.Body(locales.StageFailed(cmp.Or(f.conn.errorStage, locales.Connection()))).Style(style.TextColor(style.Palette.Danger), style.Grow(1))
+			} else {
+				uikit.Hint(locales.ConnectionLogSnapshotAtCapture()).Style(style.Grow(1))
 			}
-		}
-		ui.Column().Style(style.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM))).Children(func() {
-			field(t, locales.Decryption(), domain)
-			field(t, locales.AppRule(), app)
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Padding(t.Space(uikit.SpaceHair), 0)).Children(func() {
-				uikit.Meta(locales.Trust()).Style(style.Width(96))
-				uikit.Tip(uikit.DataBody(trust).Style(style.TextColor(trustColor), style.Grow(1)), locales.SystemTrustIsNotProof())
+			uikit.SecondaryButton(locales.CopyConnectionLog()).Disabled(f.conn.log == "").OnClick(func() {
+				c.WriteClipboard(f.conn.log)
+				a.done(locales.CopiedConnectionLog())
 			})
 		})
-	}
-	log := cmp.Or(f.conn.log, locales.NoConnectionHistory())
-	uikit.TextArea(ui.NewSignal(log), locales.ConnectionLog()).ReadOnly(true).Style(style.Font(uikit.FontMono), style.Grow(1), style.Width(style.Fill))
+		if f.conn.error != "" {
+			uikit.Tip(uikit.ErrorText(f.conn.error).Selectable().Style(style.MaxLines(3)), f.conn.error).Style(style.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM)))
+		}
+		if f.kind == "connect" {
+			// What decides whether the next connection is decrypted: the tunnel's
+			// own tab says what this one was, not what today's rules would do.
+			trust, trustColor := a.certificateStatus(t)
+			domain := locales.OffFor(hostOnly(f.host))
+			if a.inspectionConfig().Decrypts(f.host) {
+				domain = locales.OnFor(hostOnly(f.host))
+			}
+			app := locales.NoLocalExecutableWasRecorded()
+			if filepath.IsAbs(f.processPath) {
+				app = locales.OffFor(cmp.Or(f.process, filepath.Base(f.processPath)))
+				if a.appInspectionEnabled(f.processPath) {
+					app = locales.OnFor(cmp.Or(f.process, filepath.Base(f.processPath)))
+				}
+			}
+			ui.Column().Style(style.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM))).Children(func() {
+				field(t, locales.Decryption(), domain)
+				field(t, locales.AppRule(), app)
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Padding(t.Space(uikit.SpaceHair), 0)).Children(func() {
+					uikit.Meta(locales.Trust()).Style(style.Width(96))
+					uikit.Tip(uikit.DataBody(trust).Style(style.TextColor(trustColor), style.Grow(1)), locales.SystemTrustIsNotProof())
+				})
+			})
+		}
+		log := cmp.Or(f.conn.log, locales.NoConnectionHistory())
+		uikit.TextArea(ui.NewSignal(log), locales.ConnectionLog()).ReadOnly(true).Style(style.Font(uikit.FontMono), uikit.FillHeight(fillTextHeight), style.Width(style.Fill))
+	})
 }
 
 // connPanel is the connection behind a flow: who talked to the proxy, where it
@@ -5391,9 +5393,11 @@ func (a *app) messages(f flow) {
 		return w
 	})
 
-	ui.DynamicOn(shape.Get, func(w window) {
-		f.streamEnd = w.end
-		a.messageUI.view(a, f, a.frames[f.id])
+	uikit.FillScroll(ui.ScrollView(), 0, func() {
+		ui.DynamicOn(shape.Get, func(w window) {
+			f.streamEnd = w.end
+			a.messageUI.view(a, f, a.frames[f.id])
+		})
 	})
 }
 
