@@ -701,9 +701,9 @@ func TestTabQuickPickScreenshots(t *testing.T) {
 	}
 }
 
-// The unresolved chip is the one line the request keeps under the URL, and it
-// opens the right sidebar's Variables view; the line itself is gone when every
-// name resolves.
+// The warning beside Save names what is unresolved and opens the right
+// sidebar's Variables view. It is gone when every name resolves, and the
+// editor below stays where it is.
 func TestUnresolvedVariablesChipOpensTheSidebar(t *testing.T) {
 	a, d := rightSidebarApp(t)
 	a.rightSidebar.open = false
@@ -711,9 +711,10 @@ func TestUnresolvedVariablesChipOpensTheSidebar(t *testing.T) {
 	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
-	chip := locales.VariablesUnresolved(1)
+	chip := locales.VariablesUnresolved(1, "missing")
+	editor := a.editorReqPane.Bounds().Y
 	if !tt.HasText(chip) {
-		t.Fatalf("the unresolved chip is missing: %v", tt.Texts())
+		t.Fatalf("the unresolved warning is missing: %v", tt.Texts())
 	}
 	if err := tt.Click(chip); err != nil {
 		t.Fatal(err)
@@ -728,12 +729,16 @@ func TestUnresolvedVariablesChipOpensTheSidebar(t *testing.T) {
 	d.setURL("https://api.example.com/v1/orders?token=abc")
 	tt.Frame()
 	if tt.HasText(chip) {
-		t.Fatal("the unresolved line stayed after every name resolved")
+		t.Fatal("the warning stayed after every name resolved")
+	}
+	if y := a.editorReqPane.Bounds().Y; y != editor {
+		t.Fatalf("the editor moved from %.0f to %.0f as the warning went", editor, y)
 	}
 	d.loadHeaders("X-Test: {{region}}", nil)
 	a.syncProblems()
 	tt.Frame()
-	if !tt.HasText(chip) || !tt.HasText("region") {
+	chip = locales.VariablesUnresolved(1, "region")
+	if !tt.HasText(chip) || !tt.HasExactText("region") {
 		t.Fatal("header diagnostics did not reach both readers without a workspace publication")
 	}
 	a.envs[0].Vars["region"] = "eu"

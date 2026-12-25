@@ -974,6 +974,7 @@ func (a *app) documentHeader() {
 					a.collectionBreadcrumb(d.composeCollection)
 				}
 				a.requestTitle(d)
+				a.unresolvedVariables(d)
 				ui.Show(derive(func() bool {
 					d.observeURL().Get()
 					return d.protocol == "" && !a.isWebSocket(d)
@@ -1032,12 +1033,11 @@ func (a *app) composeView() {
 	})
 }
 
-// composeDocument is one request's debugging screen: its bar, its variables
-// line, and the editor over the response.
+// composeDocument is one request's debugging screen: its bar, and the editor
+// over the response.
 func (a *app) composeDocument(d *requestDocument) {
 	ui.Column().Key(d.id).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
 		a.requestBar(d, nil)
-		a.requestVariablesPanel(d)
 		if d.requestPercent == 0 {
 			d.requestPercent = a.draftShare()
 		}
@@ -1398,27 +1398,36 @@ func (a *app) documentActions(d *requestDocument) []action {
 	}
 }
 
-func (a *app) requestVariablesPanel(d *requestDocument) {
+// unresolvedVariables warns, among the actions of the request's name, of the
+// names it uses that nothing defines, and opens the list of them. It is there
+// only while one is missing, in a row that keeps its height either way: typing
+// {{name}} does not move the editor below.
+func (a *app) unresolvedVariables(d *requestDocument) {
+	type missing struct {
+		count int
+		names string
+	}
 	variables := a.observeDocumentVariables(d)
-	missing := ui.NewMemo(func() int {
-		n := 0
+	ui.DynamicOn(ui.NewMemo(func() missing {
+		var names []string
 		for _, row := range variables() {
 			if row.Missing || row.Source == "Missing" {
-				n++
+				names = append(names, row.Name)
 			}
 		}
-		return n
-	})
-
-	// The right sidebar's Variables view already lists what the request uses;
-	// this line repeats only the one fact worth interrupting for. When every
-	// name resolves it takes no room at all.
-	ui.Show(func() bool { return missing.Get() > 0 }, func() {
-		ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, uikit.SpaceL), style.Align(style.Center)).Children(func() {
-			chip := uikit.CompactButton(func() string { return locales.VariablesUnresolved(missing.Get()) }).
-				Style(style.TextColor(style.Palette.Warning))
-			chip.OnClick(act(func() { a.showRightSidebarVariables() }))
-		})
+		return missing{len(names), strings.Join(names, ", ")}
+	}).Get, func(m missing) {
+		if m.count == 0 {
+			return
+		}
+		text := locales.VariablesUnresolved(m.count, m.names)
+		uikit.ToolbarButton(text, text, false).
+			Style(style.Height(uikit.HeightRowAction), style.Padding(0, uikit.SpaceXS), style.Gap(uikit.SpaceXS), style.Radius(uikit.RadiusInner), style.NoShrink(true)).
+			OnClick(act(func() { a.showRightSidebarVariables() })).
+			Children(func() {
+				ui.Icon(warningIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.Warning))
+				uikit.Small(strconv.Itoa(m.count)).Style(style.TextColor(style.Palette.Warning))
+			})
 	})
 }
 

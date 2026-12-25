@@ -4536,7 +4536,7 @@
   "variablesProblem": "变量（{path}）：{error}",
   "variablesSection": "\n\n变量：\n",
   "variablesStayAsWrittenAnd": "'{{variables}}' 保持原样，脚本不会运行；运行代码前请替换它们。",
-  "variablesUnresolved": "变量 · {count} 个未解析",
+  "variablesUnresolved": "{count} 个变量未解析：{names}",
   "vault": "保险库…",
   "vault2": "保险库",
   "vaultNameExists": "保险库名称“{name}”已存在；请重命名该变量。",

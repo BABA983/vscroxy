@@ -53518,16 +53518,16 @@ func (msgs Messages) VariablesStayAsWrittenAnd() string {
 	return Catalog.Format(msgs.locale, "variablesStayAsWrittenAnd", nil)
 }
 
-// VariablesUnresolved says "Variables · {count} unresolved"
+// VariablesUnresolved says "{count, plural, one {# unresolved variable} other {# unresolved variables}}: {names}"
 // in the language the app shows.
-func VariablesUnresolved(count int) string {
-	return Catalog.Say("variablesUnresolved", map[string]any{"count": count})
+func VariablesUnresolved(count int, names string) string {
+	return Catalog.Say("variablesUnresolved", map[string]any{"count": count, "names": names})
 }
 
-// VariablesUnresolved says "Variables · {count} unresolved"
+// VariablesUnresolved says "{count, plural, one {# unresolved variable} other {# unresolved variables}}: {names}"
 // in the language of msgs.
-func (msgs Messages) VariablesUnresolved(count int) string {
-	return Catalog.Format(msgs.locale, "variablesUnresolved", map[string]any{"count": count})
+func (msgs Messages) VariablesUnresolved(count int, names string) string {
+	return Catalog.Format(msgs.locale, "variablesUnresolved", map[string]any{"count": count, "names": names})
 }
 
 // Vault says "Vault…"

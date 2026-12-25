@@ -1044,7 +1044,7 @@ func snapshotStates(t *testing.T) []snapshot {
 		{name: "requests-url-variables", setup: func(a *app) {
 			draft(a)
 			a.composeURL = "{{baseUrl}}/projects?q={{query}}&page=1"
-		}, act: click("Request pane: Headers"), want: "Variables · 1 unresolved"},
+		}, act: click("Request pane: Headers"), want: "1 unresolved variable: query"},
 		{name: "requests-url-completion", setup: func(a *app) {
 			draft(a)
 			a.composeURL = ""

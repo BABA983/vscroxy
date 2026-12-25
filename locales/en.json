@@ -5296,6 +5296,9 @@
     "placeholders": {
       "count": {
         "type": "int"
+      },
+      "names": {
+        "type": "String"
       }
     }
   },
@@ -9001,7 +9004,7 @@
   "variablesCount": "Variables: {name}, {count}",
   "variablesNotSaved": "Variables not saved: {error}",
   "variablesStayAsWrittenAnd": "'{{variables}}' stay as written and scripts do not run; replace them before running the code.",
-  "variablesUnresolved": "Variables · {count} unresolved",
+  "variablesUnresolved": "{count, plural, one {# unresolved variable} other {# unresolved variables}}: {names}",
   "vault": "Vault…",
   "vault2": "Vault",
   "vaultSaved": "Vault saved · {count, plural, one {# secret} other {# secrets}}",
