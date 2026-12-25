@@ -669,11 +669,11 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 			if n := len(p.searchCache.errs); n > 0 {
 				note += locales.PayloadsUnreadable(n)
 			}
-			ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.MinHeight(uikit.HeightRow), s.Padding(0, uikit.SpaceL), s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 				uikit.Tip(uikit.Meta(note).Style(s.FontFeatures("tnum"), s.SingleLine(true)), note)
 				ui.Spacer()
 				ui.Show(observeValue(func() bool { return !p.follow }), func() {
-					uikit.SecondaryButton(locales.Latest()).OnClick(act(func() {
+					uikit.CompactButton(locales.Latest()).OnClick(act(func() {
 						p.follow = true
 					}))
 				})
