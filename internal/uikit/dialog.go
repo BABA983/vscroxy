@@ -29,6 +29,7 @@ func PaneScroll() ui.Element {
 // FillScroll is the body of a pane whose fixed rows stand above a part that
 // takes the room left, as a form over a list or an editor. scroll is the area
 // that holds it: PaneScroll, or ui.ScrollView in a pane with no side padding.
+// Its whole height is the room, so a rule above it goes on a column around it.
 // The part that takes the room asks for FillHeight.
 //
 // Without it, a part with Grow(1) and MinHeight(0) is squeezed to nothing as

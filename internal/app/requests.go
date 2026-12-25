@@ -1035,7 +1035,6 @@ func (a *app) composeView() {
 // composeDocument is one request's debugging screen: its bar, its variables
 // line, and the editor over the response.
 func (a *app) composeDocument(d *requestDocument) {
-	c := ui.Current()
 	ui.Column().Key(d.id).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
 		a.requestBar(d, nil)
 		a.requestVariablesPanel(d)
@@ -1087,32 +1086,20 @@ func (a *app) composeDocument(d *requestDocument) {
 			// The same rule as the inspector's panes: side by side while there is
 			// room for both, stacked in a narrow column.
 			if a.requestSidesStacked() {
-				split := func() {
-					uikit.SplitVerticalPercent(percent, request, response).Reset(a.draftShare()).
-						Limits(ui.SplitLimits{FirstMin: requestPaneMinHeight, SecondMin: responsePaneMinHeight}).Element.
-						Key("request-editor").Style(style.Grow(1), style.MinHeight(0))
-				}
-				// A zoomed window too short for both panes scrolls the page
-				// rather than squeezing the request editor to its tab row. The
-				// room is measured on a holder both faces fill, so the choice
-				// does not move what it measures.
-				holder := ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.BorderWidth(uikit.HairlineWidth, 0, 0, 0), style.BorderColor(uikit.P.Border))
-				holderSize := a.workbench.layoutSize(holder.Size())
-				holder.Children(func() {
-					ui.Show(func() bool {
-						h := holderSize.Get().Height
-						return c.Zoom() > 1 && h > 0 && h < requestPaneMinHeight+responsePaneMinHeight
-					},
-
-						func() {
-							ui.ScrollView().Key("request-editor-scroll").Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).
-								Label(locales.RequestInspector()).Children(func() {
-								ui.Column().Key("request-editor-page").Style(style.Width(style.Fill), style.Height(requestPaneMinHeight+responsePaneMinHeight)).Children(split)
-							})
-						}, func() {
-							uikit.SplitVerticalPercent(percent, request, response).Reset(a.draftShare()).Element.
-								Style(style.Grow(1))
+				// The panes keep enough to work in, the request over the
+				// response's share. A column too short for both, as over an
+				// open bottom panel, scrolls, and shows what a send brings.
+				ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.BorderWidth(uikit.HairlineWidth, 0, 0, 0), style.BorderColor(uikit.P.Border)).Children(func() {
+					uikit.FillScroll(ui.ScrollView().Label(locales.RequestInspector()), 0, func() {
+						split := uikit.SplitVerticalPercent(percent, request, response)
+						split.Reset(a.draftShare()).Limits(ui.SplitLimits{FirstMin: requestPaneMinHeight, SecondMin: responsePaneMinHeight}).
+							Style(uikit.FillHeight(requestPaneMinHeight + uikit.HeightPageRow + fillTextHeight))
+						ui.Watch(observeValue(func() bool { return d.composeWaiting }).Get, func(waiting, was bool) {
+							if was && !waiting {
+								split.SecondPane.ScrollIntoView(ui.ScrollIntoViewOptions{NearestContainer: true})
+							}
 						})
+					})
 				})
 				return
 			}
@@ -2438,7 +2425,6 @@ type bodyToolsKey struct {
 // requestEditor edits the request's parts; original, when set, reads the
 // captured request it came from in its own tab.
 func (a *app) requestEditor(d *requestDocument, f flow, selected *int) {
-	c := ui.Current()
 	if d.protocol == "Socket.IO" {
 		a.socketIOEditor(d)
 		return
@@ -2618,14 +2604,7 @@ func (a *app) requestEditor(d *requestDocument, f flow, selected *int) {
 			})
 		})
 	}
-	pane := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Ref(&a.editorReqPane)
-	// A zoomed window keeps the editor's table room even when the split
-	// around it is short; at 100% the pane takes the share it always did.
-	if ui.Untrack(c.Zoom) > 1 {
-		pane.Style(style.MinHeight(requestPaneMinHeight))
-	} else {
-		pane.Style(style.MinHeight(0))
-	}
+	pane := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.MinHeight(0)).Ref(&a.editorReqPane)
 	paneSize := a.workbench.layoutSize(pane.Size())
 	pane.Children(func() {
 		type editorTab struct {

@@ -7231,6 +7231,41 @@ func TestShortInspectorShowsResponseAndRestoresSplit(t *testing.T) {
 	}
 }
 
+// A response moves the divider up to read it, but in the smallest window, where
+// the panes are stacked, the request keeps enough height to be edited. Over the
+// bottom panel there is less room than both panes need: they scroll, and the end
+// of a send shows its response.
+func TestStackedRequestKeepsItsHeight(t *testing.T) {
+	for _, console := range []bool{false, true} {
+		a := workspaceApp()
+		a.addDocument(savedRequest{URL: "https://example.com/items?q=1"}, "")
+		d := a.requestDocument
+		d.requestPercent = responsePercent
+		if console {
+			a.toggleConsole()
+		}
+		tt := newTester(t, a.view, mainWindowMinWidth, mainWindowMinHeight)
+		setLocale(t, tt, "en-US")
+		step(tt)
+		tt.Frame()
+		if !a.requestSidesStacked() {
+			t.Fatal("the panes are side by side")
+		}
+		top := a.editorReqPane.Bounds()
+		if top.H < requestPaneMinHeight {
+			t.Errorf("console %v: the request is %.0f high, want at least %d", console, top.H, requestPaneMinHeight)
+		}
+		d.composeWaiting = true
+		step(tt)
+		d.composeWaiting = false
+		step(tt)
+		tt.Frame()
+		if moved := a.editorReqPane.Bounds().Y < top.Y; moved != console {
+			t.Errorf("console %v: the end of a send scrolled the panes: %v", console, moved)
+		}
+	}
+}
+
 // The stacked inspector keeps its draggable divider, but the request side
 // stops at the height its header, tab row and one row need. The split clamps
 // the stored share every frame, whichever edge it is dragged toward.
