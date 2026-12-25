@@ -47,7 +47,7 @@ func misnamedButtons(tt *ui.Tester) map[string]string {
 				continue
 			}
 			held, shown := false, ""
-			for _, text := range texts[i+1:] {
+			for j, text := range texts[i+1:] {
 				box, ok := tt.Find(text)
 				if b := a.Bounds; !ok || box.X < b.X || box.Y < b.Y || box.X+box.W > b.X+b.W || box.Y+box.H > b.Y+b.H {
 					break
@@ -55,7 +55,7 @@ func misnamedButtons(tt *ui.Tester) map[string]string {
 				held = held || strings.Contains(spoken(a.Name), spoken(text)) || strings.Contains(spoken(a.Value), spoken(text))
 				// A label inside that repeats the name, as a tab's own close button.
 				held = held || strings.Contains(text, a.Name)
-				if shown == "" && !strings.HasPrefix(text, "Ctrl") && strings.IndexFunc(text, unicode.IsLetter) == 0 {
+				if shown == "" && !isShortcut(texts[i+j], text) && strings.IndexFunc(text, unicode.IsLetter) == 0 {
 					shown = text
 				}
 			}
@@ -65,6 +65,13 @@ func misnamedButtons(tt *ui.Tester) map[string]string {
 		}
 	}
 	return misnamed
+}
+
+// isShortcut reports whether text is a shortcut hint. On a Mac a keycap draws
+// its modifiers as a text of their own, before the key.
+func isShortcut(before, text string) bool {
+	return strings.HasPrefix(text, "Ctrl") || strings.HasPrefix(text, "Cmd+") ||
+		before != "" && strings.Trim(before, "⌘⇧⌥⌃") == ""
 }
 
 func spoken(text string) string { return strings.ToLower(strings.TrimSuffix(text, "…")) }
