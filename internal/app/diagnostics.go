@@ -488,7 +488,7 @@ func (a *app) diagnosticRow(i int, check diagnosticCheck, primary, expanded bool
 					}
 				})
 				if check.fix != "" {
-					button := uikit.SecondaryButton
+					button := uikit.SecondaryButton[string]
 					if primary {
 						button = uikit.PrimaryButton
 					}

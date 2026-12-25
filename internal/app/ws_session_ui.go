@@ -210,13 +210,13 @@ func (a *app) socketModal() {
 							uikit.SelectLabels(bindField(&s.encoding), []string{"Text", "Hex", "Base64"}, optionLabel).Label(locales.WebsocketMessageEncoding()).Style(style.Width(110))
 							uikit.Input(bindField(&s.message)).Placeholder(locales.TextHexBytesOrPadded()).Label(locales.WebsocketMessage()).
 								Style(style.Grow(1), style.MinWidth(0), style.Font(uikit.FontMono))
-							send := uikit.PrimaryButton(locales.SendText()).Disabled(derive(func() bool { return state() != "Connected" || s.sending }).Get)
-							send.Label(derive(func() string {
+							send := uikit.PrimaryButton(derive(func() string {
 								if s.encoding != "Text" {
 									return locales.SendBinary()
 								}
 								return locales.SendText()
-							}).Get).OnClick(act(func() {
+							}).Get).Disabled(derive(func() bool { return state() != "Connected" || s.sending }).Get)
+							send.OnClick(act(func() {
 								kind, data, err := websocket.TextMessage, []byte(s.message), error(nil)
 								switch s.encoding {
 								case "Hex":
@@ -362,7 +362,7 @@ func (a *app) socketModal() {
 						ui.Current().WriteClipboard(s.reader.Buffer.String())
 					}
 				})
-				uikit.SecondaryButton(locales.DisconnectClose()).Label(derive(func() string {
+				uikit.SecondaryButton(derive(func() string {
 					if !active() {
 						return locales.Close()
 					}

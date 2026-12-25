@@ -615,7 +615,7 @@ func TestSessionsAnnotateCompareAndReopenWithoutChangingLiveTraffic(t *testing.T
 	if a.requestDocument != nil && a.composeWaiting {
 		t.Fatal("browsing sessions sent an unrelated hidden draft")
 	}
-	click(locales.ReproBundleTip())
+	click(locales.ReproBundle())
 	if !strings.Contains(strings.Join(tt.Texts(), " "), locales.ReproShareWarning()) {
 		t.Fatal("repro bundle did not disclose retained notes and payloads")
 	}

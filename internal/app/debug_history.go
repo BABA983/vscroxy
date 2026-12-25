@@ -165,7 +165,7 @@ func (a *app) debugDrafts() {
 			uikit.Caption(locales.NoOpenDraftsForThis())
 		})
 		ui.For(drafts, func(d *requestDocument) *requestDocument { return d }, func(d *requestDocument) {
-			uikit.Tip(uikit.SecondaryButton(d.title()).Label(derive(func() string { return locales.OpenLinkedDraft(slices.Index(drafts(), d) + 1) }).Get), d.composeMethod+" "+d.composeURL).
+			uikit.Tip(uikit.SecondaryButton(d.title()).Label(derive(func() string { return locales.OpenLinkedDraft(slices.Index(drafts(), d) + 1) }).Get).Value(d.title()), d.composeMethod+" "+d.composeURL).
 				OnClick(act(func() {
 					a.activateDocument(d)
 					x.open = false

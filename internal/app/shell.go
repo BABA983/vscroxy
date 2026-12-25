@@ -76,7 +76,7 @@ func (a *app) barLeading() {
 // that opens the palette. It gives way before the tools do.
 func (a *app) commandButton() {
 	p := &uikit.P
-	b := uikit.ChipButton(locales.Commands2(), locales.SearchEveryActionCtrlCmd()).
+	b := uikit.ChipButton(locales.SearchRequestsTrafficAndCommands(), locales.SearchEveryActionCtrlCmd()).
 		Style(style.Width(320), style.Shrink(1), style.MinWidth(uikit.SpaceXXL*3), style.Gap(uikit.SpaceS),
 			style.Background(p.Background), style.Shadow(style.BoxShadow{Spread: uikit.HairlineWidth, Color: p.Border, Inset: true}),
 			style.Hover(style.Background(p.MutedHover)))
@@ -793,7 +793,7 @@ func footerChipRow(chip footerChip) {
 					ui.Icon(chevronIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
 				}
 			})
-		label.Style(style.TextColor(ink))
+		label.Style(style.TextColor(ink)).Value(chip.label)
 		if chip.panel != nil {
 			if chip.open != nil {
 				label.OnClick(act(chip.open))

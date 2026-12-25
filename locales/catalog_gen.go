@@ -19378,13 +19378,13 @@ func (msgs Messages) Auto() string {
 	return Catalog.Format(msgs.locale, "auto", nil)
 }
 
-// AutoSelect says "Auto-select"
+// AutoSelect says "Follow new requests"
 // in the language the app shows.
 func AutoSelect() string {
 	return Catalog.Say("autoSelect", nil)
 }
 
-// AutoSelect says "Auto-select"
+// AutoSelect says "Follow new requests"
 // in the language of msgs.
 func (msgs Messages) AutoSelect() string {
 	return Catalog.Format(msgs.locale, "autoSelect", nil)

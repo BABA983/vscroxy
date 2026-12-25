@@ -109,7 +109,7 @@ func TestSocketIODocumentEmitACKScopeAndPersistence(t *testing.T) {
 	if !strings.Contains(tt.Clipboard(), "73") {
 		t.Fatal("copy did not use selected response")
 	}
-	click("Cancel send")
+	click("Disconnect")
 	waitSocketIO(t, tt, func() bool { return !d.composeWaiting })
 	if v := s.snapshot(); v.state != "Disconnected" || len(v.owed) != 0 {
 		t.Fatalf("disconnect %+v", v)

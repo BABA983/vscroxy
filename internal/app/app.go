@@ -4329,7 +4329,7 @@ func (a *app) emptyCapture(view *captureView) {
 				}
 				// Prefer repairing the query, then the last useful scope. A search
 				// still reading bodies should not encourage clearing its filters.
-				button := uikit.PrimaryButton
+				button := uikit.PrimaryButton[string]
 				if key.problem != "" {
 					button(locales.EditCaptureSearch()).OnClick(a.groupAction(view, func() { a.search.Focus() }))
 					button = uikit.SecondaryButton
@@ -4377,7 +4377,7 @@ func (a *app) emptyCapture(view *captureView) {
 			return
 		}
 		title, hint := locales.ConnectClientToCapture(), locales.ListeningNoRequests(key.addr)
-		setup := uikit.PrimaryButton
+		setup := uikit.PrimaryButton[string]
 		if key.cleared {
 			title, hint = locales.WaitingAfterClear(), locales.ListeningAddr(key.addr)
 			setup = uikit.SecondaryButton

@@ -94,7 +94,7 @@ func TestActivityBrushFiltersWithoutLosingContext(t *testing.T) {
 	if !tt.HasText("Time: "+clock(100*time.Second)+"–"+clock(200*time.Second)) || !tt.HasText(locales.LastRequest(clock(300*time.Second))) {
 		t.Fatal("new traffic moved the selected timeline")
 	}
-	follow, ok := tt.Find("Auto-select")
+	follow, ok := tt.Find("Follow new requests")
 	if !ok {
 		t.Fatal("missing follow control")
 	}
@@ -104,7 +104,7 @@ func TestActivityBrushFiltersWithoutLosingContext(t *testing.T) {
 	}{{1, "+1"}, {99, "+99"}, {100, "99+"}} {
 		a.newRows = tc.count
 		step(tt)
-		button, _ := tt.Find("Auto-select")
+		button, _ := tt.Find("Follow new requests")
 		bars, _ := tt.Find("Activity time range")
 		if !tt.HasText(locales.AutoSelectNew(tc.label)) {
 			t.Fatalf("missing follow count %s", tc.label)

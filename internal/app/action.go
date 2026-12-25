@@ -236,11 +236,11 @@ func actionMenu(m *ui.Menu, actions []action) {
 }
 
 func (a *app) primaryActionButton(id, label string) ui.Element {
-	return a.globalActionButton(id, label, uikit.PrimaryButton)
+	return a.globalActionButton(id, label, uikit.PrimaryButton[string])
 }
 
 func (a *app) actionButton(id, label string) ui.Element {
-	return a.globalActionButton(id, label, uikit.SecondaryButton)
+	return a.globalActionButton(id, label, uikit.SecondaryButton[string])
 }
 
 // Share presentation only. A click resolves its target in the current context.

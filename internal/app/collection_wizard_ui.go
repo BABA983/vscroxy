@@ -422,7 +422,7 @@ func (a *app) collectionExamplesEditor() {
 			uikit.ToolbarButton(locales.ExamplesFor(g.name), g.template, observeValue(func() bool { return w.active == index }).Get).
 				Style(s.Width(s.Fill)).Children(func() {
 				uikit.Mono(observeValue(func() string { return g.method + " " + g.template }).Get).Style(s.SingleLine(true))
-			}).OnClick(act(func() { w.active = index }))
+			}).Value(g.method + " " + g.template).OnClick(act(func() { w.active = index }))
 			for _, i := range g.flows {
 				f := w.flows[i]
 				example := ui.NewSignal(w.examples[i])

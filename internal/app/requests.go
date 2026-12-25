@@ -915,6 +915,7 @@ func (a *app) requestTitle(d *requestDocument) {
 				}
 				return d.title()
 			})
+			button.Value(title.Get)
 			uikit.Body(title.Get).Style(style.FontWeight(uikit.WeightMedium), style.TextColor(style.Palette.Text), style.SingleLine(true), style.MinWidth(0), style.Grow(1))
 		})
 		button.OnClick(act(func() { a.startRequestRename(d) }))
@@ -1427,7 +1428,7 @@ func (a *app) requestVariablesPanel(d *requestDocument) {
 	// name resolves it takes no room at all.
 	ui.Show(func() bool { return missing.Get() > 0 }, func() {
 		ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, uikit.SpaceL), style.Align(style.Center)).Children(func() {
-			chip := uikit.CompactButton(func() string { return locales.VariablesUnresolved(missing.Get()) }).Label(locales.RequestVariables()).
+			chip := uikit.CompactButton(func() string { return locales.VariablesUnresolved(missing.Get()) }).
 				Style(style.TextColor(style.Palette.Warning))
 			chip.OnClick(act(func() { a.showRightSidebarVariables() }))
 		})
@@ -1933,7 +1934,11 @@ func (a *app) requestBar(d *requestDocument, more func()) ui.Element {
 			}
 			x := commandContext{a: a, requestCommandState: a.requestCommands(d)}
 			stop := x.action("request.cancel-send")
-			cancel := uikit.SecondaryButton(label).Label(locales.CancelSend()).Style(style.Width(cancelWidth), style.NoShrink(true))
+			name := label
+			if label == locales.Cancel() {
+				name = locales.CancelSend() // Says what it cancels, beside a dialog's Cancel.
+			}
+			cancel := uikit.SecondaryButton(label).Label(name).Style(style.Width(cancelWidth), style.NoShrink(true))
 			cancel.Disabled(!stop.enabled).OnClick(act(stop.run))
 			uikit.Tip(cancel, locales.StopWaitingCancellingDoesNot())
 		})
@@ -2946,7 +2951,7 @@ func (a *app) requestResponsePane(d *requestDocument, width float32) {
 				return locales.LastSend() + " · " + d.sent.Method + " " + draftTarget(d.sent.URL, d.observeURL().Get())
 			}).Get
 
-			attempt := uikit.ToolbarButton(locales.LastSendDetails(), locales.ShowTheFullDraftUrl(), false).
+			attempt := uikit.ToolbarButton(locales.LastSendDetails(), locales.ShowTheFullDraftUrl(), false).Value(label).
 				Style(style.Grow(1), style.MinWidth(0), style.Justify(style.Start)).Children(func() {
 				arrow := "›"
 				if d.lastAttemptOpen {
@@ -3290,11 +3295,11 @@ func (a *app) responseBody(d *requestDocument, width float32) {
 				uikit.RowIconButton(locales.ProtocolInsights(), locales.ProtocolInsights(), layersIcon).OnClick(act(func() { d.responseTab = resViewInsights }))
 				if hasSensitiveHeader(headers) {
 					ui.DynamicOn(reveal.Get, func(shown bool) {
-						label := locales.Reveal()
+						label, name := locales.Reveal(), locales.RevealCredentials()
 						if shown {
-							label = locales.Hide()
+							label, name = locales.Hide(), locales.HideCredentials()
 						}
-						uikit.Tip(uikit.CompactButton(label).Label(locales.RevealCredentials()), locales.CredentialsAreMaskedSoA()).
+						uikit.Tip(uikit.CompactButton(label).Label(name), locales.CredentialsAreMaskedSoA()).
 							OnClick(func() { reveal.Set(!shown) })
 					})
 				}

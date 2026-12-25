@@ -325,7 +325,7 @@ func TestShellKeepsItsControlsInsideTheWindow(t *testing.T) {
 				}
 				// The way to every command is a button with the
 				// shortcut, not a field.
-				field, ok := tt.Find("Commands")
+				field, ok := tt.Find("Search requests, traffic and commands")
 				if !ok || !tt.HasText(commandShortcut()) {
 					t.Fatalf("the command button is missing its shortcut: %v", field)
 				}
@@ -568,7 +568,7 @@ func TestTitleBarAndFooterShareOneGrid(t *testing.T) {
 			if !ok {
 				t.Fatal("the sidebar has no Traffic activity icon")
 			}
-			search, ok := tt.Find("Commands")
+			search, ok := tt.Find("Search requests, traffic and commands")
 			if !ok {
 				t.Fatal("the title bar has no command button")
 			}
@@ -1325,7 +1325,7 @@ func TestCaptureTableScrollsAndKeepsEachViewsPlace(t *testing.T) {
 	if err := tt.Click(row); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.Click("Auto-select"); err != nil {
+	if err := tt.Click("Follow new requests"); err != nil {
 		t.Fatal(err)
 	}
 	if !tt.HasText("api.example.com/capture/5001") {
@@ -3389,7 +3389,7 @@ func TestFooterActionsClearFilterAndFollow(t *testing.T) {
 	if a.autoSelect {
 		t.Fatal("a manual pick left Auto-select on")
 	}
-	click("Auto-select")
+	click("Follow new requests")
 	if !a.following() || a.picked != len(a.visible)-1 {
 		t.Fatal("the toolbar's Auto-select did not select the newest request")
 	}
@@ -3494,14 +3494,14 @@ func TestToolbarFollowIsIndependentOfRecording(t *testing.T) {
 	a.autoSelect = true
 	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
-	plain, ok := tt.Find("Auto-select")
-	if !ok || !tt.Checked("Auto-select") || !tt.HasText(locales.AutoSelectOn()) {
+	plain, ok := tt.Find("Follow new requests")
+	if !ok || !tt.Checked("Follow new requests") || !tt.HasText(locales.AutoSelectOn()) {
 		t.Fatalf("no Auto-select button: %q", tt.Texts())
 	}
-	if err := tt.Click("Auto-select"); err != nil {
+	if err := tt.Click("Follow new requests"); err != nil {
 		t.Fatal(err)
 	}
-	if tt.Checked("Auto-select") || !tt.HasText(locales.AutoSelectOff()) || !tt.HasText(locales.RecordingState()) {
+	if tt.Checked("Follow new requests") || !tt.HasText(locales.AutoSelectOff()) || !tt.HasText(locales.RecordingState()) {
 		t.Fatalf("stopping follow should leave recording on: %q", tt.Texts())
 	}
 	for _, tc := range []struct {
@@ -3510,7 +3510,7 @@ func TestToolbarFollowIsIndependentOfRecording(t *testing.T) {
 	}{{6, "Follow +6"}, {99, "Follow +99"}, {100, "Follow 99+"}} {
 		a.newRows = tc.count
 		step(tt)
-		if button, ok := tt.Find("Auto-select"); !ok || button != plain || !tt.HasText(tc.label) {
+		if button, ok := tt.Find("Follow new requests"); !ok || button != plain || !tt.HasText(tc.label) {
 			t.Fatalf("%d arrivals: want %q at %v, got %v", tc.count, tc.label, plain, button)
 		}
 	}
@@ -3518,11 +3518,11 @@ func TestToolbarFollowIsIndependentOfRecording(t *testing.T) {
 		t.Fatal(err)
 	}
 	step(tt)
-	if err := tt.Click("Auto-select"); err != nil {
+	if err := tt.Click("Follow new requests"); err != nil {
 		t.Fatal(err)
 	}
 	step(tt)
-	if !tt.Checked("Auto-select") || !tt.HasText(locales.RecordingPaused()) || a.pickedID != 2 {
+	if !tt.Checked("Follow new requests") || !tt.HasText(locales.RecordingPaused()) || a.pickedID != 2 {
 		t.Fatal("following should select the latest request without resuming recording")
 	}
 }
@@ -3534,7 +3534,7 @@ func TestAutoSelectFacesAreDistinct(t *testing.T) {
 	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	tt.Advance(400 * time.Millisecond)
-	button, ok := tt.Find("Auto-select")
+	button, ok := tt.Find("Follow new requests")
 	if !ok {
 		t.Fatalf("no Auto-select button: %q", tt.Texts())
 	}

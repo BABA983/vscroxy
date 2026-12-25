@@ -198,7 +198,7 @@ func (a *app) sessionsOpen(item *savedSession) {
 				a.reviewExport(locales.ExportSession2(), brand.Name+"-session.json", data, []string{locales.HistoryShareScope(strconv.Itoa(len(item.data.Flows)))})
 			}))
 			confirm := ui.NewSignal(false)
-			uikit.Tip(uikit.CompactButton(locales.ReproBundle()).Label(locales.ReproBundleTip()), locales.ReproBundleTip()).
+			uikit.Tip(uikit.CompactButton(locales.ReproBundle()), locales.ReproBundleTip()).
 				OnClick(func() { confirm.Set(true) })
 			uikit.ConfirmDialog(confirm, func() uikit.ConfirmOptions {
 				return uikit.ConfirmOptions{

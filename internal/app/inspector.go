@@ -2219,11 +2219,11 @@ func (a *app) headersSide(f flow, side int, links func(string, string, int, *ui.
 					}
 				}
 				if hasSensitiveHeader(headers) {
-					label := locales.Reveal()
+					label, name := locales.Reveal(), locales.RevealCredentials()
 					if shown {
-						label = locales.Hide()
+						label, name = locales.Hide(), locales.HideCredentials()
 					}
-					uikit.Tip(uikit.CompactButton(label).Label(locales.RevealCredentials()), locales.CredentialsAreMaskedSoA()).OnClick(act(func() {
+					uikit.Tip(uikit.CompactButton(label).Label(name), locales.CredentialsAreMaskedSoA()).OnClick(act(func() {
 						revealed.Set(!revealed.Peek())
 					}))
 				}

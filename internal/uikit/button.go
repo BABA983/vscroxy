@@ -79,14 +79,14 @@ const (
 
 // PrimaryButton is the one action a screen or dialog is for. Its face is ink,
 // and green is left to Success so a primary action never signals a pass.
-func PrimaryButton(label string) ui.Element {
+func PrimaryButton[V ui.StringValue](label V) ui.Element {
 	return PrimaryButtonState(label, ButtonRest)
 }
 
 // PrimaryButtonState draws the primary button with one of its faces. The
 // constructor still owns the geometry and label; only the theme's accent
 // colors change, so a plate shows exactly what the pointer would.
-func PrimaryButtonState(label string, state ButtonState) ui.Element {
+func PrimaryButtonState[V ui.StringValue](label V, state ButtonState) ui.Element {
 	b := filledRing(ui.PrimaryButton(label)).Style(s.Height(HeightControl), s.Padding(0, Scaled(ControlPaddingX)),
 		s.FontSize(Scaled(TextBody)), s.FontWeight(s.Weight(WeightMedium)), s.Radius(RadiusControl))
 	switch state {
@@ -130,7 +130,10 @@ func busyButton[B ui.BoolValue](b ui.Element, label string, busy B, ink s.Color)
 // button wash under the pointer, and 8 points of side room. It is as tall and
 // as round as PrimaryButton, so the two line up in one row. It reads the same on
 // the window, a panel or a selected row.
-func SecondaryButton(label string) ui.Element {
+//
+// A label that depends on the state is a binding, here as in PrimaryButton and
+// CompactButton. Label on the button changes only its spoken name, not the text.
+func SecondaryButton[V ui.StringValue](label V) ui.Element {
 	return secondary(label, HeightControl, RadiusControl, TextSmall)
 }
 

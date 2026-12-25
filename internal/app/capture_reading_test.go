@@ -68,7 +68,7 @@ func TestCaptureFollowCountsAllArrivalsAcrossFilters(t *testing.T) {
 	if !tt.HasText("Follow +2") || a.pickedID != 1 || !slices.Equal(visibleIDs(a), []int{1, 3}) {
 		t.Fatalf("picked %d, visible %v, arrivals %d", a.pickedID, visibleIDs(a), a.newRows)
 	}
-	if err := tt.Click("Auto-select"); err != nil {
+	if err := tt.Click("Follow new requests"); err != nil {
 		t.Fatal(err)
 	}
 	if !tt.HasText("Following") || a.newRows != 0 || a.pickedID != 3 {

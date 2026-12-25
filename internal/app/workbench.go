@@ -911,25 +911,26 @@ func (a *app) followButton(wide func() bool, labelWidth float32) {
 		return text
 	}
 	on := derive(a.following).Get
+	state := derive(func() string {
+		switch {
+		case a.following():
+			return locales.AutoSelectOn()
+		case a.newRows > 99:
+			return locales.AutoSelectNew("99+")
+		case a.newRows > 0:
+			return locales.AutoSelectNew("+" + strconv.Itoa(a.newRows))
+		default:
+			return locales.AutoSelectOff()
+		}
+	}).Get
 	b := uikit.ToolbarButton(locales.AutoSelect(), "", on).Checked(on).
 		Style(style.MinWidth(uikit.HeightControl), style.NoShrink(true), style.Padding(0, uikit.SpaceS),
 			style.Gap(uikit.SpaceXS), style.Justify(style.Center))
-	uikit.Tip(b, derive(tip).Get)
+	uikit.Tip(b.Value(state), derive(tip).Get)
 	b.Children(func() {
 		ui.Icon(followIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
 		ui.Show(wide, func() {
-			uikit.Caption(derive(func() string {
-				switch {
-				case a.following():
-					return locales.AutoSelectOn()
-				case a.newRows > 99:
-					return locales.AutoSelectNew("99+")
-				case a.newRows > 0:
-					return locales.AutoSelectNew("+" + strconv.Itoa(a.newRows))
-				default:
-					return locales.AutoSelectOff()
-				}
-			}).Get).Style(style.Width(labelWidth), style.NoWrap(true))
+			uikit.Caption(state).Style(style.Width(labelWidth), style.NoWrap(true))
 		})
 	})
 	b.OnClick(act(func() {
