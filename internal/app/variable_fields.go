@@ -175,10 +175,9 @@ func (a *app) attachVariablesArea(in *ui.TextAreaElement, value *string, sig ui.
 // mask hides every value, for a password or private-key field. An unresolved
 // name also carries the quick fixes offered by the Problems panel.
 func (a *app) variableTipBody(tip ui.Element, marks []variableMark, mask bool, set variableSet, collection string, closeCard func()) {
-	t := ui.Untrack(ui.Current().Theme)
 	uikit.TipSurface(tip)
 	tip.Style(s.Width(360)).Children(func() {
-		ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(s.Width(s.Fill), s.MaxHeight(400), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(s.Width(s.Fill), s.MaxHeight(400), s.Gap(uikit.SpaceXS)).Children(func() {
 			seen := map[string]bool{}
 			for i, mark := range marks {
 				if seen[mark.Ref.Name] {
@@ -188,7 +187,7 @@ func (a *app) variableTipBody(tip ui.Element, marks []variableMark, mask bool, s
 				if i > 0 {
 					ui.Box().Style(s.Height(1), s.Width(s.Fill), s.Background(uikit.P.Border))
 				}
-				ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
+				ui.Row().Style(s.Gap(uikit.SpaceXS), s.Align(s.Center)).Children(func() {
 					uikit.DataMeta("{{" + mark.Ref.Name + "}}").Style(s.TextColor(s.Palette.Text))
 					if mark.Defined {
 						uikit.Meta(mark.Hint.source()).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"))
@@ -218,7 +217,7 @@ func (a *app) variableLinks(collection, name string, set variableSet, closeCard 
 	h, known := set.hint(name)
 	target := variableTarget{Name: name, Collection: collection, Scope: scopeFromString(h.Scope), Defined: known}
 	link := func(label string, run func()) { uikit.LinkButton(label).OnClick(act(func() { closeCard(); run() })) }
-	ui.Row().Style(s.Gap(ui.Untrack(ui.Current().Theme).Space(uikit.SpaceM))).Children(func() {
+	ui.Row().Style(s.Gap(uikit.SpaceM)).Children(func() {
 		if edit := a.scopeEditor(h.Scope, name); edit != nil {
 			link(locales.Definition(), edit)
 		}
@@ -363,8 +362,6 @@ func (a *app) variablePopover(anchor *ui.TextInputElement, key string, value *st
 	if a.completionState == nil {
 		a.completionState = ui.NewSignal(a.varsComplete)
 	}
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	token := variableCompletionToken(key, a.varsComplete.start)
 	anchor.OnTextKey(func(k ui.TextKey) bool {
 		if !a.varsComplete.open || a.varsComplete.field != key {
@@ -424,7 +421,7 @@ func (a *app) variablePopover(anchor *ui.TextInputElement, key string, value *st
 		}
 	})
 	ui.PopoverBase(anchor.Element, open, func(panel ui.Element) {
-		surface := uikit.PopoverPanel(panel).Style(s.Width(320), s.Padding(t.Space(uikit.SpaceXS)), s.Height(derive(func() float32 {
+		surface := uikit.PopoverPanel(panel).Style(s.Width(320), s.Padding(uikit.SpaceXS), s.Height(derive(func() float32 {
 			a.completionState.Get()
 			items, _ := a.completionItems(value, set, header)
 			return min(float32(len(items))*uikit.HeightControl, 300)
@@ -444,7 +441,7 @@ func (a *app) variablePopover(anchor *ui.TextInputElement, key string, value *st
 				if header != nil {
 					row.KeepFocus()
 				}
-				row.Style(s.Justify(s.Start), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center),
+				row.Style(s.Justify(s.Start), s.Gap(uikit.SpaceXS), s.Align(s.Center),
 					// The keyboard's row takes the menus' 7% ink wash, not the
 					// primary fill: a suggestion list is a menu, and a solid
 					// ink row reads as a pressed button.

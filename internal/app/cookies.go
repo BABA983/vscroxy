@@ -962,7 +962,7 @@ func (a *app) clearCookieJar() {
 // cookieUndoRow is the one deletion this dialog can still take back. It sits
 // at the top of the list, in place of the toast the screen behind it would
 // otherwise show.
-func (a *app) cookieUndoRow(t *ui.Theme) {
+func (a *app) cookieUndoRow() {
 	m := &a.cookieUI
 	ui.Show(observeValue(func() bool { return m.undo != nil }), func() {
 		pending := m.undo
@@ -970,11 +970,11 @@ func (a *app) cookieUndoRow(t *ui.Theme) {
 			return uikit.Caption(derive(func() string { return locales.DeletedCookiesForDomain(pending.domain) }).Get)
 		}, func() {
 			uikit.LinkButton(locales.Undo()).OnClick(act(a.undoCookieDomain))
-		}).Style(style.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceL)), style.Radius(uikit.RadiusInner), style.Background(uikit.P.Window), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Border))
+		}).Style(style.Padding(uikit.SpaceS, uikit.SpaceL), style.Radius(uikit.RadiusInner), style.Background(uikit.P.Window), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Border))
 	})
 }
 
-func (a *app) cookiesModal(t *ui.Theme) {
+func (a *app) cookiesModal() {
 	c := ui.Current()
 	m := &a.cookieUI
 	open := bindField(&m.open)
@@ -1016,8 +1016,8 @@ func (a *app) cookiesModal(t *ui.Theme) {
 			ui.Show(observeValue(func() bool { return m.domainProblem != "" }), func() {
 				uikit.ErrorText(observeField(&m.domainProblem).Get)
 			})
-			a.cookieEditForm(t)
-			a.cookieUndoRow(t)
+			a.cookieEditForm()
+			a.cookieUndoRow()
 			ui.DynamicOn(derive(func() string { return a.cookieListKey() }).Get, func(string) {
 				items := a.requestCookies().snapshot()
 				groups := visibleCookieGroups(a.cookieGroups(items), m.domainText)
@@ -1040,9 +1040,9 @@ func (a *app) cookiesModal(t *ui.Theme) {
 						})
 					})
 				}, func() {
-					uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+					uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceL)).Children(func() {
 						for _, group := range groups {
-							ui.Column().Key("cookie-domain:"+group.domain).Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Radius(uikit.RadiusCard), style.Background(uikit.P.Window), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Border)).Children(func() {
+							ui.Column().Key("cookie-domain:"+group.domain).Style(style.Width(style.Fill), style.Gap(uikit.SpaceM), style.Padding(uikit.SpaceM, uikit.SpaceL), style.Radius(uikit.RadiusCard), style.Background(uikit.P.Window), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Border)).Children(func() {
 								uikit.TextActionRow(uikit.SpaceM, func() ui.Element {
 									return uikit.BodyStrong(group.domain)
 								}, func() {
@@ -1050,7 +1050,7 @@ func (a *app) cookiesModal(t *ui.Theme) {
 									uikit.RowIconButton(locales.ClearCookiesForDomain(group.domain), locales.ClearCookiesForDomain(group.domain), lucide.Trash()).
 										OnClick(act(func() { a.deleteCookieDomain(group.domain) }))
 								})
-								ui.Row().Style(style.Width(style.Fill), style.Wrap(true), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+								ui.Row().Style(style.Width(style.Fill), style.Wrap(true), style.Gap(uikit.SpaceS), style.Align(style.Center)).Children(func() {
 									for _, item := range group.items {
 										tip := locales.CookieChipTip(item.cookie.Name, cookieDots(item.cookie.Value), item.cookie.Path)
 										uikit.ChipButton(item.cookie.Name, tip).Key(item.key).Children(func() {
@@ -1116,16 +1116,16 @@ func (a *app) cookieListKey() string {
 
 // cookieEditForm is the add or edit card above the list: its domain, its
 // Set-Cookie line and the actions that keep or drop it.
-func (a *app) cookieEditForm(t *ui.Theme) {
+func (a *app) cookieEditForm() {
 	m := &a.cookieUI
 	ui.Show(observeField(&m.editing), func() {
 		showDomain := m.editKey == "" && m.editDomain == ""
-		ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Radius(uikit.RadiusCard), style.Background(uikit.P.Window), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Border)).Children(func() {
+		ui.Column().Style(style.Width(style.Fill), style.Gap(uikit.SpaceM), style.Padding(uikit.SpaceM, uikit.SpaceL), style.Radius(uikit.RadiusCard), style.Background(uikit.P.Window), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Border)).Children(func() {
 			title := locales.EditCookie()
 			if m.editKey == "" {
 				title = locales.AddCookie()
 			}
-			ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(style.Width(style.Fill), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 				uikit.BodyStrong(title).Style(style.Grow(1))
 				ui.Show(observeValue(func() bool { return m.editDomain != "" }), func() {
 					uikit.Meta(observeField(&m.editDomain).Get).Style(style.SingleLine(true))
@@ -1147,7 +1147,7 @@ func (a *app) cookieEditForm(t *ui.Theme) {
 				}
 			})
 			uikit.Hint(locales.CookieLineHint())
-			ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(style.Width(style.Fill), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 				ui.Show(observeValue(func() bool { return m.editKey != "" }), func() {
 					uikit.SecondaryButton(locales.Delete()).OnClick(act(a.deleteEditedCookie))
 				})

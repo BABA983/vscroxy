@@ -342,13 +342,13 @@ func searchReplaceSavedCopy(state *variableStateCopy, plan *plannedField) bool {
 
 // searchPreviewModal is the shared bulk-edit dialog with Replace All in its
 // footer. It is the same list and checkbox widget #44 uses for a rename.
-func (a *app) searchPreviewModal(t *ui.Theme) {
+func (a *app) searchPreviewModal() {
 	s := &a.searchAll.replace
 	if !s.open || !s.preview {
 		return // an open Replace field is not the bulk-edit preview
 	}
 	uikit.Modal(bindField(&s.open), locales.ReplaceAll(), func() {
-		a.bulkPreviewDialog(t, &s.bulkPreviewState, locales.ReplaceAll(),
+		a.bulkPreviewDialog(&s.bulkPreviewState, locales.ReplaceAll(),
 			locales.SearchReplaceCount(a.replaceableSearchCount()),
 			nil,
 			func(checked int) {

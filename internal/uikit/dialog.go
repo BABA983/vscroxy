@@ -23,8 +23,7 @@ func DialogColumn(width float32) ui.Element {
 // that padding, so a bar that always shows never covers a field's end. Leave
 // the width to it: a Width would hold it to the content's edge.
 func PaneScroll() ui.Element {
-	gutter := ui.Untrack(ui.Current().Theme).ScrollbarStyle.TrackWidth
-	return ui.ScrollView().Style(s.MarginEnd(-gutter), s.PaddingEnd(gutter))
+	return ui.ScrollView().Style(s.MarginEnd(-ScrollGutter), s.PaddingEnd(ScrollGutter))
 }
 
 // FillScroll is the body of a pane whose fixed rows stand above a part that
@@ -53,8 +52,7 @@ func FillHeight(least float32) s.Attr {
 // the dialog's own gap and the actions' inset carry the separation, as they do
 // between every other pair of groups on the surface.
 func DialogFooter() ui.Element {
-	t := ui.Untrack(ui.Current().Theme)
-	return ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceM)), s.Wrap(true), s.Align(s.Center), s.Justify(s.End), s.Padding(t.Space(SpaceL), 0, 0, 0))
+	return ui.Row().Style(s.Width(s.Fill), s.Gap(SpaceM), s.Wrap(true), s.Align(s.Center), s.Justify(s.End), s.Padding(SpaceL, 0, 0, 0))
 }
 
 // ModalFlush is a modal with no inset: its content owns the whole panel.
@@ -150,7 +148,6 @@ type ConfirmOptions struct {
 // closes, the focus goes back to the control that opened it.
 func ConfirmDialog(open *ui.Signal[bool], options func() ConfirmOptions) {
 	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	size := c.Size()
 	ui.Show(open, func() {
 		o := ui.Untrack(options)
@@ -168,12 +165,12 @@ func ConfirmDialog(open *ui.Signal[bool], options func() ConfirmOptions) {
 				panel := ui.Column().Role(ui.RoleAlertDialog).Label(o.Title).Description(confirmDescription(o)).
 					Style(s.Width(func() float32 { return min(DialogConfirm, max(0, size.Get().Width-2*WindowMargin)) }),
 						s.MaxHeight(func() float32 { return max(0, size.Get().Height-2*WindowMargin) }),
-						s.Overflow(s.Clip), s.Padding(t.Space(SpaceL), t.Space(SpaceXL)), s.Gap(t.Space(SpaceM)), s.Radius(RadiusDialog), s.Background(P.Background),
+						s.Overflow(s.Clip), s.Padding(SpaceL, SpaceXL), s.Gap(SpaceM), s.Radius(RadiusDialog), s.Background(P.Background),
 						ShadowDialog.Attr(hairline))
 				panel.Children(func() {
-					ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceM)), s.Align(s.Start)).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Gap(SpaceM), s.Align(s.Start)).Children(func() {
 						if icon, ink, ok := confirmIcon(o.Severity); ok {
-							ui.Icon(icon).Style(s.Width(IconLarge), s.Height(IconLarge), s.NoShrink(true), s.TextColor(ink), s.Margin(t.Space(SpaceHair), 0, 0, 0))
+							ui.Icon(icon).Style(s.Width(IconLarge), s.Height(IconLarge), s.NoShrink(true), s.TextColor(ink), s.Margin(SpaceHair, 0, 0, 0))
 						}
 						BodyStrong(o.Title).Style(s.Grow(1), s.MinWidth(0))
 					})
@@ -183,7 +180,7 @@ func ConfirmDialog(open *ui.Signal[bool], options func() ConfirmOptions) {
 					if o.Detail != "" {
 						Hint(o.Detail)
 					}
-					ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceM)), s.Wrap(true), s.Align(s.Center), s.Justify(s.End), s.Padding(t.Space(SpaceS), 0, 0, 0)).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Gap(SpaceM), s.Wrap(true), s.Align(s.Center), s.Justify(s.End), s.Padding(SpaceS, 0, 0, 0)).Children(func() {
 						if o.Secondary != "" {
 							SecondaryButton(o.Secondary).OnClick(choose(o.OnSecondary))
 						}

@@ -78,8 +78,6 @@ type DocumentTabsOptions struct {
 // The new-tab button follows the last tab, as it does in VS Code and Postman;
 // the list of open tabs and the optional document control keep the strip's end.
 func DocumentTabs(o DocumentTabsOptions) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	// The tabs with their places in Tabs, fixed or scrolling.
 	placed := func(fixed bool) func() []placedTab {
 		return func() []placedTab {
@@ -93,10 +91,10 @@ func DocumentTabs(o DocumentTabsOptions) ui.Element {
 		}
 	}
 	same := func(p placedTab) placedTab { return p }
-	return ui.Row().Style(s.NoShrink(true), s.Height(HeightDocumentTabs), s.Width(s.Fill), s.Align(s.Stretch), s.Gap(t.Space(SpaceHair)), s.ZIndex(1)).Children(func() {
+	return ui.Row().Style(s.NoShrink(true), s.Height(HeightDocumentTabs), s.Width(s.Fill), s.Align(s.Stretch), s.Gap(SpaceHair), s.ZIndex(1)).Children(func() {
 		ui.For(placed(true), same, func(p placedTab) { documentTab(p.tab, p.index, o) })
 		tabStripOn(P.Window, func() {
-			ui.Row().Style(s.Height(HeightDocumentTabs), s.Align(s.Stretch), s.Gap(t.Space(SpaceHair)), s.Padding(0, tabFoot)).Children(func() {
+			ui.Row().Style(s.Height(HeightDocumentTabs), s.Align(s.Stretch), s.Gap(SpaceHair), s.Padding(0, tabFoot)).Children(func() {
 				ui.For(placed(false), same, func(p placedTab) { documentTab(p.tab, p.index, o) })
 				if o.OnNew != nil {
 					newDocumentTab(o)
@@ -111,7 +109,7 @@ func DocumentTabs(o DocumentTabsOptions) ui.Element {
 			})
 		}
 		if o.Trailing != nil {
-			ui.Row().Style(s.Height(HeightDocumentTabs), s.NoShrink(true), s.Align(s.Center), s.Padding(t.Space(SpaceXS), PageIconInset, 0, t.Space(SpaceM))).Children(o.Trailing)
+			ui.Row().Style(s.Height(HeightDocumentTabs), s.NoShrink(true), s.Align(s.Center), s.Padding(SpaceXS, PageIconInset, 0, SpaceM)).Children(o.Trailing)
 		}
 	})
 }
@@ -123,8 +121,6 @@ type placedTab struct {
 }
 
 func documentTab(item DocumentTab, index int, o DocumentTabsOptions) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	// A tab is as wide as its name: the strip holds several short documents
 	// side by side instead of one long empty cell each, as VS Code's tabs.
 	// The floor keeps the close mark and the dirty dot in the same place on
@@ -135,7 +131,7 @@ func documentTab(item DocumentTab, index int, o DocumentTabsOptions) {
 		minWidth = 0
 	}
 	// A quiet tab's face is a row's height in the middle of the open tab's.
-	inset := t.Space(SpaceXS)
+	inset := SpaceXS
 	face := s.Of(s.Height(HeightRow), s.Margin(2*inset, 0, inset, 0), s.Radius(RadiusControl), s.TextColor(s.Palette.TextMuted),
 		s.Hover(s.Background(WashHover), s.TextColor(s.Palette.Text)),
 		s.Pressed(s.Background(P.MutedPressed), s.TextColor(s.Palette.Text)))
@@ -144,13 +140,13 @@ func documentTab(item DocumentTab, index int, o DocumentTabsOptions) {
 	}
 	// The icon starts on the page's own left line. A close mark brings its own
 	// room at the other end.
-	end := t.Space(SpaceL)
+	end := SpaceL
 	if item.Closable {
-		end = t.Space(SpaceM)
+		end = SpaceM
 	}
 	// The tab is a group, so its close mark shows under the pointer on the
 	// tab, not only on the mark.
-	tab := ui.ButtonBase().Label(item.Title).Group().Style(s.MinWidth(minWidth), s.MaxWidth(WidthFieldWide), s.NoShrink(true), s.Padding(0, end, 0, t.Space(SpaceL)), s.Gap(t.Space(SpaceS)), s.Align(s.Center), s.BorderWidth(0), s.BorderColor(s.Transparent),
+	tab := ui.ButtonBase().Label(item.Title).Group().Style(s.MinWidth(minWidth), s.MaxWidth(WidthFieldWide), s.NoShrink(true), s.Padding(0, end, 0, SpaceL), s.Gap(SpaceS), s.Align(s.Center), s.BorderWidth(0), s.BorderColor(s.Transparent),
 		face, s.Italic(item.Preview))
 	if item.Active {
 		tab.Draw(func(p *ui.Painter, r ui.Rect) { drawOpenTab(p, r, index == 0 && item.Fixed) })
@@ -188,12 +184,12 @@ func documentTab(item DocumentTab, index int, o DocumentTabsOptions) {
 			// What scrolls into view is the tab with its feet and the
 			// strip's fade on either side: flush with a cut edge, it would
 			// lose its outline under the fade.
-			beside := t.Space(Space2XL) + tabFoot
+			beside := Space2XL + tabFoot
 			ui.Box().Style(s.Position(s.Absolute), s.Left(-beside), s.Right(-beside), s.Top(0), s.Bottom(0)).PassThrough(true).ScrollIntoView(ui.ScrollIntoViewOptions{})
 		}
 		if movable {
 			ui.Show(dropLine, func() {
-				ui.Box().Style(s.Position(s.Absolute), s.Top(t.Space(SpaceXS)), s.Bottom(t.Space(SpaceXS)), s.Width(2), s.Background(s.Palette.Accent),
+				ui.Box().Style(s.Position(s.Absolute), s.Top(SpaceXS), s.Bottom(SpaceXS), s.Width(2), s.Background(s.Palette.Accent),
 					s.Dynamic(func() s.Attr {
 						if dropAfter.Get() {
 							return s.Right(-3)
@@ -268,13 +264,11 @@ func documentTabClose(item DocumentTab) ui.Element {
 }
 
 func newDocumentTab(o DocumentTabsOptions) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	label := o.NewLabel
 	if label == "" {
 		label = locales.NewRequest()
 	}
-	button := ui.ButtonBase().Label(label).Style(s.Width(HeightRow), s.Height(HeightRow), s.Margin(t.Space(SpaceM), 0, t.Space(SpaceXS), 0), s.Radius(RadiusControl), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.TextColor(s.Palette.TextMuted),
+	button := ui.ButtonBase().Label(label).Style(s.Width(HeightRow), s.Height(HeightRow), s.Margin(SpaceM, 0, SpaceXS, 0), s.Radius(RadiusControl), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.TextColor(s.Palette.TextMuted),
 		s.Hover(s.Background(P.MutedHover), s.TextColor(s.Palette.Text)), s.Pressed(s.Background(P.MutedPressed), s.TextColor(s.Palette.Text)))
 	button.Children(func() {
 		ui.Icon(lucide.Plus()).Style(s.Width(IconInline), s.Height(IconInline))
@@ -284,8 +278,6 @@ func newDocumentTab(o DocumentTabsOptions) {
 }
 
 func overflowTabs(o DocumentTabsOptions) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	count := func() string { return strconv.Itoa(len(o.Tabs())) }
 	tip := func() string {
 		if o.OverflowLabel != "" {
@@ -293,8 +285,8 @@ func overflowTabs(o DocumentTabsOptions) {
 		}
 		return locales.AllOpenTabsCount(len(o.Tabs()))
 	}
-	button := ui.ButtonBase().Label(tip).Style(s.Height(HeightControlSmall), s.MinWidth(HeightControlSmall), s.Margin(t.Space(SpaceM)+1, 0, 0, 0),
-		s.Padding(0, t.Space(SpaceXS)), s.Gap(t.Space(SpaceHair)), s.Radius(RadiusControl), s.Shrink(0), s.Align(s.Center), s.Justify(s.Center), s.TextColor(s.Palette.TextMuted),
+	button := ui.ButtonBase().Label(tip).Style(s.Height(HeightControlSmall), s.MinWidth(HeightControlSmall), s.Margin(SpaceM+1, 0, 0, 0),
+		s.Padding(0, SpaceXS), s.Gap(SpaceHair), s.Radius(RadiusControl), s.Shrink(0), s.Align(s.Center), s.Justify(s.Center), s.TextColor(s.Palette.TextMuted),
 		s.Hover(s.Background(P.MutedHover), s.TextColor(s.Palette.Text)), s.Pressed(s.Background(P.MutedPressed), s.TextColor(s.Palette.Text)))
 	button.Children(func() {
 		ui.Icon(chevronIcon).Style(s.Width(IconLarge), s.Height(IconLarge))

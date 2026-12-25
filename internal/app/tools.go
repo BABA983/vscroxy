@@ -57,7 +57,7 @@ func toolPages() []struct {
 
 // toolsPageContent is the chosen tool's page beside Settings' categories.
 // It runs the menu command chosen while it was in front, Save, first.
-func (a *app) toolsPageContent(t *ui.Theme, active bool) {
+func (a *app) toolsPageContent(active bool) {
 	if a.toolsMenuAction == "request.save" {
 		switch a.toolsPage {
 		case "rules":
@@ -81,22 +81,22 @@ func (a *app) toolsPageContent(t *ui.Theme, active bool) {
 			if a.toolsPage != "rules" {
 				// The way back is a row inside the page, its word on the page's
 				// left line.
-				ui.Row().Style(style.Height(uikit.HeightTabs), style.NoShrink(true), style.Align(style.Center), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+				ui.Row().Style(style.Height(uikit.HeightTabs), style.NoShrink(true), style.Align(style.Center), style.Padding(0, uikit.SpaceXS)).Children(func() {
 					uikit.LinkButton("‹ " + locales.Rules()).OnClick(act(a.openRules))
 				})
 			}
 			ui.Row().Style(style.Grow(1), style.MinHeight(0), style.Align(style.Stretch)).Children(func() {
 				if a.toolsPage == "scripts" {
-					a.scriptsPage(t, active)
+					a.scriptsPage(active)
 				} else {
-					a.rulesPage(t)
+					a.rulesPage()
 				}
 			})
 		})
 	case "git":
-		a.gitPage(t, active)
+		a.gitPage(active)
 	default:
-		a.hostProfilesPage(t)
+		a.hostProfilesPage()
 	}
 }
 
@@ -116,10 +116,10 @@ func (a *app) toolListWidth(usual float32) func() float32 {
 
 // hostProfilesPage is the profiles in priority order beside the chosen one's
 // hosts file.
-func (a *app) hostProfilesPage(t *ui.Theme) {
+func (a *app) hostProfilesPage() {
 	h := &a.profiles
-	ui.Column().Style(style.Width(a.toolListWidth(268)), style.NoShrink(true), style.MinHeight(0), style.Padding(0, uikit.PanelPadding, uikit.PanelPadding, uikit.PanelPadding), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-		ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
+	ui.Column().Style(style.Width(a.toolListWidth(268)), style.NoShrink(true), style.MinHeight(0), style.Padding(0, uikit.PanelPadding, uikit.PanelPadding, uikit.PanelPadding), style.Gap(uikit.SpaceM)).Children(func() {
+		ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Gap(uikit.SpaceXS), style.Align(style.Center)).Children(func() {
 			uikit.Heading(locales.HostProfiles()).Style(style.TextColor(style.Palette.Text), style.Grow(1))
 			uikit.RowIconButton(locales.NewProfile(), locales.NewProfile(), plusIcon).OnClick(act(func() {
 				if a.newProfile("Untitled", "", "") {
@@ -145,8 +145,8 @@ func (a *app) hostProfilesPage(t *ui.Theme) {
 				uikit.ErrorText(locales.ReadOnlyReason(problem)).Style(style.MaxLines(3))
 			})
 		})
-		a.profileList(t)
-		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true)).Children(func() {
+		a.profileList()
+		ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true)).Children(func() {
 			uikit.Tip(uikit.CompactButton(locales.ImportSystemHosts()), locales.CopySystemHosts(hosts.SystemFile())).OnClick(act(a.importSystemHosts))
 			uikit.Tip(uikit.CompactButton(locales.SubscribeToUrl()), locales.AProfileFetchedFromA()).OnClick(act(func() {
 				a.newProfile("Subscription", "", "https://")
@@ -155,7 +155,7 @@ func (a *app) hostProfilesPage(t *ui.Theme) {
 		})
 	})
 	ui.Divider()
-	ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceS), uikit.PanelPadding, uikit.PanelPadding, uikit.PanelPadding), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+	ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(uikit.SpaceS, uikit.PanelPadding, uikit.PanelPadding, uikit.PanelPadding), style.Gap(uikit.SpaceL)).Children(func() {
 		ui.DynamicOn(derive(func() int {
 			i, ok := h.chosen()
 			if ok {
@@ -165,7 +165,7 @@ func (a *app) hostProfilesPage(t *ui.Theme) {
 		}).Get, func(i int) {
 			if i < 0 || i >= len(h.set.Profiles) {
 				uikit.EmptyState(locales.NoHostProfiles(), locales.PointHostsAtOtherMachines(), func() {
-					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
 						uikit.PrimaryButton(locales.NewProfile()).OnClick(act(func() {
 							a.newProfile("Default", "# address host…, or host = address; add @ App to limit a line to an app\n", "")
 						}))
@@ -174,14 +174,14 @@ func (a *app) hostProfilesPage(t *ui.Theme) {
 				})
 				return
 			}
-			a.profileEditor(t, i)
+			a.profileEditor(i)
 		})
 	})
 }
 
 // profileList is the profiles with their switches; dragging a row reorders
 // them, which decides which wins.
-func (a *app) profileList(t *ui.Theme) {
+func (a *app) profileList() {
 	h := &a.profiles
 	chosen := following(func() string {
 		if i, ok := h.chosen(); ok {
@@ -195,7 +195,7 @@ func (a *app) profileList(t *ui.Theme) {
 	})
 	list := uikit.DataList(collectionValues(func() []hosts.Profile { return h.set.Profiles }), func(p hosts.Profile) string { return p.Name }, func(p hosts.Profile, row ui.ListRow) {
 		name := p.Name
-		r := ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center))
+		r := ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, uikit.SpaceM), style.Gap(uikit.SpaceM), style.Align(style.Center))
 		r.Children(func() {
 			on := following(func() bool { return profileOn(h, name) }, func(on bool) {
 				if i := slices.IndexFunc(h.set.Profiles, func(p hosts.Profile) bool { return p.Name == name }); i >= 0 {
@@ -250,7 +250,7 @@ func (a *app) profileList(t *ui.Theme) {
 			})
 		})
 	})
-	list.Label(locales.HostProfiles()).Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceHair)))
+	list.Label(locales.HostProfiles()).Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceHair))
 	list.Select(chosen)
 	list.Reorder(a.moveProfiles)
 }
@@ -298,7 +298,7 @@ func (a *app) profileToSave() (int, bool) {
 
 // profileEditor is the chosen profile: its name and switch, the hosts
 // file with its problems and conflicts, and Save.
-func (a *app) profileEditor(t *ui.Theme, i int) {
+func (a *app) profileEditor(i int) {
 	h := &a.profiles
 	p := h.set.Profiles[i]
 	if h.nameFor != p.Name {
@@ -329,7 +329,7 @@ func (a *app) profileEditor(t *ui.Theme, i int) {
 		return p.Name
 	}
 	uikit.FormRow(locales.ProfileName(), "", "", func() {
-		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			name := bindField(&h.name)
 			in := uikit.Input(name)
 			// Escape puts the saved name back; Enter or leaving the field
@@ -347,10 +347,10 @@ func (a *app) profileEditor(t *ui.Theme, i int) {
 			uikit.Switch(on).Label(locales.ProfileOn())
 		})
 	})
-	a.hostTest(t)
+	a.hostTest()
 	ui.Show(observeValue(func() bool { return p.URL != "" }).Get, func() {
 		uikit.FormRow(locales.SubscriptionUrl(), "", "", func() {
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 				url := bindField(&h.url)
 				apply := func() {
 					u := strings.TrimSpace(h.url)
@@ -394,7 +394,7 @@ func (a *app) profileEditor(t *ui.Theme, i int) {
 		editor.View(st).Style(style.Grow(1), style.Width(style.Fill))
 	}).Style(style.Height(height))
 	ui.Show(observeValue(func() bool { return len(h.diag) > 0 }).Get, func() {
-		ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		ui.Column().Style(style.Gap(uikit.SpaceXS)).Children(func() {
 			ui.For(collectionValues(func() []editor.Diagnostic { return h.diag }), func(d editor.Diagnostic) string {
 				return fmt.Sprint(d.Start, d.End, d.Severity, d.Message)
 			}, func(d editor.Diagnostic) {
@@ -404,7 +404,7 @@ func (a *app) profileEditor(t *ui.Theme, i int) {
 				}
 				line := st.Buffer.Pos(d.Start).Line + 1
 				message := locales.LineName(line, d.Message)
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Start)).Children(func() {
+				ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Start)).Children(func() {
 					ui.Icon(icon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(color))
 					uikit.Tip(uikit.Caption(message).Style(style.TextColor(color), style.MaxLines(2)), message)
 				})
@@ -412,7 +412,7 @@ func (a *app) profileEditor(t *ui.Theme, i int) {
 		})
 	})
 	ui.Spacer()
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+	ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 		note := locales.ChangesApplyNewConnections()
 		if p.URL != "" {
 			note = locales.SubscriptionReadOnly()
@@ -437,9 +437,9 @@ func (a *app) profileEditor(t *ui.Theme, i int) {
 }
 
 // hostTest asks the profiles that are on where a host goes.
-func (a *app) hostTest(t *ui.Theme) {
+func (a *app) hostTest() {
 	h := &a.profiles
-	ui.Column().Style(style.Width(uikit.WidthWide), style.Gap(t.Space(uikit.SpaceHair))).Children(func() {
+	ui.Column().Style(style.Width(uikit.WidthWide), style.Gap(uikit.SpaceHair)).Children(func() {
 		uikit.Input(bindField(&h.test)).Placeholder(locales.TestAHostApiExample()).Label(locales.TestAHost()).
 			Style(style.Font(uikit.FontMono), style.Width(style.Fill))
 		host := derive(func() string { return strings.TrimSpace(h.test) }).Get

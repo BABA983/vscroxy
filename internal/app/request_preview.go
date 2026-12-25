@@ -100,7 +100,7 @@ func (a *app) previewWire(d *requestDocument) (live, retained int) {
 	return -1, -1
 }
 
-func (a *app) requestPreview(t *ui.Theme, d *requestDocument) {
+func (a *app) requestPreview(d *requestDocument) {
 	variables := a.observeDocumentVariables(d)
 	send := d.observeSend()
 	// Only look for a linked exchange when the capture list or send changes.
@@ -122,7 +122,7 @@ func (a *app) requestPreview(t *ui.Theme, d *requestDocument) {
 		live, retained := a.previewWire(d)
 		return link{live, retained}
 	})
-	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceM)).Children(func() {
 		ui.Dynamic(func() {
 			rows := variables()
 			send.Get()
@@ -184,7 +184,7 @@ func (a *app) requestPreview(t *ui.Theme, d *requestDocument) {
 			previewInheritance(in, r, line)
 			uikit.Meta(locales.PreviewOffline()).Style(style.Width(style.Fill))
 			if generated := a.generatedHeaders(d); len(generated) > 0 {
-				previewAutomaticHeaders(t, generated)
+				previewAutomaticHeaders(generated)
 			}
 			uikit.BodyStrong(locales.PreviewSent())
 			if !d.sentSet {
@@ -228,9 +228,9 @@ func previewInheritance(in request.Context, r savedRequest, line func(string)) {
 	}
 }
 
-func previewAutomaticHeaders(t *ui.Theme, generated []request.GeneratedHeader) {
+func previewAutomaticHeaders(generated []request.GeneratedHeader) {
 	uikit.Meta(locales.PreviewAutomatic())
-	ui.Row().Style(style.Width(style.Fill), style.Wrap(true), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+	ui.Row().Style(style.Width(style.Fill), style.Wrap(true), style.Gap(uikit.SpaceL)).Children(func() {
 		for _, header := range generated {
 			text := header.Name
 			if header.Source == request.GeneratedContentLength {

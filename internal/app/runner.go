@@ -623,7 +623,7 @@ func (a *app) inspectRunnerRow(row runnerRow) {
 	a.experiments.open, a.runner.open = true, false
 }
 
-func (a *app) runnerModal(t *ui.Theme) {
+func (a *app) runnerModal() {
 	c := ui.Current()
 	r := &a.runner
 	size := c.Size()
@@ -664,9 +664,9 @@ func (a *app) runnerModal(t *ui.Theme) {
 		ui.Column().Style(
 			style.Width(func() float32 { return min(840, size.Get().Width-80) }),
 			style.Height(func() float32 { return min(560, size.Get().Height-100) }),
-			style.Gap(t.Space(uikit.SpaceM)),
+			style.Gap(uikit.SpaceM),
 		).Children(func() {
-			ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+			ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceL)).Children(func() {
 				uikit.DialogTitle(locales.CollectionRunner())
 				ui.Spacer()
 				uikit.Meta(derive(func() string {
@@ -678,7 +678,7 @@ func (a *app) runnerModal(t *ui.Theme) {
 					return locales.RunnerPlan(strconv.Itoa(count), strconv.Itoa(n), strconv.Itoa(count*n))
 				}).Get)
 			})
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Start)).Children(func() {
+			ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Start)).Children(func() {
 				uikit.FormRow(locales.RunnerCollection(), "", "", func() {
 					names := runnableCollections(a.requests)
 					if len(names) == 0 {
@@ -705,13 +705,13 @@ func (a *app) runnerModal(t *ui.Theme) {
 					uikit.Tip(uikit.Input(bindField(&r.delay)).Style(style.Width(style.Fill)).Disabled(observeField(&r.running).Get), locales.RunnerDelay())
 				}).Style(style.Width(uikit.WidthNarrow))
 			})
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(style.Gap(uikit.SpaceL), style.Align(style.Center)).Children(func() {
 				uikit.Checkbox(bindField(&r.stopOnFailure), locales.StopOnFailure()).Disabled(observeField(&r.running).Get)
 				keep := ui.NewSignal(!r.discardVars)
 				uikit.Checkbox(keep, locales.KeepVariableValues()).Disabled(observeField(&r.running).Get).
 					OnChange(act(func() { r.discardVars = !keep.Peek() }))
 			})
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 				text := derive(func() string {
 					switch {
 					case r.dataProblem != "":
@@ -753,13 +753,13 @@ func (a *app) runnerModal(t *ui.Theme) {
 				ui.Column().Style(style.Width(300)).Children(func() {
 					// The header row centres its label: a text given the height
 					// alone sits at the top of it.
-					ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(uikit.P.Border)).Children(func() {
+					ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightTabs), style.Padding(0, uikit.SpaceM), style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(uikit.P.Border)).Children(func() {
 						uikit.Label(locales.ExecutionOrder()).Style(style.Grow(1))
 						ui.Show(func() bool { return selection.Get().runnable > 0 }, func() {
 							uikit.Meta(func() string {
 								n := selection.Get()
 								return fmt.Sprintf("%d/%d", n.selected, n.runnable)
-							}).Style(style.Padding(0, t.Space(uikit.SpaceS)), style.FontFeatures("tnum"))
+							}).Style(style.Padding(0, uikit.SpaceS), style.FontFeatures("tnum"))
 							uikit.CompactButton(func() string {
 								n := selection.Get()
 								if needle.Get() != "" {
@@ -782,7 +782,7 @@ func (a *app) runnerModal(t *ui.Theme) {
 							}))
 						})
 					})
-					uikit.PaneSearchField(search, locales.RunnerSearchSteps(), locales.RunnerSearchSteps()).Style(style.Margin(t.Space(uikit.SpaceM)))
+					uikit.PaneSearchField(search, locales.RunnerSearchSteps(), locales.RunnerSearchSteps()).Style(style.Margin(uikit.SpaceM))
 					ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
 						visible := collectionValues(func() []int {
 							var steps []int
@@ -794,11 +794,11 @@ func (a *app) runnerModal(t *ui.Theme) {
 							return steps
 						})
 						ui.Show(derive(func() bool { return len(r.steps) > 0 && len(visible()) == 0 }), func() {
-							uikit.Hint(locales.NoMatches()).Style(style.Padding(t.Space(uikit.SpaceM)))
+							uikit.Hint(locales.NoMatches()).Style(style.Padding(uikit.SpaceM))
 						})
 						ui.For(visible, func(i int) string { return strconv.Itoa(i) + "\x00" + r.collection + "\x00" + r.steps[i].request.key() }, func(i int) {
 							step := &r.steps[i]
-							ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(uikit.P.Border)).Children(func() {
+							ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, uikit.SpaceM), style.Gap(uikit.SpaceXS), style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(uikit.P.Border)).Children(func() {
 								req := step.request
 								method := cmp.Or(req.Protocol, req.Method)
 								tip := method + " · " + strings.TrimPrefix(req.Collection+"/"+req.Name, "/")
@@ -825,7 +825,7 @@ func (a *app) runnerModal(t *ui.Theme) {
 				})
 				ui.Divider()
 				ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-					ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(uikit.P.Border)).Children(func() {
+					ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightTabs), style.Padding(0, uikit.SpaceM), style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(uikit.P.Border)).Children(func() {
 						label := uikit.Label(results.Get).Style(style.FontFeatures("tnum"))
 						uikit.Tip(label, derive(func() string {
 							progress.Get()
@@ -842,7 +842,7 @@ func (a *app) runnerModal(t *ui.Theme) {
 					ui.Show(observeField(&r.running).Get, func() {
 						// A run cannot be switched while it runs, so its name is
 						// status, not a picker that reads as a control.
-						ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+						ui.Row().Style(style.Padding(uikit.SpaceM, uikit.SpaceM), style.Gap(uikit.SpaceS), style.Align(style.Center)).Children(func() {
 							uikit.Spinner(locales.RunningCollection())
 							uikit.Body(locales.RunningCollection()).Style(style.TextColor(style.Palette.TextMuted))
 						})
@@ -857,7 +857,7 @@ func (a *app) runnerModal(t *ui.Theme) {
 						query.Set("")
 						failedOnly.Set(false)
 					})
-					ui.Row().Style(style.Align(style.Center), style.Padding(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					ui.Row().Style(style.Align(style.Center), style.Padding(uikit.SpaceM), style.Gap(uikit.SpaceM)).Children(func() {
 						uikit.PaneSearchField(query, locales.RunnerSearchResults(), locales.RunnerSearchResults()).Style(style.Grow(1), style.MinWidth(0))
 						uikit.Checkbox(failedOnly, locales.RunnerOnlyFailed())
 					})
@@ -905,7 +905,7 @@ func (a *app) runnerModal(t *ui.Theme) {
 						if row.failed {
 							color = style.Palette.Danger
 						}
-						content := ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(uikit.P.Border))
+						content := ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, uikit.SpaceM), style.Gap(uikit.SpaceM), style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(uikit.P.Border))
 						content.Children(func() {
 							uikit.Body(locales.IterationName(row.iteration, row.name)).Style(style.FontFeatures("tnum"), style.Grow(1), style.MinWidth(0), style.SingleLine(true))
 							uikit.Caption(observeField(&row.summary).Get).Style(style.FontFeatures("tnum"), style.SingleLine(true), style.MaxWidth(uikit.WidthWide), style.TextColor(color))
@@ -918,7 +918,7 @@ func (a *app) runnerModal(t *ui.Theme) {
 					list.Children(func() {
 						ui.Show(func() bool { return len(items.Get()) == 0 }, func() {
 							ui.Show(derive(func() bool { progress.Get(); return len(r.rows) > 0 }).Get, func() {
-								uikit.Hint(locales.NoMatches()).Style(style.Padding(t.Space(uikit.SpaceM)))
+								uikit.Hint(locales.NoMatches()).Style(style.Padding(uikit.SpaceM))
 							}, func() {
 								ui.Show(observeField(&r.running).Get, func() {
 									uikit.EmptyState(locales.RunningCollection(), locales.CompletedRequestsWillAppearHere(), nil)
@@ -939,7 +939,7 @@ func (a *app) runnerModal(t *ui.Theme) {
 						if row.failed {
 							color = style.Palette.Danger
 						}
-						ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+						ui.Row().Style(style.Padding(uikit.SpaceM, uikit.SpaceM, 0, uikit.SpaceM), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 							uikit.Label(locales.IterationName(row.iteration, row.name)).Style(style.FontFeatures("tnum"), style.Grow(1), style.SingleLine(true))
 							uikit.CompactButton(locales.InspectRetainedRun()).Disabled(row.recordID == 0).OnClick(act(func() { a.inspectRunnerRow(row) }))
 						})
@@ -947,8 +947,8 @@ func (a *app) runnerModal(t *ui.Theme) {
 						if row.failed && row.failure.label() != "" {
 							detail += " · " + row.failure.label()
 						}
-						uikit.Meta(detail).Style(style.TextColor(color), style.Padding(0, t.Space(uikit.SpaceM)), style.SingleLine(true))
-						ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.MaxHeight(3*uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+						uikit.Meta(detail).Style(style.TextColor(color), style.Padding(0, uikit.SpaceM), style.SingleLine(true))
+						ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.MaxHeight(3*uikit.HeightRow), style.Padding(0, uikit.SpaceM), style.Gap(uikit.SpaceXS)).Children(func() {
 							for _, test := range row.tests {
 								testResultRow(test, a.openTestDiff)
 							}
@@ -965,7 +965,7 @@ func (a *app) runnerModal(t *ui.Theme) {
 				}
 				return locales.RequestsSelected(selection.Get().selected)
 			}).Get), locales.RunResultsLimitTip())
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Justify(style.End)).Children(func() {
+			ui.Row().Style(style.Gap(uikit.SpaceM), style.Justify(style.End)).Children(func() {
 				uikit.SecondaryButton(locales.RunReport()).Disabled(observeValue(func() bool { return r.running || len(r.history) == 0 }).Get).OnClick(act(a.openRunReport))
 				ui.Spacer()
 				uikit.SecondaryButton(locales.LoadTest()).Disabled(derive(func() bool { return r.running || a.remoteRunActive() }).Get).OnClick(act(func() { a.openLoadRunner() }))

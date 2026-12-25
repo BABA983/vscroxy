@@ -16,7 +16,7 @@ import (
 // searchView is the sidebar's Search mode: a query with the shared find
 // options, the replace field, the scope chips, the count, and a tree of
 // sources, resources and matching lines.
-func (a *app) searchView(t *ui.Theme) {
+func (a *app) searchView() {
 	s := &a.searchAll
 	// The query follows the field and the shared find options: a keystroke or
 	// an Alt+C/W/R toggle re-arms the scan once.
@@ -27,16 +27,16 @@ func (a *app) searchView(t *ui.Theme) {
 		a.syncSearchQuery()
 		changed()
 	})
-	ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceHair), t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
-		a.searchInputs(t)
-		a.searchScopeChips(t)
+	ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0), style.Padding(uikit.SpaceHair, uikit.SpaceL, uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceS)).Children(func() {
+		a.searchInputs()
+		a.searchScopeChips()
 		ui.Show(observeValue(func() bool { return s.problem != "" }), func() {
 			uikit.ErrorText(derive(func() string { return searchProblemText(s.problem) }).Get)
 		}, func() {
-			a.searchCountLine(t)
-			ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+			a.searchCountLine()
+			ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(0, uikit.SpaceXS)).Children(func() {
 				ui.Show(observeValue(func() bool { return s.input == "" }), func() {
-					ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Padding(t.Space(uikit.SpaceM), 0)).Children(func() {
+					ui.Column().Style(style.Gap(uikit.SpaceXS), style.Padding(uikit.SpaceM, 0)).Children(func() {
 						uikit.Hint(locales.SearchTips())
 						uikit.Hint(locales.SearchTipScope())
 						uikit.Hint(locales.SearchTipOptions())
@@ -44,12 +44,12 @@ func (a *app) searchView(t *ui.Theme) {
 					})
 				}, func() {
 					ui.Show(observeValue(func() bool { return len(s.results) == 0 && !s.running }), func() {
-						uikit.Hint(locales.SearchNoResults()).Style(style.Padding(t.Space(uikit.SpaceM), 0))
+						uikit.Hint(locales.SearchNoResults()).Style(style.Padding(uikit.SpaceM, 0))
 					}, func() {
 						a.searchResults()
 						ui.Show(observeValue(func() bool { return s.limited > 0 }), func() {
 							uikit.Hint(locales.SearchResultsLimited(globalSearchLimit)).
-								Style(style.Padding(t.Space(uikit.SpaceM), 0))
+								Style(style.Padding(uikit.SpaceM, 0))
 						})
 					})
 				})
@@ -61,12 +61,12 @@ func (a *app) searchView(t *ui.Theme) {
 // searchInputs is the query row and, while Replace is open, the replacement
 // row. The narrow strip at their start spans both rows, as VS Code's does,
 // and carries the disclosure instead of a floating chevron.
-func (a *app) searchInputs(t *ui.Theme) {
+func (a *app) searchInputs() {
 	s := &a.searchAll
 	open := bindField(&s.replace.open)
-	ui.Row().Key("global-search-bar").Style(style.Align(style.Stretch), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+	ui.Row().Key("global-search-bar").Style(style.Align(style.Stretch), style.Gap(uikit.SpaceXS)).Children(func() {
 		strip := ui.CollapsibleBase(open).Trigger.Label(locales.ToggleReplace()).KeyShortcuts(ui.Cmd|ui.Shift, ui.KeyU).
-			Style(style.Direction(style.Vertical), style.Width(16), style.NoShrink(true), style.Height(style.Fill), style.Align(style.Center), style.Padding(t.Space(uikit.SpaceXS), 0), style.Radius(uikit.RadiusControl),
+			Style(style.Direction(style.Vertical), style.Width(16), style.NoShrink(true), style.Height(style.Fill), style.Align(style.Center), style.Padding(uikit.SpaceXS, 0), style.Radius(uikit.RadiusControl),
 				style.When(open, style.Background(uikit.P.Muted)), style.Hover(style.Background(uikit.P.Muted)))
 		strip.Children(func() {
 			ui.Show(open, func() {
@@ -77,7 +77,7 @@ func (a *app) searchInputs(t *ui.Theme) {
 		})
 		uikit.Tip(strip, locales.ToggleReplaceTip())
 
-		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(uikit.SpaceXS)).Children(func() {
 			queryField, query := uikit.FindField(bindField(&s.input), locales.SearchEverywhere(),
 				locales.Search(), findToggles(s)...)
 			queryField.Style(style.Grow(1), style.MinWidth(0))
@@ -98,7 +98,7 @@ func (a *app) searchInputs(t *ui.Theme) {
 			query.OnShortcut(0, ui.KeyEnter, act(func() { s.step(1) }))
 			query.OnShortcut(ui.Shift, ui.KeyEnter, act(func() { s.step(-1) }))
 			ui.Show(open, func() {
-				a.searchReplaceField(t)
+				a.searchReplaceField()
 			})
 		})
 	})
@@ -106,14 +106,14 @@ func (a *app) searchInputs(t *ui.Theme) {
 
 // searchReplaceField is the replacement text with Preserve Case and Replace
 // All at its trailing edge, as the mockup places them.
-func (a *app) searchReplaceField(t *ui.Theme) {
+func (a *app) searchReplaceField() {
 	s := &a.searchAll.replace
 	preserveOn := observeField(&s.preserve)
-	field := ui.Row().Style(style.Height(uikit.HeightControl), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS)), style.Padding(0, t.Space(uikit.SpaceXS)), style.Radius(uikit.RadiusControl))
+	field := ui.Row().Style(style.Height(uikit.HeightControl), style.Align(style.Center), style.Gap(uikit.SpaceXS), style.Padding(0, uikit.SpaceXS), style.Radius(uikit.RadiusControl))
 	field.Children(func() {
 		input := ui.TextInputBase(bindField(&s.input)).Placeholder(locales.ReplaceWith())
 		input.Label(locales.ReplaceWith()).
-			Style(style.Height(uikit.HeightControl), style.FontSize(uikit.Scaled(uikit.TextSmall)), style.Padding(0, t.Space(uikit.SpaceM)), style.Grow(1), style.MinWidth(0)).
+			Style(style.Height(uikit.HeightControl), style.FontSize(uikit.Scaled(uikit.TextSmall)), style.Padding(0, uikit.SpaceM), style.Grow(1), style.MinWidth(0)).
 			FocusRing(false)
 		bindFindOptionKeys(input.Element, &a.searchAll)
 		preserve := ui.ToggleBase(bindField(&s.preserve)).Label(locales.PreserveCase()).KeepFocus().
@@ -144,9 +144,9 @@ func (a *app) searchReplaceField(t *ui.Theme) {
 
 // searchScopeChips filters which sources the query scans. All are on until a
 // chip is switched off; the engine skips the source it no longer searches.
-func (a *app) searchScopeChips(t *ui.Theme) {
+func (a *app) searchScopeChips() {
 	s := &a.searchAll
-	ui.Row().Style(style.PaddingStart(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS)), style.Wrap(true)).Children(func() {
+	ui.Row().Style(style.PaddingStart(uikit.SpaceM), style.Gap(uikit.SpaceXS), style.Wrap(true)).Children(func() {
 		for _, source := range []searchSource{searchCollections, searchEnvironments, searchFlows} {
 			uikit.FilterChip(searchSourceName(source), derive(func() bool { return s.searches(source) }).Get).
 				Label(locales.SearchInSource(searchSourceName(source))).
@@ -169,7 +169,7 @@ func (a *app) toggleSearchScope(source searchSource) {
 
 // searchCountLine is "N results in M resources", or the replaceable count
 // while Replace is open, with Collapse All and Clear at its end.
-func (a *app) searchCountLine(t *ui.Theme) {
+func (a *app) searchCountLine() {
 	s := &a.searchAll
 	line := derive(func() string {
 		if s.replace.open {
@@ -180,7 +180,7 @@ func (a *app) searchCountLine(t *ui.Theme) {
 	}).Get
 
 	ui.Show(observeValue(func() bool { return s.input != "" }), func() {
-		ui.Row().Style(style.PaddingStart(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.PaddingStart(uikit.SpaceM), style.Gap(uikit.SpaceXS), style.Align(style.Center)).Children(func() {
 			uikit.Tip(uikit.Meta(line).Style(style.FontFeatures("tnum"), style.Grow(1), style.SingleLine(true)), line)
 			ui.Show(observeField(&s.running), func() {
 				uikit.Spinner(locales.SearchRunning()).Style(style.NoShrink(true))
@@ -364,17 +364,15 @@ func (a *app) searchResourceMark(result searchResult) {
 // name keeps its width; the place shrinks first, and is left out when less
 // than searchDetailMin points would remain for it.
 func (a *app) searchResourceLabel(result searchResult) {
-	c := ui.Current()
 	name := result.resource
 	if result.source == searchFlows {
 		if _, rest, ok := strings.Cut(name, " "); ok {
 			name = rest
 		}
 	}
-	t := ui.Untrack(c.Theme)
-	rowWidth := a.sidebarWidth - 2*t.Space(uikit.SpaceL) - 2*t.Space(uikit.SpaceXS)
+	rowWidth := a.sidebarWidth - 2*uikit.SpaceL - 2*uikit.SpaceXS
 	fixed := 2*searchRowInset + searchIndentStep + searchChevronSize +
-		t.Space(uikit.SpaceXS)*3 + 18
+		uikit.SpaceXS*3 + 18
 	markWidth := float32(14)
 	if result.source == searchCollections {
 		markWidth = paneTextWidth(result.method, uikit.Scaled(uikit.TextMeta), uikit.WeightMedium)
@@ -386,7 +384,7 @@ func (a *app) searchResourceLabel(result searchResult) {
 	if result.location != "" {
 		detailWidth = paneTextWidth(result.location, uikit.Scaled(uikit.TextMeta), 0)
 	}
-	gap := t.Space(uikit.SpaceS)
+	gap := uikit.SpaceS
 	showDetail := detailWidth > 0 && available-nameWidth-gap >= searchDetailMin
 	if showDetail {
 		detailWidth = min(detailWidth, available-nameWidth-gap)
@@ -455,11 +453,9 @@ const (
 )
 
 func searchTreeRow(depth int) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	return ui.Row().Style(style.Width(style.Fill), style.Height(20), style.Padding(0, searchRowInset),
 		style.PaddingStart(searchRowInset+float32(depth)*searchIndentStep),
-		style.Gap(t.Space(uikit.SpaceXS)), style.Radius(uikit.RadiusControl), style.Align(style.Center),
+		style.Gap(uikit.SpaceXS), style.Radius(uikit.RadiusControl), style.Align(style.Center),
 		style.Hover(style.Background(uikit.WashHover)))
 }
 
@@ -499,10 +495,8 @@ func setCollapsed[K comparable](state *map[K]bool, key K, collapsed bool) {
 
 // searchCountBadge is a resource's or source's muted count at the row's end.
 func searchCountBadge(count int) {
-	c := ui.Current()
-	t := c.Theme()
 	uikit.Meta(strconv.Itoa(count)).Style(style.FontFeatures("tnum"), style.NoShrink(true),
-		style.Padding(0, t.Space(uikit.SpaceXS)), style.Radius(uikit.RadiusInner),
+		style.Padding(0, uikit.SpaceXS), style.Radius(uikit.RadiusInner),
 		style.Background(uikit.P.Muted))
 }
 

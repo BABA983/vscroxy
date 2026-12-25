@@ -12,12 +12,12 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-func (a *app) checksEditor(d *requestDocument, t *ui.Theme) {
+func (a *app) checksEditor(d *requestDocument) {
 	row := func(title, description string, width float32, control func()) {
 		uikit.PropertyRow(uikit.PropertyRowOptions{Title: title, Description: description, ControlWidth: width, Control: control})
 	}
-	uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
+	uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0), s.Gap(uikit.SpaceL)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Gap(uikit.SpaceL)).Children(func() {
 			row(locales.ExpectedStatus(), locales.EmptyNoStatusAssertion(), 90, func() {
 				field := uikit.Input(bindField(&d.checks.Status)).Placeholder("200").Ref(&d.checksStatus).Label(locales.ExpectedStatus()).Style(s.Width(s.Fill))
 				ui.Watch(observeField(&d.checksFocus).Get, func(on, _ bool) {
@@ -59,7 +59,7 @@ func (a *app) checksEditor(d *requestDocument, t *ui.Theme) {
 			})
 		})
 		ui.Show(observeValue(func() bool { return d.checks.Snapshot != nil }), func() {
-			a.checksSnapshot(d, t)
+			a.checksSnapshot(d)
 		})
 		ui.Show(derive(func() bool { return len(d.value().Variables()) > 0 }), func() {
 			uikit.Meta(derive(func() string {
@@ -73,7 +73,7 @@ func (a *app) checksEditor(d *requestDocument, t *ui.Theme) {
 // checksSnapshot is the captured response under the checks: its body, how
 // its values vary, and what learns or removes it. It is made when a
 // snapshot first exists and goes when it is removed.
-func (a *app) checksSnapshot(d *requestDocument, t *ui.Theme) {
+func (a *app) checksSnapshot(d *requestDocument) {
 	ui.Divider()
 	uikit.Label(locales.ResponseSnapshot())
 	uikit.Mono(derive(func() string {
@@ -150,7 +150,7 @@ func (a *app) checksSnapshot(d *requestDocument, t *ui.Theme) {
 					}).Get)
 				})
 		})
-	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 		uikit.SecondaryButton(locales.LearnSnapshotVary()).OnClick(act(func() { a.learnSnapshotVary(d) }))
 		uikit.SecondaryButton(locales.RemoveSnapshot()).OnClick(act(func() { d.checks.Snapshot = nil }))
 	})

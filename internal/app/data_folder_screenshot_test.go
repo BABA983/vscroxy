@@ -40,7 +40,7 @@ func TestDataFolderScreenshots(t *testing.T) {
 				c.SetTheme(th)
 				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(uikit.Colors(th).Window), s.Padding(24)).Children(func() {
 					uikit.SettingsCard(locales.AboutVscroxy(), func() {
-						a.dataFolderRow(th)
+						a.dataFolderRow()
 					})
 				})
 			}, 900, 240)

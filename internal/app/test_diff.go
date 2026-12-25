@@ -28,7 +28,7 @@ func (a *app) openTestDiff(result request.TestResult) {
 
 // testDiffModal is a read-only comparison: expected on the left, actual on
 // the right, as the script reported them.
-func (a *app) testDiffModal(t *ui.Theme) {
+func (a *app) testDiffModal() {
 	c := ui.Current()
 	size := c.Size()
 	open := bindField(&a.testDiffOpen)
@@ -43,7 +43,7 @@ func (a *app) testDiffModal(t *ui.Theme) {
 	uikit.Modal(open, title, func() {
 		uikit.DialogColumn(uikit.DialogLarge).Style(s.Height(func() float32 { return min(620, size.Get().Height-80) })).Children(func() {
 			uikit.Heading(title).Style(s.TextColor(s.Palette.Text))
-			ui.Row().Style(s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
+			ui.Row().Style(s.Padding(0, uikit.SpaceL), s.Gap(uikit.SpaceL)).Children(func() {
 				uikit.Meta(locales.ExpectedValue()).Style(s.Grow(1))
 				uikit.Meta(locales.ActualValue()).Style(s.Grow(1))
 			})

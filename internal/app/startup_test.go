@@ -13,7 +13,6 @@ import (
 	"github.com/baba983/vscroxy/internal/datadir"
 	"github.com/baba983/vscroxy/internal/lifecycle"
 	"github.com/baba983/vscroxy/internal/perf"
-	"github.com/baba983/vscroxy/internal/uikit"
 )
 
 func TestDiagnosticsBundleIncludesStartupMarks(t *testing.T) {
@@ -24,7 +23,7 @@ func TestDiagnosticsBundleIncludesStartupMarks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	data, err := a.buildDiagnosticsBundle(uikit.Theme(false), target)
+	data, err := a.buildDiagnosticsBundle(target)
 	if err != nil {
 		t.Fatal(err)
 	}

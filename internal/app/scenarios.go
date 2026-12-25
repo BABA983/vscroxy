@@ -170,14 +170,14 @@ func (a *app) deleteScenario(name string) {
 // ruleGroupHeader is a scenario's line above its rules: its name, how many
 // rules it holds, its menu and its switch. The rules in no scenario have the
 // name and the count alone.
-func (a *app) ruleGroupHeader(t *ui.Theme, name string) {
+func (a *app) ruleGroupHeader(name string) {
 	e := &a.ruleUI
-	ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightBar), style.PaddingEnd(t.Space(uikit.SpaceM)),
-		style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Background(uikit.P.Background)).Children(func() {
+	ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightBar), style.PaddingEnd(uikit.SpaceM),
+		style.Gap(uikit.SpaceM), style.Align(style.Center), style.Background(uikit.P.Background)).Children(func() {
 		title := cmp.Or(name, locales.RuleAlways())
 		folded := derive(func() bool { return a.groupFolded(name) })
 		uikit.RowButton(title).Expanded(func() bool { return !folded.Get() }).
-			Style(style.Grow(1), style.MinWidth(0), style.Justify(style.Start), style.Padding(0, t.Space(uikit.SpaceS))).
+			Style(style.Grow(1), style.MinWidth(0), style.Justify(style.Start), style.Padding(0, uikit.SpaceS)).
 			OnClick(act(func() {
 				if e.folded == nil {
 					e.folded = map[string]bool{}
@@ -213,7 +213,7 @@ func (a *app) ruleGroupHeader(t *ui.Theme, name string) {
 }
 
 // scenarioDialogs ask for a scenario's new name, and before deleting one.
-func (a *app) scenarioDialogs(t *ui.Theme) {
+func (a *app) scenarioDialogs() {
 	s := &a.scenarioUI
 	uikit.ConfirmDialog(bindField(&s.deleting), func() uikit.ConfirmOptions {
 		return uikit.ConfirmOptions{
@@ -348,7 +348,7 @@ func (a *app) saveScenario() error {
 	return nil
 }
 
-func (a *app) scenarioSaveModal(t *ui.Theme) {
+func (a *app) scenarioSaveModal() {
 	open := bindField(&a.scenarioUI.saving)
 	uikit.Modal(open, locales.ScenarioSaveTitle(), func() {
 		s := &a.scenarioUI
@@ -372,7 +372,7 @@ func (a *app) scenarioSaveModal(t *ui.Theme) {
 				in.AutoFocus()
 			})
 			uikit.FormRow(locales.Rules(), "", "", func() {
-				ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.Width(style.Fill), style.MaxHeight(280), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.Width(style.Fill), style.MaxHeight(280), style.Gap(uikit.SpaceM)).Children(func() {
 					for _, i := range a.looseRules() {
 						r := a.rules[i]
 						take := ui.NewSignal(s.take[i])

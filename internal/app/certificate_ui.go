@@ -38,7 +38,7 @@ func (a *app) chooseCertificateFile(target *string, title string, extensions []s
 
 // certificateSettings is Settings → Certificates: client certificates by
 // host and the extra roots used when a server is verified.
-func (a *app) certificateSettings(t *ui.Theme) {
+func (a *app) certificateSettings() {
 	e := &a.certificateUI
 	e.load(a)
 	// A field the reader edits marks the page to save; the mark is set from
@@ -95,7 +95,7 @@ func (a *app) certificateSettings(t *ui.Theme) {
 				return uikit.Meta(locales.SigningCaHint())
 			}, "")
 			settingsCardBlock("", func() ui.Element {
-				return ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+				return ui.Column().Style(s.Gap(uikit.SpaceXS)).Children(func() {
 					uikit.Body(derive(caRow).Get).Style(s.TextColor(s.Palette.Text))
 					ui.Show(observeValue(func() bool { return e.signingSaved && !e.signingClear }), func() {
 						uikit.Tip(uikit.Meta(observeField(&e.signingCert).Get).Style(s.SingleLine(true)), e.signingCert)
@@ -103,7 +103,7 @@ func (a *app) certificateSettings(t *ui.Theme) {
 				})
 			}, "")
 			settingsCardBlock(locales.SigningCaCertificate(), func() ui.Element {
-				return ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
+				return ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.End)).Children(func() {
 					cert := bindField(&e.signingCert)
 					dirtyString(cert)
 					uikit.Input(cert).Placeholder(locales.PemRootCertificate()).Style(s.Grow(1)).Label(locales.CertificateFile())
@@ -113,7 +113,7 @@ func (a *app) certificateSettings(t *ui.Theme) {
 				})
 			}, "")
 			settingsCardBlock(locales.SigningCaPrivateKey(), func() ui.Element {
-				return ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
+				return ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.End)).Children(func() {
 					key := bindField(&e.signingKey)
 					dirtyString(key)
 					uikit.Input(key).Placeholder(locales.PemPrivateKey()).Style(s.Grow(1)).Label(locales.SigningCaPrivateKey())
@@ -129,7 +129,7 @@ func (a *app) certificateSettings(t *ui.Theme) {
 					e.signingClear && a.certificates.SigningCA != nil
 			}), func() {
 				settingsCardBlock("", func() ui.Element {
-					return ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Wrap(true)).Children(func() {
+					return ui.Row().Style(s.Gap(uikit.SpaceM), s.Wrap(true)).Children(func() {
 						ui.Show(observeValue(func() bool {
 							return !e.signingClear && (e.signingSaved || e.signingCert != "" || e.signingKey != "")
 						}), func() {
@@ -175,8 +175,8 @@ func (a *app) certificateSettings(t *ui.Theme) {
 				}
 				expanded := derive(func() bool { return e.openID(row.ID) })
 				settingsCardBlock("", func() ui.Element {
-					return ui.Column().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
-						ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+					return ui.Column().Style(s.Gap(uikit.SpaceM)).Children(func() {
+						ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 							host := bindField(&row.Host)
 							dirtyString(host)
 							uikit.Input(host).Placeholder(locales.CertificateHostExample()).
@@ -196,7 +196,7 @@ func (a *app) certificateSettings(t *ui.Theme) {
 							}))
 						})
 						ui.Show(expanded.Get, func() {
-							a.certificateRowFields(t, row)
+							a.certificateRowFields(row)
 						})
 					})
 				}, "")
@@ -229,8 +229,8 @@ func (a *app) certificateSettings(t *ui.Theme) {
 				}
 				expanded := derive(func() bool { return e.openID("certificates.server." + row.ID) })
 				settingsCardBlock("", func() ui.Element {
-					return ui.Column().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
-						ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+					return ui.Column().Style(s.Gap(uikit.SpaceM)).Children(func() {
+						ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 							host := bindField(&row.Host)
 							dirtyString(host)
 							uikit.Input(host).Placeholder(locales.CertificateHostExample()).
@@ -250,7 +250,7 @@ func (a *app) certificateSettings(t *ui.Theme) {
 							}))
 						})
 						ui.Show(expanded.Get, func() {
-							a.serverCertificateRowFields(t, row)
+							a.serverCertificateRowFields(row)
 						})
 					})
 				}, "")
@@ -277,7 +277,7 @@ func (a *app) certificateSettings(t *ui.Theme) {
 				if i < len(e.roots) {
 					root := &e.roots[i]
 					settingsCardBlock("", func() ui.Element {
-						return ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
+						return ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.End)).Children(func() {
 							value := bindField(&root.Path)
 							dirtyString(value)
 							uikit.Input(value).Placeholder(locales.PemRootCertificate()).Style(s.Grow(1)).Label(locales.CustomCaFile())
@@ -303,7 +303,7 @@ func (a *app) certificateSettings(t *ui.Theme) {
 
 // certificateRowFields draws the open client certificate's fields: its
 // format, its files and the passphrase sealed for it.
-func (a *app) certificateRowFields(t *ui.Theme, row *certificateRow) {
+func (a *app) certificateRowFields(row *certificateRow) {
 	e := &a.certificateUI
 	initial := 0
 	if row.Format == certs.FormatPKCS12 {
@@ -323,11 +323,11 @@ func (a *app) certificateRowFields(t *ui.Theme, row *certificateRow) {
 		e.dirty = true
 		changed()
 	})
-	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 		uikit.Meta(locales.CertificateFormat()).Style(s.Grow(1))
 		uikit.Segmented(format, locales.Pem(), locales.Pkcs12()).Label(locales.CertificateFormat())
 	})
-	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
+	ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.End)).Children(func() {
 		cert := bindField(&row.CertFile)
 		dirtyStringSignal(e, cert)
 		uikit.Input(cert).Placeholder(locales.PemChainOrP12Pfx()).Style(s.Grow(1)).Label(locales.CertificateFile())
@@ -336,7 +336,7 @@ func (a *app) certificateRowFields(t *ui.Theme, row *certificateRow) {
 		}))
 	})
 	ui.Show(observeValue(func() bool { return row.Format != certs.FormatPKCS12 }), func() {
-		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
+		ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.End)).Children(func() {
 			key := bindField(&row.KeyFile)
 			dirtyStringSignal(e, key)
 			uikit.Input(key).Placeholder(locales.PemPrivateKey()).Style(s.Grow(1)).Label(locales.KeyFile())
@@ -345,7 +345,7 @@ func (a *app) certificateRowFields(t *ui.Theme, row *certificateRow) {
 			}))
 		})
 	})
-	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
+	ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.End)).Children(func() {
 		pass := bindField(&row.Passphrase)
 		first := true
 		ui.Watch(pass.Get, func(_, _ string) {
@@ -358,7 +358,7 @@ func (a *app) certificateRowFields(t *ui.Theme, row *certificateRow) {
 		})
 		uikit.Input(pass).Password(true).Placeholder(locales.Optional()).Style(s.Grow(1)).Label(locales.Passphrase())
 	})
-	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 		switch {
 		case row.Clear:
 			uikit.Hint(locales.SavedPassphraseWillBeRemoved()).Style(s.Grow(1))
@@ -377,7 +377,7 @@ func (a *app) certificateRowFields(t *ui.Theme, row *certificateRow) {
 }
 
 // serverCertificateRowFields draws the open server certificate's fields.
-func (a *app) serverCertificateRowFields(t *ui.Theme, row *serverCertificateRow) {
+func (a *app) serverCertificateRowFields(row *serverCertificateRow) {
 	e := &a.certificateUI
 	initial := 0
 	if row.Format == certs.FormatPKCS12 {
@@ -397,11 +397,11 @@ func (a *app) serverCertificateRowFields(t *ui.Theme, row *serverCertificateRow)
 		e.dirty = true
 		changed()
 	})
-	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 		uikit.Meta(locales.CertificateFormat()).Style(s.Grow(1))
 		uikit.Segmented(format, locales.Pem(), locales.Pkcs12()).Label(locales.CertificateFormat())
 	})
-	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
+	ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.End)).Children(func() {
 		cert := bindField(&row.CertFile)
 		dirtyStringSignal(e, cert)
 		uikit.Input(cert).Placeholder(locales.PemChainOrP12Pfx()).Style(s.Grow(1)).Label(locales.CertificateFile())
@@ -410,7 +410,7 @@ func (a *app) serverCertificateRowFields(t *ui.Theme, row *serverCertificateRow)
 		}))
 	})
 	ui.Show(observeValue(func() bool { return row.Format != certs.FormatPKCS12 }), func() {
-		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
+		ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.End)).Children(func() {
 			key := bindField(&row.KeyFile)
 			dirtyStringSignal(e, key)
 			uikit.Input(key).Placeholder(locales.PemPrivateKey()).Style(s.Grow(1)).Label(locales.KeyFile())
@@ -419,7 +419,7 @@ func (a *app) serverCertificateRowFields(t *ui.Theme, row *serverCertificateRow)
 			}))
 		})
 	})
-	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
+	ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.End)).Children(func() {
 		pass := bindField(&row.Passphrase)
 		first := true
 		ui.Watch(pass.Get, func(_, _ string) {
@@ -432,7 +432,7 @@ func (a *app) serverCertificateRowFields(t *ui.Theme, row *serverCertificateRow)
 		})
 		uikit.Input(pass).Password(true).Placeholder(locales.Optional()).Style(s.Grow(1)).Label(locales.Passphrase())
 	})
-	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 		switch {
 		case row.Clear:
 			uikit.Hint(locales.SavedPassphraseWillBeRemoved()).Style(s.Grow(1))
@@ -469,9 +469,9 @@ func dirtyStringSignal(e *certificateEditor, sig *ui.Signal[string]) {
 // certificateFooter keeps the editor's one primary action in view while the
 // page scrolls: the Save stays under the list rather than below Trusted
 // roots, where a 560-point Settings window cut it off.
-func (a *app) certificateFooter(t *ui.Theme) {
+func (a *app) certificateFooter() {
 	e := &a.certificateUI
-	uikit.DialogFooter().Style(s.NoShrink(true), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.Space2XL))).Children(func() {
+	uikit.DialogFooter().Style(s.NoShrink(true), s.Padding(uikit.SpaceM, uikit.Space2XL)).Children(func() {
 		uikit.Meta(locales.PassphrasesAreSealedInA()).Style(s.Grow(1), s.MinWidth(0))
 		uikit.SecondaryButton(locales.DiscardChanges()).OnClick(act(func() {
 			e.loaded, e.dirty, e.problem = false, false, ""

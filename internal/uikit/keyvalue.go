@@ -71,9 +71,7 @@ type KeyValueTableOptions struct {
 // hairline; the header row keeps its place while the rows scroll, unless the
 // caller owns the scroll with NoScroll.
 func KeyValueTable(o KeyValueTableOptions) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	column := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceM)))
+	column := ui.Column().Style(s.Width(s.Fill), s.Gap(SpaceM))
 	if !o.NoScroll {
 		column.Style(s.Grow(1), s.MinHeight(0))
 	}
@@ -122,13 +120,13 @@ func KeyValueTable(o KeyValueTableOptions) ui.Element {
 							// columns with different grow factors share the same divider.
 							cell := gridCell(col, i > 0, readOnly)
 							if readOnly {
-								cell.Style(s.Padding(0, t.Space(GridCellPadding)))
+								cell.Style(s.Padding(0, GridCellPadding))
 							}
 							cell.Children(func() {
 								if col.Title != "" {
 									heading := ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center))
 									if !readOnly {
-										heading.Style(s.Padding(0, t.Space(GridCellPadding)))
+										heading.Style(s.Padding(0, GridCellPadding))
 									}
 									heading.Children(func() {
 										Small(col.Title).Style(s.FontWeight(WeightMedium), s.TextColor(s.Palette.Text), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
@@ -200,11 +198,9 @@ func gridCell(col KeyValueColumn, rule bool, readOnly bool) ui.Element {
 	// side padding and its focus outline lands on the grid lines. The narrow
 	// leading and action columns stay centered in their fixed width. MinWidth
 	// describes the content, so the column asks for room for the inset too.
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	inset := float32(0)
 	if !readOnly && col.Title != "" {
-		inset = t.Space(GridCellPadding)
+		inset = GridCellPadding
 	}
 	cell := ui.Box().Style(s.Height(s.Fill), s.MinWidth(col.MinWidth+2*inset), s.Align(s.Center))
 	if readOnly {
@@ -213,7 +209,7 @@ func gridCell(col KeyValueColumn, rule bool, readOnly bool) ui.Element {
 		// at the start of the row with the same horizontal inset as the
 		// column's title and its editable cells, so text lines up under
 		// the title instead of centering in its column.
-		cell.Style(s.Justify(s.Start), s.Align(s.Start), s.Padding(t.Space(SpaceXS), t.Space(SpaceM)))
+		cell.Style(s.Justify(s.Start), s.Align(s.Start), s.Padding(SpaceXS, SpaceM))
 	} else {
 		cell.Style(s.Justify(s.Center))
 	}
@@ -409,8 +405,7 @@ func emptyGridInput(value *ui.Signal[string], placeholder, label string) ui.Elem
 // placeholder lines up with Key and Value without becoming an input that adds
 // a row.
 func emptyGridPlaceholder(text string) ui.Element {
-	c := ui.Current()
-	return ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(0, ui.Untrack(c.Theme).Space(GridCellPadding)), s.Align(s.Center)).Children(func() {
+	return ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(0, GridCellPadding), s.Align(s.Center)).Children(func() {
 		Small(text).Style(s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 	})
 }

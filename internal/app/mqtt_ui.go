@@ -297,7 +297,7 @@ func mqttRetainLabel(value string) string {
 
 // mqttEditor is the document's own tabs: connection, subscriptions, publish
 // drafts and the last will.
-func (a *app) mqttEditor(t *ui.Theme, d *requestDocument) {
+func (a *app) mqttEditor(d *requestDocument) {
 	u := d.mqttState()
 	width := a.editorPaneWidthAt(a.editorReqPane, draftPercent)
 	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
@@ -305,28 +305,28 @@ func (a *app) mqttEditor(t *ui.Theme, d *requestDocument) {
 			locales.Connection(), locales.Subscriptions(), locales.Publish(), locales.LastWill(),
 		}, width)
 		ui.Show(observeValue(func() bool { return u.problem != "" }).Get, func() {
-			uikit.ErrorText(observeField(&u.problem).Get).Style(style.MaxHeight(55), style.Padding(0, t.Space(uikit.SpaceL)))
+			uikit.ErrorText(observeField(&u.problem).Get).Style(style.MaxHeight(55), style.Padding(0, uikit.SpaceL))
 		})
-		ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceM)).Children(func() {
 			ui.DynamicOn(observeField(&u.tab).Get, func(tab int) {
 				switch tab {
 				case 0:
-					a.mqttConnectionTab(t, d, u)
+					a.mqttConnectionTab(d, u)
 				case 1:
-					a.mqttSubscriptionsTab(t, d, u)
+					a.mqttSubscriptionsTab(d, u)
 				case 2:
-					a.mqttPublishTab(t, d, u)
+					a.mqttPublishTab(d, u)
 				case 3:
-					a.mqttWillTab(t, d, u)
+					a.mqttWillTab(d, u)
 				}
 			})
 		})
 	})
 }
 
-func (a *app) mqttConnectionTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
+func (a *app) mqttConnectionTab(d *requestDocument, u *mqttDocument) {
 	c1 := &d.mqttConfig
-	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
+	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceXL)).Children(func() {
 		ui.Form(func() {
 			uikit.FormGroup(locales.Broker(), func() {
 				uikit.FormRow(locales.Protocol(), "", "", func() {
@@ -345,7 +345,7 @@ func (a *app) mqttConnectionTab(t *ui.Theme, d *requestDocument, u *mqttDocument
 					uikit.Tip(sel, locales.PropertiesAndSubscriptionOptionsNeed())
 				})
 				uikit.FormRow(locales.ClientId(), "", "", func() {
-					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 						in := a.placeholderInput("mqtt-client-id", &c1.ClientID, locales.BrokerAssignsOne(), locales.MqttClientId(), d.composeCollection, false).
 							Style(style.Grow(1), style.MinWidth(0))
 						uikit.Tip(in, locales.Mqtt50MayLeave())
@@ -371,7 +371,7 @@ func (a *app) mqttConnectionTab(t *ui.Theme, d *requestDocument, u *mqttDocument
 				uikit.FormRow(locales.Session(), "", "", func() {
 					// A narrow pane puts the second box under the first, and a
 					// box wider than the pane wraps its words.
-					ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.GapY(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+					ui.Row().Style(style.Gap(uikit.SpaceL), style.GapY(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
 						clean := ui.NewSignal(u.cleanStart)
 						settingWatch(clean, func(value bool) {
 							u.cleanStart = value
@@ -416,13 +416,13 @@ func (a *app) mqttConnectionTab(t *ui.Theme, d *requestDocument, u *mqttDocument
 				})
 			})
 			ui.Show(observeValue(func() bool { return c1.Version == request.MQTT5 }), func() {
-				mqttConnectPropertiesEditor(t, u, c1)
+				mqttConnectPropertiesEditor(u, c1)
 			})
-		}).Style(style.Gap(t.Space(uikit.SpaceXL)))
+		}).Style(style.Gap(uikit.SpaceXL))
 	})
 }
 
-func mqttConnectPropertiesEditor(t *ui.Theme, u *mqttDocument, c1 *request.MQTTConfig) {
+func mqttConnectPropertiesEditor(u *mqttDocument, c1 *request.MQTTConfig) {
 	uikit.FormGroup(locales.Mqtt50ConnectProperties(), func() {
 		uikit.FormRow(locales.SessionExpiry(), locales.Seconds0EndsTheSession(), "", func() {
 			sessionExpiry := bindField(&u.sessionExpiry)
@@ -446,16 +446,16 @@ func mqttConnectPropertiesEditor(t *ui.Theme, u *mqttDocument, c1 *request.MQTTC
 			uikit.Checkbox(bindField(&c1.Properties.RequestResponseInformation), locales.RequestResponseInformation())
 		})
 		uikit.FormRow(locales.UserProperties(), "", "", func() {
-			ui.Column().Children(func() { mqttPropertyEditor(t, &c1.Properties.UserProperties) })
+			ui.Column().Children(func() { mqttPropertyEditor(&c1.Properties.UserProperties) })
 		})
 	})
 }
 
-func (a *app) mqttSubscriptionsTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
+func (a *app) mqttSubscriptionsTab(d *requestDocument, u *mqttDocument) {
 	c1 := &d.mqttConfig
 	// The count stays one line: a row with no room for it beside the three
 	// actions wraps it below them rather than breaking "2 active" in two.
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.GapY(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+	ui.Row().Style(style.Gap(uikit.SpaceM), style.GapY(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
 		uikit.LinkButton(locales.AddTopic()).OnClick(act(func() {
 			u.appendTopic(c1)
 		}))
@@ -465,7 +465,7 @@ func (a *app) mqttSubscriptionsTab(t *ui.Theme, d *requestDocument, u *mqttDocum
 			return locales.ActiveSubscriptions(len(u.session.snapshot().subscriptions))
 		}).Get).Style(style.SingleLine(true), style.NoShrink(true))
 	})
-	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceM)).Children(func() {
 		if len(c1.Topics) == 0 {
 			uikit.Meta(locales.NoTopicFiltersYet())
 		}
@@ -473,8 +473,8 @@ func (a *app) mqttSubscriptionsTab(t *ui.Theme, d *requestDocument, u *mqttDocum
 			for i := range count {
 				topic := &c1.Topics[i]
 				row := &u.topicRows[i]
-				ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl), style.Background(style.Palette.Surface)).Children(func() {
-					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+				ui.Column().Style(style.Gap(uikit.SpaceXS), style.Padding(uikit.SpaceXS, uikit.SpaceM), style.Radius(uikit.RadiusControl), style.Background(style.Palette.Surface)).Children(func() {
+					ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
 						in := a.placeholderInput(fmt.Sprintf("mqtt-topic-%d", i), &topic.Name, locales.MqttTopicExample(), locales.TopicFilter(), d.composeCollection, false).
 							Style(style.Grow(1), style.Basis(uikit.WidthField), style.MinWidth(uikit.WidthField))
 						uikit.Tip(in, locales.TopicFiltersAcceptForOne())
@@ -504,7 +504,7 @@ func (a *app) mqttSubscriptionsTab(t *ui.Theme, d *requestDocument, u *mqttDocum
 							u.removeTopic(c1, i)
 						}))
 					})
-					ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.GapY(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+					ui.Row().Style(style.Gap(uikit.SpaceL), style.GapY(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
 						uikit.Checkbox(bindField(&topic.NoLocal), locales.NoLocal())
 						uikit.Checkbox(bindField(&topic.RetainAsPublished), locales.RetainAsPublished())
 						if c1.Version == request.MQTT5 {
@@ -518,15 +518,15 @@ func (a *app) mqttSubscriptionsTab(t *ui.Theme, d *requestDocument, u *mqttDocum
 							uikit.SelectLabels(retain, []string{"0", "1", "2"}, mqttRetainLabel).Label(locales.RetainHandling()).Style(style.Width(180))
 						}
 					})
-					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 						uikit.Label(locales.SubscriptionId())
 						subscriptionID := bindField(&row.subscriptionID)
 						uikit.NumberField(bindField(&row.idText), subscriptionID, 0, 268435455, 1, "",
 							locales.SubscriptionIdentifier(), "", func() { topic.SubscriptionIdentifier = int(subscriptionID.Peek()) })
 					})
 					if c1.Version == request.MQTT5 {
-						uikit.Meta(locales.UserProperties()).Style(style.Padding(0, t.Space(uikit.SpaceM)), style.SingleLine(true))
-						mqttPropertyEditor(t, &topic.UserProperties)
+						uikit.Meta(locales.UserProperties()).Style(style.Padding(0, uikit.SpaceM), style.SingleLine(true))
+						mqttPropertyEditor(&topic.UserProperties)
 					}
 				})
 			}
@@ -534,7 +534,7 @@ func (a *app) mqttSubscriptionsTab(t *ui.Theme, d *requestDocument, u *mqttDocum
 	})
 }
 
-func (a *app) mqttPublishTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
+func (a *app) mqttPublishTab(d *requestDocument, u *mqttDocument) {
 	c1 := &d.mqttConfig
 	// A saved message, a new draft or a deletion changes the picker and the
 	// fields together; typing in the fields changes neither.
@@ -565,7 +565,7 @@ func (a *app) mqttPublishTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
 			}
 			changed()
 		})
-		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+		ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
 			uikit.Select(pick, labels).Label(locales.SavedMqttMessage()).Style(style.Width(180))
 			uikit.CompactButton(locales.New()).OnClick(act(func() {
 				u.newMessage()
@@ -579,7 +579,7 @@ func (a *app) mqttPublishTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
 			ui.Spacer()
 			a.primaryActionButton("request.mqtt-publish", locales.Publish())
 		})
-		uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
+		uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceXL)).Children(func() {
 			ui.Form(func() {
 				uikit.FormGroup(locales.Message(), func() {
 					uikit.FormRow(locales.Name(), "", "", func() {
@@ -589,8 +589,8 @@ func (a *app) mqttPublishTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
 						a.variableInput("mqtt-publish-topic", &u.publish.message.Topic, locales.PublishTopic(), d.composeCollection)
 					})
 					uikit.FormRow(locales.Payload(), locales.N1MibMaximum(), "", func() {
-						ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-							ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+						ui.Column().Style(style.Gap(uikit.SpaceM)).Children(func() {
+							ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
 								payloadType := bindField(&u.publish.message.Type)
 								uikit.SelectLabels(payloadType, []string{"text", "json", "hex", "base64"}, optionLabel).Label(locales.PayloadEncoding()).Style(style.Width(uikit.WidthNarrow))
 								uikit.SelectLabels(bindField(&u.publish.qos), []string{"0", "1", "2"}, mqttQoSLabel).Label(locales.PublishQos()).Style(style.Width(90))
@@ -601,14 +601,14 @@ func (a *app) mqttPublishTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
 					})
 				})
 				if c1.Version == request.MQTT5 {
-					a.mqttPublishPropertiesEditor(t, u, d.composeCollection)
+					a.mqttPublishPropertiesEditor(u, d.composeCollection)
 				}
-			}).Style(style.Gap(t.Space(uikit.SpaceXL)))
+			}).Style(style.Gap(uikit.SpaceXL))
 		})
 	})
 }
 
-func (a *app) mqttPublishPropertiesEditor(t *ui.Theme, u *mqttDocument, collection string) {
+func (a *app) mqttPublishPropertiesEditor(u *mqttDocument, collection string) {
 	uikit.FormGroup(locales.Mqtt50PublishProperties(), func() {
 		uikit.FormRow(locales.Format(), "", "", func() {
 			uikit.Checkbox(bindField(&u.publish.message.Properties.PayloadFormat), locales.PayloadIsUtf8())
@@ -635,14 +635,14 @@ func (a *app) mqttPublishPropertiesEditor(t *ui.Theme, u *mqttDocument, collecti
 				func() { u.publish.message.Properties.TopicAlias = int(alias.Peek()) })
 		})
 		uikit.FormRow(locales.UserProperties(), "", "", func() {
-			ui.Column().Children(func() { mqttPropertyEditor(t, &u.publish.message.Properties.UserProperties) })
+			ui.Column().Children(func() { mqttPropertyEditor(&u.publish.message.Properties.UserProperties) })
 		})
 	})
 }
 
-func (a *app) mqttWillTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
+func (a *app) mqttWillTab(d *requestDocument, u *mqttDocument) {
 	c1 := &d.mqttConfig
-	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
+	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceXL)).Children(func() {
 		uikit.Checkbox(bindField(&c1.Will.Enabled), locales.PublishLastWill())
 		ui.Form(func() {
 			uikit.FormGroup(locales.LastWill(), func() {
@@ -650,8 +650,8 @@ func (a *app) mqttWillTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
 					a.variableInput("mqtt-will-topic", &c1.Will.Topic, locales.LastWillTopic(), d.composeCollection)
 				})
 				uikit.FormRow(locales.Payload(), "", "", func() {
-					ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					ui.Column().Style(style.Gap(uikit.SpaceM)).Children(func() {
+						ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 							willType := bindField(&u.willType)
 							ui.Watch(willType.Get, func(value, before string) {
 								if value != before {
@@ -675,13 +675,13 @@ func (a *app) mqttWillTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
 				})
 			})
 			if c1.Version == request.MQTT5 {
-				a.mqttWillPropertiesEditor(t, d, u)
+				a.mqttWillPropertiesEditor(d, u)
 			}
-		}).Disabled(observeValue(func() bool { return !c1.Will.Enabled }).Get).Style(style.Gap(t.Space(uikit.SpaceXL)))
+		}).Disabled(observeValue(func() bool { return !c1.Will.Enabled }).Get).Style(style.Gap(uikit.SpaceXL))
 	})
 }
 
-func (a *app) mqttWillPropertiesEditor(t *ui.Theme, d *requestDocument, u *mqttDocument) {
+func (a *app) mqttWillPropertiesEditor(d *requestDocument, u *mqttDocument) {
 	c1 := &d.mqttConfig
 	uikit.FormGroup(locales.Mqtt50WillProperties(), func() {
 		uikit.FormRow(locales.Delay(), "", "", func() {
@@ -709,17 +709,17 @@ func (a *app) mqttWillPropertiesEditor(t *ui.Theme, d *requestDocument, u *mqttD
 			uikit.Input(bindField(&c1.Will.Properties.CorrelationData)).Placeholder(locales.OpaqueReplyCorrelationValue()).Label(locales.WillCorrelationData())
 		})
 		uikit.FormRow(locales.UserProperties(), "", "", func() {
-			ui.Column().Children(func() { mqttPropertyEditor(t, &c1.Will.Properties.UserProperties) })
+			ui.Column().Children(func() { mqttPropertyEditor(&c1.Will.Properties.UserProperties) })
 		})
 	})
 }
 
 // mqttPropertyEditor edits ordered key/value user properties.
-func mqttPropertyEditor(t *ui.Theme, props *[]request.MQTTProperty) {
+func mqttPropertyEditor(props *[]request.MQTTProperty) {
 	ui.DynamicOn(observeValue(func() int { return len(*props) }).Get, func(count int) {
 		for i := range count {
 			property := &(*props)[i]
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(style.Gap(uikit.SpaceXS), style.Align(style.Center)).Children(func() {
 				uikit.Input(bindField(&property.Key)).Placeholder("key").Label(locales.PropertyKey()).Style(style.Grow(1), style.MinWidth(0))
 				uikit.Input(bindField(&property.Value)).Placeholder("value").Label(locales.PropertyValue()).Style(style.Grow(1), style.MinWidth(0))
 				uikit.RowIconButton(locales.RemoveProperty(i+1), locales.RemoveThisUserProperty(), closeIcon).OnClick(act(func() {
@@ -739,7 +739,7 @@ func mqttPropertyEditor(t *ui.Theme, props *[]request.MQTTProperty) {
 
 // mqttResponse is the live timeline: connection events, sent and received
 // messages, their properties and a bounded payload view.
-func (a *app) mqttResponse(t *ui.Theme, d *requestDocument) {
+func (a *app) mqttResponse(d *requestDocument) {
 	c := ui.Current()
 	u := d.mqttState()
 	if u.messages == nil {
@@ -761,9 +761,9 @@ func (a *app) mqttResponse(t *ui.Theme, d *requestDocument) {
 				return u.session.snapshot()
 			}, nil)
 			ui.Show(observeValue(func() bool { return u.problem != "" }).Get, func() {
-				uikit.ErrorText(observeField(&u.problem).Get).Style(style.MaxHeight(55), style.Padding(0, t.Space(uikit.SpaceL)))
+				uikit.ErrorText(observeField(&u.problem).Get).Style(style.MaxHeight(55), style.Padding(0, uikit.SpaceL))
 			})
-			ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 				query := bindField(&u.query)
 				ui.Watch(query.Get, func(value, before string) {
 					if value != before {
@@ -863,7 +863,7 @@ func (a *app) mqttResponse(t *ui.Theme, d *requestDocument) {
 							u.reader = &editor.State{Buffer: editor.NewBuffer(u.readerText), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.MqttMessage()}
 						}
 						ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-							ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+							ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceM), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 								uikit.Meta(e.direction+" · "+e.name).Style(style.Grow(1), style.SingleLine(true))
 								if e.direction != "System" {
 									uikit.Tabs(bindField(&u.payloadView), "MQTT payload view", locales.Text(), locales.Json(), locales.Hex()).Style(style.Width(170))
@@ -876,12 +876,12 @@ func (a *app) mqttResponse(t *ui.Theme, d *requestDocument) {
 								}))
 							})
 							ui.Show(observeValue(func() bool { return e.properties != "" }).Get, func() {
-								uikit.DataMeta(e.properties).Style(style.TextColor(style.Palette.TextMuted), style.MaxHeight(90), style.Padding(0, t.Space(uikit.SpaceM)))
+								uikit.DataMeta(e.properties).Style(style.TextColor(style.Palette.TextMuted), style.MaxHeight(90), style.Padding(0, uikit.SpaceM))
 							})
 							ui.Show(derive(func() bool { return mqttEventNote(e, u.payloadView) != "" }), func() {
 								// The retained cap and a non-UTF-8 fallback describe the
 								// payload above it; the editor and Copy keep the bytes.
-								uikit.Meta(derive(func() string { return mqttEventNote(e, u.payloadView) }).Get).Style(style.Padding(0, t.Space(uikit.SpaceM)), style.SingleLine(true))
+								uikit.Meta(derive(func() string { return mqttEventNote(e, u.payloadView) }).Get).Style(style.Padding(0, uikit.SpaceM), style.SingleLine(true))
 							})
 							requestCodeEditor(u.reader)
 						})

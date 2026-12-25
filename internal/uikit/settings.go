@@ -10,15 +10,13 @@ import (
 // It is for the settings, first-run and wizard surfaces; the workspace keeps
 // its own density.
 func SettingsCardPage(title, about string, groups func()) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	return ui.Column().Style(s.Width(s.Fill), s.MaxWidth(SettingsPageWidth), s.Gap(t.Space(SpaceXL))).Children(func() {
-		ui.Column().Style(s.Gap(t.Space(SpaceXS))).Children(func() {
+	return ui.Column().Style(s.Width(s.Fill), s.MaxWidth(SettingsPageWidth), s.Gap(SpaceXL)).Children(func() {
+		ui.Column().Style(s.Gap(SpaceXS)).Children(func() {
 			Display(title)
 			if about != "" {
 				Hint(about)
 			}
 		})
-		ui.Form(groups).Style(s.Gap(t.Space(SpaceXL)))
+		ui.Form(groups).Style(s.Gap(SpaceXL))
 	})
 }

@@ -22,8 +22,7 @@ type FindToggle struct {
 // query, so typing continues after a click. An option that is on takes the
 // chosen wash and an ink edge; the icon alone marks its meaning.
 func findToggles(toggles ...FindToggle) ui.Element {
-	t := ui.Untrack(ui.Current().Theme)
-	row := ui.Row().Style(s.NoShrink(true), s.Gap(t.Space(SpaceHair)), s.Align(s.Center))
+	row := ui.Row().Style(s.NoShrink(true), s.Gap(SpaceHair), s.Align(s.Center))
 	row.Children(func() {
 		for _, option := range toggles {
 			if option.On == nil {
@@ -46,13 +45,12 @@ func findToggles(toggles ...FindToggle) ui.Element {
 // field's trailing edge. The field carries the focus edge; the returned input
 // is what the bar binds and focuses.
 func FindField(value *ui.Signal[string], label, placeholder string, toggles ...FindToggle) (ui.Element, *ui.TextInputElement) {
-	t := ui.Untrack(ui.Current().Theme)
-	row := ui.Row().Style(s.Height(HeightControl), s.Align(s.Center), s.Gap(t.Space(SpaceXS)), s.Padding(0, t.Space(SpaceXS)), s.Radius(RadiusControl))
+	row := ui.Row().Style(s.Height(HeightControl), s.Align(s.Center), s.Gap(SpaceXS), s.Padding(0, SpaceXS), s.Radius(RadiusControl))
 	var input *ui.TextInputElement
 	row.Children(func() {
 		input = ui.TextInputBase(value).Placeholder(placeholder)
 		input.FocusRing(false).Label(label).
-			Style(s.Height(HeightControl), s.FontSize(Scaled(TextSmall)), s.Padding(0, t.Space(SpaceM)), s.Grow(1), s.MinWidth(0))
+			Style(s.Height(HeightControl), s.FontSize(Scaled(TextSmall)), s.Padding(0, SpaceM), s.Grow(1), s.MinWidth(0))
 		if len(toggles) > 0 {
 			findToggles(toggles...)
 		}

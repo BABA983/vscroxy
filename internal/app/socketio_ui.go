@@ -132,7 +132,7 @@ func (a *app) socketIOActions(d *requestDocument, editing bool) []action {
 	}
 }
 
-func (a *app) socketIOEditor(t *ui.Theme, d *requestDocument) {
+func (a *app) socketIOEditor(d *requestDocument) {
 	u := d.socketIOState()
 	snapshot := func() socketIOSnapshot { return u.session.snapshot() }
 	width := a.editorPaneWidthAt(a.editorReqPane, draftPercent)
@@ -141,20 +141,20 @@ func (a *app) socketIOEditor(t *ui.Theme, d *requestDocument) {
 			locales.Event(), locales.Attachments(), locales.Connection(), locales.RequestHeadersLabel(), locales.HttpAuth(), locales.Saved(),
 		}, width)
 		ui.Show(observeValue(func() bool { return u.problem != "" }).Get, func() {
-			uikit.ErrorText(observeField(&u.problem).Get).Style(style.MaxHeight(55), style.Padding(0, t.Space(uikit.SpaceL)))
+			uikit.ErrorText(observeField(&u.problem).Get).Style(style.MaxHeight(55), style.Padding(0, uikit.SpaceL))
 		})
-		ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceM)).Children(func() {
 			ui.DynamicOn(observeField(&u.tab).Get, func(tab int) {
 				switch tab {
 				case 0:
-					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 						uikit.Input(bindField(&d.socketIOConfig.Event)).Placeholder(locales.EventNameEGEcho()).Label(locales.SocketIoEventName()).
 							Style(style.Grow(1), style.MinWidth(0))
 						uikit.Checkbox(bindField(&d.socketIOConfig.WantACK), locales.RequestAck())
 						a.primaryActionButton("request.socketio-emit", locales.EmitEvent())
 					})
 					ui.Show(derive(func() bool { return len(snapshot().owed) > 0 }).Get, func() {
-						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+						ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 							uikit.Label(locales.SocketIoAckRequest())
 							owed := collectionValues(func() []string { return snapshot().owed })
 							ack := following(func() string {
@@ -172,10 +172,10 @@ func (a *app) socketIOEditor(t *ui.Theme, d *requestDocument) {
 							a.actionButton("request.socketio-ack", locales.ReplyAck())
 						})
 					})
-					uikit.Panel().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM))).Children(func() {
+					uikit.Panel().Style(style.Grow(1), style.MinHeight(0), style.Padding(uikit.SpaceM)).Children(func() {
 						jsonPayloadEditor(d.bodyTextField().editor(locales.SocketIoArgumentsJson(), "json"))
 					})
-					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 						namespace := cmp.Or(d.socketIOConfig.Namespace, "/")
 						uikit.Meta(derive(func() string {
 							s := snapshot()
@@ -190,7 +190,7 @@ func (a *app) socketIOEditor(t *ui.Theme, d *requestDocument) {
 					uikit.Tip(uikit.Meta(locales.AttachmentsHelp()), locales.BinaryAttachmentsJsonArrayOf())
 					jsonPayload(&d.socketIOConfig.Attachments, &u.attachmentEditor, &u.attachmentsFor, locales.SocketIoAttachmentsJson())
 				case 2:
-					uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL))).
+					uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceXL)).
 						Disabled(observeField(&d.composeWaiting).Get).Children(func() {
 						ui.Form(func() {
 							uikit.FormGroup(locales.Handshake(), func() {
@@ -212,11 +212,11 @@ func (a *app) socketIOEditor(t *ui.Theme, d *requestDocument) {
 						})
 					})
 				case 3:
-					ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(observeField(&d.composeWaiting).Get).Children(func() { a.headerEditor(d, t) })
+					ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(observeField(&d.composeWaiting).Get).Children(func() { a.headerEditor(d) })
 				case 4:
-					ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(observeField(&d.composeWaiting).Get).Children(func() { a.authEditor(d, t) })
+					ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(observeField(&d.composeWaiting).Get).Children(func() { a.authEditor(d) })
 				case 5:
-					a.socketIOSavedEditor(t, d)
+					a.socketIOSavedEditor(d)
 				}
 			})
 		})
@@ -231,7 +231,7 @@ type sioListEvent struct {
 	query string
 }
 
-func (a *app) socketIOResponse(t *ui.Theme, d *requestDocument) {
+func (a *app) socketIOResponse(d *requestDocument) {
 	u := d.socketIOState()
 	snapshot := func() socketIOSnapshot { return u.session.snapshot() }
 	shown := collectionValues(func() []sioListEvent {
@@ -244,7 +244,7 @@ func (a *app) socketIOResponse(t *ui.Theme, d *requestDocument) {
 		return out
 	})
 	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-		ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, uikit.PanelPadding), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, uikit.PanelPadding), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			uikit.Body(locales.SocketIoMessages()).Style(style.Grow(1))
 			ui.Show(observeValue(func() bool { return u.session != nil }).Get, func() {
 				uikit.Meta(derive(func() string { return stateLabel(snapshot().state) }).Get).Style(style.SingleLine(true))
@@ -254,9 +254,9 @@ func (a *app) socketIOResponse(t *ui.Theme, d *requestDocument) {
 			uikit.EmptyState(locales.NoSocketIoConnectionYet(), locales.ConnectToEmitAndReceive(), nil)
 		}, func() {
 			ui.Show(derive(func() bool { return snapshot().problem != "" }).Get, func() {
-				uikit.ErrorText(derive(func() string { return snapshot().problem }).Get).Style(style.MaxHeight(55), style.Padding(0, t.Space(uikit.SpaceL)))
+				uikit.ErrorText(derive(func() string { return snapshot().problem }).Get).Style(style.MaxHeight(55), style.Padding(0, uikit.SpaceL))
 			})
-			ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 				uikit.Input(bindField(&u.query)).Placeholder(locales.SearchEventOrPayload()).Label(locales.SearchSocketIoMessages()).
 					Style(style.Grow(1), style.MinWidth(0))
 				uikit.Meta(derive(func() string {
@@ -333,7 +333,7 @@ func (a *app) socketIOResponse(t *ui.Theme, d *requestDocument) {
 							u.reader = &editor.State{Buffer: editor.NewBuffer(e.text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.SocketIoMessagePayload()}
 						}
 						ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-							ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+							ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceM), style.Gap(uikit.SpaceM)).Children(func() {
 								uikit.Meta(e.direction+" · "+e.name).Style(style.Grow(1), style.SingleLine(true))
 								text := e.text
 								uikit.SecondaryButton(locales.CopyShownMessage()).OnClick(func() { ui.Current().WriteClipboard(text) })
@@ -342,7 +342,7 @@ func (a *app) socketIOResponse(t *ui.Theme, d *requestDocument) {
 								// Attachments and other payload notes describe the
 								// message above its editor; Copy keeps only the
 								// payload.
-								uikit.Meta(e.note).Style(style.Padding(0, t.Space(uikit.SpaceM)), style.SingleLine(true))
+								uikit.Meta(e.note).Style(style.Padding(0, uikit.SpaceM), style.SingleLine(true))
 							}
 							requestCodeEditor(u.reader)
 						})
@@ -371,10 +371,10 @@ func (a *app) emitSocketIOSaved(d *requestDocument) {
 
 // socketIOSavedEditor is the Saved tab: the request's emit list, which the
 // session replays in order.
-func (a *app) socketIOSavedEditor(t *ui.Theme, d *requestDocument) {
+func (a *app) socketIOSavedEditor(d *requestDocument) {
 	sent := func() []request.SocketIOMessageDoc { return d.socketIOState().session.sentMessages() }
 	uikit.Meta(locales.SocketIOSavedMessagesHelp())
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+	ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Align(style.Center)).Children(func() {
 		uikit.SecondaryButton(locales.AddCurrentEvent()).OnClick(act(func() {
 			d.socketIOConfig.Messages = append(d.socketIOConfig.Messages, request.SocketIOMessageDoc{
 				Event: d.socketIOConfig.Event, Args: d.composeBody,
@@ -390,21 +390,21 @@ func (a *app) socketIOSavedEditor(t *ui.Theme, d *requestDocument) {
 		}))
 		uikit.Meta(derive(func() string { return locales.SavedMessagesCount(len(d.socketIOConfig.Messages)) }).Get)
 	})
-	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceM)).Children(func() {
 		ui.DynamicOn(observeValue(func() int { return len(d.socketIOConfig.Messages) }).Get, func(n int) {
 			for i := range n {
 				message := &d.socketIOConfig.Messages[i]
-				row := ui.Row().Key(i).Style(style.Align(style.Start), style.Gap(t.Space(uikit.SpaceM)))
+				row := ui.Row().Key(i).Style(style.Align(style.Start), style.Gap(uikit.SpaceM))
 				row.Children(func() {
 					uikit.Caption(strconv.Itoa(i+1)).
-						Style(style.TextColor(style.Palette.TextMuted), style.Width(t.Space(uikit.SpaceL)), style.Padding(t.Space(uikit.SpaceM), 0))
-					ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+						Style(style.TextColor(style.Palette.TextMuted), style.Width(uikit.SpaceL), style.Padding(uikit.SpaceM, 0))
+					ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(uikit.SpaceXS)).Children(func() {
 						uikit.Input(bindField(&message.Event)).Placeholder(locales.EventNameEGEcho()).Label(locales.SocketIoEventName()).
 							Style(style.Font(uikit.FontMono))
 						payloadArea(bindField(&message.Args), locales.SocketIoArgumentsOf(i+1)).Placeholder("[]").
 							Style(style.Height(54), style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(0), style.Width(style.Fill))
 					})
-					ui.Box().Style(style.Width(uikit.WidthPicker), style.Padding(t.Space(uikit.SpaceM), 0)).Children(func() {
+					ui.Box().Style(style.Width(uikit.WidthPicker), style.Padding(uikit.SpaceM, 0)).Children(func() {
 						uikit.Checkbox(bindField(&message.WantACK), locales.RequestAck())
 					})
 					label := locales.RemoveMessage(i + 1)

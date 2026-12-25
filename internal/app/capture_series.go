@@ -39,7 +39,7 @@ func (a *app) seriesPosition(f flow) int {
 
 // Appends leave the selected row's position unchanged. Deleting or evicting
 // predecessors rebuilds the page without keeping a second history index.
-func (a *app) captureInsights(t *ui.Theme, f flow, r *capture.Flow, width float32, jump insightJump) {
+func (a *app) captureInsights(f flow, r *capture.Flow, width float32, jump insightJump) {
 	type window struct{ position, depth int }
 	key := derive(func() window {
 		i := a.seriesPosition(f)
@@ -48,18 +48,18 @@ func (a *app) captureInsights(t *ui.Theme, f flow, r *capture.Flow, width float3
 	ui.DynamicOn(key.Get, func(window) {
 		i := a.seriesPosition(f)
 		if i < 0 || r.Status == 0 {
-			a.responseInsights(t, r, width, jump)
+			a.responseInsights(r, width, jump)
 			return
 		}
 		history := a.captureSeries(i)
-		cards, req := responseTopics(t, r)
+		cards, req := responseTopics(r)
 		if n := len(history.Points); n > 1 {
 			card := &insight{}
 			summary := locales.SeriesCounts(strconv.Itoa(history.Repeats), strconv.Itoa(n-1-history.Repeats))
-			card.describe(lucide.Activity(), locales.SeriesTitle(), summary, "", uikit.P.Info, func(*fieldLinks) { a.seriesView(t, f, history) })
+			card.describe(lucide.Activity(), locales.SeriesTitle(), summary, "", uikit.P.Info, func(*fieldLinks) { a.seriesView(f, history) })
 			cards = append(cards, card)
 		}
-		a.insightPage(t, width, cards, req, r.ResponseHeader, r.Status, jump)
+		a.insightPage(width, cards, req, r.ResponseHeader, r.Status, jump)
 	})
 }
 
@@ -70,8 +70,8 @@ func seriesInterval(d time.Duration) string {
 	return d.Round(time.Millisecond).String()
 }
 
-func (a *app) seriesView(t *ui.Theme, current flow, history inspect.Series) {
-	gap := t.Space(uikit.SpaceS)
+func (a *app) seriesView(current flow, history inspect.Series) {
+	gap := uikit.SpaceS
 	points := history.Points
 	start := points[0].At
 	span := current.at.Sub(start)

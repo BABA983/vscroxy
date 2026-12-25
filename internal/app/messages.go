@@ -343,14 +343,13 @@ func (m messageView) searchText() string {
 
 // row draws one message in the list.
 func (m messageView) row() {
-	t := ui.Current().Theme()
 	// Direction is a hue, not a verdict: what went out is blue, what came
 	// back is the socket's teal. Green stays for a pass or a recording.
 	color := uikit.P.Info
 	if m.direction == "in" {
 		color = uikit.P.Socket
 	}
-	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), s.MinHeight(uikit.HeightRow), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Gap(uikit.SpaceM), s.Padding(uikit.SpaceXS, uikit.SpaceM), s.MinHeight(uikit.HeightRow), s.Align(s.Center)).Children(func() {
 		uikit.Body(m.arrow()).Style(s.TextColor(color), s.Width(uikit.IconInline))
 		uikit.Caption(m.stamp()).Style(s.FontFeatures("tnum"), s.TextColor(s.Palette.TextMuted), s.Width(80), s.SingleLine(true))
 		label := uikit.Caption(m.label()).Style(s.TextColor(s.Palette.TextMuted), s.Width(52), s.SingleLine(true))
@@ -367,7 +366,6 @@ func (m messageView) row() {
 // the caller did not pass.
 func (m messageView) detail(a *app, f flow, p *messagePanel) {
 	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	payload := p.payload(f, m)
 	if p.modeFor != m.seq {
 		// The mode follows the message: bytes open as hex, text as text.
@@ -380,14 +378,14 @@ func (m messageView) detail(a *app, f flow, p *messagePanel) {
 	}
 	mode := bindField(&p.mode)
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		ui.Row().Style(s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.MinHeight(uikit.HeightControl), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Padding(uikit.SpaceXS, uikit.SpaceL), s.Gap(uikit.SpaceM), s.MinHeight(uikit.HeightControl), s.Align(s.Center)).Children(func() {
 			uikit.Tip(uikit.DataBody(m.headline()).Style(s.FontFeatures("tnum"), s.TextColor(s.Palette.Text), s.SingleLine(true), s.Grow(1)), m.headline())
 			uikit.SecondaryButton(locales.Copy()).OnClick(act(func() {
 				c.WriteClipboard(payload)
 				a.done(locales.CopiedMessage(m.label(), humanBytes(len(payload))))
 			}))
 		})
-		ui.Row().Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Padding(0, uikit.SpaceL, uikit.SpaceM, uikit.SpaceL), s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 			modes := []string{optionLabel("Text"), optionLabel("Hex")}
 			if kind := strings.TrimPrefix(m.kind, "dropped "); f.kind == "ws" && (kind == "text" || kind == "binary") {
 				modes = append(modes, "Protobuf")
@@ -398,7 +396,7 @@ func (m messageView) detail(a *app, f flow, p *messagePanel) {
 		ui.Divider()
 		if p.loadedError != "" {
 			uikit.Callout(uikit.CalloutDanger, locales.PayloadUnavailable(p.loadedError), nil).
-				Style(s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
+				Style(s.Padding(uikit.SpaceXS, uikit.SpaceL))
 		}
 		ui.DynamicOn(observeField(&p.mode).Get, func(mode int) {
 			if mode == 2 {
@@ -408,7 +406,7 @@ func (m messageView) detail(a *app, f flow, p *messagePanel) {
 				return
 			}
 			if len(payload) == 0 {
-				uikit.Hint(locales.EmptyMessage()).Style(s.Padding(t.Space(uikit.SpaceL)))
+				uikit.Hint(locales.EmptyMessage()).Style(s.Padding(uikit.SpaceL))
 				return
 			}
 			if mode == 1 {
@@ -423,8 +421,6 @@ func (m messageView) detail(a *app, f flow, p *messagePanel) {
 // textView shows the message as text, indented when it is JSON, cut at
 // maxMessageText so a huge message cannot stall the window.
 func (m messageView) textView(payload string) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	text, ok := indentJSON(payload)
 	if !ok {
 		text = payload
@@ -437,7 +433,7 @@ func (m messageView) textView(payload string) {
 		}
 		text = cut + "\n\n" + locales.ShowingFirstOf(humanBytes(maxMessageText), humanBytes(len(text)))
 	}
-	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceL))).Children(func() {
+	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(uikit.SpaceL)).Children(func() {
 		uikit.DataBody(text).Style(s.TextColor(s.Palette.Text))
 	})
 }
@@ -445,11 +441,9 @@ func (m messageView) textView(payload string) {
 // hexView shows the message as bytes, so a binary message reads without being
 // mangled into text.
 func (m messageView) hexView(payload string) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	uikit.DataListIndexed((len(payload)+15)/16, func(i int) {
 		uikit.DataMeta(hexLine(payload, i)).
-			Style(s.TextColor(s.Palette.Text), s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.SingleLine(true))
+			Style(s.TextColor(s.Palette.Text), s.Padding(uikit.SpaceXS, uikit.SpaceL), s.SingleLine(true))
 	}).Style(s.Grow(1))
 }
 
@@ -518,8 +512,6 @@ type messagePanel struct {
 // the messages kept, and the chosen one in full. Its caller makes it again
 // when the flow or its messages change, so the list it is given is current.
 func (p *messagePanel) view(a *app, f flow, list []messageView) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	// The search stops with the view that started it, rather than the window
 	// guessing from the inspector's state which view is showing.
 	ui.OnCleanup(p.stopSearch)
@@ -540,7 +532,7 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 	if p.rowHeight <= 0 {
 		p.rowHeight = 120
 	}
-	ui.Row().Style(s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL), 0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Padding(uikit.SpaceXS, uikit.SpaceL, 0, uikit.SpaceL), s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 		state := locales.EndNotObserved()
 		if !f.live {
 			state = locales.HistoricalNoEnd()
@@ -585,7 +577,7 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 			return locales.PausedViewNote(max(newer, 0))
 		}).Get
 
-		uikit.Tip(uikit.Meta(note).Style(s.FontFeatures("tnum"), s.Background(uikit.P.Window), s.SingleLine(true), s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))), note)
+		uikit.Tip(uikit.Meta(note).Style(s.FontFeatures("tnum"), s.Background(uikit.P.Window), s.SingleLine(true), s.Padding(uikit.SpaceXS, uikit.SpaceL)), note)
 	})
 	// The search and the direction filter are built first: they change what
 	// the list shows, and the line after them reads it.
@@ -602,7 +594,7 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 			changed()
 		}
 	})
-	ui.Row().Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Padding(uikit.SpaceM, uikit.SpaceL), s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 		search := uikit.SearchField(query, locales.SearchMessages(), locales.SearchMessagesPlaceholder()).
 			Style(s.Width(180), s.Height(uikit.HeightRow), s.Radius(uikit.RadiusControl))
 		uikit.Tip(search, locales.SearchesMetadataAndTheFull())
@@ -677,7 +669,7 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 			if n := len(p.searchCache.errs); n > 0 {
 				note += locales.PayloadsUnreadable(n)
 			}
-			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 				uikit.Tip(uikit.Meta(note).Style(s.FontFeatures("tnum"), s.SingleLine(true)), note)
 				ui.Spacer()
 				ui.Show(observeValue(func() bool { return !p.follow }), func() {
@@ -695,7 +687,7 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 						if len(current) == 0 {
 							text = locales.NoMessagesRetained()
 						}
-						uikit.Hint(text).Style(s.Padding(t.Space(uikit.SpaceXL)))
+						uikit.Hint(text).Style(s.Padding(uikit.SpaceXL))
 						return
 					}
 					selected := ui.NewSignal(p.selected)
@@ -719,7 +711,7 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 				second := func() {
 					ui.DynamicOn(observeField(&p.selected).Get, func(i int) {
 						if i < 0 || i >= len(visible) {
-							uikit.Hint(locales.ChooseAMessageToSee()).Style(s.Padding(t.Space(uikit.SpaceXL)))
+							uikit.Hint(locales.ChooseAMessageToSee()).Style(s.Padding(uikit.SpaceXL))
 							return
 						}
 						visible[i].detail(a, f, p)
@@ -805,13 +797,12 @@ func (p *messagePanel) exportModal(a *app, f flow, list []messageView) {
 	}
 	open := bindField(&p.exportOpen)
 	uikit.Modal(open, locales.ExportRetainedMessages(), func() {
-		t := ui.Current().Theme()
 		visible := p.matching(list)
-		ui.Column().Style(s.Width(470), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
+		ui.Column().Style(s.Width(470), s.Gap(uikit.SpaceL)).Children(func() {
 			uikit.DialogTitle(locales.ExportRetainedMessages())
 			uikit.Body(locales.ExportMessagesNote(len(visible), len(list)))
 			uikit.Callout(uikit.CalloutDanger, locales.PayloadsAndUrlsCanContain(), nil)
-			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Justify(s.End)).Children(func() {
+			ui.Row().Style(s.Gap(uikit.SpaceM), s.Justify(s.End)).Children(func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
 				uikit.PrimaryButton(locales.SaveMessagesJson()).Disabled(observeValue(func() bool { return len(p.searchPending) > 0 }).Get).OnClick(act(func() {
 					archive := messageExport{

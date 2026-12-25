@@ -335,7 +335,7 @@ func (a *app) saveFlowsToCollection(flows []flow, name string, perHost bool) {
 	a.reportImport(locales.SavedRequestsNotSent(len(incoming), name), warnings)
 }
 
-func (a *app) collectionSaveModal(t *ui.Theme) {
+func (a *app) collectionSaveModal() {
 	s := &a.bulkSaveUI
 	open := bindField(&s.open)
 	title := derive(func() string { return locales.SaveRequestsToCollection(len(a.bulkSaveUI.flows)) }).Get
@@ -357,7 +357,7 @@ func (a *app) collectionSaveModal(t *ui.Theme) {
 				return locales.CreatesNewCollection()
 			}).Get
 
-			uikit.PaneScroll().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
+			uikit.PaneScroll().Style(style.MinHeight(0), style.Shrink(1), style.Gap(uikit.SpaceXL)).Children(func() {
 				uikit.Hint(locales.SavedInCaptureOrderNot())
 				ui.Form(func() {
 					ui.Field(locales.Collection(), func() {

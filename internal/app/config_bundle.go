@@ -657,7 +657,7 @@ func (a *app) readConfigImport(path string, data []byte) {
 
 // configImportDialog lists what the file holds; the parts chosen replace
 // what this computer has.
-func (a *app) configImportDialog(t *ui.Theme) {
+func (a *app) configImportDialog() {
 	in := &a.configImport
 	open := bindField(&in.open)
 	uikit.Modal(open, locales.ImportConfiguration(), func() {
@@ -675,11 +675,11 @@ func (a *app) configImportDialog(t *ui.Theme) {
 			uikit.DialogTitle(locales.ImportConfiguration())
 			uikit.Meta(locales.ExportedFile(filepath.Base(in.path), b.Exported.Local().Format("2006-01-02 15:04")))
 			uikit.Prose(locales.ThePartsYouChooseReplace())
-			ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			ui.Column().Style(style.Gap(uikit.SpaceM)).Children(func() {
 				part := func(i int, available bool, label, detail string) {
-					ui.Column().Style(style.Gap(t.Space(uikit.SpaceHair))).Disabled(!available).Children(func() {
+					ui.Column().Style(style.Gap(uikit.SpaceHair)).Disabled(!available).Children(func() {
 						uikit.Checkbox(parts[i], label)
-						uikit.Meta(detail).Style(style.Padding(0, 0, 0, t.Space(uikit.Space2XL)))
+						uikit.Meta(detail).Style(style.Padding(0, 0, 0, uikit.Space2XL))
 					})
 				}
 				part(partRules, len(b.Rules)+len(b.Scripts)+len(b.Addons)+len(b.Templates) > 0, locales.ImportRules(),

@@ -71,7 +71,6 @@ func captureViewsFrame(a *app, v *captureViews) func() {
 	return func() {
 		c := ui.Current()
 		c.SetTheme(uikit.Theme(a.dark))
-		t := c.Theme()
 		currentUpdates().settle = func() {
 			v.drain(a)
 			v.sync(a)
@@ -80,12 +79,12 @@ func captureViewsFrame(a *app, v *captureViews) func() {
 		v.drain(a)
 		v.sync(a)
 		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(style.Palette.Background)).Children(func() {
-			v.sidebar(t, a)
+			v.sidebar(a)
 			ui.Text(derive(func() string { return fmt.Sprintf("rows: %d", len(a.visible)) }).Get)
 			ui.Text(derive(func() string { return "search: " + a.query }).Get)
 			ui.Text(derive(func() string { return "filter: " + a.filter }).Get)
 		})
-		v.modals(t, a)
+		v.modals(a)
 		v.capture(a)
 	}
 }

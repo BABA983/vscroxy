@@ -84,7 +84,7 @@ func (layer cacheLayer) publicEntry() string {
 	return entry
 }
 
-func (links *fieldLinks) cacheLayerView(t *ui.Theme, layers []cacheLayer) {
+func (links *fieldLinks) cacheLayerView(layers []cacheLayer) {
 	// Compare reported seconds on one scale, not percentages of unknown lifetimes.
 	count := min(16, len(layers))
 	var longest int64
@@ -119,19 +119,19 @@ func (links *fieldLinks) cacheLayerView(t *ui.Theme, layers []cacheLayer) {
 				layer.result = locales.Unknown()
 			}
 			label := locales.CacheLayerIndex(strconv.Itoa(i + 1))
-			insightStop(t, i, count, false, color, func() {
+			insightStop(i, count, false, color, func() {
 				field := links.fields("", "Cache-Status")
 				field.index = i
 				field.value = layer.publicEntry()
-				links.row(t, label, field, func() {
+				links.row(label, field, func() {
 					uikit.Badge(layer.result, color)
 					uikit.Tip(uikit.Small(caption).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…")), caption)
 					if layer.hasTTL {
 						ttl := "TTL  " + strconv.FormatInt(layer.ttl, 10) + " s"
-						ui.Column().Style(s.Width(s.Percent(30)), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+						ui.Column().Style(s.Width(s.Percent(30)), s.Gap(uikit.SpaceXS)).Children(func() {
 							uikit.Tip(uikit.Meta(ttl).Style(s.FontFeatures("tnum"), s.SingleLine(true), s.Ellipsis("…")), ttl)
 							if longest > 0 {
-								ui.Box().Style(s.Width(s.Fill), s.Height(t.Space(uikit.SpaceXS)), s.Background(s.Palette.Border), s.Radius(uikit.RadiusInner)).Children(func() {
+								ui.Box().Style(s.Width(s.Fill), s.Height(uikit.SpaceXS), s.Background(s.Palette.Border), s.Radius(uikit.RadiusInner)).Children(func() {
 									if layer.ttl > 0 {
 										ui.Box().Style(s.Width(s.Percent(100*float32(layer.ttl)/float32(longest))), s.Height(s.Fill), s.Background(color), s.Radius(uikit.RadiusInner))
 									}

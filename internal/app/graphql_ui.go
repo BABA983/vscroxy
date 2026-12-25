@@ -302,8 +302,6 @@ func loadGraphQLSchemaFile(path string) (*graphql.Schema, error) {
 // schema state, fetch/load actions, the operation selector and, on Variables,
 // the skeleton action. Keep the operation picker mounted across unrelated edits.
 func (a *app) graphqlSchemaRow(d *requestDocument) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	type schemaRow struct {
 		matchesSource                                       bool
 		query, operation, schema, source, problem, language string
@@ -319,7 +317,7 @@ func (a *app) graphqlSchemaRow(d *requestDocument) {
 		g := d.graphqlState()
 		ops, opsErr := d.graphqlOperations()
 		matchesSaved := slices.ContainsFunc(ops, func(op graphql.Operation) bool { return op.Name == d.graphql.OperationName })
-		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Wrap(true), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Gap(uikit.SpaceM), s.Wrap(true), s.Align(s.Center)).Children(func() {
 			schema := d.graphqlSchema()
 			statusText, statusTip, statusDanger := locales.NoSchema(), locales.FetchSchemaHint(), false
 			switch {
@@ -386,7 +384,7 @@ func (a *app) graphqlSchemaRow(d *requestDocument) {
 			}
 		})
 		if g.problem != "" {
-			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 				uikit.Tip(uikit.ErrorText(locales.SchemaProblem(oneLine(g.problem))).Style(s.SingleLine(true), s.MinWidth(0), s.Ellipsis("…")), g.problem)
 			})
 		}

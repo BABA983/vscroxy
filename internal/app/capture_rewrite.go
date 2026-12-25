@@ -7,7 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-func (a *app) captureRewriteModal(t *ui.Theme) {
+func (a *app) captureRewriteModal() {
 	open := observeField(&a.rewriteOpen)
 	e := &a.ruleUI
 	// Escape and outside clicks dismiss the modal through its signal. Save
@@ -45,7 +45,7 @@ func (a *app) captureRewriteModal(t *ui.Theme) {
 		})
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(locales.QuickRewrite())
-			uikit.PaneScroll().Style(style.MinHeight(0), style.Grow(1), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.PaneScroll().Style(style.MinHeight(0), style.Grow(1), style.Gap(uikit.SpaceM)).Children(func() {
 				uikit.BodyStrong(locales.CaptureRewriteScope())
 				for i := range d.when {
 					if i == 2 {
@@ -60,16 +60,16 @@ func (a *app) captureRewriteModal(t *ui.Theme) {
 									refresh()
 								})
 							})
-							a.rewriteInput(t, field(&d.when[i]), nil, false).Label(locales.CaptureRewriteOld())
+							a.rewriteInput(field(&d.when[i]), nil, false).Label(locales.CaptureRewriteOld())
 						})
 					} else {
-						a.rewriteInput(t, field(&d.when[i]), nil, false).Label(locales.CaptureRewriteScope())
+						a.rewriteInput(field(&d.when[i]), nil, false).Label(locales.CaptureRewriteScope())
 					}
 				}
 				ui.Divider()
 				uikit.BodyStrong(locales.CaptureRewriteTarget())
 				path := field(&step.path)
-				target := a.rewriteInput(t, path, step, true)
+				target := a.rewriteInput(path, step, true)
 				target.Label(locales.CaptureRewriteTarget())
 				uikit.Meta(func() string {
 					if rewriteJSONTarget(path.Get()) {
@@ -86,7 +86,7 @@ func (a *app) captureRewriteModal(t *ui.Theme) {
 					value.AutoFocus()
 				}
 				ui.Show(func() bool { return problem.Get() != "" }, func() { uikit.ErrorText(problem.Get) }, func() {
-					ui.Show(filled.Get, func() { previewPanel(t, preview, run) })
+					ui.Show(filled.Get, func() { previewPanel(preview, run) })
 				})
 			})
 			uikit.DialogFooter().Children(func() {

@@ -106,8 +106,7 @@ func streamChart(stats streamStats, sse bool) {
 	if stats.in.count+stats.out.count == 0 && stats.controls == "" {
 		return
 	}
-	t := ui.Untrack(ui.Current().Theme)
-	ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceXS)), s.Background(uikit.WashNote(uikit.P.Socket)), s.Radius(uikit.RadiusControl)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(uikit.SpaceS, uikit.SpaceL), s.Gap(uikit.SpaceXS), s.Background(uikit.WashNote(uikit.P.Socket)), s.Radius(uikit.RadiusControl)).Children(func() {
 		if stats.in.count+stats.out.count > 0 {
 			axis := locales.StreamTimeMissing()
 			if stats.bucket > 0 {
@@ -115,7 +114,7 @@ func streamChart(stats streamStats, sse bool) {
 			}
 			uikit.Meta(locales.StreamRates() + " · " + axis)
 			draw := func(arrow string, lane streamLane, ink s.Color) {
-				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(uikit.SpaceM)).Children(func() {
 					uikit.DataMeta(fmt.Sprintf("%s %d · %s", arrow, lane.count, messageBytes(lane.bytes))).Style(s.TextColor(ink), s.Width(uikit.WidthNarrow))
 					if stats.bucket == 0 {
 						return

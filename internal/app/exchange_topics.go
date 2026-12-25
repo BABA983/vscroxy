@@ -14,7 +14,7 @@ import (
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
-func exchangeTopics(t *ui.Theme, r *capture.Flow, method, target string, req http.Header) []*insight {
+func exchangeTopics(r *capture.Flow, method, target string, req http.Header) []*insight {
 	var cards []*insight
 	add := func(icon *ui.SVG, title string, topic inspect.HTTPTopic) {
 		if topic.Summary == "" {
@@ -33,12 +33,12 @@ func exchangeTopics(t *ui.Theme, r *capture.Flow, method, target string, req htt
 		card.fields = strings.Join(names, " ")
 		card.describe(icon, title, topic.Summary, "", uikit.P.Info, func(links *fieldLinks) {
 			if topic.Span != nil {
-				byteMap(t, *topic.Span)
+				byteMap(*topic.Span)
 			}
 			uikit.Small(topic.Note).Style(s.Width(s.Fill), s.TextColor(s.Palette.TextMuted))
 			for _, rule := range topic.Rules {
 				f := links.fields(rule.Request, rule.Response)
-				links.row(t, rule.Label, f, func() {
+				links.row(rule.Label, f, func() {
 					uikit.BodyStrong(rule.Label).Style(s.Grow(1), s.MinWidth(0))
 					if f != nil {
 						uikit.Mono(f.value).Style(s.Shrink(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"), s.TextColor(s.Palette.TextMuted))
@@ -56,7 +56,7 @@ func exchangeTopics(t *ui.Theme, r *capture.Flow, method, target string, req htt
 	return cards
 }
 
-func byteMap(t *ui.Theme, span inspect.ByteSpan) {
+func byteMap(span inspect.ByteSpan) {
 	uikit.Mono(fmt.Sprintf("%d–%d B · %.1f%%", span.First, span.Last, 100*float64(span.Last-span.First+1)/float64(span.Total))).Style(s.Width(s.Fill), s.TextColor(uikit.P.Info))
 	ui.Box().Style(s.Width(s.Fill), s.Height(uikit.IconInline)).Draw(func(p *ui.Painter, r ui.Rect) {
 		p.Fill(r, s.Palette.Border, uikit.RadiusInner)

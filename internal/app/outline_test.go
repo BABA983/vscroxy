@@ -409,7 +409,7 @@ func TestOutlineScanCap(t *testing.T) {
 		t.Fatalf("body over the cap: tooLarge=%v parses=%d", p.tooLarge, parses)
 	}
 	tt := newTester(t, func() {
-		a.outlineSection(p, view, ui.Current().Theme())
+		a.outlineSection(p, view)
 	}, 900, 400)
 	tt.Frame()
 	if !tt.HasText(locales.OutlineTooLarge()) {

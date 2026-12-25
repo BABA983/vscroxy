@@ -35,7 +35,7 @@ func pasteCollectionPanel(d *importDrafts, tab *ui.Signal[int], preview *ui.Sign
 	})
 }
 
-func (a *app) importPreview(t *ui.Theme, d *importDrafts, preview *ui.Signal[*importPlan], tree *transferTree) {
+func (a *app) importPreview(d *importDrafts, preview *ui.Signal[*importPlan], tree *transferTree) {
 	p := tree.plan
 	mode := ui.NewSignal(0)
 	section := ui.NewSignal(0)
@@ -43,7 +43,7 @@ func (a *app) importPreview(t *ui.Theme, d *importDrafts, preview *ui.Signal[*im
 	for _, c := range p.Collections {
 		count += len(c.Requests)
 	}
-	ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceM)).Children(func() {
 		uikit.Tabs(section, locales.ImportReview(), locales.TransferSelect(), locales.TransferCompare())
 		ui.Spacer()
 		uikit.Badge(p.format, style.Palette.Accent).Label(locales.ImportDetected() + " · " + p.format)
@@ -85,7 +85,7 @@ func (a *app) importPreview(t *ui.Theme, d *importDrafts, preview *ui.Signal[*im
 			}
 		}
 		ui.Show(func() bool { return section.Get() == 0 }, func() {
-			ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.MaxHeight(3*uikit.HeightRow), style.Shrink(1), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+			ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.MaxHeight(3*uikit.HeightRow), style.Shrink(1), style.Gap(uikit.SpaceS)).Children(func() {
 				warnings := func(lines []string) {
 					for _, w := range lines {
 						uikit.Small(w).Style(style.TextColor(style.Palette.Warning))
@@ -116,8 +116,8 @@ func (a *app) importPreview(t *ui.Theme, d *importDrafts, preview *ui.Signal[*im
 			})
 		})
 	})
-	ui.Show(func() bool { return section.Get() == 0 }, func() { tree.view(t) }, func() {
-		ui.DynamicOn(mode.Get, func(choice int) { a.compareImport(tree, choice == 0).view(t) })
+	ui.Show(func() bool { return section.Get() == 0 }, func() { tree.view() }, func() {
+		ui.DynamicOn(mode.Get, func(choice int) { a.compareImport(tree, choice == 0).view() })
 	})
 	uikit.DialogFooter().Children(func() {
 		uikit.SecondaryButton(locales.Cancel()).OnClick(func() { d.open.Set(false) })
@@ -129,8 +129,8 @@ func (a *app) importPreview(t *ui.Theme, d *importDrafts, preview *ui.Signal[*im
 	})
 }
 
-func pasteRequestRow(t *ui.Theme, r request.Request, selected *ui.Signal[bool]) {
-	ui.Row().Style(style.Height(uikit.HeightTabs), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+func pasteRequestRow(r request.Request, selected *ui.Signal[bool]) {
+	ui.Row().Style(style.Height(uikit.HeightTabs), style.Align(style.Center), style.Gap(uikit.SpaceM)).Children(func() {
 		target := redactHistoryURL(r.URL)
 		if selected != nil {
 			uikit.Checkbox(selected, "").Label(r.Method + " " + target)

@@ -99,7 +99,7 @@ func analyzeCORS(method, target string, status int, req, res http.Header) corsAn
 	return a
 }
 
-func (card *insight) corsView(t *ui.Theme, method, target string, status int, req, res http.Header) {
+func (card *insight) corsView(method, target string, status int, req, res http.Header) {
 	a := analyzeCORS(method, target, status, req, res)
 	if a.stage == "" {
 		return
@@ -157,7 +157,7 @@ func (card *insight) corsView(t *ui.Theme, method, target string, status int, re
 				fields[j] = &fieldLink{name: name, value: locales.CorsMissing()}
 			}
 		}
-		gap := t.Space(uikit.SpaceM)
+		gap := uikit.SpaceM
 		ui.Row().Style(s.Width(s.Fill), s.Gap(gap)).Children(func() {
 			for i, name := range []string{locales.CorsNoCredentials(), locales.CorsWithCredentials()} {
 				active := func() bool { return mode.Get() == (i == 1) }
@@ -180,7 +180,7 @@ func (card *insight) corsView(t *ui.Theme, method, target string, status int, re
 			}
 		})
 		for j, r := range a.rules {
-			reveal[j] = links.row(t, r.field, fields[j], func() {
+			reveal[j] = links.row(r.field, fields[j], func() {
 				ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 					uikit.BodyStrong(r.field).Style(s.SingleLine(true), s.Ellipsis("…"))
 					uikit.Tip(uikit.Meta(r.value).Style(s.SingleLine(true), s.Ellipsis("…")), r.value)

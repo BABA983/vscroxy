@@ -220,15 +220,13 @@ func (g *Gallery) drawer() {
 // catalog is the left column: the three groups and their plates. In the
 // drawer it takes the full width and offers its own Close button.
 func (g *Gallery) catalog(inDrawer bool) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	width := float32(248)
 	if inDrawer {
 		width = 268
 	}
 	ui.Column().Style(style.Width(width), style.NoShrink(true), style.Height(style.Fill), style.Background(uikit.P.Window)).Children(func() {
-		ui.Row().Style(style.Padding(t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			ui.Column().Style(style.Gap(t.Space(uikit.SpaceHair))).Children(func() {
+		ui.Row().Style(style.Padding(uikit.SpaceXL, uikit.SpaceL, uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
+			ui.Column().Style(style.Gap(uikit.SpaceHair)).Children(func() {
 				ui.Text("vscroxy").Style(style.FontSize(uikit.Scaled(uikit.TextTitle)), style.FontWeight(500))
 				uikit.Meta("design gallery")
 			})
@@ -237,7 +235,7 @@ func (g *Gallery) catalog(inDrawer bool) {
 				uikit.SecondaryButton("Close").OnClick(func() { g.catalogOpen.Set(false) })
 			}
 		})
-		ui.ScrollView().Style(style.Grow(1), style.Padding(0, t.Space(uikit.SpaceM), t.Space(uikit.SpaceL), t.Space(uikit.SpaceM))).Children(func() {
+		ui.ScrollView().Style(style.Grow(1), style.Padding(0, uikit.SpaceM, uikit.SpaceL, uikit.SpaceM)).Children(func() {
 			uikit.SidebarList("gallery", "Gallery", g.choice, g.Choose, func() {
 				for _, group := range g.groups {
 					uikit.SidebarHeading(group.Title, nil, func() { uikit.Meta(fmt.Sprint(len(group.Entries))) })
@@ -252,13 +250,11 @@ func (g *Gallery) catalog(inDrawer bool) {
 
 // bar is the strip above the plate: what it is, and how it is drawn.
 func (g *Gallery) bar(entry *Entry) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	title, note := "", ""
 	if entry != nil {
 		title, note = entry.Title, entry.Note
 	}
-	ui.Row().Style(style.Height(48), style.NoShrink(true), style.Padding(0, t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center), style.Background(uikit.P.Window)).Children(func() {
+	ui.Row().Style(style.Height(48), style.NoShrink(true), style.Padding(0, uikit.SpaceXL), style.Gap(uikit.SpaceL), style.Align(style.Center), style.Background(uikit.P.Window)).Children(func() {
 		ui.Column().Style(style.Gap(0), style.MinWidth(0)).Children(func() {
 			ui.Text(title).Style(style.FontSize(uikit.Scaled(uikit.TextBody)), style.FontWeight(500), style.SingleLine(true))
 			if note != "" {
@@ -285,7 +281,6 @@ func (g *Gallery) bar(entry *Entry) {
 // canvas is the plate itself. A screen is the app's own view, drawn live; a
 // foundation or a component scrolls on the gallery's canvas.
 func (g *Gallery) canvas(entry *Entry, dark bool) {
-	c := ui.Current()
 	ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Background(uikit.P.Background)).Children(func() {
 		if entry == nil {
 			return
@@ -304,7 +299,7 @@ func (g *Gallery) canvas(entry *Entry, dark bool) {
 			return
 		}
 		ui.ScrollView().Style(style.Grow(1), style.Padding(32)).Children(func() {
-			ui.Column().Style(style.MaxWidth(1120), style.Gap(ui.Untrack(c.Theme).Space(uikit.Space2XL))).Children(func() { entry.build() })
+			ui.Column().Style(style.MaxWidth(1120), style.Gap(uikit.Space2XL)).Children(func() { entry.build() })
 		})
 	})
 }

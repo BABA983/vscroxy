@@ -221,11 +221,11 @@ func (a *app) noticeIndex(id uint64) int {
 
 // notificationButton is the status bar's entry to the list. The count is the
 // unread errors and warnings, tinted by the worse of the two.
-func (a *app) notificationButton(t *ui.Theme) {
+func (a *app) notificationButton() {
 	center := a.noticeCenter()
 	open := bindField(&center.open)
 	b := uikit.ToolbarButton(locales.Notifications(), locales.Notifications(), false).
-		Style(s.Gap(t.Space(uikit.SpaceXS)), s.Padding(0, t.Space(uikit.SpaceS)))
+		Style(s.Gap(uikit.SpaceXS), s.Padding(0, uikit.SpaceS))
 	b.Children(func() {
 		ui.Icon(notificationIcon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline))
 		// The badge alone follows the history; the button and its list stay
@@ -240,7 +240,7 @@ func (a *app) notificationButton(t *ui.Theme) {
 				if n == 0 {
 					return
 				}
-				ui.Row().Style(s.NoShrink(true), s.Height(uikit.HeightStatus-6), s.Radius(uikit.RadiusControl), s.Background(uikit.WashStatus(ink)), s.Align(s.Center), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+				ui.Row().Style(s.NoShrink(true), s.Height(uikit.HeightStatus-6), s.Radius(uikit.RadiusControl), s.Background(uikit.WashStatus(ink)), s.Align(s.Center), s.Padding(0, uikit.SpaceXS)).Children(func() {
 					uikit.Caption(strconv.Itoa(n)).Style(s.TextColor(ink), s.FontFeatures("tnum"), s.SingleLine(true))
 				})
 			})
@@ -254,8 +254,8 @@ func (a *app) notificationButton(t *ui.Theme) {
 	}))
 	// The bell is at the footer's end, so the list opens above it.
 	ui.PopoverBase(b, open, func(panel ui.Element) {
-		a.notificationList(t, b, panel)
-	}, ui.Placement{Side: ui.SideTop, Align: s.End, Offset: t.Space(uikit.SpaceS)})
+		a.notificationList(b, panel)
+	}, ui.Placement{Side: ui.SideTop, Align: s.End, Offset: uikit.SpaceS})
 }
 
 // noticeUnreadTotal is the badge's number and the ink of the worse level in
@@ -276,16 +276,16 @@ func (a *app) closeNotifications() {
 // notificationList is the list itself, after VS Code's notification center:
 // a title with icon-only Clear all and Hide, then one flat row per notice,
 // separated by hairlines. Nothing inside the panel is a card of its own.
-func (a *app) notificationList(t *ui.Theme, anchor, panel ui.Element) {
+func (a *app) notificationList(anchor, panel ui.Element) {
 	c := ui.Current()
 	size := c.Size()
 	uikit.PopoverPanel(panel).Style(
-		s.Margin(0, 0, t.Space(uikit.SpaceS), 0), s.Padding(0),
+		s.Margin(0, 0, uikit.SpaceS, 0), s.Padding(0),
 		s.Width(func() float32 { return min(420, size.Get().Width-32) }),
 		s.MaxHeight(func() float32 { return min(520, size.Get().Height-80) }),
 		s.Gap(0),
 	)
-	ui.Row().Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Padding(uikit.SpaceM, uikit.SpaceL), s.Align(s.Center), s.Gap(uikit.SpaceS)).Children(func() {
 		uikit.BodyStrong(locales.Notifications()).Style(s.Grow(1))
 		uikit.RowIconButton(locales.ClearAllNotifications(), locales.ClearAllNotifications(), lucide.BrushCleaning()).
 			Disabled(derive(func() bool { return len(a.notificationItems()) == 0 }).Get).OnClick(act(a.clearNotifications))
@@ -293,7 +293,7 @@ func (a *app) notificationList(t *ui.Theme, anchor, panel ui.Element) {
 			OnClick(act(a.closeNotifications))
 	})
 	ui.Show(derive(func() bool { return len(a.notificationItems()) == 0 }), func() {
-		uikit.Hint(locales.NoNewNotifications()).Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)))
+		uikit.Hint(locales.NoNewNotifications()).Style(s.Width(s.Fill), s.Padding(uikit.SpaceL, uikit.SpaceL))
 	})
 	ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(s.Width(s.Fill), s.MinHeight(0), s.MaxHeight(func() float32 { return min(440, size.Get().Height-160) })).Children(func() {
 		// A notice is acted on or spent in place; its row follows that and
@@ -302,7 +302,7 @@ func (a *app) notificationList(t *ui.Theme, anchor, panel ui.Element) {
 			center := a.noticeCenter()
 			ui.Column().Style(s.Width(s.Fill)).Children(func() {
 				for _, item := range slices.Backward(a.notificationItems()) {
-					a.noticeRow(t, center, item)
+					a.noticeRow(center, item)
 				}
 			})
 		})
@@ -323,7 +323,7 @@ func (a *app) noticeListKey() string {
 // message with its time and a one-line detail, then its choices as quiet links
 // at the right. The disclosure and dismiss marks wait for the pointer, keeping
 // their room so nothing moves when they appear.
-func (a *app) noticeRow(t *ui.Theme, center *noticeCenter, n notice) {
+func (a *app) noticeRow(center *noticeCenter, n notice) {
 	p := &uikit.P
 	icon, ink := infoIcon, p.Info
 	switch n.level {
@@ -337,15 +337,15 @@ func (a *app) noticeRow(t *ui.Theme, center *noticeCenter, n notice) {
 		icon, ink = infoIcon, p.Faint
 	}
 	expanded := center.expandedSignal(n.id)
-	pad := t.Space(uikit.SpaceM)
+	pad := uikit.SpaceM
 	// The title starts after the level icon; the detail and the action row
 	// start on that same edge, not one panel inset further right.
-	inset := uikit.IconInline + t.Space(uikit.SpaceS)
+	inset := uikit.IconInline + uikit.SpaceS
 	// The dismiss mark keeps its slot on the row's first line whether or not
 	// the pointer shows it, so the time and the chevron do not move on hover.
 	markSlot := float32(uikit.HeightRowAction)
 	hovered := ui.NewSignal(false)
-	row := ui.Column().Key("notification-"+strconv.FormatUint(n.id, 10)).Style(s.Width(s.Fill), s.Padding(pad, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceXS)), s.BorderColor(p.Border), s.BorderWidth(0, 0, 1, 0))
+	row := ui.Column().Key("notification-"+strconv.FormatUint(n.id, 10)).Style(s.Width(s.Fill), s.Padding(pad, uikit.SpaceL), s.Gap(uikit.SpaceXS), s.BorderColor(p.Border), s.BorderWidth(0, 0, 1, 0))
 	row.OnHover(hovered.Set)
 	// The marks appear for the pointer or the keyboard focus, as before.
 	marksShown := func() s.Attr {
@@ -356,9 +356,9 @@ func (a *app) noticeRow(t *ui.Theme, center *noticeCenter, n notice) {
 	}
 	row.Children(func() {
 		summary := func() {
-			ui.Icon(icon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(ink), s.NoShrink(true), s.Margin(t.Space(uikit.SpaceXS), 0, 0, 0))
+			ui.Icon(icon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(ink), s.NoShrink(true), s.Margin(uikit.SpaceXS, 0, 0, 0))
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(0)).Children(func() {
-				ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(uikit.SpaceS), s.Align(s.Center)).Children(func() {
 					uikit.Body(n.text).Style(s.Grow(1), s.MinWidth(0))
 					uikit.Meta(noticeTime(n.at)).Style(s.TextColor(s.Palette.TextMuted), s.Shrink(0), s.SingleLine(true))
 				})
@@ -381,7 +381,7 @@ func (a *app) noticeRow(t *ui.Theme, center *noticeCenter, n notice) {
 		}
 		if n.detail != "" {
 			col := ui.CollapsibleBase(expanded)
-			col.Trigger.Style(s.Width(s.Fill), s.MinWidth(0), s.PaddingEnd(markSlot), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Start)).
+			col.Trigger.Style(s.Width(s.Fill), s.MinWidth(0), s.PaddingEnd(markSlot), s.Gap(uikit.SpaceS), s.Align(s.Start)).
 				Children(summary)
 			col.Panel(func(panel ui.Element) {
 				panel.Children(func() {
@@ -389,13 +389,13 @@ func (a *app) noticeRow(t *ui.Theme, center *noticeCenter, n notice) {
 				})
 			})
 		} else {
-			ui.Row().Style(s.Width(s.Fill), s.MinWidth(0), s.PaddingEnd(markSlot), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Start)).Children(summary)
+			ui.Row().Style(s.Width(s.Fill), s.MinWidth(0), s.PaddingEnd(markSlot), s.Gap(uikit.SpaceS), s.Align(s.Start)).Children(summary)
 		}
 		a.noticeActions(n, inset)
 		// Absolute children are placed from the row's border edge, so the
 		// inner padding puts the mark on the first line's center.
 		dismiss := uikit.RowIconButton(locales.DismissNotification(), locales.DismissNotification(), closeIcon)
-		dismiss.Style(s.Position(s.Absolute), s.Top(pad), s.Right(t.Space(uikit.SpaceL)), s.Dynamic(marksShown))
+		dismiss.Style(s.Position(s.Absolute), s.Top(pad), s.Right(uikit.SpaceL), s.Dynamic(marksShown))
 		dismiss.OnClick(act(func() { a.dismissNotice(n.id) }))
 	})
 }
@@ -422,9 +422,8 @@ func (a *app) noticeActions(n notice, inset float32) {
 	if !hasAction && !hasAlternate && n.neverShowAgain == "" {
 		return
 	}
-	t := ui.Untrack(ui.Current().Theme)
 	markSlot := float32(uikit.HeightRowAction)
-	ui.Row().Style(s.Width(s.Fill), s.PaddingStart(inset), s.PaddingEnd(markSlot), s.Justify(s.End), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.PaddingStart(inset), s.PaddingEnd(markSlot), s.Justify(s.End), s.Align(s.Center), s.Gap(uikit.SpaceS)).Children(func() {
 		if hasAlternate {
 			uikit.LinkButton(n.alternate).OnClick(act(func() { a.notificationAlternate(n.id) }))
 		}

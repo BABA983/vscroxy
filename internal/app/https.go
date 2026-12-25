@@ -88,7 +88,7 @@ func (a *app) drainCertificate() {
 	}
 }
 
-func (a *app) certificateStatus(t *ui.Theme) (string, style.Color) {
+func (a *app) certificateStatus() (string, style.Color) {
 	s := &a.certificate
 	if !s.checked && !s.checking {
 		a.checkCertificate(false)
@@ -133,7 +133,7 @@ func (a *app) recomputeDecryptedHTTPS() {
 // capture with a decrypted HTTPS exchange has nothing to say here. It is the
 // one place on the capture screen that says so, and it can be put away; the
 // connection's own pane keeps its facts, not this app's.
-func (a *app) certificateBanner(t *ui.Theme) {
+func (a *app) certificateBanner() {
 	// Nothing to say until the launch's trust check has answered, and
 	// nothing to say while it trusts the CA.
 	show := derive(func() bool {
@@ -143,7 +143,7 @@ func (a *app) certificateBanner(t *ui.Theme) {
 	}).Get
 
 	ui.Show(show, func() {
-		ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Background(uikit.WashStatus(style.Palette.Warning))).Children(func() {
+		ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center), style.Background(uikit.WashStatus(style.Palette.Warning))).Children(func() {
 			ui.Icon(warningIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.Warning))
 			uikit.Caption(locales.HttpsStaysEncryptedWithoutTrust()).
 				Style(style.TextColor(style.Palette.Warning), style.Grow(1), style.SingleLine(true))
@@ -158,10 +158,10 @@ func (a *app) certificateBanner(t *ui.Theme) {
 	})
 }
 
-func (a *app) httpsSettings(t *ui.Theme) {
+func (a *app) httpsSettings() {
 	s := &a.certificate
-	status := derive(func() string { text, _ := a.certificateStatus(t); return text }).Get
-	statusColor := derive(func() style.Color { _, color := a.certificateStatus(t); return color }).Get
+	status := derive(func() string { text, _ := a.certificateStatus(); return text }).Get
+	statusColor := derive(func() style.Color { _, color := a.certificateStatus(); return color }).Get
 	domains := func() []string { return splitHosts(a.sslHosts) }
 	excluded := func() []string { return splitHosts(a.sslExclude) }
 	allowed := func() []string { return splitHosts(a.sslUntrusted) }
@@ -194,7 +194,7 @@ func (a *app) httpsSettings(t *ui.Theme) {
 	uikit.SettingsCardPage(locales.HttpsDecryption(), locales.TrustingTheCaMakesDecryption(), func() {
 		uikit.SettingsCard(locales.Certificate(), func() {
 			settingsCardBlock(locales.Trust(), func() ui.Element {
-				return ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+				return ui.Column().Style(style.Gap(uikit.SpaceXS)).Children(func() {
 					uikit.BodyStrong(status).Style(style.TextColor(statusColor))
 					ui.Show(observeValue(func() bool { return a.certificate.cert != nil }).Get, func() {
 						cert := a.certificate.cert
@@ -238,7 +238,7 @@ func (a *app) httpsSettings(t *ui.Theme) {
 			// The buttons are their own row, so a disabled one does not
 			// gray the Trust label.
 			settingsCardBlock("", func() ui.Element {
-				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true)).Children(func() {
+				return ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true)).Children(func() {
 					installDisabled := derive(func() bool {
 						s := &a.certificate
 						return s.checking || s.cert == nil || s.checked && s.err == nil
@@ -271,7 +271,7 @@ func (a *app) httpsSettings(t *ui.Theme) {
 				return uikit.SettingsSwitch(all, locales.DecryptEveryDomain())
 			}, locales.DecryptEveryNewHttpsConnection())
 			a.settingBlock("https.domains", locales.DomainsAndApps(), func() ui.Element {
-				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
+				return ui.Row().Style(style.Gap(uikit.SpaceL), style.Align(style.Center)).Children(func() {
 					uikit.SecondaryButton(locales.ManageDomains()).OnClick(act(func() {
 						a.sslOpen = true
 					}))
@@ -282,7 +282,7 @@ func (a *app) httpsSettings(t *ui.Theme) {
 			// inset, so its label would sit on the card's edge.
 			excludedSummary := joined(excluded)
 			a.settingBlock("https.neverDecrypt", locales.NeverDecrypt(), func() ui.Element {
-				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
+				return ui.Row().Style(style.Gap(uikit.SpaceL), style.Align(style.Center)).Children(func() {
 					uikit.SecondaryButton(locales.ManageExclusions()).OnClick(act(func() {
 						a.sslOpen = true
 					}))
@@ -291,7 +291,7 @@ func (a *app) httpsSettings(t *ui.Theme) {
 			}, locales.NeverDecryptHint(), locales.NeverDecryptHint())
 			allowedSummary := joined(allowed)
 			a.settingBlock("https.allowUntrusted", locales.AllowUntrustedUpstream(), func() ui.Element {
-				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
+				return ui.Row().Style(style.Gap(uikit.SpaceL), style.Align(style.Center)).Children(func() {
 					uikit.SecondaryButton(locales.ManageExceptions()).OnClick(act(func() {
 						a.sslOpen = true
 					}))
@@ -301,7 +301,7 @@ func (a *app) httpsSettings(t *ui.Theme) {
 		})
 		uikit.SettingsCard(locales.Wireshark(), func() {
 			a.settingBlock("https.keyLog", locales.TlsKeyLog(), func() ui.Element {
-				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+				return ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Align(style.Center)).Children(func() {
 					uikit.SecondaryButton(locales.TlsKeyLog2()).OnClick(act(func() {
 						a.openKeyLog()
 					}))
@@ -384,7 +384,6 @@ func httpsDecryptionMenu(a *app, f flow) []action {
 // what happened, what is configured, and what to do next, in that order.
 func (a *app) connectPanel(f flow) {
 	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	size := c.Size()
 	domainEnabled := func() bool { return a.inspectionConfig().Decrypts(f.host) }
 	e := f.conn.explanation()
@@ -416,7 +415,7 @@ func (a *app) connectPanel(f flow) {
 		// reads in a column of a comfortable measure, not the full width of a
 		// wide window.
 		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
-			ui.Column().Style(style.MaxWidth(880), style.Padding(padding, t.Space(uikit.SpaceXL)), style.Gap(gap)).Children(func() {
+			ui.Column().Style(style.MaxWidth(880), style.Padding(padding, uikit.SpaceXL), style.Gap(gap)).Children(func() {
 				// One line says what this row is, and the button beside it
 				// is the way out: everything else about why the tunnel is
 				// closed lives in the Connection tab.
@@ -424,7 +423,7 @@ func (a *app) connectPanel(f flow) {
 				if failed {
 					title = e.title
 				}
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 					ui.Icon(lockIcon).Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.TextColor(style.Palette.Text))
 					uikit.Heading(title).Label(locales.EncryptedNotIndividual()).Style(style.Grow(1), style.SingleLine(true))
 				})
@@ -433,10 +432,10 @@ func (a *app) connectPanel(f flow) {
 				}
 				if failed {
 					// What happened: the stage and the raw error, copyable.
-					ui.Column().Style(style.Width(style.Fill), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceXS)), style.BorderColor(style.Palette.Danger), style.BorderWidth(0, 0, 0, 2)).Children(func() {
-						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					ui.Column().Style(style.Width(style.Fill), style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceXS), style.BorderColor(style.Palette.Danger), style.BorderWidth(0, 0, 0, 2)).Children(func() {
+						ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 							uikit.Label(locales.RecordedFailure(cmp.Or(f.conn.errorStage, locales.UnknownStage()))).Style(style.Grow(1))
-							uikit.ToolbarButton(locales.CopyError(), locales.CopyTheRecordedError(), false).Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+							uikit.ToolbarButton(locales.CopyError(), locales.CopyTheRecordedError(), false).Style(style.Gap(uikit.SpaceXS)).Children(func() {
 								ui.Icon(copyIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
 								uikit.Caption(locales.Copy())
 							}).OnClick(act(func() {
@@ -453,7 +452,7 @@ func (a *app) connectPanel(f flow) {
 				// leads with the rule that would decrypt it.
 				if !failed {
 					if shape.decrypt {
-						ui.Row().Style(style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+						ui.Row().Style(style.Gap(uikit.SpaceS), style.Align(style.Center)).Children(func() {
 							ui.Icon(checkIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.Success))
 							uikit.Caption(locales.DecryptingNewConnectionsTo(f.host)).Style(style.TextColor(style.Palette.Success))
 						})
@@ -461,7 +460,7 @@ func (a *app) connectPanel(f flow) {
 						uikit.Caption(locales.NewConnectionsToHostDecrypted(f.host)).Style(style.TextColor(style.Palette.TextMuted))
 					}
 				}
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+				ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Align(style.Center)).Children(func() {
 					record := func() {
 						uikit.LinkButton(locales.ViewConnectionRecord(), lucide.ChevronRight()).OnClick(act(func() {
 							a.tab = 1
@@ -510,8 +509,8 @@ func (a *app) connectPanel(f flow) {
 	ui.DynamicOn(shape.Get, func(shape panelShape) {
 		if shape.side {
 			ui.Row().Style(style.Grow(1)).Children(func() {
-				ui.Column().Style(style.Width(style.Percent(44)), style.Height(style.Fill), style.Padding(t.Space(uikit.SpaceXL), t.Space(uikit.SpaceXL))).Children(func() {
-					a.headerBlock(t, locales.Request(), strings.TrimSpace("CONNECT "+f.host+" "+f.conn.proto), "", f.reqHeader, f.reqHeaders, nil)
+				ui.Column().Style(style.Width(style.Percent(44)), style.Height(style.Fill), style.Padding(uikit.SpaceXL, uikit.SpaceXL)).Children(func() {
+					a.headerBlock(locales.Request(), strings.TrimSpace("CONNECT "+f.host+" "+f.conn.proto), "", f.reqHeader, f.reqHeaders, nil)
 				})
 				ui.Box().Style(style.Width(1), style.Height(style.Fill), style.Background(style.Palette.Border))
 				ui.Column().Style(style.Grow(1), style.Height(style.Fill)).Children(func() { inspection(shape) })

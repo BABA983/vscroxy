@@ -314,10 +314,10 @@ func (r experimentRecord) compared(ignore string) flow {
 	return f
 }
 
-func (a *app) experimentsModal(t *ui.Theme) {
+func (a *app) experimentsModal() {
 	s := &a.experiments
 	uikit.Modal(bindField(&s.open), derive(func() string { return a.experimentsTitle() }).Get, func() {
-		a.experimentsView(t, false)
+		a.experimentsView(false)
 	})
 }
 
@@ -375,7 +375,7 @@ func (a *app) syncExperimentSelection() {
 }
 
 // The retained-run reader is shared by the resource page and scoped history.
-func (a *app) experimentsView(t *ui.Theme, inline bool) {
+func (a *app) experimentsView(inline bool) {
 	c := ui.Current()
 	s := &a.experiments
 	runs := projection(a.experimentRuns, func(a, b []experimentRecord) bool {
@@ -395,14 +395,14 @@ func (a *app) experimentsView(t *ui.Theme, inline bool) {
 		}
 	})
 	size := c.Size()
-	panel := ui.Column().Style(style.Gap(t.Space(uikit.SpaceM)))
+	panel := ui.Column().Style(style.Gap(uikit.SpaceM))
 	if inline {
-		panel.Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceL)))
+		panel.Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0), style.Padding(uikit.SpaceL))
 	} else {
 		panel.Style(style.Width(func() float32 { return min(1200, size.Get().Width-80) }), style.Height(func() float32 { return size.Get().Height - 100 }))
 	}
 	panel.Children(func() {
-		ui.Row().Style(style.Height(uikit.HeightTabs), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Height(uikit.HeightTabs), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			uikit.DialogTitle(a.experimentsTitle()).Style(style.Grow(1))
 			uikit.Tip(uikit.Glyph(infoIcon).Style(style.TextColor(style.Palette.TextMuted)), locales.PrivateLocalSnapshotsMayContain())
 			uikit.SecondaryButton(locales.ClearHistory()).
@@ -418,16 +418,16 @@ func (a *app) experimentsView(t *ui.Theme, inline bool) {
 		ui.Show(observeValue(func() bool { return s.problem != "" }), func() {
 			uikit.Callout(uikit.CalloutDanger, observeField(&s.problem).Get, nil)
 		})
-		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			uikit.PaneSearchField(bindField(&s.query), locales.HistoryFind(), locales.HistoryFind()).Style(style.Grow(1), style.MinWidth(0))
-			ui.Row().Style(style.Width(2*uikit.WidthFieldWide), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			ui.Row().Style(style.Width(2*uikit.WidthFieldWide), style.Gap(uikit.SpaceM)).Children(func() {
 				historyFilters(bindField(&s.status), bindField(&s.sourceFilter))
 			})
 			uikit.Checkbox(bindField(&s.favorites), locales.HistoryFavorites())
 			uikit.Meta(derive(func() string { return fmt.Sprintf("%d / %d", len(runs()), len(s.log.Records)) }).Get)
 		})
 		ui.Row().Style(style.Grow(1), style.MinHeight(0), style.BorderWidth(1), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusControl), style.Align(style.Stretch)).Children(func() {
-			ui.ScrollView().Style(style.Width(uikit.WidthFieldWide+uikit.WidthNumber), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceXS)), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+			ui.ScrollView().Style(style.Width(uikit.WidthFieldWide+uikit.WidthNumber), style.MinHeight(0), style.Padding(uikit.SpaceXS), style.Gap(uikit.SpaceS)).Children(func() {
 				a.debugDrafts()
 				ui.Show(derive(func() bool { return len(runs()) == 0 }), func() {
 					ui.Show(filtered, func() {
@@ -437,8 +437,8 @@ func (a *app) experimentsView(t *ui.Theme, inline bool) {
 				})
 				uikit.DataList(runs, func(r experimentRecord) int { return r.ID }, func(r experimentRecord, row ui.ListRow) {
 					label := fmt.Sprintf("#%d · %s", r.ID, r.At.Local().Format("01-02 15:04:05"))
-					uikit.ContextMenu(uikit.Tip(ui.Column().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))).Children(func() {
-						ui.Row().Style(style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+					uikit.ContextMenu(uikit.Tip(ui.Column().Style(style.Padding(uikit.SpaceXS, uikit.SpaceM)).Children(func() {
+						ui.Row().Style(style.Gap(uikit.SpaceS), style.Align(style.Center)).Children(func() {
 							ui.Show(derive(func() bool { return s.isFavorite(r.ID) }).Get, func() { uikit.BodyStrong("★").Style(style.TextColor(style.Palette.Warning)) })
 							uikit.MethodLabel(cmp.Or(r.Draft.Protocol, r.Draft.Method))
 							uikit.BodyStrong(cmp.Or(r.Draft.Name, r.Draft.URL, locales.Request())).Style(style.SingleLine(true), style.Grow(1), style.MinWidth(0))
@@ -456,11 +456,11 @@ func (a *app) experimentsView(t *ui.Theme, inline bool) {
 					Hidden(func() bool { return len(runs()) == 0 }) // An empty list has nothing to show the focus on.
 			})
 			ui.Divider()
-			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Padding(t.Space(uikit.SpaceM))).Children(func() {
-				uikit.FillScroll(uikit.PaneScroll(), t.Space(uikit.SpaceM), func() {
+			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Padding(uikit.SpaceM)).Children(func() {
+				uikit.FillScroll(uikit.PaneScroll(), uikit.SpaceM, func() {
 					ui.Show(func() bool { return len(runs()) == 0 && filtered() }, func() {
 						uikit.EmptyState(locales.NoMatches(), locales.NoRunsMatchFilters(), nil)
-					}, func() { a.experimentDetail(t) })
+					}, func() { a.experimentDetail() })
 				})
 			})
 		})
@@ -502,7 +502,7 @@ func (a *app) experimentSummary(id int) string {
 
 // experimentDetail is the chosen run: what it sent, what it got and the
 // comparisons it can be put in.
-func (a *app) experimentDetail(t *ui.Theme) {
+func (a *app) experimentDetail() {
 	s := &a.experiments
 	ui.Show(derive(func() bool { return s.record(s.picked) == nil }), func() {
 		message := locales.SendRequestForExperiment()
@@ -530,7 +530,7 @@ func (a *app) experimentDetail(t *ui.Theme) {
 			if r == nil {
 				return
 			}
-			a.experimentRunDetail(t, r)
+			a.experimentRunDetail(r)
 		})
 	})
 }
@@ -565,14 +565,14 @@ func (a *app) saveRunCopy(r experimentRecord) {
 }
 
 // experimentRunDetail is one retained run's card, tabs and content.
-func (a *app) experimentRunDetail(t *ui.Theme, r *experimentRecord) {
+func (a *app) experimentRunDetail(r *experimentRecord) {
 	s := &a.experiments
 	uikit.Tip(uikit.Body(locales.RunDraft(r.ID, r.Draft.Method, r.Draft.URL)).Style(style.FontFeatures("tnum"), style.FontWeight(style.Weight(500)), style.SingleLine(true)), r.Draft.URL)
 	uikit.Meta(locales.ExperimentEnvironment(r.Summary, cmp.Or(r.Environment, locales.NoneLower()))).Style(style.FontFeatures("tnum"))
 	ui.Show(derive(func() bool { return a.experimentRecordOutcome(r.ID) != "" }), func() {
 		uikit.Meta(derive(func() string { return a.experimentRecordOutcome(r.ID) }).Get)
 	})
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+	ui.Row().Style(style.Gap(uikit.SpaceXS), style.Wrap(true), style.Align(style.Center)).Children(func() {
 		uikit.PrimaryButton(locales.OpenAsDraft()).OnClick(act(func() {
 			a.openRecord(*r)
 			s.open = false
@@ -606,7 +606,7 @@ func (a *app) experimentRunDetail(t *ui.Theme, r *experimentRecord) {
 			actionMenu(m, items)
 		})
 	})
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
 		uikit.Input(bindField(&s.note)).Placeholder(locales.WhatDidThisAttemptTest()).Label(locales.ExperimentNote()).Style(style.Grow(1))
 		uikit.SecondaryButton(locales.SaveNote()).OnClick(act(func() {
 			if rec := s.record(r.ID); rec != nil {
@@ -668,7 +668,7 @@ func (a *app) experimentRunDetail(t *ui.Theme, r *experimentRecord) {
 		if len(r.Tests) > 0 {
 			// The checks read as the runner's rows: a mark and the
 			// assertion, with a failure's reason beneath it.
-			ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.NoShrink(true), style.MaxHeight(160), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+			ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.NoShrink(true), style.MaxHeight(160), style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceS)).Children(func() {
 				for _, result := range r.Tests {
 					testResultRow(result, a.openTestDiff)
 				}

@@ -89,7 +89,7 @@ func TestUnicodeRevealSpansUseBracketlessChips(t *testing.T) {
 		t.Fatalf("expected one flagged rune, got %v", highlights)
 	}
 	theme := uikit.Theme(false)
-	spans := unicodeRevealSpans(raw, highlights, theme)
+	spans := unicodeRevealSpans(raw, highlights)
 	if len(spans) != 3 {
 		t.Fatalf("expected two plain runs and a chip, got %d spans", len(spans))
 	}

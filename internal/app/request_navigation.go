@@ -22,12 +22,11 @@ import (
 // leaf starts with what it holds, so a request's name follows its method with
 // no empty slot between them.
 func treeRow(depth int) ui.Element {
-	t := ui.Current().Theme()
 	return ui.Row().Group().Role(ui.RoleTreeItem).Level(depth+1).Focusable().Style(
-		s.Height(uikit.HeightRow), s.Margin(0, t.Space(uikit.SpaceS)),
-		s.Padding(0, t.Space(uikit.SpaceS)),
-		s.PaddingStart(t.Space(uikit.SpaceS)+float32(depth)*t.Space(uikit.SpaceM)),
-		s.Gap(t.Space(uikit.SpaceM)), s.Radius(uikit.RadiusControl), s.Align(s.Center),
+		s.Height(uikit.HeightRow), s.Margin(0, uikit.SpaceS),
+		s.Padding(0, uikit.SpaceS),
+		s.PaddingStart(uikit.SpaceS+float32(depth)*uikit.SpaceM),
+		s.Gap(uikit.SpaceM), s.Radius(uikit.RadiusControl), s.Align(s.Center),
 		s.Hover(s.Background(uikit.WashHover)),
 		// TreeBase leaves the keyboard's ring to the row it builds; without
 		// it a Tab into the collection tree moves the focus with nothing on
@@ -179,7 +178,6 @@ func (a *app) commitFolderRename(path string) {
 // Rename starts it; Enter or leaving it commits, and Escape leaves the saved
 // name alone. A plain click still belongs to the tree row, not to renaming.
 func (a *app) folderName(path, name string, matches []fuzzy.Match) {
-	t := ui.Untrack(ui.Current().Theme)
 	if a.folderRename.path == path {
 		// Bare: the inline rename is the tree row itself, at row height and with a focused field's edge, not the kit's field face.
 		input := ui.TextInput(bindField(&a.folderRename.name)).
@@ -195,7 +193,7 @@ func (a *app) folderName(path, name string, matches []fuzzy.Match) {
 			// focus had gone.
 			OnFocusLeave(func() { a.commitFolderRename(path) }).
 			Label(locales.RenameNamed(name)).
-			Style(s.Height(uikit.HeightRow), s.Grow(1), s.MinWidth(0), s.FontSize(uikit.Scaled(uikit.TextBody)), s.Padding(0, t.Space(uikit.SpaceS)), s.Radius(uikit.RadiusInner), s.Background(s.Palette.Background),
+			Style(s.Height(uikit.HeightRow), s.Grow(1), s.MinWidth(0), s.FontSize(uikit.Scaled(uikit.TextBody)), s.Padding(0, uikit.SpaceS), s.Radius(uikit.RadiusInner), s.Background(s.Palette.Background),
 				s.BorderWidth(uikit.HairlineWidth), s.BorderColor(uikit.P.Ring), s.Focused(s.BorderColor(uikit.P.Ring)))
 
 		if a.folderRename.focus {
@@ -425,7 +423,6 @@ func (a *app) collectionFoldKey(folds collectionFolds) string {
 }
 
 func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav {
-	c := ui.Current()
 	// The rows register in reading order as they are made: one key handler
 	// then walks what shows, the way TreeBase did.
 	nav := newTreeNav(func(id string) { a.treeFocusID = id })
@@ -530,7 +527,7 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 				// apart. While they show, the name gives them their room and
 				// ends in an ellipsis before them, as Postman's tree does, so
 				// the cluster needs no face of its own over the row's wash.
-				clusterWidth := uikit.HeightRowAction*2 + ui.Untrack(c.Theme).Space(uikit.SpaceHair)
+				clusterWidth := uikit.HeightRowAction*2 + uikit.SpaceHair
 				shown := func() bool { return hovered.Get() || row.FocusWithin() }
 				// Always built, so the menu after it keeps its identity (and
 				// an open menu stays open) as the row's hover changes.
@@ -542,7 +539,7 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 				}), s.NoShrink(true))
 				_ = room
 				actions := ui.Row().Style(s.Position(s.Absolute), s.Right(uikit.RowActionInset), s.Top(uikit.RowActionInset),
-					s.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceHair)), s.Width(clusterWidth), s.Height(uikit.HeightRowAction),
+					s.Gap(uikit.SpaceHair), s.Width(clusterWidth), s.Height(uikit.HeightRowAction),
 					s.Dynamic(func() s.Attr {
 						if shown() {
 							return s.Attr{}
@@ -687,11 +684,11 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 				} else {
 					ui.Box().Style(s.Width(uikit.IconLarge), s.Height(uikit.IconLarge), s.NoShrink(true))
 				}
-				ui.Row().Style(s.Grow(1), s.Height(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM)), s.Align(s.Center)).Label(method + "  " + r.Name).Children(func() {
+				ui.Row().Style(s.Grow(1), s.Height(s.Fill), s.Gap(uikit.SpaceM), s.Align(s.Center)).Label(method + "  " + r.Name).Children(func() {
 					// The tag is smaller than the name, so the two share a
 					// baseline rather than a box centre: the name decides
 					// where the line sits, and the tag follows it down.
-					ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM)), s.Align(s.Baseline)).Children(func() {
+					ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(uikit.SpaceM), s.Align(s.Baseline)).Children(func() {
 						methodCell(method, a.treeMethodSlot())
 						fuzzyListBody(r.Name, requestMatch).Style(s.SingleLine(true), s.Grow(1))
 					})
@@ -740,8 +737,7 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 			if count == 0 {
 				label = locales.NoMatches()
 			}
-			t := ui.Untrack(c.Theme)
-			uikit.Meta(label).Style(s.Margin(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceXS)))
+			uikit.Meta(label).Style(s.Margin(0, uikit.SpaceL, uikit.SpaceXS))
 		}
 		a.unsavedRequests(drafts, nav, folds.shown(unsavedGroup))
 		branch("", 0)
@@ -796,7 +792,6 @@ func (a *app) matchingDrafts(query string) []fuzzyListHit {
 }
 
 func (a *app) unsavedRequests(hits []fuzzyListHit, nav *treeNav, open *ui.Signal[bool]) {
-	c := ui.Current()
 	if len(hits) == 0 {
 		return
 	}
@@ -835,7 +830,7 @@ func (a *app) unsavedRequests(hits []fuzzyListHit, nav *treeNav, open *ui.Signal
 			uikit.Selected(item, observeValue(func() bool { return !a.windowBehind }).Get)
 		}
 		item.Children(func() {
-			ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM)), s.Align(s.Baseline)).Children(func() {
+			ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(uikit.SpaceM), s.Align(s.Baseline)).Children(func() {
 				methodCell(method, a.treeMethodSlot())
 				fuzzyListBody(d.title(), hit.matches).Style(s.SingleLine(true), s.Grow(1))
 			})

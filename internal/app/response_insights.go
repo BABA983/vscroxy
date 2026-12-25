@@ -39,16 +39,16 @@ type insightJump struct {
 	back         func()
 }
 
-func (a *app) responseInsights(t *ui.Theme, r *capture.Flow, width float32, jump insightJump) {
+func (a *app) responseInsights(r *capture.Flow, width float32, jump insightJump) {
 	if r == nil || r.Status == 0 {
-		uikit.Hint(locales.NoResponseYet()).Style(s.Padding(t.Space(uikit.SpaceL)))
+		uikit.Hint(locales.NoResponseYet()).Style(s.Padding(uikit.SpaceL))
 		return
 	}
-	cards, req := responseTopics(t, r)
-	a.insightPage(t, width, cards, req, r.ResponseHeader, r.Status, jump)
+	cards, req := responseTopics(r)
+	a.insightPage(width, cards, req, r.ResponseHeader, r.Status, jump)
 }
 
-func responseTopics(t *ui.Theme, r *capture.Flow) ([]*insight, http.Header) {
+func responseTopics(r *capture.Flow) ([]*insight, http.Header) {
 	method, target, status := r.Method, r.URL, r.Status
 	req, res, steps := r.RequestHeader, r.ResponseHeader, r.Redirects
 	if len(steps) > 0 {
@@ -61,30 +61,30 @@ func responseTopics(t *ui.Theme, r *capture.Flow) ([]*insight, http.Header) {
 	negotiation := insight{fields: "Accept Accept-Language Accept-Encoding Content-Type Content-Language Content-Encoding Vary"}
 	cookie := insight{fields: "Set-Cookie"}
 	redirect := insight{fields: "Location"}
-	cache.cacheDecisionView(t, method, status, req, res)
-	redirect.redirectView(t, method, target, status, res, steps)
-	cors.corsView(t, method, target, status, req, res)
-	cookie.cookieScopeView(t, target, res)
+	cache.cacheDecisionView(method, status, req, res)
+	redirect.redirectView(method, target, status, res, steps)
+	cors.corsView(method, target, status, req, res)
+	cookie.cookieScopeView(target, res)
 	if status >= 200 && status != 204 && status != 205 && status != 304 && method != "HEAD" && method != "CONNECT" {
-		negotiation.negotiationView(t, req, res)
-		transfer.transferView(t, r)
+		negotiation.negotiationView(req, res)
+		transfer.transferView(r)
 	}
-	cards := responseFindings(t, r, method, target, req)
+	cards := responseFindings(r, method, target, req)
 	for _, card := range []*insight{&cache, &transfer, &cors, &negotiation, &cookie, &redirect} {
 		if card.body != nil {
 			cards = append(cards, card)
 		}
 	}
-	return append(cards, exchangeTopics(t, r, method, target, req)...), req
+	return append(cards, exchangeTopics(r, method, target, req)...), req
 }
 
 // Build the index from this exchange's available topics, not a static list of
 // header names. An encoding can have both transfer and negotiation evidence.
-func responseLinks(t *ui.Theme, r *capture.Flow, navigate func(insightJump)) func(string, string, int, *ui.Menu) {
+func responseLinks(r *capture.Flow, navigate func(insightJump)) func(string, string, int, *ui.Menu) {
 	if r.Status == 0 {
 		return nil
 	}
-	cards, _ := responseTopics(t, r)
+	cards, _ := responseTopics(r)
 	byField := make(map[string][]*insight)
 	for _, card := range cards {
 		for name := range strings.FieldsSeq(card.fields) {
@@ -170,7 +170,7 @@ func redirectRule(status int) string {
 	return ""
 }
 
-func (card *insight) redirectView(t *ui.Theme, method, target string, status int, res http.Header, steps []capture.RedirectStep) {
+func (card *insight) redirectView(method, target string, status int, res http.Header, steps []capture.RedirectStep) {
 	rule := redirectRule(status)
 	if rule == "" && len(steps) == 0 {
 		return
@@ -209,9 +209,9 @@ func (card *insight) redirectView(t *ui.Theme, method, target string, status int
 				origin := diagnosticOrigin(u)
 				color := s.Palette.TextMuted
 				if step.Status != 0 {
-					color = consoleStatusColor(step.Status, t)
+					color = consoleStatusColor(step.Status)
 				}
-				insightStop(t, i, len(steps), steps[len(steps)-1].Status == 0, color, func() {
+				insightStop(i, len(steps), steps[len(steps)-1].Status == 0, color, func() {
 					var field *fieldLink
 					for _, h := range card.hops {
 						if h.hop == i+1 {
@@ -222,7 +222,7 @@ func (card *insight) redirectView(t *ui.Theme, method, target string, status int
 					if i == len(codes)-1 && len(res.Values("Location")) > 0 {
 						field = links.fields("", "Location")
 					}
-					links.row(t, strconv.Itoa(i+1)+" · "+step.URL, field, func() {
+					links.row(strconv.Itoa(i+1)+" · "+step.URL, field, func() {
 						if step.Status == 0 {
 							uikit.Badge("Location", s.Palette.TextMuted)
 						} else {
@@ -248,7 +248,7 @@ func (card *insight) redirectView(t *ui.Theme, method, target string, status int
 						}
 						if i+1 < len(steps) {
 							next := steps[i+1]
-							ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+							ui.Row().Style(s.Width(s.Fill), s.Gap(uikit.SpaceM)).Children(func() {
 								ui.Icon(lucide.CornerDownRight()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.TextMuted))
 								uikit.Mono(next.URL).Style(s.Grow(1), s.MinWidth(0)).Selectable()
 							})
@@ -286,9 +286,9 @@ func cookieBoundary(c *http.Cookie, u *url.URL) (host, path, kind string) {
 	return host, path, kind
 }
 
-func cookieTree(t *ui.Theme, c *http.Cookie, u *url.URL) {
+func cookieTree(c *http.Cookie, u *url.URL) {
 	host, path, kind := cookieBoundary(c, u)
-	gap := t.Space(uikit.SpaceM)
+	gap := uikit.SpaceM
 	ink := uikit.P.Info
 	branch := func(icon *ui.SVG, label, value string) {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(gap)).Children(func() {
@@ -324,7 +324,7 @@ func cookieScope(c *http.Cookie, u *url.URL) (scope, life string) {
 	return scope, life
 }
 
-func (card *insight) cookieScopeView(t *ui.Theme, target string, res http.Header) {
+func (card *insight) cookieScopeView(target string, res http.Header) {
 	cookies, _ := parseResponseCookies(res)
 	if len(cookies) == 0 {
 		return
@@ -360,14 +360,14 @@ func (card *insight) cookieScopeView(t *ui.Theme, target string, res http.Header
 			field.index = i
 			field.value = c.Name + "=" + locales.MaskedValue()
 			field.response.Set("Set-Cookie", field.value)
-			links.row(t, c.Name, field, func() {
-				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-					ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			links.row(c.Name, field, func() {
+				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(uikit.SpaceXS)).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(uikit.SpaceM)).Children(func() {
 						uikit.Tip(uikit.BodyStrong(c.Name).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…")), c.Name)
 						ui.Icon(icon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(ink))
 						uikit.Tip(uikit.Small(life).Style(s.TextColor(ink), s.SingleLine(true), s.Shrink(1), s.Ellipsis("…"), s.FontFeatures("tnum")), life)
 					})
-					ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Gap(uikit.SpaceS)).Children(func() {
 						ui.Icon(globeIcon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.TextMuted))
 						uikit.Tip(uikit.Small(scope).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…")), scope)
 					})
@@ -385,14 +385,14 @@ func (card *insight) cookieScopeView(t *ui.Theme, target string, res http.Header
 						flags = append(flags, "Partitioned")
 					}
 					if len(flags) > 0 {
-						ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
+						ui.Row().Style(s.Width(s.Fill), s.Gap(uikit.SpaceS)).Children(func() {
 							ui.Icon(lucide.ShieldCheck()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.TextMuted))
 							uikit.Meta(strings.Join(flags, "  ·  ")).Style(s.Grow(1), s.MinWidth(0))
 						})
 					}
 				})
 			}, func() {
-				cookieTree(t, c, u)
+				cookieTree(c, u)
 				hint := locales.InsightHostOnly()
 				if c.Domain != "" {
 					hint = locales.InsightDomain()

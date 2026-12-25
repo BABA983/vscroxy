@@ -65,7 +65,7 @@ func (a *app) codeText(d *requestDocument) (string, error) {
 	return requestCopyTextPrepared(req, a.code.language, &effective)
 }
 
-func (a *app) codeModal(t *ui.Theme) {
+func (a *app) codeModal() {
 	c := ui.Current()
 	s := &a.code
 	size := c.Size()
@@ -106,12 +106,12 @@ func (a *app) codeModal(t *ui.Theme) {
 				s.view = &editor.State{Buffer: buf, ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.CodeNamed(language)}
 			}
 			uikit.DialogColumn(uikit.DialogLarge).Style(style.Height(func() float32 { return min(520, size.Get().Height-80) })).Children(func() {
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+				ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Align(style.Center)).Children(func() {
 					uikit.DialogTitle(locales.Code()).Style(style.Grow(1))
 					uikit.Select(bindField(&s.language), codeLanguages).Label(locales.CodeLanguage()).
 						Style(style.Width(uikit.WidthFieldWide))
 				})
-				ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.MinHeight(0), style.Shrink(1), style.MaxHeight(100), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.MinHeight(0), style.Shrink(1), style.MaxHeight(100), style.Gap(uikit.SpaceM)).Children(func() {
 					uikit.Hint(locales.VariablesStayAsWrittenAnd())
 					if language == "JavaScript (fetch)" {
 						uikit.Hint(locales.BrowserFetchFollowsBrowserCookie())

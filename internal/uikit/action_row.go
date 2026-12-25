@@ -23,9 +23,8 @@ func TextActionRow(gap float32, text func() ui.Element, actions func()) ui.Eleme
 }
 
 func actionRow(gap float32, lead func() ui.Element, actions func()) ui.Element {
-	t := ui.Untrack(ui.Current().Theme)
-	return ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(gap))).Children(func() {
+	return ui.Row().Style(s.Width(s.Fill), s.Gap(gap)).Children(func() {
 		lead().Style(s.Grow(1), s.MinWidth(0))
-		ui.Row().Style(s.NoShrink(true), s.Gap(t.Space(gap))).Children(actions)
+		ui.Row().Style(s.NoShrink(true), s.Gap(gap)).Children(actions)
 	})
 }

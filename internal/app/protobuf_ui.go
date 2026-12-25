@@ -174,13 +174,12 @@ func (p *protoInspector) message(a *app, key string, m messageView) {
 }
 
 func (p *protoInspector) controls(a *app, registry *protoInspector) {
-	t := ui.Untrack(ui.Current().Theme)
 	// Keep the type and its schema together; only search wraps in a narrow
 	// inspector. Both fields share the surrounding controls' density.
-	ui.Row().Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Wrap(true), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Padding(uikit.SpaceM, uikit.SpaceL), s.Gap(uikit.SpaceM), s.Wrap(true), s.Align(s.Center)).Children(func() {
 		// The tip is on the row, not the combobox: a tip wrapped round the
 		// combobox clipped the decoded text below it (paint only, same bounds).
-		uikit.Tip(ui.Row().Style(s.Grow(1), s.Basis(280), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+		uikit.Tip(ui.Row().Style(s.Grow(1), s.Basis(280), s.MinWidth(0), s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 			// A loaded schema adds its types to the choices, so the field is
 			// made again then; it holds the reader's text otherwise.
 			ui.DynamicOn(derive(func() string {
@@ -207,7 +206,7 @@ func (p *protoInspector) controls(a *app, registry *protoInspector) {
 		uikit.PaneSearchField(bindField(&p.query), locales.SearchProtobufMessages(), locales.SearchMessages2()).Style(s.Grow(1), s.Basis(180), s.MinWidth(0))
 	})
 	ui.Show(observeValue(func() bool { return p.url != "" && p.name != "" && p.name != "Auto" }), func() {
-		ui.Row().Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Wrap(true)).Children(func() {
+		ui.Row().Style(s.Padding(0, uikit.SpaceL, uikit.SpaceXS, uikit.SpaceL), s.Gap(uikit.SpaceM), s.Wrap(true)).Children(func() {
 			uikit.SecondaryButton(locales.SaveForThisUrl()).OnClick(act(func() {
 				if a.saveProtoTypeRule(p.url, p.name) {
 					a.done(locales.SavedProtobufTypeForUrl())
@@ -224,13 +223,12 @@ func (p *protoInspector) controls(a *app, registry *protoInspector) {
 }
 
 func (p *protoInspector) resultView(a *app) {
-	t := ui.Untrack(ui.Current().Theme)
 	if p.cancel != nil {
-		uikit.Hint(locales.ReadingCompleteRetainedPayload()).Style(s.Padding(t.Space(uikit.SpaceL)))
+		uikit.Hint(locales.ReadingCompleteRetainedPayload()).Style(s.Padding(uikit.SpaceL))
 		return
 	}
 	if p.result.problem != "" {
-		uikit.ErrorText(p.result.problem).Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)))
+		uikit.ErrorText(p.result.problem).Style(s.Padding(0, uikit.SpaceL, uikit.SpaceM, uikit.SpaceL))
 		if len(p.result.messages) == 0 {
 			return
 		}
@@ -239,15 +237,15 @@ func (p *protoInspector) resultView(a *app) {
 	if p.result.typeName != "" {
 		note = locales.MessageTypeNamed(p.result.typeName)
 	}
-	uikit.Tip(uikit.Meta(note).Style(s.SingleLine(true)), note).Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)))
+	uikit.Tip(uikit.Meta(note).Style(s.SingleLine(true)), note).Style(s.Padding(0, uikit.SpaceL, uikit.SpaceM, uikit.SpaceL))
 	visible := filterProtoMessages(a, p.result.messages, p.query, p.key)
-	uikit.Meta(locales.ProtobufMessages(len(visible), len(p.result.messages))).Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)))
+	uikit.Meta(locales.ProtobufMessages(len(visible), len(p.result.messages))).Style(s.Padding(0, uikit.SpaceL, uikit.SpaceM, uikit.SpaceL))
 	if len(visible) == 0 {
 		note := locales.NoMessageMatches()
 		if len(p.result.messages) == 0 && p.result.problem == "" {
 			note = locales.NoMessagesInBody()
 		}
-		uikit.Hint(note).Style(s.Padding(t.Space(uikit.SpaceL)))
+		uikit.Hint(note).Style(s.Padding(uikit.SpaceL))
 		return
 	}
 	selected := bindField(&p.selected)
@@ -258,7 +256,7 @@ func (p *protoInspector) resultView(a *app) {
 			if message.compressed {
 				note = fmt.Sprintf("#%d · gzip %d → %d B", visible[i]+1, message.encoded, message.size)
 			}
-			uikit.Caption(note).Style(s.TextColor(s.Palette.Text), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.SingleLine(true)).
+			uikit.Caption(note).Style(s.TextColor(s.Palette.Text), s.Padding(uikit.SpaceM, uikit.SpaceL), s.SingleLine(true)).
 				Label(locales.MessageIndexName(visible[i]+1, humanBytes(message.size)))
 		}).Select(selected).Style(s.Grow(1))
 	}
@@ -278,7 +276,7 @@ func (p *protoInspector) resultView(a *app) {
 				message := p.result.messages[visible[index]]
 				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0)).Children(func() {
 					detail := locales.MessageIndexName(visible[index]+1, humanBytes(message.size))
-					ui.Row().Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					ui.Row().Style(s.Padding(0, uikit.SpaceL, uikit.SpaceXS, uikit.SpaceL), s.Align(s.Center), s.Gap(uikit.SpaceM)).Children(func() {
 						uikit.Tip(uikit.Meta(detail).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true)), detail)
 						uikit.IconButton(locales.CopyDecoded(), locales.CopyDecoded(), copyIcon).OnClick(act(func() {
 							ui.Current().Clipboard().SetText(message.text)
@@ -289,8 +287,8 @@ func (p *protoInspector) resultView(a *app) {
 					if len(text) > maxMessageText {
 						text = text[:maxMessageText] + locales.TextPreviewLimited64KiB()
 					}
-					ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceL))).Children(func() {
-						ui.Column().Style(s.Padding(0, 0, t.Space(uikit.SpaceM), 0)).Children(func() {
+					ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(uikit.SpaceL)).Children(func() {
+						ui.Column().Style(s.Padding(0, 0, uikit.SpaceM, 0)).Children(func() {
 							uikit.DataBody(text).Style(s.TextColor(s.Palette.Text))
 						})
 					})
@@ -374,16 +372,15 @@ func (p *protoInspector) loadSchema(a *app) {
 
 func (p *protoInspector) modal(a *app) {
 	open := bindField(&p.open)
-	t := ui.Untrack(ui.Current().Theme)
 	uikit.Modal(open, locales.ProtobufSchema2(), func() {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(locales.ProtobufSchema2())
-			uikit.PaneScroll().Style(s.MinHeight(0), s.Shrink(1), s.Gap(t.Space(uikit.SpaceXL))).Children(func() {
+			uikit.PaneScroll().Style(s.MinHeight(0), s.Shrink(1), s.Gap(uikit.SpaceXL)).Children(func() {
 				uikit.Hint(locales.ImportAProtoSourceOr())
 				ui.Show(observeValue(func() bool { return p.schema != nil }), func() {
 					uikit.Meta(derive(func() string { return locales.ProtobufLoaded(len(p.schema.names)) }).Get)
 				})
-				ui.Row().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				ui.Row().Style(s.Gap(uikit.SpaceM)).Children(func() {
 					uikit.Input(bindField(&p.source)).Placeholder(locales.ProtoFileExample()).
 						Label(locales.SchemaFile()).Style(s.Grow(1), s.MinWidth(0))
 					uikit.SecondaryButton(locales.Browse()).Disabled(observeField(&p.loading).Get).OnClick(act(func() {

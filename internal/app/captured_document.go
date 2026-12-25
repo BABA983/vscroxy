@@ -186,14 +186,14 @@ func (a *app) stepCapture(delta int) {
 	}
 }
 
-func (a *app) captureStepper(t *ui.Theme) {
+func (a *app) captureStepper() {
 	ui.Show(observeValue(func() bool { return len(a.visible) > 1 }).Get, func() {
-		ui.Row().Style(s.NoShrink(true), s.Align(s.Center), s.MarginEnd(t.Space(uikit.SpaceXS))).Children(func() {
+		ui.Row().Style(s.NoShrink(true), s.Align(s.Center), s.MarginEnd(uikit.SpaceXS)).Children(func() {
 			prev, next := locales.PreviousCapture(), locales.NextCapture()
 			uikit.RowIconButton(prev, prev, lucide.ChevronUp()).Disabled(observeValue(func() bool { return a.picked <= 0 }).Get).OnClick(act(func() { a.stepCapture(-1) }))
 			uikit.RowIconButton(next, next, lucide.ChevronDown()).Disabled(observeValue(func() bool { return a.picked+1 >= len(a.visible) }).Get).OnClick(act(func() { a.stepCapture(1) }))
 			ui.Show(derive(func() bool { return a.inspectorWidth() >= 480 }).Get, func() {
-				uikit.Meta(derive(func() string { return strconv.Itoa(a.picked+1) + " / " + strconv.Itoa(len(a.visible)) }).Get).Style(s.MarginStart(t.Space(uikit.SpaceXS)), s.FontFeatures("tnum"), s.SingleLine(true))
+				uikit.Meta(derive(func() string { return strconv.Itoa(a.picked+1) + " / " + strconv.Itoa(len(a.visible)) }).Get).Style(s.MarginStart(uikit.SpaceXS), s.FontFeatures("tnum"), s.SingleLine(true))
 			})
 		})
 	})
@@ -237,18 +237,18 @@ type captureBar struct {
 
 // Measure the fixed content once per exchange. Keep the address on its own
 // line rather than truncating it to make room for the record's actions.
-func (a *app) captureBarLayout(t *ui.Theme, f flow) *ui.Memo[captureBar] {
-	gap := t.Space(uikit.SpaceXS)
+func (a *app) captureBarLayout(f flow) *ui.Memo[captureBar] {
+	gap := uikit.SpaceXS
 	address := ui.ShapeText(f.method+" "+f.url, s.Of(s.Font(uikit.FontMono), s.FontSize(uikit.Scaled(uikit.TextData))), 0).Width
 	edit := paneTextWidth(locales.EditRequest(), uikit.Scaled(uikit.TextSmall), 400) + 2*uikit.Scaled(uikit.ControlPaddingXSmall) + 2*uikit.HairlineWidth
 	// Pin, note, search, copy, connection, detach and the overflow button.
-	base := address + edit + 2*t.Space(uikit.SpaceL) + 6*uikit.HeightControl + uikit.HeightRowAction + 12*gap
+	base := address + edit + 2*uikit.SpaceL + 6*uikit.HeightControl + uikit.HeightRowAction + 12*gap
 	short := base + paneCountWidth("#"+strconv.Itoa(f.id))
 	full := base + paneCountWidth(captureSource(f)) + paneTextWidth(locales.CopyAs(), uikit.Scaled(uikit.TextBody), 400) + uikit.IconInline + gap
 	sum := responseSummaryOf(f)
-	result := uikit.ResponseStatusWidth(sum.title) + paneTextWidth(sum.duration+sum.detail, uikit.Scaled(uikit.TextSmall), 400) + 2*t.Space(uikit.Space2XL)
+	result := uikit.ResponseStatusWidth(sum.title) + paneTextWidth(sum.duration+sum.detail, uikit.Scaled(uikit.TextSmall), 400) + 2*uikit.Space2XL
 	if sum.network.HasAny() {
-		result += paneTextWidth(cmp.Or(sum.network.Version, locales.Network()), uikit.Scaled(uikit.TextSmall), 400) + t.Space(uikit.SpaceXL)
+		result += paneTextWidth(cmp.Or(sum.network.Version, locales.Network()), uikit.Scaled(uikit.TextSmall), 400) + uikit.SpaceXL
 	}
 	return derive(func() captureBar {
 		if !a.inspectorBelowList() || a.sidesStacked() || a.flowDrafts[f.id] != nil || f.kind != "" || f.reqFile != "" || f.dns != "" || f.conn.error != "" {
@@ -273,7 +273,7 @@ func (a *app) captureBarLayout(t *ui.Theme, f flow) *ui.Memo[captureBar] {
 
 // capturedHeader names where the document came from and what the capture
 // produced, with the actions that read or copy it.
-func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument, bar captureBar) {
+func (a *app) capturedHeader(f flow, d *requestDocument, bar captureBar) {
 	compact := a.inspectorWidth() < 600
 	source := captureSource(f)
 	search := ui.NewSignal(false)
@@ -316,9 +316,9 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument, bar captur
 		// The row fills the pane: the icons after the spacer end at the
 		// pane's own 12-point line, on the response pane's ⋯. Within the
 		// group they keep 4 apart, and the group starts 8 after the source.
-		ui.Row().Style(s.Height(titleHeight), s.Width(s.Fill), s.Padding(0, uikit.PageIconInset, 0, start), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Ref(&a.capturedRowHandlesFor(d).headRow).Children(func() {
+		ui.Row().Style(s.Height(titleHeight), s.Width(s.Fill), s.Padding(0, uikit.PageIconInset, 0, start), s.Gap(uikit.SpaceXS), s.Align(s.Center)).Ref(&a.capturedRowHandlesFor(d).headRow).Children(func() {
 			if d == nil {
-				a.captureStepper(t)
+				a.captureStepper()
 			}
 			// The capture's own line is the title. Its card carries the
 			// whole exchange: the table's columns cut a long URL, and this
@@ -351,7 +351,7 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument, bar captur
 					original += " · " + strconv.Itoa(f.status)
 				}
 				uikit.CompactButton(original).Label(locales.OriginalCapture()).Style(s.NoShrink(true)).OnClick(act(func() { a.inlineFlow = 0 }))
-				badge := uikit.Badge(locales.CaptureDraftLabel(), s.Palette.Text).Style(s.MarginStart(t.Space(uikit.SpaceS)), s.NoShrink(true))
+				badge := uikit.Badge(locales.CaptureDraftLabel(), s.Palette.Text).Style(s.MarginStart(uikit.SpaceS), s.NoShrink(true))
 				if compact && a.edited(f.id) {
 					uikit.Tip(badge.Label(locales.Edited()), locales.Edited())
 				}
@@ -377,9 +377,9 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument, bar captur
 				sum.capture = &f
 				ui.DynamicOn(derive(func() resultNotes { return a.resultNotes(f) }).Get, func(notes resultNotes) {
 					sum.notes = notes
-					ui.Row().Label(locales.ResponseResult()).Style(s.NoShrink(true), s.Gap(t.Space(uikit.SpaceM)), s.MarginStart(t.Space(uikit.SpaceM))).Children(func() {
-						a.responseStatus(t, sum, sum.title)
-						a.responseTime(t, sum, &a.inspect.tab[1])
+					ui.Row().Label(locales.ResponseResult()).Style(s.NoShrink(true), s.Gap(uikit.SpaceM), s.MarginStart(uikit.SpaceM)).Children(func() {
+						a.responseStatus(sum, sum.title)
+						a.responseTime(sum, &a.inspect.tab[1])
 						uikit.ResponseSize(sum.detail, sum.size)
 						if sum.network.HasAny() {
 							uikit.ResponseNetwork(cmp.Or(sum.network.Version, locales.Network()), sum.network)
@@ -387,11 +387,11 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument, bar captur
 					})
 				})
 			}
-			ui.Row().Style(s.NoShrink(true), s.Gap(t.Space(uikit.SpaceXS)), s.MarginStart(t.Space(uikit.SpaceXS))).Children(func() {
+			ui.Row().Style(s.NoShrink(true), s.Gap(uikit.SpaceXS), s.MarginStart(uikit.SpaceXS)).Children(func() {
 				// In the split, the result belongs beside its response or the
 				// original capture link, never above the draft URL on its own.
 				if a.inspect.pane != inspectorSplit {
-					a.exchangeResult(t, f, compact)
+					a.exchangeResult(f, compact)
 				}
 				if f.conn.error != "" {
 					uikit.Tip(uikit.SecondaryButton(locales.Explain()), locales.DiagnoseThisConnection()).
@@ -401,7 +401,7 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument, bar captur
 					ui.Show(derive(func() bool { return a.inspectorWidth() >= 600 }).Get, func() { a.captureMarkButtons(f.id) })
 				}
 				if len(f.reqHeader)+len(f.respHeader)+len(f.reqTrailer)+len(f.resTrailer) > 0 {
-					a.capturedHeaderSearch(t, f, search)
+					a.capturedHeaderSearch(f, search)
 				}
 				copyLabel := locales.CopyAs()
 				if d == nil && a.flowDrafts[f.id] != nil {
@@ -433,17 +433,17 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument, bar captur
 				info := uikit.IconButton(locales.ConnectionDetails(), locales.ConnectionAddressesDnsAndTls(), infoIcon)
 				connOpen := bindField(&a.connOpen)
 				info.OnClick(act(func() { a.connOpen = !a.connOpen }))
-				ui.Popover(info, connOpen, func(panel ui.Element) { a.connPanel(t, f) })
+				ui.Popover(info, connOpen, func(panel ui.Element) { a.connPanel(f) })
 				if !a.inspectorDetached {
 					uikit.IconButton(locales.DetachInspector(), locales.DetachInspectorHint(), detachIcon).
 						OnClick(act(a.openInspectorWindow))
 				}
-				a.inspectorMenu(t, f)
+				a.inspectorMenu(f)
 			})
 		})
 		if f.kind == "" && a.inspect.pane == inspectorSplit && d == nil {
 			ui.Show(func() bool { return !inline() }, func() {
-				ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightPageRow), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center), s.Background(uikit.P.Muted)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightPageRow), s.Padding(0, uikit.SpaceL), s.Gap(uikit.SpaceM), s.Align(s.Center), s.Background(uikit.P.Muted)).Children(func() {
 					if f.reqFile != "" && draft == nil {
 						uikit.Hint(locales.LargeRequestBodyKeptOn()).Style(s.Grow(1))
 						uikit.Tip(uikit.SecondaryButton(locales.EditRequest()), locales.ReadTheBodyFromDisk()).OnClick(act(func() { a.editCapture(f) }))
@@ -453,7 +453,7 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument, bar captur
 				})
 			})
 		}
-		a.capturedRequestLink(t, f, d)
+		a.capturedRequestLink(f, d)
 		if draft != nil && d == nil {
 			ui.DynamicOn(derive(func() string {
 				if draft.response == nil || draft.composeWaiting {
@@ -464,7 +464,7 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument, bar captur
 				if label == "" {
 					return
 				}
-				ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightControl), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightControl), s.Padding(0, uikit.SpaceL), s.Gap(uikit.SpaceXS), s.Align(s.Center)).Children(func() {
 					uikit.SecondaryButton(label).OnClick(act(func() {
 						draft.comparing, draft.responseTab = false, resViewBody
 						a.openRequestTab(draft, tabOpen{})
@@ -479,13 +479,13 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument, bar captur
 	})
 }
 
-func (a *app) capturedHeaderSearch(t *ui.Theme, f flow, open *ui.Signal[bool]) {
+func (a *app) capturedHeaderSearch(f flow, open *ui.Signal[bool]) {
 	label := locales.SearchCapturedHeaders()
 	button := uikit.IconButton(label, label, searchIcon).OnClick(func() { open.Set(!open.Peek()) })
 	ui.Popover(button, open, func(panel ui.Element) {
 		query := ui.NewSignal("")
-		uikit.PopoverPanel(panel).Style(s.Width(min(2*uikit.WidthWide, a.windowWidth-2*t.Space(uikit.SpaceL))), s.Gap(t.Space(uikit.SpaceM)))
-		ui.Row().Style(s.Align(s.Center), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		uikit.PopoverPanel(panel).Style(s.Width(min(2*uikit.WidthWide, a.windowWidth-2*uikit.SpaceL)), s.Gap(uikit.SpaceM))
+		ui.Row().Style(s.Align(s.Center), s.Gap(uikit.SpaceXS)).Children(func() {
 			field, input := uikit.PaneSearchFieldInput(query, label, label)
 			field.Style(s.Grow(1), s.MinWidth(0))
 			input.Focus()
@@ -506,7 +506,7 @@ func (a *app) capturedHeaderSearch(t *ui.Theme, f flow, open *ui.Signal[bool]) {
 				{locales.ResponseHeaders(), f.respHeader},
 				{locales.ResponseHeaders() + " · " + locales.Trailers(), f.resTrailer},
 			}
-			ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(s.MaxHeight(13*uikit.HeightGridRow), s.Width(s.Fill), s.Padding(0, 0, t.Space(uikit.SpaceM), 0)).Children(func() {
+			ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(s.MaxHeight(13*uikit.HeightGridRow), s.Width(s.Fill), s.Padding(0, 0, uikit.SpaceM, 0)).Children(func() {
 				found := false
 				for i, group := range groups {
 					rows := matchingHeaders(group.rows, q, false)
@@ -514,11 +514,11 @@ func (a *app) capturedHeaderSearch(t *ui.Theme, f flow, open *ui.Signal[bool]) {
 						continue
 					}
 					found = true
-					uikit.BodyStrong(group.title + " · " + strconv.Itoa(headerLineCount(rows))).Style(s.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceL)))
+					uikit.BodyStrong(group.title + " · " + strconv.Itoa(headerLineCount(rows))).Style(s.Padding(uikit.SpaceS, uikit.SpaceL))
 					a.headerTable(rows, f.headerContext(i < 2), false, "header-search-"+strconv.Itoa(i), "", nil)
 				}
 				if !found {
-					uikit.Hint(locales.NoMatches()).Style(s.Padding(t.Space(uikit.SpaceL)))
+					uikit.Hint(locales.NoMatches()).Style(s.Padding(uikit.SpaceL))
 				}
 			})
 		})
@@ -528,8 +528,8 @@ func (a *app) capturedHeaderSearch(t *ui.Theme, f flow, open *ui.Signal[bool]) {
 // capturedDocument is a captured HTTP request as an editable document: the
 // request bar, the request's parts with the capture's own reader beside
 // them, and the captured response until the document is sent.
-func (a *app) capturedDocument(t *ui.Theme, f flow, d *requestDocument) {
-	a.requestBar(t, d, func() {
+func (a *app) capturedDocument(f flow, d *requestDocument) {
+	a.requestBar(d, func() {
 		// A narrow inspector keeps its width for the URL.
 		ui.DynamicOn(derive(func() bool { return a.inspectorWidth() < 600 }).Get, func(narrow bool) {
 			var save ui.Element
@@ -548,12 +548,12 @@ func (a *app) capturedDocument(t *ui.Theme, f flow, d *requestDocument) {
 	// A comparison takes the whole document, as in a request tab; the rest
 	// is the capture's own reader beside the request's.
 	ui.Show(observeField(&d.comparing), func() {
-		ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() { a.requestResponse(t, d) })
+		ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() { a.requestResponse(d) })
 	}, func() {
 		if a.inspect.percent == 0 {
 			a.inspect.percent = splitShare
 		}
-		request := func() { a.requestEditor(t, d, f, &d.composeTab) }
+		request := func() { a.requestEditor(d, f, &d.composeTab) }
 		// Sent, the document's response is what it got back; until then it
 		// is what the capture got. The pane follows the send: the split is
 		// made once, so the shape reads the state rather than a value from
@@ -576,7 +576,7 @@ func (a *app) capturedDocument(t *ui.Theme, f flow, d *requestDocument) {
 		ui.DynamicOn(sentState.Get, func(sent bool) {
 			response := func() {
 				if sent {
-					a.requestResponse(t, d)
+					a.requestResponse(d)
 					return
 				}
 				a.responsePane(f, nil)

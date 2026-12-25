@@ -8,7 +8,6 @@ import (
 
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 )
 
 // deletion is the request, or the collection or folder and everything in
@@ -125,7 +124,7 @@ func (a *app) deleteAssets(del deletion) (*undo.Handle, error) {
 }
 
 // deleteModal confirms a deletion.
-func (a *app) deleteModal(t *ui.Theme) {
+func (a *app) deleteModal() {
 	del := &a.deleting
 	open := bindField(&del.open)
 	uikit.ConfirmDialog(open, func() uikit.ConfirmOptions {

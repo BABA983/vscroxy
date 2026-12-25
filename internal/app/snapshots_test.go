@@ -258,15 +258,16 @@ func snapshotTester(t *testing.T, state snapshot, dark bool, width, height int, 
 	if state.act != nil {
 		state.act(t, tt)
 	}
-	// Body inspection is asynchronous. Wait for completion, not
-	// an arbitrary sleep, and never capture an intermediate frame.
+	// Body inspection and the checks of the system's own settings are
+	// asynchronous. Wait for completion, not an arbitrary sleep, and never
+	// capture an intermediate frame.
 	tt.Frame() // starts the reads a dirty capture body is waiting to make
 	deadline := time.NewTimer(time.Minute)
 	defer deadline.Stop()
-	for !inspectionsIdle(a) {
+	for !inspectionsIdle(a) || a.certificate.checking || a.systemProxy.checking {
 		select {
 		case <-deadline.C:
-			t.Fatal("body inspection render did not settle")
+			t.Fatal("the scene did not settle")
 		default:
 		}
 		runtime.Gosched()
@@ -550,6 +551,9 @@ func snapshotStates(t *testing.T) []snapshot {
 			a.requestDocument.sent, a.requestDocument.sentSet = a.requestDocument.value(), true
 			a.requestDocument.response = got.Response
 			a.grpcState().session = grpcSessionFromExecution(got)
+			for i := range a.grpcState().session.events {
+				a.grpcState().session.events[i].at = snapshotTime
+			}
 		}, want: "Save as example"},
 		{name: "requests-grpc-error", setup: func(a *app) {
 			grpcDraft(a)

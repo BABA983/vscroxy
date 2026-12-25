@@ -134,7 +134,7 @@ func (a *app) openSavedExample(r savedRequest, index int) {
 }
 
 // examplesEditor lists the request's examples and shows the chosen one.
-func (a *app) examplesEditor(d *requestDocument, t *ui.Theme) {
+func (a *app) examplesEditor(d *requestDocument) {
 	ui.Show(observeValue(func() bool { return len(d.examples) == 0 }), func() {
 		uikit.EmptyState(locales.NoExamplesYet(), locales.SendTheRequestThenChoose(), func() {
 			uikit.SecondaryButton(locales.NewExample()).OnClick(act(func() {
@@ -142,9 +142,9 @@ func (a *app) examplesEditor(d *requestDocument, t *ui.Theme) {
 			}))
 		})
 	}, func() {
-		ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL)), s.Align(s.Stretch)).Children(func() {
+		ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Gap(uikit.SpaceL), s.Align(s.Stretch)).Children(func() {
 			ui.Column().Style(s.Width(168), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 1, 0, 0)).Children(func() {
-				ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(0, t.Space(uikit.SpaceM), 0, 0)).Children(func() {
+				ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(0, uikit.SpaceM, 0, 0)).Children(func() {
 					examples := collectionValues(func() []request.Example { return d.examples })
 					ui.For(examples, func(e request.Example) string { return e.ID }, func(e request.Example) {
 						uikit.ToolbarButton(locales.ExampleNamed(e.Name), e.Name, derive(func() bool { return a.chosenExampleID(d) == e.ID }).Get).
@@ -161,13 +161,13 @@ func (a *app) examplesEditor(d *requestDocument, t *ui.Theme) {
 							}))
 					})
 				})
-				ui.Column().Style(s.Padding(t.Space(uikit.SpaceM))).Children(func() {
+				ui.Column().Style(s.Padding(uikit.SpaceM)).Children(func() {
 					uikit.SecondaryButton(locales.NewExample()).Style(s.Width(s.Fill)).OnClick(act(func() {
 						d.addExample(d.blankExample())
 					}))
 				})
 			})
-			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0), s.Gap(uikit.SpaceM)).Children(func() {
 				ui.DynamicOn(derive(func() string {
 					return a.chosenExampleID(d) + "\x00" + strconv.Itoa(d.exampleView)
 				}).Get, func(string) {
@@ -184,7 +184,7 @@ func (a *app) examplesEditor(d *requestDocument, t *ui.Theme) {
 					})
 					// Beside the response the editor has half the width: the
 					// actions take their own line rather than run off the pane.
-					ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center), s.Wrap(true)).Children(func() {
+					ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center), s.Wrap(true)).Children(func() {
 						// The status is typed; NumberField keeps values outside 100 to 599 out.
 						statusText, status := bindField(&d.exampleStatusText), ui.NewSignal(float64(e.Status))
 						uikit.NumberField(statusText, status, 100, 599, 1, "", locales.Status(), "", act(func() {

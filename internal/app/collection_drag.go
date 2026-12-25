@@ -67,7 +67,7 @@ func (a *app) libraryDropOnRow(row ui.Element, at ui.Point, source, target libra
 // drawTreeDrop paints the drop a row shows: a line in the gap where the item
 // would go, or a wash on the folder that would receive it. The colors are
 // theme roles, as the tree's own rows are.
-func drawTreeDrop(p *ui.Painter, r ui.Rect, visual treeDropVisual, t *ui.Theme) {
+func drawTreeDrop(p *ui.Painter, r ui.Rect, visual treeDropVisual) {
 	switch visual {
 	case dropIntoFolder:
 		p.Fill(r, uikit.P.Accent, uikit.RadiusControl)
@@ -86,11 +86,10 @@ func drawTreeDrop(p *ui.Painter, r ui.Rect, visual treeDropVisual, t *ui.Theme) 
 // may land, and keeps the face the drop would make while the pointer is over
 // the row.
 func (a *app) queueTreeDrop(row ui.Element, target libraryDrag, branch bool, parent string, paths map[string]bool) {
-	t := ui.Current().Theme()
 	visual := ui.NewSignal(dropNoVisual)
 	row.DrawOver(func(p *ui.Painter, r ui.Rect) {
 		if v := visual.Peek(); v != dropNoVisual {
-			drawTreeDrop(p, r, v, t)
+			drawTreeDrop(p, r, v)
 		}
 	})
 	// The face follows the drag: a drawing reads no signal, so it is painted

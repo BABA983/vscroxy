@@ -35,7 +35,6 @@ func (a *app) oauthConfig(auth request.Auth, collection string) (request.Context
 // oauthFields adds OAuth 2.0 fields to the authorization form and shows the
 // token it has; the common form keeps all authorization labels aligned.
 func (a *app) oauthFields(auth *request.Auth, collection string) {
-	t := ui.Untrack(ui.Current().Theme)
 	o := &auth.OAuth2
 	if o.Grant == "" {
 		o.Grant = request.Grants[0]
@@ -138,7 +137,7 @@ func (a *app) oauthFields(auth *request.Auth, collection string) {
 		uikit.Caption(derive(func() string { text, _ := status(); return text }).Get).Selectable().Style(
 			style.Dynamic(func() style.Attr { _, color := status(); return style.TextColor(color) }),
 		)
-		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			ui.Show(derive(busy), func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { a.oauth.cancel() }))
 			})
@@ -186,8 +185,7 @@ func clientAuthValue(label string) string {
 // savedOAuthTokens lists the tokens kept sealed on this machine. A refresh
 // uses the token's saved configuration; delete removes only the token.
 func (a *app) savedOAuthTokens() {
-	t := ui.Untrack(ui.Current().Theme)
-	ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Gap(uikit.SpaceXS)).Children(func() {
 		uikit.BodyStrong(locales.SavedAccessTokens()).Style(style.TextColor(style.Palette.Text))
 		ui.Show(derive(func() bool { return a.ensureOAuthTokens() != nil }), func() {
 			uikit.ErrorText(derive(func() string {
@@ -217,12 +215,12 @@ func (a *app) savedOAuthTokens() {
 				}
 				tokens := a.tokens.All()
 				ui.For(tokens, func(tok request.Token) string { return tok.Key }, func(tok request.Token) {
-					ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceHair)), style.Padding(t.Space(uikit.SpaceXS), 0)).Children(func() {
-						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					ui.Column().Style(style.Width(style.Fill), style.Gap(uikit.SpaceHair), style.Padding(uikit.SpaceXS, 0)).Children(func() {
+						ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 							uikit.Body(cmpOr(tok.Label, tok.Key)).Style(style.TextColor(style.Palette.Text), style.Grow(1), style.SingleLine(true))
 							uikit.Meta(maskToken(tok.Access)).Style(style.Font(uikit.FontMono))
 						})
-						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+						ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 							uikit.Meta(derive(func() string { return tokenStatus(tok) }).Get).Style(style.Grow(1), style.SingleLine(true))
 							busy := observeValue(func() bool { return a.oauth.key == tok.Key && a.oauth.busy }).Get
 							uikit.SecondaryButton(locales.Refresh()).Disabled(busy).OnClick(act(func() {

@@ -1386,7 +1386,7 @@ func (v *captureViews) openSaved(a *app) {
 // views of this session, the filters saved by name, and the two actions that
 // manage them. They narrow the list above rather than choose a place in the
 // window, so the view that is on carries an accent mark and no selection.
-func (v *captureViews) sidebar(t *ui.Theme, a *app) {
+func (v *captureViews) sidebar(a *app) {
 	if v.activeView() == nil {
 		v.init(a, v.path)
 	}
@@ -1467,7 +1467,7 @@ func (v *captureViews) sidebar(t *ui.Theme, a *app) {
 		})
 	})
 	ui.Show(observeValue(func() bool { return len(v.filters) > 0 }).Get, func() {
-		uikit.Label(locales.SavedFilters2()).Style(style.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)))
+		uikit.Label(locales.SavedFilters2()).Style(style.Padding(uikit.SpaceL, uikit.SpaceM, uikit.SpaceXS, uikit.SpaceM))
 	})
 	ui.For(collectionValues(func() []savedCaptureFilter { return v.filters }), func(f savedCaptureFilter) string { return f.Name }, func(f savedCaptureFilter) {
 		name := f.Name
@@ -1493,17 +1493,17 @@ func (v *captureViews) sidebar(t *ui.Theme, a *app) {
 				return style.TextColor(style.Palette.Danger)
 			}
 			return style.TextColor(style.Palette.TextMuted)
-		})), v.statusDetail()).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
+		})), v.statusDetail()).Style(style.Padding(uikit.SpaceXS, uikit.SpaceL))
 	}
 }
 
 // modals draws the view's two dialogs: the conditions of the view being
 // filtered, and the filters saved by name. Call it once a frame, beside the
 // app's other dialogs.
-func (v *captureViews) modals(t *ui.Theme, a *app) {
-	v.filterModal(t, a)
-	v.savedModal(t, a)
-	v.renameViewModal(t)
+func (v *captureViews) modals(a *app) {
+	v.filterModal(a)
+	v.savedModal(a)
+	v.renameViewModal()
 }
 
 // Keep the expression editable as written, including pasted comparisons and
@@ -1577,7 +1577,7 @@ func filterOperator(value *string, name, fallback string, operators []string) *u
 // filterModal narrows the active view by status, header and body, beside the
 // search box which matches the URL. The body is searched in full, on both
 // sides, spilled bodies included.
-func (v *captureViews) filterModal(t *ui.Theme, a *app) {
+func (v *captureViews) filterModal(a *app) {
 	open := bindField(&v.filterOpen)
 	uikit.Modal(open, locales.FilterNamed(v.label(v.active)), func() {
 		// The reset confirmation can cover Apply on short windows.
@@ -1617,8 +1617,8 @@ func (v *captureViews) filterModal(t *ui.Theme, a *app) {
 		size := ui.Current().Size()
 		ui.Column().Style(style.Width(func() float32 {
 			return min(560, size.Get().Width-2*(uikit.WindowMargin+uikit.DialogPadding))
-		}), style.MaxHeight(func() float32 { return size.Get().Height - 2*(uikit.WindowMargin+uikit.DialogPadding) }), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		}), style.MaxHeight(func() float32 { return size.Get().Height - 2*(uikit.WindowMargin+uikit.DialogPadding) }), style.Gap(uikit.SpaceS)).Children(func() {
+			ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
 				title := locales.FilterNamed(v.label(v.active))
 				uikit.Tip(uikit.DialogTitle(title), title).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
 				match := uikit.SelectLabels(bindField(&v.editMatch), []string{"All (AND)", "Any (OR)"}, optionLabel).Label(locales.FilterCombination())
@@ -1627,7 +1627,7 @@ func (v *captureViews) filterModal(t *ui.Theme, a *app) {
 			issue := derive(problem)
 			hint := uikit.Meta(func() string { return cmp.Or(issue.Get(), locales.SearchSidebarProtocolAndTime()) })
 			uikit.Tip(hint, locales.HostAndAppMatchExactly()).Style(style.When(func() bool { return issue.Get() != "" }, style.TextColor(style.Palette.Danger)))
-			uikit.PaneScroll().Style(style.Shrink(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			uikit.PaneScroll().Style(style.Shrink(1), style.MinHeight(0), style.Gap(uikit.SpaceXS)).Children(func() {
 				q := &v.editTriage
 				for _, field := range []struct {
 					name, label, op, example string
@@ -1645,7 +1645,7 @@ func (v *captureViews) filterModal(t *ui.Theme, a *app) {
 					{locales.Note(), locales.FilterNote(), "~", locales.CaseInsensitiveText(), &q.Note},
 					{locales.GraphqlOperation(), locales.FilterGraphqlOperation(), locales.Equals(), locales.Search2(), &q.Operation},
 				} {
-					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.NoShrink(true)).Children(func() {
+					ui.Row().Style(style.Gap(uikit.SpaceM), style.NoShrink(true)).Children(func() {
 						label := uikit.Body(field.name).Style(style.Width(uikit.WidthWide/2), style.SingleLine(true))
 						if field.value == &q.Operation {
 							uikit.Tip(label.Label(locales.GraphqlOperationExactCaseSensitive()), locales.OnlyVerifiedSelectedOperationsMatch())
@@ -1683,17 +1683,17 @@ func (v *captureViews) filterModal(t *ui.Theme, a *app) {
 									m.Item(choice).Checked(input.Peek() == choice).OnClick(func() { input.Set(choice) })
 								}
 							}).Label(locales.CapturePresets(field.name))
-							uikit.FieldFace(preset).Style(style.Width(uikit.WidthFieldWide/2), style.Justify(style.SpaceBetween), style.Padding(0, t.Space(uikit.SpaceM)))
+							uikit.FieldFace(preset).Style(style.Width(uikit.WidthFieldWide/2), style.Justify(style.SpaceBetween), style.Padding(0, uikit.SpaceM))
 						default:
 							input = bindField(field.value)
-							uikit.Meta(field.op).Style(style.Width(uikit.WidthFieldWide/2), style.Padding(0, t.Space(uikit.SpaceM)))
+							uikit.Meta(field.op).Style(style.Width(uikit.WidthFieldWide/2), style.Padding(0, uikit.SpaceM))
 						}
 						uikit.Input(input).Placeholder(field.example).Label(field.label).Style(style.Grow(1), style.MinWidth(0))
 						uikit.RowIconButton(locales.QueryRemoveLabel(field.name), locales.RemoveCondition(), closeIcon).
 							Disabled(func() bool { return input.Get() == "" }).OnClick(func() { input.Set("") })
 					})
 				}
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.NoShrink(true)).Children(func() {
+				ui.Row().Style(style.Gap(uikit.SpaceM), style.NoShrink(true)).Children(func() {
 					uikit.Body(locales.Color()).Style(style.Width(uikit.WidthWide / 2))
 					colors := []string{"Any", "Marked"}
 					for _, color := range uikit.MarkColors {
@@ -1719,7 +1719,7 @@ func (v *captureViews) filterModal(t *ui.Theme, a *app) {
 					return style.TextColor(style.Palette.TextMuted)
 				})), v.statusDetail())
 			}
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Justify(style.End)).Children(func() {
+			ui.Row().Style(style.Gap(uikit.SpaceM), style.Justify(style.End)).Children(func() {
 				uikit.SecondaryButton(locales.Clear()).OnClick(act(func() {
 					v.editStatus, v.editHeader, v.editBody = "", "", ""
 					v.editTriage = captureTriage{}
@@ -1770,7 +1770,7 @@ func (v *captureViews) commitFilter(a *app) {
 // savedModal lists the filters saved by name: each can be applied to the
 // active view, renamed or deleted, and the active view's conditions can be
 // saved under the name typed.
-func (v *captureViews) savedModal(t *ui.Theme, a *app) {
+func (v *captureViews) savedModal(a *app) {
 	open := bindField(&v.savedOpen)
 	// A dialog closed by Escape or a press outside must forget the filter it
 	// was renaming, as closing it by its button does.
@@ -1789,7 +1789,7 @@ func (v *captureViews) savedModal(t *ui.Theme, a *app) {
 		size := ui.Current().Size()
 		ui.Column().Style(style.Width(func() float32 {
 			return min(560, size.Get().Width-2*(uikit.WindowMargin+uikit.DialogPadding))
-		}), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		}), style.Gap(uikit.SpaceM)).Children(func() {
 			uikit.DialogTitle(locales.SavedCaptureFilters())
 			uikit.Meta(locales.AFilterKeepsThisView())
 			if len(v.filters) == 0 {
@@ -1797,7 +1797,7 @@ func (v *captureViews) savedModal(t *ui.Theme, a *app) {
 			}
 			ui.For(collectionValues(func() []savedCaptureFilter { return v.filters }), func(f savedCaptureFilter) string { return f.Name }, func(f savedCaptureFilter) {
 				name := f.Name
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 					uikit.Tip(uikit.Body(name).Style(style.Grow(1), style.SingleLine(true)), name)
 					uikit.CompactButton(locales.Apply()).Label(locales.ApplyNamed(strconv.Quote(name))).
 						OnClick(act(func() { v.applySaved(a, name) }))
@@ -1822,7 +1822,7 @@ func (v *captureViews) savedModal(t *ui.Theme, a *app) {
 			ui.Show(observeValue(func() bool { return v.note != "" }).Get, func() {
 				uikit.Meta(observeField(&v.note).Get)
 			})
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Justify(style.End)).Children(func() {
+			ui.Row().Style(style.Gap(uikit.SpaceM), style.Justify(style.End)).Children(func() {
 				uikit.SecondaryButton(locales.Close()).OnClick(act(func() {
 					v.savedOpen = false
 					v.renaming = ""
@@ -1838,7 +1838,7 @@ func (v *captureViews) savedModal(t *ui.Theme, a *app) {
 
 // renameViewModal names the view whose row was double-clicked. An empty name
 // takes the user's name away, and the row says what the view narrows to again.
-func (v *captureViews) renameViewModal(t *ui.Theme) {
+func (v *captureViews) renameViewModal() {
 	// The dialog shows while a row is being renamed, and closes with the
 	// rename as Cancel does.
 	open := ui.NewSignal(v.renamingView >= 0)
@@ -1855,13 +1855,13 @@ func (v *captureViews) renameViewModal(t *ui.Theme) {
 		}
 	})
 	uikit.Modal(open, locales.RenameView(), func() {
-		ui.Column().Style(style.Width(420), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Column().Style(style.Width(420), style.Gap(uikit.SpaceM)).Children(func() {
 			uikit.DialogTitle(locales.RenameView())
 			ui.Field(locales.FilterName(), func() {
 				uikit.Input(bindField(&v.viewName)).Placeholder(locales.NameThisViewSConditions()).
 					OnSubmit(act(func() { v.nameView("") })).Label(locales.FilterName())
 			})
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Justify(style.End)).Children(func() {
+			ui.Row().Style(style.Gap(uikit.SpaceM), style.Justify(style.End)).Children(func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { v.renamingView = -1 }))
 				uikit.PrimaryButton(locales.Rename()).OnClick(act(func() { v.nameView("") }))
 			})

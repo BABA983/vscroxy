@@ -163,8 +163,8 @@ func (s *transferTree) selection() *importPlan {
 	return &p
 }
 
-func (s *transferTree) view(t *ui.Theme) {
-	ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+func (s *transferTree) view() {
+	ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceM)).Children(func() {
 		uikit.BodyStrong(func() string { return locales.SelectedOfTotal(s.root.selected.Get(), s.root.total) })
 		ui.Spacer()
 		uikit.SecondaryButton(locales.PasteSelectAll()).OnClick(func() { s.root.set(true) })
@@ -176,7 +176,7 @@ func (s *transferTree) view(t *ui.Theme) {
 		return
 	}
 	ui.Tree(s.root.kids, func(n *transferNode) *transferNode { return n }, func(n *transferNode) []*transferNode { return n.kids }, func(n *transferNode, _ ui.TreeRow) {
-		ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(uikit.SpaceM)).Children(func() {
 			uikit.Checkbox(n.checked, "").Label(strings.TrimSpace(n.method + " " + n.name)).OnChange(n.toggle)
 			if len(n.kids) > 0 {
 				ui.Icon(lucide.Folder()).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(uikit.P.MutedForeground))

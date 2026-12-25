@@ -11,7 +11,6 @@ import (
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 )
 
 func TestRequestPreviewFollowsOnlyThisSend(t *testing.T) {
@@ -86,7 +85,7 @@ func TestRequestPreviewMasksInputsAndRejectsUnrelatedCaptures(t *testing.T) {
 	d := a.requestDocument
 	d.sentSet, d.sentRun = true, "current"
 	a.flows = []flow{{id: 1, url: d.composeURL, debugRun: "other"}, {id: 2, debugRun: d.sentRun, kind: "connect"}}
-	tt := newTester(t, func() { a.requestPreview(ui.Untrack(ui.Current().Theme), d) }, 640, 900)
+	tt := newTester(t, func() { a.requestPreview(d) }, 640, 900)
 	tt.Frame()
 	if strings.Contains(strings.Join(tt.Texts(), "\n"), "private-") || !tt.HasText(locales.PreviewNoClient()) || !tt.HasText(locales.PreviewNoCapture()) {
 		t.Fatal("sensitive preview or unverified attribution")

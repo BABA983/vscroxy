@@ -92,10 +92,9 @@ func TestCapturedRequestMatchControlsShowAmbiguityAndOpenTheChosenRequest(t *tes
 	f := a.flows[0]
 	f.path, f.url = "/projects/73", "https://api.example.com/projects/73"
 	tt := newTester(t, func() {
-		c := ui.Current()
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			ui.Box().Style(s.Height(400))
-			a.capturedHeader(c.Theme(), f, a.newDocument(savedRequest{}, ""), captureBar{})
+			a.capturedHeader(f, a.newDocument(savedRequest{}, ""), captureBar{})
 			ui.Text("URL and Send remain below")
 		})
 	}, 1000, 720)

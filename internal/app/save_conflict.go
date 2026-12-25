@@ -87,7 +87,7 @@ func (a *app) overwriteSaveConflict() {
 
 // saveConflictModal is the compare and overwrite view of the notice's
 // choices. The draft side uses the app's shared diff view and stays editable.
-func (a *app) saveConflictModal(t *ui.Theme) {
+func (a *app) saveConflictModal() {
 	c := ui.Current()
 	s := a.conflict
 	if s == nil || !s.open || len(s.files) == 0 {
@@ -110,7 +110,7 @@ func (a *app) saveConflictModal(t *ui.Theme) {
 					})
 					return
 				}
-				a.saveConflictDiff(t, s)
+				a.saveConflictDiff(s)
 				uikit.DialogFooter().Children(func() {
 					uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { s.open = false }))
 					uikit.PrimaryButton(locales.OverwriteWithDraft()).OnClick(act(func() { s.confirm = true }))
@@ -138,7 +138,7 @@ func conflictNames(files []libraryConflict) string {
 // saveConflictDiff builds the diff for the chosen file. The buffers live in
 // the conflict state, so switching files or rebuilding the view keeps both
 // the scroll position and what the reader typed into the draft.
-func (a *app) saveConflictDiff(t *ui.Theme, s *saveConflict) {
+func (a *app) saveConflictDiff(s *saveConflict) {
 	if len(s.files) > 1 {
 		names := make([]string, len(s.files))
 		for i, file := range s.files {
@@ -162,7 +162,7 @@ func (a *app) saveConflictDiff(t *ui.Theme, s *saveConflict) {
 		s.diff = &editor.DiffState{Old: old, New: draft, Editable: true, Layout: editor.DiffSplit, SplitPercent: a.diffSplit}
 		s.diffFor = file.Name
 	}
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, 0, t.Space(uikit.SpaceXS), 0)).Children(func() {
+	ui.Row().Style(style.Gap(uikit.SpaceL), style.Padding(0, 0, uikit.SpaceXS, 0)).Children(func() {
 		uikit.Caption(locales.DiskVersion()).Style(style.Grow(1))
 		uikit.Caption(locales.YourDraft()).Style(style.Grow(1))
 	})

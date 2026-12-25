@@ -34,7 +34,7 @@ const eventIconOffset = (uikit.LineBody*uikit.TextBody - uikit.IconInline) / 2
 
 // eventMark is the leading icon and its ink for one direction. The ink is the
 // palette's, so it follows a theme change without a binding.
-func eventMark(t *ui.Theme, dir eventDirection) (*ui.SVG, s.Color) {
+func eventMark(dir eventDirection) (*ui.SVG, s.Color) {
 	switch dir {
 	case eventIn:
 		return lucide.ArrowDownLeft(), uikit.P.Success
@@ -71,11 +71,9 @@ func eventPreview(payload, fallback string) string {
 // eventRow draws one event: its direction mark, the payload's first line in
 // mono, and the event's sequence, time and protocol facts in the meta line.
 func eventRow(dir eventDirection, payload, fallback, meta, query string) {
-	c := ui.Current()
-	t := c.Theme()
-	icon, ink := eventMark(t, dir)
+	icon, ink := eventMark(dir)
 	title := eventPreview(payload, fallback)
-	row := ui.Row().Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceM)), s.Radius(uikit.RadiusControl), s.Align(s.Start))
+	row := ui.Row().Style(s.Width(s.Fill), s.Padding(uikit.SpaceS, uikit.SpaceM), s.Gap(uikit.SpaceM), s.Radius(uikit.RadiusControl), s.Align(s.Start))
 	row.Children(func() {
 		ui.Icon(icon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(ink), s.NoShrink(true), s.Margin(eventIconOffset, 0, 0, 0))
 		ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {

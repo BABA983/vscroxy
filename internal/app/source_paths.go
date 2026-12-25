@@ -7,12 +7,12 @@ import (
 )
 
 // A disclosure is not a SidebarItem: it must never choose a traffic scope.
-func sourcePathFolder(t *ui.Theme, d sourcePathRow, toggle func()) ui.Element {
+func sourcePathFolder(d sourcePathRow, toggle func()) ui.Element {
 	icon := statusMoreIcon
 	if d.open {
 		icon = chevronIcon
 	}
-	gap := t.Space(uikit.SpaceS)
+	gap := uikit.SpaceS
 	return ui.Row().Focusable().Role(ui.RoleButton).Label(d.name).Expanded(d.open).OnClick(toggle).Style(
 		style.Height(uikit.HeightRow), style.NoShrink(true), style.Align(style.Center), style.Gap(gap),
 		style.Padding(0, gap), style.Margin(0, gap), style.Radius(uikit.RadiusControl),

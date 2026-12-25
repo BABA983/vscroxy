@@ -10,10 +10,10 @@ import (
 	"github.com/egoist/mygo/ui/chart"
 )
 
-func chartPanel(t *ui.Theme) ui.Element {
+func chartPanel() ui.Element {
 	return ui.Column().Style(style.Grow(1), style.Basis(uikit.WidthWide+uikit.WidthNumber), style.MinWidth(0),
 		style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusPanel),
-		style.Padding(t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)))
+		style.Padding(uikit.SpaceL), style.Gap(uikit.SpaceM))
 }
 
 func chartScale(top, middle, bottom string) {
@@ -33,7 +33,7 @@ type chartPart struct {
 }
 
 // Keep counts and shares readable without relying on color or hovering.
-func distributionRing(t *ui.Theme, title string, parts []chartPart, size float32) {
+func distributionRing(title string, parts []chartPart, size float32) {
 	var total int
 	values := make([]float64, len(parts))
 	for i, part := range parts {
@@ -42,7 +42,7 @@ func distributionRing(t *ui.Theme, title string, parts []chartPart, size float32
 	}
 	segments := chart.Pie(values, 0)
 	hot := ui.NewSignal(-1)
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceXL)), style.Align(style.Center)).Children(func() {
+	ui.Row().Style(style.Gap(uikit.SpaceXL), style.Align(style.Center)).Children(func() {
 		radius := size / 2
 		inner := radius * .72
 		ring := ui.Column().Label(title)
@@ -85,9 +85,9 @@ func distributionRing(t *ui.Theme, title string, parts []chartPart, size float32
 				return strconv.Itoa(total)
 			}).Style(style.FontFeatures("tnum"))
 		})
-		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(uikit.SpaceXS)).Children(func() {
 			for i, part := range parts {
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusInner),
+				ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center), style.Radius(uikit.RadiusInner),
 					style.When(func() bool { return hot.Get() == i }, style.Background(uikit.P.Muted))).
 					OnHover(func(in bool) {
 						if in {

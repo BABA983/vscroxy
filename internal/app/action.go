@@ -205,7 +205,7 @@ func actionMenu(m *ui.Menu, actions []action) {
 						return style.TextColor(muted)
 					})
 				}
-				ui.Row().Style(style.Width(style.Fill), style.Gap(ui.Current().Theme().Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				ui.Row().Style(style.Width(style.Fill), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 					if x.icon != nil {
 						ui.Icon(x.icon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.NoShrink(true),
 							ink(style.Palette.TextMuted))

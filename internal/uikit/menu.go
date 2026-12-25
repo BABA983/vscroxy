@@ -32,7 +32,7 @@ func ToolbarSelect[S ui.StringValue](current S, menu func(*ui.Menu)) ui.Element 
 // row of body tools uses, where the full toolbar height would stand taller
 // than the text it sits beside.
 func CompactToolbarSelect[S ui.StringValue](current S, icon *ui.SVG, menu func(*ui.Menu)) ui.Element {
-	return toolbarSelectSized(current, icon, menu, HeightControlSmall, ui.Untrack(ui.Current().Theme).Space(SpaceS))
+	return toolbarSelectSized(current, icon, menu, HeightControlSmall, SpaceS)
 }
 
 func toolbarSelect[S ui.StringValue](current S, icon *ui.SVG, menu func(*ui.Menu)) ui.Element {
@@ -42,7 +42,6 @@ func toolbarSelect[S ui.StringValue](current S, icon *ui.SVG, menu func(*ui.Menu
 // toolbarSelectSized draws the choice in the text ink with a face only under
 // the pointer and the press; a disabled one keeps no face and mutes its ink.
 func toolbarSelectSized[S ui.StringValue](current S, icon *ui.SVG, menu func(*ui.Menu), height, padX float32) ui.Element {
-	t := ui.Untrack(ui.Current().Theme)
 	// The choice is the button's text, and so its accessible name when a
 	// caller gives it none; a caller that names the control (its prefix, as
 	// a protocol editor's "gRPC editor") keeps that name.
@@ -55,7 +54,7 @@ func toolbarSelectSized[S ui.StringValue](current S, icon *ui.SVG, menu func(*ui
 		ui.Text(current).Style(s.FontSize(Scaled(TextBody)), s.SingleLine(true))
 		chevron()
 	})
-	return b.Style(s.Height(height), s.Padding(0, padX), s.Gap(t.Space(SpaceXS)), s.Radius(RadiusControl), s.Align(s.Center),
+	return b.Style(s.Height(height), s.Padding(0, padX), s.Gap(SpaceXS), s.Radius(RadiusControl), s.Align(s.Center),
 		s.NoShrink(true), s.TextColor(s.Palette.Text),
 		s.Hover(s.Background(P.MutedHover)), s.Pressed(s.Background(P.MutedPressed)),
 		s.Disabled(s.Background(s.Transparent), s.TextColor(s.Palette.TextMuted)))
@@ -200,7 +199,6 @@ func MoreMenu(label string, menu func(*ui.Menu)) ui.Element {
 // keeps the views it has beyond the tabs in its row, so it never needs a
 // second row of them. Like MoreMenu it has no face until hovered.
 func TabMenu(label, name string, menu func(*ui.Menu)) ui.Element {
-	t := ui.Untrack(ui.Current().Theme)
 	b := ui.ButtonBase().Label(label)
 	PopoverMenuButton(b, menu)
 	// ButtonBase paints nothing of its own: the tab's words are its child.
@@ -223,5 +221,5 @@ func TabMenu(label, name string, menu func(*ui.Menu)) ui.Element {
 		}
 	}).FocusRing(false)
 	return Tip(b.Label(name), name).Style(s.Height(HeightTabs), s.Padding(0, Scaled(ControlPaddingXSmall)), s.Radius(RadiusControl), s.Align(s.Center),
-		s.Gap(t.Space(SpaceXS)), s.FontSize(Scaled(TextBody)), s.TextColor(s.Palette.TextMuted), s.Hover(s.TextColor(s.Palette.Text)))
+		s.Gap(SpaceXS), s.FontSize(Scaled(TextBody)), s.TextColor(s.Palette.TextMuted), s.Hover(s.TextColor(s.Palette.Text)))
 }

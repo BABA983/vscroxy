@@ -13,8 +13,8 @@ import (
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
-func (links *fieldLinks) cacheRoute(t *ui.Theme, d cacheDecision, method string, status int, req, res http.Header, ink s.Color) {
-	gap := t.Space(uikit.SpaceXS)
+func (links *fieldLinks) cacheRoute(d cacheDecision, method string, status int, req, res http.Header, ink s.Color) {
+	gap := uikit.SpaceXS
 	const clientFields = "If-None-Match If-Modified-Since Cache-Control"
 	const policyFields = "Cache-Control ETag Last-Modified Vary Expires CDN-Cache-Control Cloudflare-CDN-Cache-Control Surrogate-Control"
 	// Multi-layer reports already show the individual disclosures below the
@@ -39,7 +39,7 @@ func (links *fieldLinks) cacheRoute(t *ui.Theme, d cacheDecision, method string,
 	node := func(icon *ui.SVG, title, value string, color s.Color, field *fieldLink) {
 		active := func() bool { return selected.Get() == title }
 		ui.Column().Style(s.Basis(0), s.Grow(1), s.MinWidth(0)).Children(func() {
-			uikit.RowButton(title).Checked(active).OnHover(links.preview(field)).Style(s.Padding(t.Space(uikit.SpaceS), 0), s.Background(uikit.WashNote(color)),
+			uikit.RowButton(title).Checked(active).OnHover(links.preview(field)).Style(s.Padding(uikit.SpaceS, 0), s.Background(uikit.WashNote(color)),
 				s.BorderWidth(uikit.HairlineWidth), s.BorderColor(s.Transparent), s.Hover(s.Background(uikit.WashStatus(color))), s.When(active, s.BorderColor(color))).OnClick(func() {
 				if selected.Peek() == title {
 					selected.Set("")
@@ -71,17 +71,17 @@ func (links *fieldLinks) cacheRoute(t *ui.Theme, d cacheDecision, method string,
 	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(gap)).Children(func() {
 		node(lucide.MonitorSmartphone(), locales.Client(), client, uikit.P.Info, links.fields(clientFields, ""))
 		if !hasEdge {
-			cacheLink(t, true, true, "", s.Palette.TextMuted)
+			cacheLink(true, true, "", s.Palette.TextMuted)
 			node(lucide.Server(), locales.CacheServer(), strconv.Itoa(status)+" "+http.StatusText(status), s.Palette.Text, policy)
 			return
 		}
-		cacheLink(t, known, true, "", ink)
+		cacheLink(known, true, "", ink)
 		node(lucide.Cloud(), edge, cmp.Or(d.outcome, locales.CacheUnreported()), ink, links.fields("", strings.Join(signals, " ")))
 		caption := ""
 		if d.outcome == "REVALIDATED" {
 			caption = locales.CacheUpstreamCheck()
 		}
-		cacheLink(t, false, caption != "" || d.outcome == "MISS" || d.outcome == "BYPASS" || d.outcome == "FWD", caption, s.Palette.TextMuted)
+		cacheLink(false, caption != "" || d.outcome == "MISS" || d.outcome == "BYPASS" || d.outcome == "FWD", caption, s.Palette.TextMuted)
 		node(lucide.Server(), locales.CacheUpstream(), locales.CacheUnconfirmed(), s.Palette.TextMuted, policy)
 	})
 	ui.DynamicOn(selected.Get, func(title string) {
@@ -92,7 +92,7 @@ func (links *fieldLinks) cacheRoute(t *ui.Theme, d cacheDecision, method string,
 					if d.outcome != locales.CacheChain() {
 						uikit.Meta(locales.CacheChainOrder()).Style(s.Width(s.Fill))
 					}
-					links.cacheLayerView(t, e.layers)
+					links.cacheLayerView(e.layers)
 				}
 			}
 			if hasEdge {
@@ -118,7 +118,7 @@ func (links *fieldLinks) cacheRoute(t *ui.Theme, d cacheDecision, method string,
 				hint = locales.CacheOriginNote() + " " + hint
 			}
 		default:
-			links.cacheEvidenceView(t, d)
+			links.cacheEvidenceView(d)
 			return
 		}
 		uikit.Small(hint).Style(s.Width(s.Fill))
@@ -139,7 +139,7 @@ func (links *fieldLinks) cacheRoute(t *ui.Theme, d cacheDecision, method string,
 	})
 }
 
-func (links *fieldLinks) cacheEvidenceView(t *ui.Theme, d cacheDecision) {
+func (links *fieldLinks) cacheEvidenceView(d cacheDecision) {
 	hint := locales.CacheAnonymous()
 	for _, e := range d.evidence {
 		if e.provider != "" {
@@ -151,7 +151,7 @@ func (links *fieldLinks) cacheEvidenceView(t *ui.Theme, d cacheDecision) {
 	uikit.Small(hint).Style(s.Width(s.Fill), s.TextColor(s.Palette.TextMuted))
 	for _, e := range d.evidence {
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(uikit.SpaceS)).Children(func() {
 				uikit.BodyStrong(e.field).Style(s.SingleLine(true), s.Shrink(1))
 				if e.provider != "" {
 					uikit.Badge(e.provider, s.Palette.TextMuted)
@@ -162,15 +162,15 @@ func (links *fieldLinks) cacheEvidenceView(t *ui.Theme, d cacheDecision) {
 			})
 			uikit.Small(e.note).Style(s.Width(s.Fill), s.TextColor(s.Palette.TextMuted))
 			if len(e.layers) > 0 {
-				links.cacheLayerView(t, e.layers)
+				links.cacheLayerView(e.layers)
 			}
 		})
 	}
 }
 
-func cacheLink(t *ui.Theme, solid, arrows bool, caption string, ink s.Color) {
+func cacheLink(solid, arrows bool, caption string, ink s.Color) {
 	ui.Box().Style(s.Width(s.Percent(15)), s.Height(uikit.HeightBar), s.Align(s.Center), s.Justify(s.Center)).Draw(func(p *ui.Painter, r ui.Rect) {
-		step := min(t.Space(uikit.SpaceXS), r.W/5)
+		step := min(uikit.SpaceXS, r.W/5)
 		if step <= 0 {
 			return
 		}

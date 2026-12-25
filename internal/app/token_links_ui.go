@@ -142,7 +142,7 @@ func (w *tokenLinkPreview) stage() tokenLinkStage {
 	}
 }
 
-func (a *app) tokenLinksModal(t *ui.Theme) {
+func (a *app) tokenLinksModal() {
 	size := ui.Current().Size()
 	ui.DynamicOn(observeValue(func() *tokenLinkPreview { return a.tokenLinks }).Get, func(w *tokenLinkPreview) {
 		if w == nil {
@@ -166,7 +166,7 @@ func (a *app) tokenLinksModal(t *ui.Theme) {
 				uikit.DialogTitle(locales.TokenLinks())
 				uikit.Hint(locales.TokenLinksSelected(len(w.flows)))
 				uikit.Hint(locales.EvidenceNotProofOfAuthentication())
-				uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+				uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceL)).Children(func() {
 					ui.DynamicOn(derive(w.stage).Get, func(stage tokenLinkStage) {
 						switch stage {
 						case tokenLinksBusy:
@@ -180,7 +180,7 @@ func (a *app) tokenLinksModal(t *ui.Theme) {
 						case tokenLinksReview:
 							a.tokenLinkReview(w)
 						case tokenLinksEvidence:
-							a.tokenLinkEvidence(t, w)
+							a.tokenLinkEvidence(w)
 						}
 					})
 				})
@@ -248,13 +248,13 @@ func (a *app) tokenLinkReview(w *tokenLinkPreview) {
 
 // tokenLinkEvidence lists the links found and, once one is chosen, the saved
 // requests it would change.
-func (a *app) tokenLinkEvidence(t *ui.Theme, w *tokenLinkPreview) {
+func (a *app) tokenLinkEvidence(w *tokenLinkPreview) {
 	if len(w.analysis.Links) == 0 {
 		uikit.Body(locales.NoUnambiguousTokenLinksFound())
 		uikit.Hint(locales.SelectALoginResponseAnd())
 	}
 	for i, link := range w.analysis.Links {
-		ui.Column().Key(i).Style(style.Padding(t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Radius(uikit.RadiusPanel)).Children(func() {
+		ui.Column().Key(i).Style(style.Padding(uikit.SpaceL), style.Gap(uikit.SpaceM), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Radius(uikit.RadiusPanel)).Children(func() {
 			uikit.Body(locales.TokenLinkRow(link.Source, len(link.Consumers))).Style(style.FontWeight(uikit.WeightMedium))
 			path, _ := json.Marshal(link.Path)
 			uikit.Mono(locales.JsonPathSegments(string(path))).Style(style.Wrap(true))
@@ -273,7 +273,7 @@ func (a *app) tokenLinkEvidence(t *ui.Theme, w *tokenLinkPreview) {
 	if w.analysis.Skipped > 0 {
 		uikit.Hint(locales.TokenLinksSkipped(w.analysis.Skipped))
 	}
-	a.responseRefsView(t, w)
+	a.responseRefsView(w)
 	if len(w.analysis.Links) > 0 {
 		uikit.Body(locales.ApplyToSavedRequests()).Style(style.FontWeight(uikit.WeightMedium))
 		uikit.Hint(locales.SaveTheSourceAndConsumers())

@@ -152,11 +152,11 @@ func (a *app) saveSOCKS() {
 	a.done(locales.Socks5SettingsSavedRestartThe())
 }
 
-func (a *app) socksSettings(t *ui.Theme) {
+func (a *app) socksSettings() {
 	uikit.SettingsCard(locales.Socks5(), func() {
-		ui.Row().Style(s.Width(s.Fill), s.MinHeight(uikit.SettingsRowHeight), s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceXL)), s.Gap(t.Space(uikit.SpaceXL)), s.Align(s.Center)).
+		ui.Row().Style(s.Width(s.Fill), s.MinHeight(uikit.SettingsRowHeight), s.Padding(uikit.SpaceXS, uikit.SpaceXL), s.Gap(uikit.SpaceXL), s.Align(s.Center)).
 			Children(func() {
-				left := ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceXS)))
+				left := ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(uikit.SpaceXS))
 				left.Children(func() {
 					uikit.Body(locales.Enable())
 					uikit.Small(locales.ASecondEntryForClients()).Style(s.TextColor(s.Palette.TextMuted))
@@ -181,7 +181,7 @@ func (a *app) socksSettings(t *ui.Theme) {
 			})
 		ui.Show(observeField(&a.socksOnDraft), func() {
 			a.settingBlock("proxy.socks.port", locales.Port(), func() ui.Element {
-				return ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+				return ui.Column().Style(s.Gap(uikit.SpaceXS)).Children(func() {
 					uikit.Input(bindField(&a.socksPortInput)).Placeholder(locales.Automatic()).
 						Label(locales.Socks5Port()).Style(s.Width(100)).Invalid(observeValue(func() bool { return a.socksProblem != "" }).Get)
 					ui.Show(observeValue(func() bool { return a.socksProblem != "" }), func() {
@@ -202,7 +202,7 @@ func (a *app) socksSettings(t *ui.Theme) {
 			})
 		})
 		settingsCardBlock("", func() ui.Element {
-			return ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+			return ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 				uikit.SecondaryButton(locales.SaveSocks5Settings()).OnClick(act(func() { a.saveSOCKS() }))
 				ui.DynamicOn(derive(func() bool { return a.socksEntry() != a.launchSOCKS }).Get, restartPending)
 			})
@@ -370,7 +370,7 @@ func portOfAddr(addr string) string {
 	return port
 }
 
-func (a *app) reverseProxySettings(t *ui.Theme) {
+func (a *app) reverseProxySettings() {
 	uikit.SettingsCard(locales.ReverseProxies(), func() {
 		ui.Show(observeValue(func() bool { return len(a.reverses) == 0 }), func() {
 			settingsCardBlock("", func() ui.Element {
@@ -409,8 +409,8 @@ func (a *app) reverseProxySettings(t *ui.Theme) {
 					}
 				}
 				settingsCardBlock(locales.PortNumber(r.Port), func() ui.Element {
-					return ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-						ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Wrap(true), s.Align(s.Center)).Children(func() {
+					return ui.Column().Style(s.Gap(uikit.SpaceXS)).Children(func() {
+						ui.Row().Style(s.Gap(uikit.SpaceM), s.Wrap(true), s.Align(s.Center)).Children(func() {
 							enabled := ui.NewSignal(r.Enabled)
 							first := true
 							ui.Watch(enabled.Get, func(v, _ bool) {
@@ -436,7 +436,7 @@ func (a *app) reverseProxySettings(t *ui.Theme) {
 			}
 		})
 		settingsCardBlock("", func() ui.Element {
-			return ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+			return ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 				uikit.SecondaryButton(locales.AddReverseProxy()).OnClick(act(func() { a.openReverseProxy("") }))
 				ui.Show(observeValue(func() bool { return a.reverseProblem != "" }), func() {
 					uikit.ErrorText(observeField(&a.reverseProblem).Get)
@@ -480,7 +480,7 @@ func (a *app) removeReverseProxy(id string) {
 	}
 }
 
-func (a *app) reverseProxyModal(t *ui.Theme) {
+func (a *app) reverseProxyModal() {
 	d := &a.reverseDraft
 	open := bindField(&d.open)
 	title := derive(func() string {
@@ -499,7 +499,7 @@ func (a *app) reverseProxyModal(t *ui.Theme) {
 	uikit.Modal(open, title, func() {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			ui.DynamicOn(title, func(name string) { uikit.DialogTitle(name) })
-			uikit.PaneScroll().Style(s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
+			uikit.PaneScroll().Style(s.MinHeight(0), s.Gap(uikit.SpaceL)).Children(func() {
 				uikit.FormRow(locales.LocalPort(), locales.TheLoopbackPortClientsConnect(), observeField(&d.problem).Get, func() {
 					uikit.InputState(bindField(&d.port), observeValue(func() bool { return d.problem != "" }).Get).Placeholder("9000").
 						Label(locales.LocalPort()).Style(s.Width(uikit.WidthNarrow))

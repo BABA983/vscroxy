@@ -31,13 +31,12 @@ func grpcBudget(raw string) string {
 }
 
 func grpcInspectorHeader(f flow, page *ui.Signal[int]) {
-	t := ui.Untrack(ui.Current().Theme)
 	status := "—"
 	if f.status > 0 {
 		status = strconv.Itoa(f.status)
 	}
 	text := "HTTP " + status + " · " + grpcStatus(f)
-	ui.Row().Style(s.Width(s.Fill), s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center), s.Wrap(true)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Padding(0, uikit.SpaceL, uikit.SpaceXS, uikit.SpaceL), s.Gap(uikit.SpaceM), s.Align(s.Center), s.Wrap(true)).Children(func() {
 		uikit.Segmented(page, locales.MessagesTab(), locales.ProtocolInsights()).Label(locales.ProtocolInsights())
 		uikit.Tip(uikit.Caption(text).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…")), text)
 	})
@@ -48,7 +47,6 @@ func grpcFields(h http.Header) string {
 }
 
 func (p *protoInspector) grpcInsights(f flow, response bool) {
-	t := ui.Untrack(ui.Current().Theme)
 	side, h := locales.Request(), f.reqHeader
 	if response {
 		side, h = locales.Response(), f.respHeader
@@ -66,7 +64,7 @@ func (p *protoInspector) grpcInsights(f flow, response bool) {
 		source = locales.Headers()
 	}
 	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(uikit.SpaceL), s.Gap(uikit.SpaceM)).Children(func() {
 			uikit.Body("grpc-status · " + source + " · " + clamp(grpcStatus(f), 240))
 			uikit.Hint(locales.RpcMetadata())
 			uikit.Meta(locales.Request() + " · " + grpcFields(f.reqHeader) + "\n" + locales.Response() + " · " + grpcFields(f.respHeader) + "\nTrailer · " + grpcFields(f.resTrailer))

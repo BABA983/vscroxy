@@ -275,7 +275,7 @@ func (a *app) openColumn() {
 }
 
 // columnModal adds a column from a header or a query parameter.
-func (a *app) columnModal(t *ui.Theme) {
+func (a *app) columnModal() {
 	draft := &a.columnDraft
 	// The name the column takes, and what stops it: both follow the draft as
 	// the reader edits it, so the form and its button are never stale.
@@ -306,7 +306,7 @@ func (a *app) columnModal(t *ui.Theme) {
 	uikit.Modal(bindField(&a.columnOpen), locales.AddColumn2(), func() {
 		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
 			uikit.DialogTitle(locales.AddColumn2())
-			uikit.PaneScroll().Style(s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
+			uikit.PaneScroll().Style(s.MinHeight(0), s.Gap(uikit.SpaceL)).Children(func() {
 				// A body column reads a JSON pointer, and the GraphQL column
 				// names no field: the form's shape follows the source, so it
 				// is made anew when the source changes and not while typing.

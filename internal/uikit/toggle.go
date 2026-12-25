@@ -23,10 +23,8 @@ func SegmentedFill(selected *ui.Signal[int], labels ...string) ui.Element {
 // the canvas color, edged by a hairline; the others are muted until the
 // pointer is on them.
 func segmented(selected *ui.Signal[int], height, inset, trackRadius, segmentRadius, textSize float32, fill bool, labels ...string) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	parts := ui.SegmentedBase(selected)
-	parts.Group.Style(style.Align(style.Stretch), style.Height(height), style.Padding(t.Space(inset)),
+	parts.Group.Style(style.Align(style.Stretch), style.Height(height), style.Padding(inset),
 		style.Radius(trackRadius), style.Background(P.Muted)).Children(func() {
 		for _, label := range labels {
 			seg := parts.Segment().Label(label).Style(style.Radius(segmentRadius), style.Align(style.Center),
@@ -39,7 +37,7 @@ func segmented(selected *ui.Signal[int], height, inset, trackRadius, segmentRadi
 				// so its segments carry no side padding of their own.
 				seg.Style(style.Grow(1), style.Justify(style.Center), style.Padding(0))
 			} else {
-				seg.Style(style.Padding(0, t.Space(SpaceM)))
+				seg.Style(style.Padding(0, SpaceM))
 			}
 			seg.Style(style.Checked(style.Background(P.Background), style.Shadow(style.BoxShadow{Spread: HairlineWidth, Color: P.Border, Inset: true})))
 			seg.Children(func() { ui.Text(label).Style(style.SingleLine(true)) })
@@ -92,7 +90,7 @@ func Switch(on *ui.Signal[bool]) ui.Element {
 		if !th.Dark {
 			knobOn = p.PrimaryForeground
 		}
-		in := th.Space(SpaceHair)
+		in := SpaceHair
 		d := r.H - 2*in
 		painter.Fill(r, off.Mix(p.SwitchOn, pos), r.H/2)
 		at := pos
@@ -134,9 +132,7 @@ type ModeItem struct {
 // the chosen wash in ink; the others are muted until hovered. Each tip names
 // the place and its shortcut, since the icon is the only thing drawn.
 func ModeSwitch(selected *ui.Signal[int], items ...ModeItem) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	row := ui.Row().Style(style.NoShrink(true), style.Gap(t.Space(SpaceXS)), style.Align(style.Center))
+	row := ui.Row().Style(style.NoShrink(true), style.Gap(SpaceXS), style.Align(style.Center))
 	row.Children(func() {
 		for i, item := range items {
 			on := func() bool { return selected.Get() == i }

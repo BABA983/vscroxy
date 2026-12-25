@@ -35,7 +35,7 @@ func (a *app) openCollectionRecording(collection, host, process string) {
 	}
 }
 
-func (a *app) collectionRecordingModal(t *ui.Theme) {
+func (a *app) collectionRecordingModal() {
 	w := &a.recordCollectionUI
 	open := bindField(&w.open)
 	record := func() *collectionRecording { return a.collectionRecording }
@@ -81,7 +81,7 @@ func (a *app) collectionRecordingModal(t *ui.Theme) {
 				size := ui.Current().Size()
 				uikit.PaneScroll().Style(style.MinHeight(0), style.Grow(1), style.Shrink(1),
 					style.MaxHeight(func() float32 { return max(160, size.Get().Height*0.55) }),
-					style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+					style.Gap(uikit.SpaceL)).Children(func() {
 					if s != nil {
 						uikit.Body(derive(func() string {
 							s := record()
@@ -125,9 +125,9 @@ func (a *app) collectionRecordingModal(t *ui.Theme) {
 						}
 						uikit.Hint(locales.TokenLinkEvidenceIsBounded())
 					}
-					ui.Column().Style(style.Gap(t.Space(uikit.SpaceL))).Disabled(isRunning).Children(func() {
+					ui.Column().Style(style.Gap(uikit.SpaceL)).Disabled(isRunning).Children(func() {
 						ui.Field(locales.DestinationCollection(), func() {
-							ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+							ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
 								uikit.Input(bindField(&w.collection)).Style(style.Grow(1), style.MinWidth(0)).Label(locales.RecordingCollection())
 								uikit.MenuSelect(locales.ChooseExisting(), func(m *ui.Menu) {
 									for _, name := range a.collectionNames() {

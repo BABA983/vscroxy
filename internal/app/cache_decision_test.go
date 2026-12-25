@@ -17,7 +17,7 @@ func TestCacheRouteSelectsEvidence(t *testing.T) {
 	tt := newTester(t, func() {
 		c := ui.Current()
 		c.SetTheme(uikit.Theme(false))
-		new(app).responseInsights(c.Theme(), &capture.Flow{Method: "GET", Status: 304, RequestHeader: req, ResponseHeader: res}, 540, insightJump{})
+		new(app).responseInsights(&capture.Flow{Method: "GET", Status: 304, RequestHeader: req, ResponseHeader: res}, 540, insightJump{})
 	}, 540, 500)
 	for _, step := range []struct{ button, present, absent string }{
 		{locales.CacheDecision(), locales.CacheUpstreamCheck(), "Age"},
@@ -83,7 +83,7 @@ func TestCacheRoutePolicyAloneShowsEndpoints(t *testing.T) {
 	tt := newTester(t, func() {
 		c := ui.Current()
 		c.SetTheme(uikit.Theme(false))
-		new(app).responseInsights(c.Theme(), &capture.Flow{Method: "GET", Status: 304, ResponseHeader: http.Header{"Cache-Control": {"max-age=60"}}}, 420, insightJump{})
+		new(app).responseInsights(&capture.Flow{Method: "GET", Status: 304, ResponseHeader: http.Header{"Cache-Control": {"max-age=60"}}}, 420, insightJump{})
 	}, 420, 400)
 	if err := tt.Click(locales.CacheDecision()); err != nil {
 		t.Fatal(err)

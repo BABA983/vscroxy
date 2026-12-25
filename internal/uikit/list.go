@@ -107,9 +107,9 @@ func DataListIndexed(count int, row func(i int)) *ui.ListElement[int, int] {
 
 // marker paints the selection marker on the leading edge of r, in the
 // accent while focused holds and the faint ink otherwise.
-func marker(t *ui.Theme, focused func() bool) func(p *ui.Painter, r ui.Rect) {
+func marker(focused func() bool) func(p *ui.Painter, r ui.Rect) {
 	// The palette's accent, not t.Accent: inside ListTheme that is the fill.
-	inset := t.Space(SpaceS)
+	inset := SpaceS
 	return func(p *ui.Painter, r ui.Rect) {
 		color := P.Faint
 		if focused() {
@@ -124,9 +124,8 @@ func marker(t *ui.Theme, focused func() bool) func(p *ui.Painter, r ui.Rect) {
 // whose own selection fill comes from ListTheme. focused, a bool or a
 // binding, says whether the list has the keyboard focus.
 func RowMarker[F ui.BoolValue](focused F) {
-	c := ui.Current()
 	box := ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Bottom(0), s.Width(rowMarkerBox))
-	box.Draw(marker(ui.Untrack(c.Theme), paintBool(box, focused)))
+	box.Draw(marker(paintBool(box, focused)))
 }
 
 // The faces of a chosen row. MyGo paints its own selection for list rows,

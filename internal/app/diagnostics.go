@@ -114,7 +114,7 @@ func diagnosticOrigin(u *url.URL) string {
 	return u.Scheme + "://" + net.JoinHostPort(strings.ToLower(u.Hostname()), port)
 }
 
-func (a *app) diagnosticChecks(t *ui.Theme, target *url.URL) []diagnosticCheck {
+func (a *app) diagnosticChecks(target *url.URL) []diagnosticCheck {
 	d := &a.diagnostics
 	running := a.diagnostics.demoRunning || a.srv != nil && a.srv.Running()
 	addr := a.diagnostics.demoAddr
@@ -142,7 +142,7 @@ func (a *app) diagnosticChecks(t *ui.Theme, target *url.URL) []diagnosticCheck {
 	switch d.client {
 	case diagnoseMac:
 		proxy.title = locales.DiagSystemProxy()
-		status, _ := a.systemProxyStatus(t)
+		status, _ := a.systemProxyStatus()
 		line, _ := a.systemProxyDetail(a.systemProxyTarget())
 		proxy.result, proxy.detail = status, []string{line, locales.DiagAppsMayBypass()}
 		switch s := &a.systemProxy; {
@@ -203,7 +203,7 @@ func (a *app) diagnosticChecks(t *ui.Theme, target *url.URL) []diagnosticCheck {
 		// mounted view, not a memo read or a diagnostics export.
 		cert.result = locales.CheckingSystemTrust()
 	case d.client == diagnoseMac:
-		status, _ := a.certificateStatus(t)
+		status, _ := a.certificateStatus()
 		cert.result = status
 		switch s := &a.certificate; {
 		case s.checking || s.installing:
@@ -333,13 +333,13 @@ type diagnosticInputs struct {
 	startTrustCheck bool
 }
 
-func (a *app) diagnosticInputs(t *ui.Theme) diagnosticInputs {
+func (a *app) diagnosticInputs() diagnosticInputs {
 	d := &a.diagnostics
 	u, err := url.Parse(strings.TrimSpace(d.target))
 	if err != nil || u.Hostname() == "" || u.User != nil || (u.Scheme != "http" && u.Scheme != "https") {
 		return diagnosticInputs{}
 	}
-	checks := a.diagnosticChecks(t, u)
+	checks := a.diagnosticChecks(u)
 	// A flow can change in place or leave the capture. Keep the evidence
 	// seen by the row (including Copy diagnostics) independent of its slot.
 	if f := checks[diagnoseTraffic].failure; f != nil {
@@ -374,15 +374,15 @@ func (x diagnosticInputs) equal(y diagnosticInputs) bool {
 	})
 }
 
-func (a *app) diagnosticsView(t *ui.Theme) {
+func (a *app) diagnosticsView() {
 	d := &a.diagnostics
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.Space2XL))).Children(func() {
-		ui.Column().Style(style.Width(style.Fill), style.MaxWidth(uikit.SettingsWidth), style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
-			ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(uikit.Space2XL)).Children(func() {
+		ui.Column().Style(style.Width(style.Fill), style.MaxWidth(uikit.SettingsWidth), style.Gap(uikit.SpaceXL)).Children(func() {
+			ui.Column().Style(style.Gap(uikit.SpaceXS)).Children(func() {
 				uikit.Display(locales.ConnectionDiagnostics())
 				uikit.Hint(locales.ChecksWhatLiesBetweenA())
 			})
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+			ui.Row().Style(style.Gap(uikit.SpaceL), style.Align(style.Center), style.Wrap(true)).Children(func() {
 				client := bindField(&d.client)
 				ui.Watch(client.Get, func(v, prev int) {
 					// The first run is the signal's own value, not a choice:
@@ -395,7 +395,7 @@ func (a *app) diagnosticsView(t *ui.Theme) {
 				})
 				uikit.Segmented(client, locales.ThisMac(), locales.PhoneOrTablet(), locales.OneProcess())
 			})
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 				target := observeField(&d.target)
 				uikit.Input(target).Placeholder("https://api.example.com/").Label(locales.TargetUrl()).
 					Style(style.Grow(1), style.MinWidth(uikit.WidthFieldWide)).
@@ -407,11 +407,11 @@ func (a *app) diagnosticsView(t *ui.Theme) {
 				}).Get).OnClick(act(a.refreshDiagnostics))
 				uikit.SecondaryButton(locales.ExportDiagnostics()).OnClick(act(func() {
 					if u, err := url.Parse(strings.TrimSpace(d.target)); err == nil {
-						a.chooseDiagnosticsExport(t, u)
+						a.chooseDiagnosticsExport(u)
 					}
 				}))
 			})
-			inputs := projection(func() diagnosticInputs { return a.diagnosticInputs(t) }, diagnosticInputs.equal)
+			inputs := projection(func() diagnosticInputs { return a.diagnosticInputs() }, diagnosticInputs.equal)
 			ui.Dynamic(func() {
 				in := inputs.Get()
 				if in.checks == nil {
@@ -434,14 +434,14 @@ func (a *app) diagnosticsView(t *ui.Theme) {
 					open = first
 				}
 				for i, check := range checks {
-					a.diagnosticRow(t, i, check, i == first, i == open)
+					a.diagnosticRow(i, check, i == first, i == open)
 				}
 			})
 		})
 	})
 }
 
-func (a *app) diagnosticRow(t *ui.Theme, i int, check diagnosticCheck, primary, expanded bool) {
+func (a *app) diagnosticRow(i int, check diagnosticCheck, primary, expanded bool) {
 	c := ui.Current()
 	d := &a.diagnostics
 	icon, color := checkWaitIcon, style.Palette.TextMuted
@@ -466,7 +466,7 @@ func (a *app) diagnosticRow(t *ui.Theme, i int, check diagnosticCheck, primary, 
 	uikit.SettingsCard("", func() {
 		// One child, so the card draws no line between a check and its details.
 		ui.Column().Style(style.Width(style.Fill)).Children(func() {
-			row := uikit.RowButton(check.title).Style(style.Width(style.Fill), style.Height(uikit.SettingsRowHeight), style.Padding(0, t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL)))
+			row := uikit.RowButton(check.title).Style(style.Width(style.Fill), style.Height(uikit.SettingsRowHeight), style.Padding(0, uikit.SpaceXL), style.Gap(uikit.SpaceL))
 			row.Children(func() {
 				// A row that does not expand keeps the disclosure's slot empty, so
 				// its status mark and title sit where the other rows' do.
@@ -514,7 +514,7 @@ func (a *app) diagnosticRow(t *ui.Theme, i int, check diagnosticCheck, primary, 
 			}
 			// The details take the row's disclosure and status slots, so their
 			// column starts where the title's does.
-			details := ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL)))
+			details := ui.Row().Style(style.Padding(0, uikit.SpaceXL, uikit.SpaceL, uikit.SpaceXL), style.Gap(uikit.SpaceL))
 			if d.revealed != d.reveal {
 				c.CloseToast("") // an earlier toast would cover the fix buttons
 				details.ScrollIntoView(ui.ScrollIntoViewOptions{})
@@ -523,9 +523,9 @@ func (a *app) diagnosticRow(t *ui.Theme, i int, check diagnosticCheck, primary, 
 			details.Children(func() {
 				ui.Box().Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.NoShrink(true))
 				ui.Box().Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.NoShrink(true))
-				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(uikit.SpaceM)).Children(func() {
 					if check.failure != nil {
-						a.explainFailure(t, *check.failure)
+						a.explainFailure(*check.failure)
 						return
 					}
 					for _, line := range check.detail {
@@ -539,10 +539,10 @@ func (a *app) diagnosticRow(t *ui.Theme, i int, check diagnosticCheck, primary, 
 
 // explainFailure is a recorded connection failure in words. Causes are
 // possibilities; the observed error is the only fact.
-func (a *app) explainFailure(t *ui.Theme, f flow) {
+func (a *app) explainFailure(f flow) {
 	c := ui.Current()
 	e := f.conn.explanation()
-	ui.Column().Style(style.Padding(t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusPanel), style.Background(uikit.WashNote(uikit.P.Danger)), style.BorderWidth(1), style.BorderColor(uikit.EdgeStatus(uikit.P.Danger))).Children(func() {
+	ui.Column().Style(style.Padding(uikit.SpaceL), style.Gap(uikit.SpaceM), style.Radius(uikit.RadiusPanel), style.Background(uikit.WashNote(uikit.P.Danger)), style.BorderWidth(1), style.BorderColor(uikit.EdgeStatus(uikit.P.Danger))).Children(func() {
 		uikit.Label(locales.ObservedFailure(cmp.Or(f.conn.errorStage, locales.UnknownStage())))
 		uikit.Body(e.title).Style(style.FontWeight(style.Weight(500)))
 		uikit.DataMeta(f.conn.error).Style(style.TextColor(uikit.P.Danger)).Selectable()
@@ -551,7 +551,7 @@ func (a *app) explainFailure(t *ui.Theme, f flow) {
 		uikit.Hint(e.causes)
 		uikit.Body(locales.WhatToTry()).Style(style.FontWeight(style.Weight(500)))
 		uikit.Body(e.steps)
-		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			uikit.Meta(locales.ReviewUrlsAddressesAndRaw()).Style(style.Grow(1))
 			uikit.SecondaryButton(locales.CopyDiagnostics()).OnClick(act(func() {
 				c.Clipboard().SetText(f.connectionDiagnostics())

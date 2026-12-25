@@ -110,9 +110,9 @@ func (r rewriteTrial) label() string {
 	}
 }
 
-func previewPanel(t *ui.Theme, state *ui.Signal[*rewritePreview], run func(bool)) {
+func previewPanel(state *ui.Signal[*rewritePreview], run func(bool)) {
 	ui.DynamicOn(state.Get, func(p *rewritePreview) {
-		ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(uikit.SpaceM)).Children(func() {
 			if p.running {
 				uikit.Meta(locales.RewriteRunning())
 			} else {
@@ -163,7 +163,7 @@ func previewPanel(t *ui.Theme, state *ui.Signal[*rewritePreview], run func(bool)
 			selected := ui.NewSignal(p.rows[0].id)
 			label := func(r rewriteTrial) string { return fmt.Sprintf("#%d · %s", r.id, r.label()) }
 			ui.List(p.rows, func(r rewriteTrial) int { return r.id }, func(r rewriteTrial, row ui.ListRow) {
-				ui.Row().Style(style.Height(uikit.HeightRow), style.Align(style.Center), style.Padding(0, t.Space(uikit.SpaceM))).Children(func() { uikit.Body(label(r)) })
+				ui.Row().Style(style.Height(uikit.HeightRow), style.Align(style.Center), style.Padding(0, uikit.SpaceM)).Children(func() { uikit.Body(label(r)) })
 			}).Select(selected).RowLabel(label).Label(locales.RewriteHistory()).Style(style.Width(style.Fill), style.Height(uikit.HeightRow*float32(min(4, len(p.rows)))))
 			ui.DynamicOn(selected.Get, func(id int) {
 				for _, r := range p.rows {

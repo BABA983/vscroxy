@@ -234,9 +234,8 @@ func (a *app) resetVault() {
 // grows or shrinks, never while a field is typed in: each row's fields are
 // their own signals, kept in step with the draft.
 func (v *vaultState) rowEditor(i int) {
-	t := ui.Untrack(ui.Current().Theme)
 	r := &v.rows[i]
-	ui.Row().Key(i).Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+	ui.Row().Key(i).Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 		ui.Box().Style(style.Basis(0), style.Grow(1), style.MinWidth(0)).Children(func() {
 			uikit.Input(bindField(&r.name)).Placeholder("api_token").Label(locales.SecretName(i+1)).Style(style.Width(style.Fill), style.MinWidth(0))
 		})
@@ -266,7 +265,7 @@ func (v *vaultState) rowEditor(i int) {
 	})
 }
 
-func (a *app) vaultModal(t *ui.Theme) {
+func (a *app) vaultModal() {
 	c := ui.Current()
 	v := &a.vault
 	size := c.Size()
@@ -293,19 +292,19 @@ func (a *app) vaultModal(t *ui.Theme) {
 				}
 				uikit.Meta(where)
 				// The rows' scroll leaves the same room at its end for its bar.
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.PaddingEnd(t.Space(uikit.SpaceM))).Children(func() {
+				ui.Row().Style(style.Gap(uikit.SpaceM), style.PaddingEnd(uikit.SpaceM)).Children(func() {
 					for i, label := range []string{locales.VaultNameColumn(), locales.VaultValueColumn(), locales.VaultDomainsColumn()} {
 						grow := float32(2)
 						if i == 0 {
 							grow = 1
 						}
 						ui.Box().Style(style.Basis(0), style.Grow(grow), style.MinWidth(0)).Children(func() {
-							uikit.Label(label).Style(style.Width(style.Fill), style.Padding(0, t.Space(uikit.SpaceM)))
+							uikit.Label(label).Style(style.Width(style.Fill), style.Padding(0, uikit.SpaceM))
 						})
 					}
-					ui.Box().Style(style.Width(2*uikit.HeightControl + t.Space(uikit.SpaceM))) // the two row buttons and the gap between them
+					ui.Box().Style(style.Width(2*uikit.HeightControl + uikit.SpaceM)) // the two row buttons and the gap between them
 				})
-				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.PaddingEnd(t.Space(uikit.SpaceM))).Children(func() {
+				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(uikit.SpaceM), style.PaddingEnd(uikit.SpaceM)).Children(func() {
 					ui.DynamicOn(observeValue(func() int { return len(v.rows) }).Get, func(n int) {
 						for i := range n {
 							v.rowEditor(i)

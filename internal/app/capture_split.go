@@ -376,13 +376,13 @@ func (v *captureViews) index(view *captureView) int {
 // split: the two things the header row's face and actions follow.
 type groupHeaderKey struct{ focused, split bool }
 
-func (v *captureViews) groupHeader(t *ui.Theme, a *app, group int, view *captureView) {
+func (v *captureViews) groupHeader(a *app, group int, view *captureView) {
 	// The row's face and what it offers follow which group has the focus,
 	// and whether the window is split at all.
 	ui.DynamicOn(derive(func() groupHeaderKey {
 		return groupHeaderKey{group == v.focusedGroup(), v.split}
 	}).Get, func(key groupHeaderKey) {
-		row := ui.Row().Style(style.Height(uikit.HeightControl), style.Gap(t.Space(uikit.SpaceS)), style.Padding(0, t.Space(uikit.SpaceM)),
+		row := ui.Row().Style(style.Height(uikit.HeightControl), style.Gap(uikit.SpaceS), style.Padding(0, uikit.SpaceM),
 			style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(style.Palette.Border))
 		if key.focused {
 			row.Style(style.Background(uikit.WashChosen))
@@ -628,7 +628,6 @@ func (a *app) captureTableRegion() {
 // later width or focus tick rebuilds this group's table for this group, not
 // for whichever group the app's mirrored fields happen to hold then.
 func (a *app) captureTableRegionFor(view *captureView) {
-	t := ui.Untrack(ui.Current().Theme)
 	// One list draws from the app's own set, as its table does; only a
 	// split group's list keeps its view's.
 	chosen := a.chosen
@@ -640,7 +639,7 @@ func (a *app) captureTableRegionFor(view *captureView) {
 		// The bulk bar appears with the second chosen row and goes with it;
 		// Compare needs exactly two.
 		ui.Show(derive(func() bool { return chosen.Len() > 1 && (!a.views.split || a.views.activeView() == view) }), func() {
-			ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center), style.Background(uikit.P.Muted)).Children(func() {
+			ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, uikit.SpaceM), style.Gap(uikit.SpaceS), style.Align(style.Center), style.Background(uikit.P.Muted)).Children(func() {
 				uikit.Small(derive(func() string { return locales.SelectedCount(chosen.Len()) }).Get).Style(style.FontWeight(600), style.Grow(1))
 				ui.Show(derive(func() bool { return chosen.Len() == 2 }), func() {
 					uikit.CompactButton(selectionLabel(locales.Compare(), 2)).Disabled(derive(func() bool { return !pick(a.actions(), "compare.two").enabled }).Get).
@@ -697,7 +696,6 @@ func inspectorPercent(table *float32) *ui.Signal[float32] {
 // the app's mirrored fields, so every toolbar, table and inspector widget is
 // the same one the single view uses. Their widget ids carry the view id.
 func (a *app) captureSplitView(available float32) {
-	c := ui.Current()
 	v := &a.views
 	views := v.groupViews()
 	if len(views) < 2 {
@@ -720,7 +718,7 @@ func (a *app) captureSplitView(available float32) {
 		a.captureSearchKey, a.detailKeySuffix = key, key
 		defer func() { a.captureSearchKey, a.detailKeySuffix = "", "" }()
 		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0)).Children(func() {
-			v.groupHeader(ui.Untrack(c.Theme), a, group, view)
+			v.groupHeader(a, group, view)
 			// The list owns the group's width, or its share while the
 			// group's inspector sits beside it.
 			percent := a.workbench.captureGroupPercent
@@ -739,9 +737,9 @@ func (a *app) captureSplitView(available float32) {
 			}
 			table := func() { a.captureTableRegionFor(view) }
 			chrome := func(width float32) {
-				a.captureToolbar(c.Theme(), width)
-				a.guideBanner(c.Theme())
-				a.certificateBanner(c.Theme())
+				a.captureToolbar(width)
+				a.guideBanner()
+				a.certificateBanner()
 			}
 			empty := derive(func() bool { return len(view.visible) == 0 && !view.activity.active() }).Get
 			switch {
@@ -798,8 +796,7 @@ func (a *app) captureSplitView(available float32) {
 // compactCaptureDetail names the flow a narrow group inspects. It is a status
 // line, not a second inspector: the full panes come back with the room.
 func (a *app) compactCaptureDetail(view *captureView) {
-	c := ui.Current()
-	ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, ui.Untrack(c.Theme).Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+	ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, uikit.SpaceM), style.Align(style.Center)).Children(func() {
 		uikit.Meta(derive(func() string {
 			if view.picked < 0 || view.picked >= len(view.visible) || view.visible[view.picked] >= len(a.flows) {
 				return locales.NoRequestChosen()

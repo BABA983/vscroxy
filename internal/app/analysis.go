@@ -107,14 +107,12 @@ func (a *app) inspectCapture(id int) {
 }
 
 func (a *app) replayLinks(f flow) {
-	c := ui.Current()
 	replays := a.tally.replays[f.id]
 	if f.replayOf == 0 && len(replays) == 0 {
 		return
 	}
-	t := ui.Untrack(c.Theme)
 	_, present := a.tally.known[f.replayOf]
-	ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+	ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
 		if f.replayOf != 0 {
 			uikit.Tip(uikit.SecondaryButton(locales.ReplayOf(f.replayOf)).Disabled(!present),
 				locales.InspectSourceCaptureUnavailableIf()).OnClick(act(func() { a.inspectCapture(f.replayOf) }))
@@ -136,8 +134,6 @@ func (a *app) replayLinks(f flow) {
 }
 
 func (a *app) analysisDetail(selected []flow) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	s := &a.analysis
 	tab := bindField(&s.tab)
 	// Choosing Compare needs exactly two rows, and the Diff pool needs two
@@ -158,7 +154,7 @@ func (a *app) analysisDetail(selected []flow) {
 		}
 	})
 	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(style.Palette.Background)).Children(func() {
-		ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.MinHeight(uikit.HeightControl), style.Align(style.Center), style.Wrap(true)).Children(func() {
+		ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceM), style.MinHeight(uikit.HeightControl), style.Align(style.Center), style.Wrap(true)).Children(func() {
 			uikit.Body(locales.RequestsSelected(len(selected))).Style(style.FontFeatures("tnum"), style.FontWeight(500), style.NoWrap(true), style.Grow(1))
 			uikit.Tabs(tab, "", locales.Summary(), locales.CompareTwo(), locales.DiffPool())
 			uikit.PrimaryButton(locales.InspectFocused()).Disabled(len(selected) == 0).OnClick(act(func() {
@@ -181,15 +177,15 @@ func (a *app) analysisDetail(selected []flow) {
 			case 2:
 				a.diffPool(selected)
 			default:
-				a.analysisSummary(t, selected)
+				a.analysisSummary(selected)
 			}
 		})
 	})
 }
 
 // analysisSummary is the Summary tab's numbers over the chosen rows.
-func (a *app) analysisSummary(t *ui.Theme, selected []flow) {
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+func (a *app) analysisSummary(selected []flow) {
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(uikit.SpaceL), style.Gap(uikit.SpaceL)).Children(func() {
 		var bytes, duration int64
 		errors, incomplete := 0, 0
 		times := make([]int, 0, len(selected))
@@ -205,7 +201,7 @@ func (a *app) analysisSummary(t *ui.Theme, selected []flow) {
 			}
 		}
 		slices.Sort(times)
-		ui.Row().Style(style.Gap(t.Space(uikit.SpaceXL)), style.Wrap(true)).Children(func() {
+		ui.Row().Style(style.Gap(uikit.SpaceXL), style.Wrap(true)).Children(func() {
 			uikit.Body(locales.ResponseBytes(int(bytes))).Style(style.FontFeatures("tnum"), style.FontWeight(500))
 			uikit.Body(locales.ErrorsCount(errors)).Style(style.FontFeatures("tnum"), style.TextColor(style.Palette.Danger))
 			uikit.Hint(locales.IncompleteBodies(incomplete)).Style(style.FontFeatures("tnum"))
@@ -216,7 +212,7 @@ func (a *app) analysisSummary(t *ui.Theme, selected []flow) {
 		slowest := slices.Clone(selected)
 		slices.SortStableFunc(slowest, func(a, b flow) int { return cmp.Compare(b.millis, a.millis) })
 		for _, f := range slowest[:min(5, len(slowest))] {
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.MinHeight(uikit.HeightRow), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(style.Gap(uikit.SpaceM), style.MinHeight(uikit.HeightRow), style.Align(style.Center)).Children(func() {
 				uikit.SecondaryButton(locales.InspectNumbered(f.id)).OnClick(act(func() { a.inspectCapture(f.id) }))
 				uikit.Tip(uikit.Body(f.method+" "+f.host+f.path).Style(style.SingleLine(true), style.Grow(1)), f.url)
 				uikit.Caption(locales.Millis(f.millis)).Style(style.FontFeatures("tnum"), style.FontWeight(500), style.Width(65))
@@ -253,8 +249,6 @@ func (s *captureAnalysis) compare(left, right flow, labels [2]string, split *flo
 // more than it. Each reader owns its diff buffers and position, including
 // request documents.
 func (s *captureAnalysis) compareRows(left, right flow, labels [2]string, split *float32, open, export func()) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	if s.part == "" {
 		s.part = "Response body"
 	}
@@ -286,7 +280,7 @@ func (s *captureAnalysis) compareRows(left, right flow, labels [2]string, split 
 			left, right = right, left
 			labs[0], labs[1] = labs[1], labs[0]
 		}
-		ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+		ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
 			uikit.SelectLabels(bindField(&s.part), []string{"Response body", "Response headers", "Request body", "Request headers"}, optionLabel).
 				Label(locales.CompareContent()).Style(style.Width(165), style.Height(uikit.HeightRow), style.Radius(uikit.RadiusControl))
 			if open != nil {
@@ -310,7 +304,7 @@ func (s *captureAnalysis) compareRows(left, right flow, labels [2]string, split 
 		s.diff = &editor.DiffState{Old: editor.NewBuffer(diffContent(left, s.part)), New: editor.NewBuffer(diffContent(right, s.part)),
 			Layout: key.layout, SplitPercent: *split}
 		s.pair, s.diffPart = [2]int{key.left, key.right}, s.part
-		ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+		ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceL)).Children(func() {
 			for i, f := range []flow{left, right} {
 				label := locales.CompareLeft()
 				if i == 1 {
@@ -320,7 +314,7 @@ func (s *captureAnalysis) compareRows(left, right flow, labels [2]string, split 
 					Style(style.FontFeatures("tnum"), style.SingleLine(true), style.Grow(1)), f.url)
 			}
 		})
-		uikit.Meta(locales.ReadOnlyComparisonBodiesLimited()).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
+		uikit.Meta(locales.ReadOnlyComparisonBodiesLimited()).Style(style.Padding(uikit.SpaceXS, uikit.SpaceL))
 		s.diff.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 		s.diff.Theme = uikit.EditorThemeFor(false)
 		uikit.DiffView(s.diff).Style(uikit.FillHeight(fillTextHeight), style.Width(style.Fill))

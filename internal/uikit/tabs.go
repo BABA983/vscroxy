@@ -44,13 +44,11 @@ func TabDot() {
 }
 
 func tabRow(selected *ui.Signal[int], prefix string, tabs []Tab) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	group := ui.TabsBase(selected)
 	// Postman's tab rows sit a few points apart: wide enough that the
 	// chosen wash reads as its own chip, tight enough that a pane's
 	// full set keeps its room.
-	gap := t.Space(SpaceXS)
+	gap := SpaceXS
 	// One row of words; the padding belongs to each tab, so neighbours stay
 	// apart without a visible rule between them.
 	group.List.Style(s.Gap(gap)).Children(func() {
@@ -70,7 +68,7 @@ func tabRow(selected *ui.Signal[int], prefix string, tabs []Tab) ui.Element {
 				s.Pressed(s.Background(P.MutedPressed), s.TextColor(s.Palette.Text)),
 				s.Checked(s.Background(WashChosen), s.TextColor(s.Palette.Text)),
 			)
-			chip := group.Tab().Label(name).Style(s.Height(HeightRow), s.Padding(0, t.Space(SpaceS)), s.Gap(t.Space(SpaceXS)),
+			chip := group.Tab().Label(name).Style(s.Height(HeightRow), s.Padding(0, SpaceS), s.Gap(SpaceXS),
 				s.Radius(RadiusInner), s.Align(s.Center), s.TextColor(s.Palette.TextMuted), face)
 			chip.Children(func() {
 				ui.Text(tab.Label).Style(s.FontSize(Scaled(TextSmall)))

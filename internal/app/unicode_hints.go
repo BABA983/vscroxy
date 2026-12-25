@@ -107,18 +107,17 @@ func (a *app) unicodeTip(marker ui.Element, raw string, highlights []unicodechar
 // unicodeTipBody fills a tip with what the flagged characters are and, for a
 // value that is not masked, the value with each of them shown as a chip.
 func unicodeTipBody(tip ui.Element, raw string, highlights []unicodechars.Highlight, masked bool) {
-	t := ui.Untrack(ui.Current().Theme)
 	details := unicodeTipDetails(raw, highlights, masked)
 	uikit.TipSurface(tip)
 	tip.Children(func() {
-		ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		ui.Column().Style(s.Gap(uikit.SpaceXS)).Children(func() {
 			for _, line := range details {
 				uikit.Small(line).Style(s.TextColor(s.Palette.Text))
 			}
 			if !masked {
-				ui.Row().Style(s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center)).Children(func() {
+				ui.Row().Style(s.Gap(uikit.SpaceS), s.Align(s.Center)).Children(func() {
 					uikit.Small(locales.Reveal())
-					ui.Spans(unicodeRevealSpans(raw, highlights, t)).
+					ui.Spans(unicodeRevealSpans(raw, highlights)).
 						Label(unicodechars.Reveal(raw)).
 						Style(s.LineHeight(uikit.LineSmall), s.Shrink(1), s.MinWidth(0))
 				})
@@ -139,7 +138,7 @@ func unicodeTipDescription(raw string, highlights []unicodechars.Highlight, mask
 // unicodeRevealSpans keeps the value's own bytes visible and replaces each
 // flagged code point with a small chip labelled only U+XXXX. No bracket glyph
 // is drawn, so a chip cannot be mistaken for parentheses in the value.
-func unicodeRevealSpans(raw string, highlights []unicodechars.Highlight, t *ui.Theme) []ui.Span {
+func unicodeRevealSpans(raw string, highlights []unicodechars.Highlight) []ui.Span {
 	plain := func(text string) ui.Span {
 		return ui.Span{Text: text, Style: s.Of(s.Font(uikit.FontMono), s.FontSize(uikit.Scaled(uikit.TextSmall)), s.TextColor(s.Palette.Text))}
 	}

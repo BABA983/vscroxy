@@ -26,7 +26,7 @@ type exportSelection struct {
 	http   bool
 }
 
-func (a *app) exportCenterModal(t *ui.Theme) {
+func (a *app) exportCenterModal() {
 	open := bindField(&a.exportCenterOpen)
 	uikit.Modal(open, locales.ExportCenter(), func() {
 		collections, environments := a.collectionNames(), a.envNames()
@@ -63,11 +63,11 @@ func (a *app) exportCenterModal(t *ui.Theme) {
 				if tree == nil {
 					tree = newTransferTree(a.libraryPlan())
 				}
-				ui.Column().Style(style.Height(18*uikit.HeightRow), style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
-					a.batchExportPanel(t, open, tree)
+				ui.Column().Style(style.Height(18*uikit.HeightRow), style.MinHeight(0), style.Shrink(1), style.Gap(uikit.SpaceXL)).Children(func() {
+					a.batchExportPanel(open, tree)
 				})
 			}, func() {
-				ui.Column().Style(style.MinHeight(5*uikit.HeightRow), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				ui.Column().Style(style.MinHeight(5*uikit.HeightRow), style.Gap(uikit.SpaceM)).Children(func() {
 					ui.DynamicOn(tab.Get, func(source int) {
 						switch source {
 						case exportCollection:
@@ -107,10 +107,10 @@ func (a *app) exportCenterModal(t *ui.Theme) {
 	})
 }
 
-func (a *app) batchExportPanel(t *ui.Theme, open *ui.Signal[bool], tree *transferTree) {
+func (a *app) batchExportPanel(open *ui.Signal[bool], tree *transferTree) {
 	format := ui.NewSignal(0)
 	uikit.SegmentedFill(format, locales.ShareZip(), locales.LibraryBackup()).Label(locales.Format())
-	ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() { tree.view(t) })
+	ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceM)).Children(func() { tree.view() })
 	ui.DynamicOn(format.Get, func(mode int) {
 		consent := ui.NewSignal(false)
 		encrypt := ui.NewSignal(true)
@@ -125,7 +125,7 @@ func (a *app) batchExportPanel(t *ui.Theme, open *ui.Signal[bool], tree *transfe
 				confirm.Set("")
 			})
 			ui.Show(encrypt.Get, func() {
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
 					uikit.Input(password).Password(true).Placeholder(locales.BackupPassword()).Label(locales.BackupPassword()).Style(style.Grow(1), style.MinWidth(0))
 					uikit.Input(confirm).Password(true).Placeholder(locales.BackupConfirm()).Label(locales.BackupConfirm()).Style(style.Grow(1), style.MinWidth(0))
 				})

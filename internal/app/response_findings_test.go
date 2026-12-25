@@ -7,9 +7,7 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/capture"
-	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 )
 
 func TestGraphQLInsightRoutes(t *testing.T) {
@@ -67,7 +65,7 @@ func TestFindingEvidence(t *testing.T) {
 			if tc.name == "challenge" {
 				r.RequestHeader = http.Header{"Authorization": {"Bearer " + token}}
 			}
-			tt := newTester(t, func() { new(app).responseInsights(ui.Current().Theme(), &r, 340, insightJump{}) }, 340, 600)
+			tt := newTester(t, func() { new(app).responseInsights(&r, 340, insightJump{}) }, 340, 600)
 			for _, step := range []struct{ label, want string }{{tc.title, tc.detail}, {locales.FindingEvidence(), tc.evidence}, {locales.Back(), locales.LearnMore()}, {locales.Overview(), tc.title}} {
 				if err := tt.Click(step.label); err != nil {
 					t.Fatal(err)
@@ -90,14 +88,14 @@ func TestFindingBoundaries(t *testing.T) {
 	for _, mutate := range []func(*capture.Flow){func(r *capture.Flow) { r.ResponseBodyFile = "missing" }, func(r *capture.Flow) { r.ResponseBodyBinary = true }, func(r *capture.Flow) { r.ResponseBodyError = "truncated" }, func(r *capture.Flow) { r.ResponseBodySize = 4096 }} {
 		x := r
 		mutate(&x)
-		cards, _ := responseTopics(uikit.Theme(false), &x)
+		cards, _ := responseTopics(&x)
 		if len(cards) == 0 || cards[0].summary != locales.FindingGraphUnknown() {
 			t.Fatal("used partial body")
 		}
 	}
 	r.RequestHeader = http.Header{"Authorization": {"Bearer a.b.c"}}
 	r.Redirects = []capture.RedirectStep{{Method: "GET", URL: "https://example.com/items", Status: 200}}
-	cards, _ := responseTopics(uikit.Theme(false), &r)
+	cards, _ := responseTopics(&r)
 	for _, c := range cards {
 		if c.finding != nil {
 			t.Fatal("borrowed pre-redirect evidence")

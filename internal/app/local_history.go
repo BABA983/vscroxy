@@ -168,7 +168,7 @@ func (a *app) restoreHistory() {
 
 // historyModal lists the backups newest first, with a diff of the selected
 // version against the file as it is now. Restoring takes one confirmation.
-func (a *app) historyModal(t *ui.Theme) {
+func (a *app) historyModal() {
 	c := ui.Current()
 	v := &a.history
 	open := bindField(&v.open)
@@ -192,12 +192,12 @@ func (a *app) historyModal(t *ui.Theme) {
 				})
 			}, func() {
 				uikit.Meta(locales.LocalHistoryHint())
-				ui.Row().Style(s.Grow(1), s.Height(s.Fill), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
-					a.historyList(t, v)
-					ui.Column().Style(s.Grow(1), s.Height(s.Fill), s.MinWidth(0), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+				ui.Row().Style(s.Grow(1), s.Height(s.Fill), s.MinHeight(0), s.Gap(uikit.SpaceL)).Children(func() {
+					a.historyList(v)
+					ui.Column().Style(s.Grow(1), s.Height(s.Fill), s.MinWidth(0), s.MinHeight(0), s.Gap(uikit.SpaceXS)).Children(func() {
 						ui.DynamicOn(observeField(&v.picked).Get, func(picked int) {
 							if picked >= 0 && picked < len(v.entries) {
-								a.historyDiff(t, v)
+								a.historyDiff(v)
 							} else {
 								uikit.Meta(locales.NoSavedVersions())
 							}
@@ -215,7 +215,7 @@ func (a *app) historyModal(t *ui.Theme) {
 	})
 }
 
-func (a *app) historyList(t *ui.Theme, v *historyView) {
+func (a *app) historyList(v *historyView) {
 	// The list chooses by the backup's path; the view keeps the row's index.
 	picked := ""
 	if v.picked >= 0 && v.picked < len(v.entries) {
@@ -232,7 +232,7 @@ func (a *app) historyList(t *ui.Theme, v *historyView) {
 		}
 	})
 	list := uikit.DataList(v.entries, func(entry store.BackupEntry) string { return entry.Path }, func(entry store.BackupEntry, row ui.ListRow) {
-		line := ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightControl), s.Padding(0, t.Space(uikit.SpaceS)), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center), s.Radius(uikit.RadiusControl))
+		line := ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightControl), s.Padding(0, uikit.SpaceS), s.Gap(uikit.SpaceS), s.Align(s.Center), s.Radius(uikit.RadiusControl))
 		line.Children(func() {
 			uikit.Body(historyEntryAge(entry.At)).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.FontFeatures("tnum"))
 		})
@@ -244,7 +244,7 @@ func (a *app) historyList(t *ui.Theme, v *historyView) {
 
 // historyDiff compares the chosen backup with the file on disk. It is
 // read-only: restoring is the only way to replace the current version.
-func (a *app) historyDiff(t *ui.Theme, v *historyView) {
+func (a *app) historyDiff(v *historyView) {
 	entry := v.entries[v.picked]
 	if v.diff == nil || v.shown != entry.Path {
 		oldData, err := os.ReadFile(entry.Path)
@@ -265,7 +265,7 @@ func (a *app) historyDiff(t *ui.Theme, v *historyView) {
 		v.diff = &editor.DiffState{Old: old, New: currentBuffer, Layout: editor.DiffSplit, SplitPercent: a.diffSplit, Wrap: true}
 		v.shown = entry.Path
 	}
-	ui.Row().Style(s.Gap(t.Space(uikit.SpaceL)), s.Padding(0, 0, t.Space(uikit.SpaceXS), 0)).Children(func() {
+	ui.Row().Style(s.Gap(uikit.SpaceL), s.Padding(0, 0, uikit.SpaceXS, 0)).Children(func() {
 		uikit.Caption(locales.SelectedVersion()).Style(s.Grow(1))
 		uikit.Caption(locales.CurrentVersion()).Style(s.Grow(1))
 	})
@@ -279,14 +279,14 @@ func (a *app) historyDiff(t *ui.Theme, v *historyView) {
 	// the same kind of mark in the danger and success inks instead.
 	v.diff.Indicators = editor.DiffNoIndicators
 	view := uikit.DiffView(v.diff).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill))
-	diffBars(view, v.diff, t)
+	diffBars(view, v.diff)
 }
 
 // diffBars draws the solid change bars of a side-by-side history diff over
 // its gutter edges: the deleted lines in danger, the added ones in success.
 // It runs in the diff's own paint, so the bars scroll, wrap and fold with the
 // lines the viewer laid out.
-func diffBars(view ui.Element, d *editor.DiffState, t *ui.Theme) {
+func diffBars(view ui.Element, d *editor.DiffState) {
 	view.DrawOver(func(p *ui.Painter, r ui.Rect) {
 		scroll := float32(d.ScrollY())
 		bar := func(side editor.DiffSide, start, end int, x float32, ink s.Color) {

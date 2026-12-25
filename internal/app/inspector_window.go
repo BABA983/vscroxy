@@ -83,10 +83,8 @@ func (a *app) inspectorWindowView() {
 	c := ui.Current()
 	a.updates.mount(a)
 	a.applyZoom()
-	dark := a.appearance == "dark" || a.appearance == "" && ui.Untrack(c.Theme).Dark
-	c.SetTheme(uikit.Theme(dark))
+	a.followAppearance(c)
 	c.SetMenuPresentation(ui.PopoverMenus)
-	t := ui.Untrack(c.Theme)
 	a.inspectorInWindow = true
 	// The flag says the detached window draws these panes, for as long as it
 	// is open; closing it docks them again.
@@ -95,7 +93,7 @@ func (a *app) inspectorWindowView() {
 		a.invalidate()
 	})
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background)).Role(ui.RoleMain).Label(locales.RequestInspector()).Children(func() {
-		ui.Row().Style(s.Height(uikit.HeightBar), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Height(uikit.HeightBar), s.Padding(0, uikit.SpaceL), s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 			uikit.Glyph(detachIcon)
 			uikit.Body(locales.RequestInspector()).Style(s.Grow(1))
 			uikit.Tip(uikit.SecondaryButton(locales.DockInspector()).Label(locales.DockInspector()), locales.DockInspectorHint()).OnClick(act(func() {

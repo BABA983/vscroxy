@@ -17,7 +17,7 @@ import (
 // tabBar draws the window's document strip. The model supplies order, active,
 // preview and dirty state; this maps each descriptor to the label, method and
 // icon its page shows.
-func (a *app) tabBar(t *ui.Theme) {
+func (a *app) tabBar() {
 	tabs := collectionValues(func() []uikit.DocumentTab {
 		g := a.tabsGroup()
 		entries := g.tabs()
@@ -88,7 +88,7 @@ func (a *app) tabBar(t *ui.Theme) {
 			}
 		}),
 		OnNew:      act(a.openCompose),
-		OnOverflow: func(anchor ui.Element) { a.openTabsPicker(t, anchor) },
+		OnOverflow: func(anchor ui.Element) { a.openTabsPicker(anchor) },
 		HasHistory: derive(func() bool { return a.tabsGroup().canReopen() }).Get,
 		TabMenu: func(i int) func(*ui.Menu) {
 			if id, ok := tabAt(i); ok {
@@ -107,7 +107,7 @@ func (a *app) tabBar(t *ui.Theme) {
 		// with a request tab and steps aside for Live, a session or a contract.
 		Trailing: func() {
 			ui.Show(derive(func() bool { return a.tabsGroup().active().kind == pageRequest }).Get, func() {
-				a.environmentSelect(t)
+				a.environmentSelect()
 			})
 		},
 	}
@@ -126,16 +126,16 @@ func (a *app) tabBar(t *ui.Theme) {
 // at the document strip's right end, with the eye that shows what the next
 // send reads. It reads as chrome rather than a field: the name and chevron
 // take a face only under the pointer, as Postman's environment switcher does.
-func (a *app) environmentSelect(t *ui.Theme) {
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
-		a.environmentControl(t)
-		a.envQuickLookButton(t)
+func (a *app) environmentSelect() {
+	ui.Row().Style(style.Gap(uikit.SpaceXS), style.Align(style.Center)).Children(func() {
+		a.environmentControl()
+		a.envQuickLookButton()
 	})
 }
 
 // environmentControl is the environment name itself: the select, or the way
 // to make one when none exists.
-func (a *app) environmentControl(t *ui.Theme) {
+func (a *app) environmentControl() {
 	ui.Show(observeValue(func() bool { return len(a.envs) > 0 }).Get, func() {
 		active := ui.NewSignal(a.activeEnv)
 		ui.Watch(observeField(&a.activeEnv).Get, func(name, _ string) { active.Set(name) })
@@ -158,8 +158,8 @@ func (a *app) environmentControl(t *ui.Theme) {
 		trigger := uikit.Tip(env.Trigger.Key("active-environment").Label(locales.ActiveEnvironment()), locales.ActiveEnvironment())
 		trigger.Style(
 			style.MaxWidth(uikit.WidthWide), style.Height(uikit.HeightControlSmall),
-			style.Padding(0, t.Space(uikit.SpaceS), 0, t.Space(uikit.SpaceCompact)),
-			style.Gap(t.Space(uikit.SpaceXS)), style.Radius(uikit.RadiusControl),
+			style.Padding(0, uikit.SpaceS, 0, uikit.SpaceCompact),
+			style.Gap(uikit.SpaceXS), style.Radius(uikit.RadiusControl),
 			style.Align(style.Center), style.Background(style.Transparent),
 			// The selector is chrome, not a field: its face appears under the
 			// pointer, as Postman's environment switcher does.
@@ -171,12 +171,12 @@ func (a *app) environmentControl(t *ui.Theme) {
 			ui.Icon(chevronIcon).Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.TextColor(style.Palette.TextMuted))
 		})
 		uikit.SelectPopup(env, func(panel ui.Element) {
-			panel.Style(style.MinWidth(uikit.WidthField), style.Padding(t.Space(uikit.SpaceXS)))
+			panel.Style(style.MinWidth(uikit.WidthField), style.Padding(uikit.SpaceXS))
 			for _, name := range append([]string{""}, a.envNames()...) {
 				label := cmp.Or(name, locales.NoEnvironment())
 				item := env.Item(name).Label(label).Style(
-					style.Height(uikit.MenuRowHeight), style.Padding(0, t.Space(uikit.SpaceM)),
-					style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusInner), style.Align(style.Center),
+					style.Height(uikit.MenuRowHeight), style.Padding(0, uikit.SpaceM),
+					style.Gap(uikit.SpaceM), style.Radius(uikit.RadiusInner), style.Align(style.Center),
 					style.Checked(style.TextColor(style.Palette.Text)),
 					style.Focused(style.Background(uikit.P.Accent), style.TextColor(style.Palette.Text)))
 				item.Children(func() {
@@ -186,7 +186,7 @@ func (a *app) environmentControl(t *ui.Theme) {
 					}
 				})
 			}
-			ui.Box().Style(style.Height(uikit.HairlineWidth), style.Background(uikit.P.Border), style.Margin(t.Space(uikit.SpaceXS), 0))
+			ui.Box().Style(style.Height(uikit.HairlineWidth), style.Background(uikit.P.Border), style.Margin(uikit.SpaceXS, 0))
 			uikit.LinkButton(locales.ManageEnvironments()).OnClick(act(func() {
 				open.Set(false)
 				a.openVars()
@@ -262,7 +262,7 @@ func parseTabPickID(value string) (tabID, bool) {
 // openTabsPicker is the strip's ⌄: a searchable list of the open tabs in
 // recency order and the tabs closed before, as VS Code's open-editor quick
 // pick. The popover is anchored to the strip's own button.
-func (a *app) openTabsPicker(t *ui.Theme, anchor ui.Element) {
+func (a *app) openTabsPicker(anchor ui.Element) {
 	s := &a.tabPicker
 	if s.state == nil {
 		s.state = uikit.NewQuickPickState()

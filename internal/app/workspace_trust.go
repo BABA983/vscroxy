@@ -182,7 +182,7 @@ func (a *app) revokeTrust(dir string) {
 
 // trustPromptModal is queued by autoDialogs. Dismissing or Escape answers
 // "Don't trust", so a script is never dropped without a visible decision.
-func (a *app) trustPromptModal(t *ui.Theme) {
+func (a *app) trustPromptModal() {
 	open := bindField(&a.trustAskOpen)
 	ui.Watch(open.Get, func(v, prev bool) {
 		if prev && !v && a.currentTrustAsk() != "" {

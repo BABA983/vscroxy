@@ -94,11 +94,11 @@ func (a *app) autoDialogs() {
 // the request waiting off the UI thread is what opens it.
 func (a *app) autoDialogCandidates() []autoDialog {
 	return []autoDialog{
-		{id: dialogBreakpoint, open: func() bool { return a.bpOpen }, draw: func() { a.breakpointModal(ui.Current().Theme()) }},
-		{id: dialogDeviceAsk, open: func() bool { return a.deviceAskWaiting() }, draw: func() { a.deviceAskModal(ui.Current().Theme()) }},
-		{id: dialogMCPConsent, open: func() bool { return a.mcpConsent.open }, draw: func() { a.mcpConsentModal(ui.Current().Theme()) }},
-		{id: dialogSaveConflict, open: func() bool { return a.conflict != nil && a.conflict.open }, draw: func() { a.saveConflictModal(ui.Current().Theme()) }},
-		{id: dialogImportReport, open: func() bool { return a.importReport.open }, draw: func() { a.importReportModal(ui.Current().Theme()) }},
-		{id: dialogWorkspaceTrust, open: func() bool { return a.trustAskOpen }, draw: func() { a.trustPromptModal(ui.Current().Theme()) }},
+		{id: dialogBreakpoint, open: func() bool { return a.bpOpen }, draw: func() { a.breakpointModal() }},
+		{id: dialogDeviceAsk, open: func() bool { return a.deviceAskWaiting() }, draw: func() { a.deviceAskModal() }},
+		{id: dialogMCPConsent, open: func() bool { return a.mcpConsent.open }, draw: func() { a.mcpConsentModal() }},
+		{id: dialogSaveConflict, open: func() bool { return a.conflict != nil && a.conflict.open }, draw: func() { a.saveConflictModal() }},
+		{id: dialogImportReport, open: func() bool { return a.importReport.open }, draw: func() { a.importReportModal() }},
+		{id: dialogWorkspaceTrust, open: func() bool { return a.trustAskOpen }, draw: func() { a.trustPromptModal() }},
 	}
 }

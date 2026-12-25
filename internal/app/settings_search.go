@@ -164,8 +164,8 @@ func settingsFind(a *app, input string) []settingsSearchHit {
 // settingsSearchBar is the dialog's search row. The window keeps the same
 // field in its title bar instead, so Cmd/Ctrl+, can focus one field in either
 // shell.
-func (a *app) settingsSearchBar(t *ui.Theme, query *ui.Signal[string]) {
-	ui.Row().Key("settings-search").Style(s.Width(s.Fill), s.Height(uikit.HeightPageRow), s.NoShrink(true), s.Align(s.Center), s.Padding(0, uikit.PanelPadding), s.BorderWidth(0, 0, uikit.HairlineWidth, 0), s.BorderColor(uikit.P.Border), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
+func (a *app) settingsSearchBar(query *ui.Signal[string]) {
+	ui.Row().Key("settings-search").Style(s.Width(s.Fill), s.Height(uikit.HeightPageRow), s.NoShrink(true), s.Align(s.Center), s.Padding(0, uikit.PanelPadding), s.BorderWidth(0, 0, uikit.HairlineWidth, 0), s.BorderColor(uikit.P.Border), s.Gap(uikit.SpaceS)).Children(func() {
 		a.settingsSearchField(query)
 	})
 }
@@ -245,7 +245,7 @@ func sameSettingsSearchInputs(x, y settingsSearchInputs) bool {
 // row gets the same edge marker and menu as a row on a Settings page. The rows
 // are one focus group: Down in the search field enters them, the arrows move
 // among them, and Enter reveals the setting, as a click does.
-func (a *app) settingsSearchResults(t *ui.Theme, search ui.Reader[string]) {
+func (a *app) settingsSearchResults(search ui.Reader[string]) {
 	inputs := projection(func() settingsSearchInputs {
 		return a.settingsSearchInputs(search.Get())
 	}, sameSettingsSearchInputs)
@@ -258,13 +258,13 @@ func (a *app) settingsSearchResults(t *ui.Theme, search ui.Reader[string]) {
 			tools = a.toolSearch(query)
 		}
 		if modifiedOnly {
-			uikit.Hint(locales.SettingsModifiedCount(len(hits))).Style(s.Padding(0, t.Space(uikit.SpaceXL)))
+			uikit.Hint(locales.SettingsModifiedCount(len(hits))).Style(s.Padding(0, uikit.SpaceXL))
 			if len(hits) == 0 {
-				uikit.Hint(locales.SettingsNoModified()).Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceXL)))
+				uikit.Hint(locales.SettingsNoModified()).Style(s.Padding(uikit.SpaceM, uikit.SpaceXL))
 				return
 			}
 		} else if len(hits) == 0 && len(tools) == 0 {
-			uikit.Hint(locales.SettingsSearchNoMatches(query)).Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceXL)))
+			uikit.Hint(locales.SettingsSearchNoMatches(query)).Style(s.Padding(uikit.SpaceM, uikit.SpaceXL))
 			return
 		}
 		first := true
@@ -273,15 +273,15 @@ func (a *app) settingsSearchResults(t *ui.Theme, search ui.Reader[string]) {
 			for _, hit := range hits {
 				if hit.entry.spec.section != section {
 					section = hit.entry.spec.section
-					uikit.Label(section.title()).Style(s.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)))
+					uikit.Label(section.title()).Style(s.Padding(uikit.SpaceL, uikit.SpaceXL))
 				}
-				row := a.settingsSearchResultRow(t, hit)
+				row := a.settingsSearchResultRow(hit)
 				if first {
 					row.Ref(&a.settingsResultFocus)
 					first = false
 				}
 			}
-			if row := a.toolSearchResults(t, tools); first && row.Valid() {
+			if row := a.toolSearchResults(tools); first && row.Valid() {
 				row.Ref(&a.settingsResultFocus)
 				first = false
 			}
@@ -298,9 +298,9 @@ func (a *app) settingsSearchResults(t *ui.Theme, search ui.Reader[string]) {
 	})
 }
 
-func (a *app) settingsSearchResultRow(t *ui.Theme, hit settingsSearchHit) ui.Element {
+func (a *app) settingsSearchResultRow(hit settingsSearchHit) ui.Element {
 	id := hit.entry.spec.id
-	row := ui.Row().Key("settings-result:"+id).Style(s.Width(s.Fill), s.MinHeight(uikit.SettingsRowHeight), s.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceXL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center),
+	row := ui.Row().Key("settings-result:"+id).Style(s.Width(s.Fill), s.MinHeight(uikit.SettingsRowHeight), s.Padding(uikit.SpaceS, uikit.SpaceXL), s.Gap(uikit.SpaceM), s.Align(s.Center),
 		// Down hands the row the keyboard from the field; its own ring is
 		// for a focus the keyboard moved, so show where the keys are even
 		// for an app-requested focus.
@@ -308,7 +308,7 @@ func (a *app) settingsSearchResultRow(t *ui.Theme, hit settingsSearchHit) ui.Ele
 	row.OnClick(act(func() { a.revealSetting(id) }))
 	row.Children(func() {
 		if hit.modified {
-			ui.Box().Style(s.Width(3), s.Height(uikit.SettingsRowHeight-t.Space(uikit.SpaceL)), s.NoShrink(true), s.Radius(uikit.RadiusRound), s.Background(uikit.P.Info))
+			ui.Box().Style(s.Width(3), s.Height(uikit.SettingsRowHeight-uikit.SpaceL), s.NoShrink(true), s.Radius(uikit.RadiusRound), s.Background(uikit.P.Info))
 		} else {
 			ui.Box().Style(s.Width(3), s.NoShrink(true))
 		}
@@ -431,14 +431,14 @@ func (a *app) toolSearch(input string) []toolSearchHit {
 // toolSearchResults lists the tools' hits under the settings: a row names
 // what it found and where, and opens it there. It returns the first row, for
 // the search field's Down to focus when no setting matched.
-func (a *app) toolSearchResults(t *ui.Theme, hits []toolSearchHit) ui.Element {
+func (a *app) toolSearchResults(hits []toolSearchHit) ui.Element {
 	if len(hits) == 0 {
 		return ui.Element{}
 	}
-	uikit.Label(locales.Tools()).Style(s.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)))
+	uikit.Label(locales.Tools()).Style(s.Padding(uikit.SpaceL, uikit.SpaceXL))
 	var first ui.Element
 	for _, hit := range hits {
-		row := ui.Row().Key("tool-result:"+hit.key).Style(s.Width(s.Fill), s.MinHeight(uikit.HeightRow), s.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceXL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center),
+		row := ui.Row().Key("tool-result:"+hit.key).Style(s.Width(s.Fill), s.MinHeight(uikit.HeightRow), s.Padding(uikit.SpaceS, uikit.SpaceXL), s.Gap(uikit.SpaceM), s.Align(s.Center),
 			s.Focused(uikit.InnerRing),
 			s.Hover(s.Background(uikit.WashHover))).
 			Focusable().Role(ui.RoleButton).Label(hit.kind + ": " + hit.name)

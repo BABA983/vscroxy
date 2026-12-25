@@ -41,7 +41,7 @@ func (s *bulkPreviewState) checkedChanges() []variableMatch {
 // bulkChangeList is the #44 bulk-edit preview: one group per resource, one
 // label per field, one checkbox per change. Search replacement renders the
 // very same list, with its expansion and any secret mask already in the change.
-func (a *app) bulkChangeList(t *ui.Theme, changes []variableMatch) {
+func (a *app) bulkChangeList(changes []variableMatch) {
 	resource, field := "", ""
 	for i := range changes {
 		m := &changes[i]
@@ -57,8 +57,8 @@ func (a *app) bulkChangeList(t *ui.Theme, changes []variableMatch) {
 				uikit.Meta(field).Style(style.SingleLine(true))
 			})
 		}
-		row := ui.Row().Key(fmt.Sprintf("bulk-change-%d", i)).Style(style.Height(uikit.HeightRow), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)),
-			style.Align(style.Center), style.Padding(0, t.Space(uikit.SpaceM)), style.Hover(style.Background(uikit.WashHover)))
+		row := ui.Row().Key(fmt.Sprintf("bulk-change-%d", i)).Style(style.Height(uikit.HeightRow), style.Width(style.Fill), style.Gap(uikit.SpaceM),
+			style.Align(style.Center), style.Padding(0, uikit.SpaceM), style.Hover(style.Background(uikit.WashHover)))
 		row.Children(func() {
 			// A checked change is the reader's: it writes back to the change
 			// the dialog counts and applies.
@@ -355,7 +355,7 @@ func (a *app) commitBulkEdits(fields []*plannedField, values []variableMatch, st
 
 // bulkPreviewDialog is the shared bulk-edit dialog body. Rename wraps its
 // first step in the same modal; search replacement opens straight here.
-func (a *app) bulkPreviewDialog(t *ui.Theme, s *bulkPreviewState, title, subtitle string, extra func(), footer func(int)) {
+func (a *app) bulkPreviewDialog(s *bulkPreviewState, title, subtitle string, extra func(), footer func(int)) {
 	c := ui.Current()
 	size := c.Size()
 	// A small preview should not leave a page of empty space below the last
@@ -377,7 +377,7 @@ func (a *app) bulkPreviewDialog(t *ui.Theme, s *bulkPreviewState, title, subtitl
 		}
 		uikit.Caption(derive(func() string { return locales.RenameChangeCount(s.checkedCount(), len(s.changes)) }).Get)
 		uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
-			a.bulkChangeList(t, s.changes)
+			a.bulkChangeList(s.changes)
 		})
 		if footer != nil {
 			// The actions say how many changes they make: they are made

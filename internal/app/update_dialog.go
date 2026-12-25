@@ -99,7 +99,6 @@ func (r updateRun) status() string {
 // updateDialog shows the install in progress: the cat, the version and what
 // the install is doing, and Cancel while the download can still stop.
 func (a *app) updateDialog() {
-	c := ui.Current()
 	open := bindField(&a.updateRun.open)
 	// Escape cancels while the download can stop; afterwards the dialog
 	// stays, as the install finishes either way.
@@ -110,10 +109,9 @@ func (a *app) updateDialog() {
 	})
 	title := derive(func() string { return locales.InstallingUpdate(a.updateRun.version) }).Get
 	uikit.Modal(open, title, func() {
-		t := c.Theme()
-		content := ui.Column().Style(s.Width(uikit.DialogConfirm-2*uikit.DialogPadding), s.Gap(t.Space(uikit.SpaceXL)))
+		content := ui.Column().Style(s.Width(uikit.DialogConfirm-2*uikit.DialogPadding), s.Gap(uikit.SpaceXL))
 		uikit.Iridescence(content, observeValue(func() bool { return a.updateRun.restarting }).Get).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(t.Space(uikit.SpaceL), 0, 0, 0)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(uikit.SpaceL, 0, 0, 0)).Children(func() {
 				uikit.InkCat(168, derive(func() float64 {
 					r := a.updateRun
 					if r.downloaded() {
@@ -127,8 +125,8 @@ func (a *app) updateDialog() {
 
 					observeValue(func() bool { return a.updateRun.restarting }).Get).Label(title)
 			})
-			ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
-				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(uikit.SpaceM), s.Align(s.End)).Children(func() {
+				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(uikit.SpaceXS)).Children(func() {
 					uikit.BodyStrong(title)
 					uikit.Hint(derive(func() string { return a.updateRun.status() }).Get).Role(ui.RoleStatus)
 				})

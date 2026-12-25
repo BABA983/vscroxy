@@ -356,9 +356,9 @@ func (a *app) progressSnapshot(location progressLocation) progressSnapshot {
 
 // progressStatus is the Window location: one live row in the status bar. It
 // stays out of the way while no task is running there.
-func (a *app) progressStatus(t *ui.Theme) {
+func (a *app) progressStatus() {
 	ui.Show(derive(func() bool { return a.progressSnapshot(progressWindow).active }), func() {
-		ui.Row().Key("progress-status").Style(s.NoShrink(true), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center), s.Padding(0, t.Space(uikit.SpaceS))).Children(func() {
+		ui.Row().Key("progress-status").Style(s.NoShrink(true), s.Gap(uikit.SpaceXS), s.Align(s.Center), s.Padding(0, uikit.SpaceS)).Children(func() {
 			text := derive(func() string { return a.progressSnapshot(progressWindow).text }).Get
 			fraction := derive(func() float64 {
 				if p := a.progressSnapshot(progressWindow); p.percentage >= 0 {
@@ -387,7 +387,7 @@ func (a *app) progressStatus(t *ui.Theme) {
 
 // progressDialog is the Dialog location: the same live state in a modal,
 // including the one Cancel action.
-func (a *app) progressDialog(t *ui.Theme) {
+func (a *app) progressDialog() {
 	open := bindField(&a.progressDialogOpen)
 	ui.Show(derive(func() bool { return a.progressSnapshot(progressDialog).active }), func() {
 		text := derive(func() string { return a.progressSnapshot(progressDialog).text }).Get

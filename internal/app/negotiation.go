@@ -103,7 +103,7 @@ func preferenceLabel(field, offered, actual string) string {
 	}
 }
 
-func (card *insight) negotiationView(t *ui.Theme, req, res http.Header) {
+func (card *insight) negotiationView(req, res http.Header) {
 	type pair struct{ request, response, offered, actual, label string }
 	var rows []pair
 	var summary []string
@@ -151,7 +151,7 @@ func (card *insight) negotiationView(t *ui.Theme, req, res http.Header) {
 	}
 	card.describe(lucide.SlidersHorizontal(), locales.NegotiationTitle(), full, "", ink, func(links *fieldLinks) {
 		cell := func(field, value string) {
-			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(uikit.SpaceXS)).Children(func() {
 				uikit.Tip(uikit.Meta(field).Style(s.SingleLine(true), s.Ellipsis("…")), headerDoc(field))
 				uikit.Tip(uikit.Small(cmp.Or(value, locales.NegotiationMissing())).Style(s.SingleLine(true), s.Ellipsis("…")), value)
 			})
@@ -167,9 +167,9 @@ func (card *insight) negotiationView(t *ui.Theme, req, res http.Header) {
 			default:
 				ink = s.Palette.Success
 			}
-			links.row(t, r.request+" → "+r.response, links.fields(r.request, r.response), func() {
+			links.row(r.request+" → "+r.response, links.fields(r.request, r.response), func() {
 				cell(r.request, r.offered)
-				ui.Column().Style(s.Width(uikit.CardKeyWidth), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+				ui.Column().Style(s.Width(uikit.CardKeyWidth), s.Align(s.Center), s.Gap(uikit.SpaceXS)).Children(func() {
 					uikit.Tip(uikit.Meta(label).Style(s.TextColor(ink), s.SingleLine(true), s.Ellipsis("…"), s.FontFeatures("tnum")), label)
 					if raw, ok := strings.CutPrefix(label, "q="); ok {
 						q, _ := strconv.ParseFloat(raw, 32)
@@ -205,7 +205,7 @@ func (card *insight) negotiationView(t *ui.Theme, req, res http.Header) {
 			})
 		}
 		if vary := strings.Join(res.Values("Vary"), ", "); vary != "" {
-			uikit.Tip(uikit.Small("Vary: "+vary).Style(s.Width(s.Fill), s.SingleLine(true), s.Ellipsis("…"), s.Padding(t.Space(uikit.SpaceM)), s.Background(uikit.P.Window), s.Radius(uikit.RadiusControl)), locales.NegotiationVary()+"\n"+vary)
+			uikit.Tip(uikit.Small("Vary: "+vary).Style(s.Width(s.Fill), s.SingleLine(true), s.Ellipsis("…"), s.Padding(uikit.SpaceM), s.Background(uikit.P.Window), s.Radius(uikit.RadiusControl)), locales.NegotiationVary()+"\n"+vary)
 		}
 		note := locales.NegotiationHint()
 		if rows[len(rows)-1].actual == "identity" {

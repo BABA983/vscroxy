@@ -227,7 +227,7 @@ func (a *app) stopForward(f flow) {
 	}
 }
 
-func (a *app) forwardModal(t *ui.Theme) {
+func (a *app) forwardModal() {
 	open := bindField(&a.forward.open)
 	uikit.Modal(open, locales.ForwardTitle(), func() {
 		e := &a.forward
@@ -274,7 +274,7 @@ func (a *app) forwardModal(t *ui.Theme) {
 				in.AutoFocus()
 			})
 			ui.Show(func() bool { return sent.Get() != "" }, func() {
-				ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+				ui.Column().Style(style.Width(style.Fill), style.Gap(uikit.SpaceXS)).Children(func() {
 					uikit.Meta(u.Host+u.EscapedPath()).Style(style.Font(uikit.FontMono), style.SingleLine(true), style.MinWidth(0)).TruncateMiddle()
 					uikit.Meta(func() string { return "→ " + sent.Get() }).Style(style.Font(uikit.FontMono), style.TextColor(uikit.P.DiffAdded), style.SingleLine(true), style.MinWidth(0)).TruncateMiddle()
 				})
@@ -291,7 +291,7 @@ func (a *app) forwardModal(t *ui.Theme) {
 
 // forwardTunnelModal says why a tunnel cannot be forwarded yet, and decrypts
 // its host: only then do its requests show, each with a path to forward.
-func (a *app) forwardTunnelModal(t *ui.Theme) {
+func (a *app) forwardTunnelModal() {
 	open := bindField(&a.forward.tunnel)
 	uikit.Modal(open, locales.ForwardTitle(), func() {
 		host := decryptHostName(a.forward.source.host)

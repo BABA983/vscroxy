@@ -35,14 +35,13 @@ func TipKeys[T ui.StringValue](e ui.Element, text T, keys ...string) ui.Element 
 	if v, ok := any(text).(string); ok && v == "" && len(keys) == 0 {
 		return e
 	}
-	t := ui.Untrack(ui.Current().Theme)
 	sentence := String(text)
 	// The tip's text is what assistive technology reads of e: the sentence,
 	// then its keys.
 	ui.TooltipBase(e, func() string { return tipDescription(sentence(), keys) }, func(tip ui.Element) {
 		tipFace(tip)
 		tip.Children(func() {
-			ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(SpaceS))).Children(func() {
+			ui.Row().Style(style.Align(style.Center), style.Gap(SpaceS)).Children(func() {
 				ui.Show(func() bool { return sentence() != "" }, func() {
 					ui.Text(func() string { return breakTip(sentence()) }).Style(style.FontSize(Scaled(TextSmall)), style.LineHeight(LineSmall), style.TextColor(style.Palette.Text))
 				})
@@ -117,7 +116,6 @@ func TipSurface(tip ui.Element) {
 // shows by e as a tip does, after the same short rest.
 func DetailTip(e ui.Element, description string, width float32, body func(panel ui.Element)) ui.Element {
 	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	size := c.Size()
 	ui.TooltipBase(e, description, func(tip ui.Element) {
 		hoverPanel(tip).Style(style.Width(func() float32 {
@@ -125,7 +123,7 @@ func DetailTip(e ui.Element, description string, width float32, body func(panel 
 				return max(1, min(width, window-2*WindowMargin))
 			}
 			return width
-		}), style.Padding(t.Space(SpaceL)), style.Gap(0))
+		}), style.Padding(SpaceL), style.Gap(0))
 		body(tip)
 	})
 	return e
@@ -201,11 +199,9 @@ func (card HoverCard) describe() string {
 // described to assistive technology by its text, since MyGo's tooltip itself
 // is not read. TooltipBase's placement keeps it clear of the window's edges.
 func CardTip(e ui.Element, card HoverCard) ui.Element {
-	c := ui.Current()
 	if card.Title == "" && card.Meta == "" && len(card.Rows) == 0 && len(card.Blocks) == 0 {
 		return e
 	}
-	t := ui.Untrack(c.Theme)
 	if card.description == "" {
 		card.description = card.describe()
 	}
@@ -213,15 +209,15 @@ func CardTip(e ui.Element, card HoverCard) ui.Element {
 		cardFace(tip)
 		cardWait(tip, e)
 		tip.Children(func() {
-			ui.Column().Style(style.Gap(t.Space(SpaceM))).Children(func() {
+			ui.Column().Style(style.Gap(SpaceM)).Children(func() {
 				if card.Title != "" || card.Meta != "" || len(card.Rows) > 0 {
-					hoverCardBlock(t, card.Title, card.Meta, card.Rows)
+					hoverCardBlock(card.Title, card.Meta, card.Rows)
 				}
 				for i, block := range card.Blocks {
 					if i > 0 || card.Title != "" || card.Meta != "" || len(card.Rows) > 0 {
 						ui.Divider()
 					}
-					hoverCardBlock(t, block.Title, block.Meta, block.Rows)
+					hoverCardBlock(block.Title, block.Meta, block.Rows)
 				}
 			})
 		})
@@ -257,7 +253,7 @@ func cardWait(tip, anchor ui.Element) {
 // meta. A row's key is a label in a fixed 72-point column that never wraps, so
 // a long one ends in an ellipsis instead of a column one character wide; its
 // value takes the rest and wraps at any character of a URL.
-func hoverCardBlock(t *ui.Theme, title, meta string, rows []HoverCardRow) {
+func hoverCardBlock(title, meta string, rows []HoverCardRow) {
 	ui.Column().Children(func() {
 		if title != "" {
 			ui.Text(breakTip(title)).Style(style.FontSize(Scaled(TextBody)), style.FontWeight(style.Weight(WeightMedium)), style.LineHeight(LineBody), style.TextColor(style.Palette.Text), style.MaxLines(3))
@@ -265,16 +261,16 @@ func hoverCardBlock(t *ui.Theme, title, meta string, rows []HoverCardRow) {
 		if meta != "" {
 			line := Meta(meta).Style(style.SingleLine(true))
 			if title != "" {
-				line.Style(style.Padding(t.Space(SpaceXS), 0, 0, 0))
+				line.Style(style.Padding(SpaceXS, 0, 0, 0))
 			}
 		}
 		if len(rows) > 0 {
-			ui.Column().Style(style.Gap(t.Space(SpaceS)), style.Padding(t.Space(SpaceM), 0, 0, 0)).Children(func() {
+			ui.Column().Style(style.Gap(SpaceS), style.Padding(SpaceM, 0, 0, 0)).Children(func() {
 				for _, row := range rows {
 					if row.Key == "" && row.Value == "" {
 						continue
 					}
-					ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(SpaceM)), style.Align(style.Start)).Children(func() {
+					ui.Row().Style(style.Width(style.Fill), style.Gap(SpaceM), style.Align(style.Start)).Children(func() {
 						Small(row.Key).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Width(Scaled(CardKeyWidth)), style.NoShrink(true))
 						// A URL reads as text here, not as code: the card is a
 						// sentence about the row, and one face holds it.

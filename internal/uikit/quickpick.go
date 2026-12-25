@@ -71,7 +71,6 @@ type QuickPickOptions struct {
 // it on an empty query; the command that opens a picker from the palette sets
 // Open itself.
 func QuickPick(anchor ui.Element, o QuickPickOptions) {
-	t := ui.Untrack(ui.Current().Theme)
 	st := o.State
 	if st == nil {
 		st = NewQuickPickState()
@@ -98,7 +97,7 @@ func QuickPick(anchor ui.Element, o QuickPickOptions) {
 		}
 	}
 	ui.PopoverBase(anchor, o.Open, func(panel ui.Element) {
-		MenuPanel(panel).Style(style.Radius(RadiusCard), style.Width(width), style.Padding(t.Space(SpaceS)), style.Gap(t.Space(SpaceXS)))
+		MenuPanel(panel).Style(style.Radius(RadiusCard), style.Width(width), style.Padding(SpaceS), style.Gap(SpaceXS))
 		field, input := quickPickField(st.Query, o.Placeholder)
 		field.Style(style.Width(style.Fill))
 		// The picker owns these keys while it is open; the field keeps the
@@ -119,7 +118,7 @@ func QuickPick(anchor ui.Element, o QuickPickOptions) {
 			return true
 		})
 		ui.Show(func() bool { return quickPickCount(groups.Get()) == 0 }, func() {
-			ui.Row().Style(style.Padding(t.Space(SpaceS), t.Space(SpaceM))).Children(func() {
+			ui.Row().Style(style.Padding(SpaceS, SpaceM)).Children(func() {
 				Hint(o.Empty)
 			})
 		}, func() {
@@ -129,7 +128,7 @@ func QuickPick(anchor ui.Element, o QuickPickOptions) {
 			// edges, with the same air at its top and bottom.
 			ui.ScrollView().Style(style.MaxHeight(quickPickMaxHeight), style.Grow(1)).
 				ScrollbarStyle(SmallScrollbar).
-				ScrollbarInsets(style.Pad(t.Space(SpaceXS), t.Space(SpaceXS), t.Space(SpaceXS), 0)).Children(func() {
+				ScrollbarInsets(style.Pad(SpaceXS, SpaceXS, SpaceXS, 0)).Children(func() {
 				// The rows are made anew as the matches change; the field
 				// is outside them, so typing keeps its focus.
 				ui.Dynamic(func() {
@@ -139,7 +138,7 @@ func QuickPick(anchor ui.Element, o QuickPickOptions) {
 					index := 0
 					for _, group := range shown {
 						if group.Title != "" {
-							ui.Row().Style(style.Height(22), style.Padding(0, t.Space(SpaceS)), style.Align(style.Center)).Children(func() {
+							ui.Row().Style(style.Height(22), style.Padding(0, SpaceS), style.Align(style.Center)).Children(func() {
 								Meta(group.Title).Style(style.SingleLine(true))
 							})
 						}
@@ -179,7 +178,7 @@ func QuickPick(anchor ui.Element, o QuickPickOptions) {
 			})
 		})
 		ui.Box().Style(style.Width(style.Fill), style.Height(HairlineWidth), style.Background(P.Border))
-		ui.Row().Style(style.Padding(t.Space(SpaceXS), t.Space(SpaceS)), style.Gap(t.Space(SpaceS)), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Padding(SpaceXS, SpaceS), style.Gap(SpaceS), style.Align(style.Center)).Children(func() {
 			Kbd("↑↓")
 			Small(locales.SelectHint())
 			Kbd("↵")
@@ -199,14 +198,13 @@ func QuickPick(anchor ui.Element, o QuickPickOptions) {
 // quickPickField is the picker's search field: the field face without a
 // separate box inside the popover's own.
 func quickPickField(value *ui.Signal[string], placeholder string) (ui.Element, *ui.TextInputElement) {
-	t := ui.Untrack(ui.Current().Theme)
-	row := ui.Row().Style(style.Height(HeightControl), style.Align(style.Center), style.Gap(t.Space(SpaceXS)), style.Padding(0, t.Space(SpaceXS)), style.Radius(RadiusControl))
+	row := ui.Row().Style(style.Height(HeightControl), style.Align(style.Center), style.Gap(SpaceXS), style.Padding(0, SpaceXS), style.Radius(RadiusControl))
 	var input *ui.TextInputElement
 	row.Children(func() {
 		ui.Icon(lucide.Search()).Style(style.Width(IconInline), style.Height(IconInline), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
 		input = ui.TextInputBase(value).Placeholder(placeholder)
 		input.FocusRing(false).Label(locales.SearchTabs()).AutoFocus().
-			Style(style.Height(HeightControl), style.FontSize(Scaled(TextSmall)), style.Padding(0, t.Space(SpaceS)), style.Grow(1), style.MinWidth(0))
+			Style(style.Height(HeightControl), style.FontSize(Scaled(TextSmall)), style.Padding(0, SpaceS), style.Grow(1), style.MinWidth(0))
 	})
 	return FieldFace(row), input
 }
@@ -235,18 +233,17 @@ func quickPickOverflows(groups []QuickPickGroup) bool {
 // selection is the one highlighted row, and the view's current row keeps an
 // accent dot instead.
 func quickPickRow(item QuickPickItem, selected func() bool, overflow bool) ui.Element {
-	t := ui.Current().Theme()
-	pad := t.Space(SpaceS)
+	pad := SpaceS
 	if overflow {
 		pad += SmallScrollbar.TrackWidth
 	}
-	row := ui.Row().Style(style.Height(HeightRow), style.Padding(0, pad, 0, t.Space(SpaceS)), style.Gap(t.Space(SpaceS)), style.Radius(RadiusControl), style.Align(style.Center),
+	row := ui.Row().Style(style.Height(HeightRow), style.Padding(0, pad, 0, SpaceS), style.Gap(SpaceS), style.Radius(RadiusControl), style.Align(style.Center),
 		style.When(selected, style.Background(WashChosen)))
 	row.Children(func() {
 		if item.Method != "" {
 			// The tag is smaller than the label, so the two share a
 			// baseline: the label sets the line and the tag follows it.
-			ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(SpaceS)), style.Align(style.Baseline)).Children(func() {
+			ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Gap(SpaceS), style.Align(style.Baseline)).Children(func() {
 				MethodTag(item.Method).Style(style.NoShrink(true))
 				quickPickLabel(item).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
 			})

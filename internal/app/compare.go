@@ -422,7 +422,7 @@ func (s *compareState) partTexts(e compareExchange) (string, string) {
 // compareModal is a read-only, side-by-side view of the two retained
 // exchanges. It owns its buffers, so the traffic table's own diffs keep their
 // scroll position while this dialog is open.
-func (a *app) compareModal(t *ui.Theme) {
+func (a *app) compareModal() {
 	c := ui.Current()
 	s := &a.compare
 	size := c.Size()
@@ -444,7 +444,7 @@ func (a *app) compareModal(t *ui.Theme) {
 					})
 				}
 				if !ready {
-					uikit.Hint(locales.CompareReadingBodies()).Style(style.Padding(t.Space(uikit.SpaceXL)))
+					uikit.Hint(locales.CompareReadingBodies()).Style(style.Padding(uikit.SpaceXL))
 					footer()
 					return
 				}
@@ -460,7 +460,7 @@ func (a *app) compareModal(t *ui.Theme) {
 						right.target.label(), strconv.FormatBool(s.swapped), strconv.Itoa(int(layout))}, "|")
 				}
 				ui.DynamicOn(derive(key).Get, func(key string) {
-					ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+					ui.Row().Style(style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
 						uikit.MenuSelect(s.part.label(), func(m *ui.Menu) {
 							for _, part := range comparePartOptions {
 								m.Item(part.label()).OnClick(act(func() {
@@ -485,7 +485,7 @@ func (a *app) compareModal(t *ui.Theme) {
 							}
 						}))
 					})
-					ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+					ui.Row().Style(style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceL)).Children(func() {
 						for i := range 2 {
 							e := s.exchange(i)
 							side := locales.LeftSide()
@@ -514,7 +514,7 @@ func (a *app) compareModal(t *ui.Theme) {
 					s.diff.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 					s.diff.Theme = uikit.EditorThemeFor(false)
 					uikit.DiffView(s.diff).Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill))
-					uikit.Meta(locales.CompareReadOnlyNote()).Style(style.Padding(0, t.Space(uikit.SpaceL)))
+					uikit.Meta(locales.CompareReadOnlyNote()).Style(style.Padding(0, uikit.SpaceL))
 					footer()
 				})
 			})

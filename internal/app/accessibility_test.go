@@ -23,7 +23,7 @@ func TestSearchReplaceAccessibility(t *testing.T) {
 				tt := newTester(t, func() {
 					theme := uikit.Theme(false)
 					ui.Current().SetTheme(theme)
-					a.searchInputs(theme)
+					a.searchInputs()
 					a.searchReplaceConfirm()
 				}, 640, 400)
 				setLocale(t, tt, lang.tag)

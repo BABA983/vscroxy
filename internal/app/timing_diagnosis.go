@@ -140,7 +140,7 @@ func trendTitle(kind inspect.TrendKind) string {
 	}
 }
 
-func timingDiagnosis(t *ui.Theme, samples []timingSample, selectPhase func(string)) {
+func timingDiagnosis(samples []timingSample, selectPhase func(string)) {
 	d := inspect.AnalyzeDurations(timingSeries(samples, ""))
 	phase := changedPhase(samples, d.Kind)
 	open := ui.NewSignal(false)
@@ -153,8 +153,8 @@ func timingDiagnosis(t *ui.Theme, samples []timingSample, selectPhase func(strin
 			return uikit.FormatTiming(a, true) + " – " + uikit.FormatTiming(b, true)
 		}
 	}
-	ui.Box().Style(s.Width(s.Fill), s.NoShrink(true), s.Gap(t.Space(uikit.SpaceXS)), s.Padding(t.Space(uikit.SpaceS)), s.Background(uikit.P.Muted), s.Radius(uikit.RadiusControl)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
+	ui.Box().Style(s.Width(s.Fill), s.NoShrink(true), s.Gap(uikit.SpaceXS), s.Padding(uikit.SpaceS), s.Background(uikit.P.Muted), s.Radius(uikit.RadiusControl)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Align(s.Center), s.Gap(uikit.SpaceS)).Children(func() {
 			ink := s.Palette.TextMuted
 			if d.Kind == inspect.Recovered {
 				ink = s.Palette.Success
@@ -174,7 +174,7 @@ func timingDiagnosis(t *ui.Theme, samples []timingSample, selectPhase func(strin
 			}).OnClick(func() { open.Set(!open.Peek()) })
 		})
 		if phase.name != "" {
-			ui.Row().Style(s.Wrap(true), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
+			ui.Row().Style(s.Wrap(true), s.Align(s.Center), s.Gap(uikit.SpaceS)).Children(func() {
 				if d.Kind == inspect.Steady || d.Kind == inspect.TooFew {
 					uikit.Meta(locales.TrendPhase())
 				} else {

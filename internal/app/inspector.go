@@ -116,7 +116,6 @@ func (a *app) detailWith(detached bool) {
 		}
 		a.inspect.ready = true
 	}
-	t := c.Theme()
 	// The pane fills the split it sits in: a column takes its content's
 	// height otherwise, and the panes below would run past the window.
 	col := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Grow(1), s.MinHeight(0)).Focusable().Label(locales.RequestInspector())
@@ -146,12 +145,12 @@ func (a *app) detailWith(detached bool) {
 				ui.ScrollView().Key("inspector-detail-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).
 					Label(locales.RequestInspector()).Children(func() {
 					ui.Column().Key("inspector-detail-page").Style(s.Width(s.Fill), s.Height(inspectorDetailMinHeight)).Children(func() {
-						a.detailBody(t)
+						a.detailBody()
 					})
 				})
 				return
 			}
-			a.detailBody(t)
+			a.detailBody()
 		})
 	})
 }
@@ -159,7 +158,7 @@ func (a *app) detailWith(detached bool) {
 // detailBody is what the inspector shows under its title: the chosen
 // exchange's panes, or the note that none is chosen. Its shape is keyed on
 // the choice and the pane, so a capture's own updates keep their place.
-func (a *app) detailBody(t *ui.Theme) {
+func (a *app) detailBody() {
 	type detailShape struct {
 		chosen  int
 		multi   string
@@ -202,15 +201,15 @@ func (a *app) detailBody(t *ui.Theme) {
 		}
 		f, ok := a.current()
 		if !ok {
-			ui.Row().Style(s.Height(uikit.HeightControl), s.Padding(0, t.Space(uikit.SpaceL)), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Height(uikit.HeightControl), s.Padding(0, uikit.SpaceL), s.Align(s.Center)).Children(func() {
 				uikit.Hint(locales.NoRequestChosen())
 			})
 			ui.Divider()
-			uikit.Hint(locales.CaptureARequestToInspect()).Style(s.Padding(t.Space(uikit.SpaceXL)))
+			uikit.Hint(locales.CaptureARequestToInspect()).Style(s.Padding(uikit.SpaceXL))
 			return
 		}
 		if shape.connect {
-			a.connectDetail(t, f)
+			a.connectDetail(f)
 			return
 		}
 		d := shape.doc
@@ -218,30 +217,30 @@ func (a *app) detailBody(t *ui.Theme) {
 		// header changes; rebuilding the editor here would drop its focus.
 		var bar *ui.Memo[captureBar]
 		if d == nil && shape.pane == inspectorSplit && a.inspectorBelowList() {
-			bar = a.captureBarLayout(t, f)
-			ui.DynamicOn(bar.Get, func(layout captureBar) { a.capturedHeader(t, f, nil, layout) })
+			bar = a.captureBarLayout(f)
+			ui.DynamicOn(bar.Get, func(layout captureBar) { a.capturedHeader(f, nil, layout) })
 		} else {
 			ui.DynamicOn(derive(func() *requestDocument { return a.flowDrafts[f.id] }).Get, func(*requestDocument) {
-				a.capturedHeader(t, f, d, captureBar{})
+				a.capturedHeader(f, d, captureBar{})
 			})
 		}
 		a.replayLinks(f)
 		if len(f.actions) > 0 {
-			a.ruleChain(t, f)
+			a.ruleChain(f)
 		}
 		switch shape.pane {
 		case inspectorDiff:
-			a.inspectorPaneBar(t, locales.GitDiff(), locales.PreviousAndCurrentResponseFor())
+			a.inspectorPaneBar(locales.GitDiff(), locales.PreviousAndCurrentResponseFor())
 			a.diffPane(f)
 		case inspectorConnection:
-			a.inspectorPaneBar(t, locales.Connection(), locales.RecordedConnectionEvidenceAtCapture())
+			a.inspectorPaneBar(locales.Connection(), locales.RecordedConnectionEvidenceAtCapture())
 			a.connectionView(f)
 		case inspectorMessages:
-			a.inspectorPaneBar(t, locales.MessagesTab(), locales.WebsocketMessagesOrSseEvents())
+			a.inspectorPaneBar(locales.MessagesTab(), locales.WebsocketMessagesOrSseEvents())
 			a.messages(f)
 		default:
 			if d != nil {
-				a.capturedDocument(t, f, d)
+				a.capturedDocument(f, d)
 				return
 			}
 			a.splitInspector(f, bar)
@@ -251,7 +250,7 @@ func (a *app) detailBody(t *ui.Theme) {
 
 // connectDetail keeps the tunnel's own two views: what the client must do to
 // decrypt it, and what the proxy recorded while opening it.
-func (a *app) connectDetail(t *ui.Theme, f flow) {
+func (a *app) connectDetail(f flow) {
 	if a.tab > 1 {
 		a.tab = 0
 	}
@@ -259,10 +258,10 @@ func (a *app) connectDetail(t *ui.Theme, f flow) {
 	// One row, as every other pane header: the tunnel's name, its views, and
 	// what the exchange says on the right. Nothing here is the page's main
 	// action, so nothing wears the primary button.
-	bar := ui.Row().Style(s.Height(uikit.HeightPageRow), s.NoShrink(true), s.Padding(0, uikit.PageIconInset), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center))
+	bar := ui.Row().Style(s.Height(uikit.HeightPageRow), s.NoShrink(true), s.Padding(0, uikit.PageIconInset), s.Gap(uikit.SpaceM), s.Align(s.Center))
 	size := a.workbench.layoutSize(bar.Size())
 	bar.Children(func() {
-		ui.Show(func() bool { return size.Get().Width >= uikit.Scaled(300) }, func() { a.captureStepper(t) })
+		ui.Show(func() bool { return size.Get().Width >= uikit.Scaled(300) }, func() { a.captureStepper() })
 		// The client that opened the tunnel, if the capture knows it: a name
 		// with no icon was the placeholder this row used to spell out.
 		ui.Show(func() bool { return f.process != "" && size.Get().Width >= uikit.Scaled(560) }, func() {
@@ -278,7 +277,7 @@ func (a *app) connectDetail(t *ui.Theme, f flow) {
 		if f.conn.error != "" {
 			uikit.Tip(uikit.ErrorText(locales.StageFailed(cmp.Or(f.conn.errorStage, locales.Connection()))).Style(s.SingleLine(true), s.MinWidth(0), s.Shrink(1), s.Ellipsis("…")), f.conn.error)
 		}
-		ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center), s.MinWidth(0), s.Shrink(1)).Children(func() {
+		ui.Row().Style(s.Gap(uikit.SpaceXS), s.Align(s.Center), s.MinWidth(0), s.Shrink(1)).Children(func() {
 			uikit.Tip(uikit.Meta(f.host).Style(s.Font(uikit.FontMono), s.SingleLine(true), s.MinWidth(0), s.Shrink(1)), f.url)
 			a.unicodeMarker("connect-host", f.host, false)
 		})
@@ -308,12 +307,12 @@ func (a *app) connectDetail(t *ui.Theme, f flow) {
 
 // exchangeResult spells the status as a person reads it, then the two numbers
 // that say how much work the exchange took and carried.
-func (a *app) exchangeResult(t *ui.Theme, f flow, compact bool) {
+func (a *app) exchangeResult(f flow, compact bool) {
 	status := strconv.Itoa(f.status) + " " + http.StatusText(f.status)
 	if compact && f.conn.error == "" && f.kind == "" {
 		status = strconv.Itoa(f.status)
 	}
-	color := f.statusColor(t)
+	color := f.statusColor()
 	if f.kind == "connect" {
 		status, color = locales.Tunnel(), s.Palette.TextMuted
 	}
@@ -339,7 +338,7 @@ func (a *app) exchangeResult(t *ui.Theme, f flow, compact bool) {
 
 // inspectorMenu holds the exchange-wide views and the layout choices, so the
 // default screen stays request beside response.
-func (a *app) inspectorMenu(t *ui.Theme, f flow) {
+func (a *app) inspectorMenu(f flow) {
 	uikit.MoreMenu(locales.InspectorOptions(), func(m *ui.Menu) { actionMenu(m, a.inspectorActions(f)) })
 }
 
@@ -479,7 +478,6 @@ func shownFormat(a *app, side int) string {
 
 // requestPane reads the recorded request, independent of any edits.
 func (a *app) requestPane(f flow) {
-	t := ui.Untrack(ui.Current().Theme)
 	pane := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(requestPaneMinHeight), s.Background(s.Palette.Background), s.Overflow(s.Clip)).Ref(&a.inspectorReqPane)
 	paneSize, estimate := a.workbench.layoutSize(pane.Size()), a.paneWidthAt(&pane)
 	pane.Children(func() {
@@ -497,7 +495,7 @@ func (a *app) requestPane(f flow) {
 				if tab == composeTabBody {
 					tools.format = 1
 				}
-				a.requestPaneHeader(t, &a.inspect.tab[0], nil, a.requestPaneViews(nil, f), tools)
+				a.requestPaneHeader(&a.inspect.tab[0], nil, a.requestPaneViews(nil, f), tools)
 				switch tab {
 				case composeTabParams:
 					a.paramsSide(f)
@@ -516,7 +514,6 @@ func (a *app) requestPane(f flow) {
 }
 
 func (a *app) responsePane(f flow, bar *ui.Memo[captureBar]) {
-	t := ui.Untrack(ui.Current().Theme)
 	var jump insightJump
 	r := &capture.Flow{
 		Method: f.method, URL: f.url, Status: f.status, RequestHeader: f.reqHeader, ResponseHeader: f.respHeader,
@@ -552,7 +549,7 @@ func (a *app) responsePane(f flow, bar *ui.Memo[captureBar]) {
 						}
 					}
 					tools.view = func(compact bool) {
-						a.bodyFormatView(t, 0, compact)
+						a.bodyFormatView(0, compact)
 						if !compact && alternate != "" {
 							uikit.LinkButton(alternate).OnClick(act(func() {
 								a.bodyMode[0], a.bodyQuery[0] = mode, ""
@@ -563,7 +560,7 @@ func (a *app) responsePane(f flow, bar *ui.Memo[captureBar]) {
 					// Only the panes below the list need to reclaim a row. In a
 					// side inspector keep the tabs mounted through first layout.
 					if tools.reading {
-						tools.bodyWidth = capturedToolsWidth(t, pane.shown, alternate)
+						tools.bodyWidth = capturedToolsWidth(pane.shown, alternate)
 					}
 				}
 				sum := responseSummaryOf(f)
@@ -576,10 +573,10 @@ func (a *app) responsePane(f flow, bar *ui.Memo[captureBar]) {
 					// step. Refit just the strip, leaving the body reader in place.
 					ui.DynamicOn(func() float32 { return cmp.Or(paneSize.Get().Width, width) }, func(w float32) {
 						tools.width = w
-						a.responsePaneHeader(t, &a.inspect.tab[1], sum, slices.Clone(more), tools)
+						a.responsePaneHeader(&a.inspect.tab[1], sum, slices.Clone(more), tools)
 					})
 				} else {
-					a.responsePaneHeader(t, &a.inspect.tab[1], sum, more, tools)
+					a.responsePaneHeader(&a.inspect.tab[1], sum, more, tools)
 				}
 				if tab != resViewInsights {
 					jump = insightJump{}
@@ -592,15 +589,15 @@ func (a *app) responsePane(f flow, bar *ui.Memo[captureBar]) {
 				case resViewTiming:
 					a.timingView(f)
 				case resViewInsights:
-					a.captureInsights(t, f, r, width, jump)
+					a.captureInsights(f, r, width, jump)
 				case resViewCookies:
 					a.cookieView(f.respHeader, true, &a.inspect.reveal[0], func() { a.saveFlowCookies(f) }, width)
 				case resViewContract:
-					a.contractView(t, fmt.Sprintf("capture:%d:%s:%d", f.id, f.url, f.status), a.flowExchange(f))
+					a.contractView(fmt.Sprintf("capture:%d:%s:%d", f.id, f.url, f.status), a.flowExchange(f))
 				case resViewMessages:
 					a.messages(f)
 				default:
-					a.headersSide(f, 0, responseLinks(t, r, func(target insightJump) {
+					a.headersSide(f, 0, responseLinks(r, func(target insightJump) {
 						jump = target
 						jump.back = func() { a.inspect.tab[1] = resViewHeaders }
 						a.inspect.tab[1] = resViewInsights
@@ -691,11 +688,10 @@ func paneCountWidth(count string) float32 {
 // paneTitleWidth is the room a pane's title takes: its status dot when it has
 // one, the gap after it and the name.
 func paneTitleWidth(title string, dot bool) float32 {
-	c := ui.Current()
 	if !dot {
 		return paneTextWidth(title, uikit.TextBody, 500)
 	}
-	return 6 + ui.Untrack(c.Theme).Space(uikit.SpaceS) + paneTextWidth(title, uikit.TextBody, 500)
+	return 6 + uikit.SpaceS + paneTextWidth(title, uikit.TextBody, 500)
 }
 
 // paneTabsWidth is the room the tabs take, as uikit lays them out: each tab's
@@ -703,11 +699,9 @@ func paneTitleWidth(title string, dot bool) float32 {
 // the underlined second-level row, whose tabs are inset and spaced wider than
 // the chip row's.
 func paneTabsWidth(labels, counts []string, dots []bool, sub bool) float32 {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	gap, inset := t.Space(uikit.SpaceHair), t.Space(uikit.SpaceS)
+	gap, inset := uikit.SpaceHair, uikit.SpaceS
 	if sub {
-		gap, inset = t.Space(uikit.SpaceS), t.Space(uikit.SpaceS)
+		gap, inset = uikit.SpaceS, uikit.SpaceS
 	}
 	var w float32
 	for i, label := range labels {
@@ -716,10 +710,10 @@ func paneTabsWidth(labels, counts []string, dots []bool, sub bool) float32 {
 		}
 		w += 2*inset + paneTextWidth(label, uikit.TextSmall, 400)
 		if i < len(dots) && dots[i] {
-			w += t.Space(uikit.SpaceXS) + uikit.DotSize
+			w += uikit.SpaceXS + uikit.DotSize
 		}
 		if i < len(counts) && counts[i] != "" && counts[i] != "0" {
-			w += t.Space(uikit.SpaceXS) + paneCountWidth(counts[i])
+			w += uikit.SpaceXS + paneCountWidth(counts[i])
 		}
 	}
 	return w
@@ -729,35 +723,27 @@ func paneTabsWidth(labels, counts []string, dots []bool, sub bool) float32 {
 // takes: its label, chevron and padding, and the gap the actions row keeps
 // before the pane's ⋯.
 func saveResponseWidth() float32 {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	return paneTextWidth(locales.SaveResponse(), uikit.TextMeta, 500) +
-		12 + t.Space(uikit.SpaceHair) + 2*t.Space(uikit.SpaceXS) +
-		t.Space(uikit.SpaceXS)
+		12 + uikit.SpaceHair + 2*uikit.SpaceXS +
+		uikit.SpaceXS
 }
 
 // saveResponseCompactWidth is the same menu with only the save icon and the
 // chevron, for a row that has room for the action but not its name.
 func saveResponseCompactWidth() float32 {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	return 2*uikit.IconInline + t.Space(uikit.SpaceXS) + 2*t.Space(uikit.SpaceXS) +
-		t.Space(uikit.SpaceM)
+	return 2*uikit.IconInline + uikit.SpaceXS + 2*uikit.SpaceXS +
+		uikit.SpaceM
 }
 
 // paneRoomFor is what a row has left once its title, its tabs, its trailing
 // link and its menu have theirs.
 func paneRoomFor(width float32, title string, dot bool, labels, counts []string, dots []bool, menu float32) paneRoom {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	return paneRoom{left: width - 2*t.Space(uikit.SpaceL) - paneTitleWidth(title, dot) - paneTabsWidth(labels, counts, dots, true) - 2*t.Space(uikit.SpaceM) - menu}
+	return paneRoom{left: width - 2*uikit.SpaceL - paneTitleWidth(title, dot) - paneTabsWidth(labels, counts, dots, true) - 2*uikit.SpaceM - menu}
 }
 
 // Reserve the dot even when empty so editing a field can't displace a tab.
 func paneMoreWidth() float32 {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	return paneTextWidth(locales.More(), uikit.TextBody, 400) + 2*uikit.Scaled(uikit.ControlPaddingXSmall) + t.Space(uikit.SpaceXS) + uikit.DotSize
+	return paneTextWidth(locales.More(), uikit.TextBody, 400) + 2*uikit.Scaled(uikit.ControlPaddingXSmall) + uikit.SpaceXS + uikit.DotSize
 }
 
 // paneMenuWidth is the room the pane's own ⋯ takes at the row's end.
@@ -766,12 +752,11 @@ const paneMenuWidth = 45
 // paneFormatWidth is the room a body's format menu takes: its label, the
 // control's padding and its chevron.
 func (a *app) paneFormatWidth(side int) float32 {
-	c := ui.Current()
 	label, ok := a.bodyFormatShown(side)
 	if !ok {
 		return 0
 	}
-	return paneTextWidth(label, uikit.TextBody, 400) + 2*ui.Untrack(c.Theme).Space(uikit.SpaceM) + 14
+	return paneTextWidth(label, uikit.TextBody, 400) + 2*uikit.SpaceM + 14
 }
 
 // requestPaneTabs are the views the request pane's row starts with: Params
@@ -827,12 +812,12 @@ func paneLabelsAndCounts(views []paneView) ([]string, []string, []bool) {
 }
 
 // A direction label uses only spare room. It must never move a tab into More.
-func capturePaneLabel(t *ui.Theme, title string, icon *ui.SVG, spare float32) {
-	gap := t.Space(uikit.SpaceXS)
-	if spare < uikit.IconInline+gap+paneTitleWidth(title, false)+t.Space(uikit.SpaceM) {
+func capturePaneLabel(title string, icon *ui.SVG, spare float32) {
+	gap := uikit.SpaceXS
+	if spare < uikit.IconInline+gap+paneTitleWidth(title, false)+uikit.SpaceM {
 		return
 	}
-	ui.Row().Style(s.Align(s.Center), s.Gap(gap), s.NoShrink(true), s.MarginStart(t.Space(uikit.SpaceS))).Children(func() {
+	ui.Row().Style(s.Align(s.Center), s.Gap(gap), s.NoShrink(true), s.MarginStart(uikit.SpaceS)).Children(func() {
 		uikit.Glyph(icon)
 		uikit.BodyStrong(title).Style(s.SingleLine(true))
 	})
@@ -842,7 +827,7 @@ func capturePaneLabel(t *ui.Theme, title string, icon *ui.SVG, spare float32) {
 // shows. It starts with the full ordered row, keeps as many views as fit, and
 // puts the rest in More; the selected view always stays in the row. More is
 // hidden when nothing overflows, unless extra actions need it.
-func (a *app) requestPaneHeader(t *ui.Theme, selected *int, d *requestDocument, everything []paneView, tools paneTools) {
+func (a *app) requestPaneHeader(selected *int, d *requestDocument, everything []paneView, tools paneTools) {
 	before := *selected
 	all := everything
 	var baseExtra []action
@@ -870,7 +855,7 @@ func (a *app) requestPaneHeader(t *ui.Theme, selected *int, d *requestDocument, 
 	narrow := !a.inspectorBelowList() && width < uikit.WidthWide+uikit.WidthPicker-uikit.HeightControl &&
 		a.contentWidth() < 3*uikit.WidthWide+uikit.WidthField/2
 	if width > 0 && (narrow || paneRoomFor(width, "", false, coreLabels, coreCounts, coreDots, 0).left < 0) {
-		a.collapsedRequestTabs(t, selected, all, baseExtra, tools.format)
+		a.collapsedRequestTabs(selected, all, baseExtra, tools.format)
 		return
 	}
 	// The manager has its own entry at the row's end. Its words fit only
@@ -961,9 +946,9 @@ func (a *app) requestPaneHeader(t *ui.Theme, selected *int, d *requestDocument, 
 		changed()
 	})
 	uikit.PaneHeader(func() {
-		ui.Row().Style(s.Grow(1), s.Height(s.Fill), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Grow(1), s.Height(s.Fill), s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 			if selected == &a.inspect.tab[0] {
-				capturePaneLabel(t, locales.Request(), lucide.ArrowUpRight(), room.left)
+				capturePaneLabel(locales.Request(), lucide.ArrowUpRight(), room.left)
 			}
 			uikit.TabStrip(func() {
 				tabs := make([]uikit.Tab, len(labels))
@@ -977,7 +962,7 @@ func (a *app) requestPaneHeader(t *ui.Theme, selected *int, d *requestDocument, 
 		// Manage cookies and the row's menus are one unit at its end: the
 		// header's own 8-point gap is what separates that unit from the
 		// tabs, and 4 points is all there is inside it.
-		ui.Row().Style(s.NoShrink(true), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.NoShrink(true), s.Gap(uikit.SpaceXS), s.Align(s.Center)).Children(func() {
 			// One control, made once: the row's words or the 24-point icon,
 			// whichever the row has room for. Making one and then the other
 			// would leave both in the row, and only the second with a click.
@@ -995,7 +980,7 @@ func (a *app) requestPaneHeader(t *ui.Theme, selected *int, d *requestDocument, 
 				a.requestMoreMenu(selected, more, extra)
 			}
 			if showFormat {
-				a.bodyFormatMenu(t, tools.format)
+				a.bodyFormatMenu(tools.format)
 			}
 		})
 	})
@@ -1006,15 +991,13 @@ func (a *app) requestPaneHeader(t *ui.Theme, selected *int, d *requestDocument, 
 // fit, it becomes one select naming the tab on screen, so no protocol's
 // tabs are cut into a partial More.
 func protocolTabRow(selected *int, prefix string, labels []string, width float32) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	fit := width <= 0 || paneTabsWidth(labels, nil, nil, true)+2*t.Space(uikit.SpaceL) <= width
+	fit := width <= 0 || paneTabsWidth(labels, nil, nil, true)+2*uikit.SpaceL <= width
 	tab := bindField(selected)
-	start := t.Space(uikit.SpaceS)
+	start := uikit.SpaceS
 	if !fit {
-		start = t.Space(uikit.SpaceXS)
+		start = uikit.SpaceXS
 	}
-	ui.Row().Style(s.Height(uikit.HeightPageRow), s.NoShrink(true), s.Padding(0, uikit.PanelPadding, 0, start), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Height(uikit.HeightPageRow), s.NoShrink(true), s.Padding(0, uikit.PanelPadding, 0, start), s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 		if fit {
 			uikit.Tabs(tab, prefix, labels...).Style(s.Grow(1))
 			return
@@ -1046,7 +1029,7 @@ func paneMenuLabel(v paneView) string {
 // collapsedRequestTabs is the request row when its tabs do not fit: one select
 // naming the view on screen, with every view, its count and its content marker
 // in the menu. It replaces the partial More that used to cut the row.
-func (a *app) collapsedRequestTabs(t *ui.Theme, selected *int, views []paneView, extra []action, format int) {
+func (a *app) collapsedRequestTabs(selected *int, views []paneView, extra []action, format int) {
 	current := locales.Request()
 	for _, v := range views {
 		if v.view == *selected {
@@ -1054,7 +1037,7 @@ func (a *app) collapsedRequestTabs(t *ui.Theme, selected *int, views []paneView,
 			break
 		}
 	}
-	ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightPageRow), s.Padding(0, uikit.PageIconInset, 0, t.Space(uikit.SpaceXS)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightPageRow), s.Padding(0, uikit.PageIconInset, 0, uikit.SpaceXS), s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 		uikit.ToolbarSelect(current, func(m *ui.Menu) {
 			for _, v := range views {
 				m.Item(paneMenuLabel(v)).Checked(v.view == *selected).OnClick(func() {
@@ -1065,7 +1048,7 @@ func (a *app) collapsedRequestTabs(t *ui.Theme, selected *int, views []paneView,
 		}).Label(locales.RequestPaneName())
 		ui.Spacer()
 		if format >= 0 {
-			a.bodyFormatMenu(t, format)
+			a.bodyFormatMenu(format)
 		}
 		if len(extra) > 0 {
 			uikit.MoreMenu(locales.RequestPaneOptions(), func(m *ui.Menu) { actionMenu(m, extra) })
@@ -1421,22 +1404,22 @@ func statusMeaning(status int) string {
 
 // responseStatus draws the status between what the server sent and what new
 // requests get. label is what the pill prints.
-func (a *app) responseStatus(t *ui.Theme, sum responseSummary, label string) {
+func (a *app) responseStatus(sum responseSummary, label string) {
 	meaning := ""
 	if sum.status != 0 {
 		meaning = statusMeaning(sum.status)
 	}
-	sum.notes.status.before(t, uikit.Small[string])
+	sum.notes.status.before(uikit.Small[string])
 	a.resultMenu(uikit.ResponseStatus(sum.status, label, sum.title, meaning), sum.capture, "response.status")
 	if sum.notes.status.next != "" {
-		sum.notes.status.arrow(t, uikit.Small[string]).Style(s.NoShrink(true))
+		sum.notes.status.arrow(uikit.Small[string]).Style(s.NoShrink(true))
 	}
 }
 
-func (a *app) responseTime(t *ui.Theme, sum responseSummary, selected *int) {
+func (a *app) responseTime(sum responseSummary, selected *int) {
 	time := uikit.ResponseTime(sum.duration, sum.timing)
 	if sum.notes.delay.changed() {
-		time.Style(s.Background(changedFill(t)))
+		time.Style(s.Background(changedFill()))
 	}
 	a.resultMenu(time, sum.capture, delayPath)
 	time.Focusable().Role(ui.RoleLink).Style(s.Cursor(s.CursorPointer)).OnClick(act(func() {
@@ -1444,14 +1427,14 @@ func (a *app) responseTime(t *ui.Theme, sum responseSummary, selected *int) {
 		a.inspect.focus = 0
 	}))
 	if sum.notes.delay.next != "" {
-		sum.notes.delay.arrow(t, uikit.Small[string]).Style(s.NoShrink(true))
+		sum.notes.delay.arrow(uikit.Small[string]).Style(s.NoShrink(true))
 	}
 }
 
 // Include the gap to More. The tree omits wrap and find.
-func capturedToolsWidth(t *ui.Theme, shown, alternate string) float32 {
-	gap := t.Space(uikit.SpaceHair)
-	width := paneTextWidth(shown, uikit.Scaled(uikit.TextBody), 400) + uikit.IconInline + t.Space(uikit.SpaceCompact) + 2*t.Space(uikit.SpaceS) + 2*t.Space(uikit.SpaceXS)
+func capturedToolsWidth(shown, alternate string) float32 {
+	gap := uikit.SpaceHair
+	width := paneTextWidth(shown, uikit.Scaled(uikit.TextBody), 400) + uikit.IconInline + uikit.SpaceCompact + 2*uikit.SpaceS + 2*uikit.SpaceXS
 	if alternate != "" {
 		width += gap + paneTextWidth(alternate, uikit.Scaled(uikit.TextMeta), 400) + 2*uikit.Scaled(uikit.ControlPaddingXSmall)
 	}
@@ -1459,14 +1442,14 @@ func capturedToolsWidth(t *ui.Theme, shown, alternate string) float32 {
 	if shown == "JSON" {
 		buttons = 3
 	}
-	return width + float32(buttons)*(gap+uikit.HeightControlSmall) + t.Space(uikit.SpaceXS)
+	return width + float32(buttons)*(gap+uikit.HeightControlSmall) + uikit.SpaceXS
 }
 
 // responsePaneHeader draws the response pane's top bar: the body's view
 // switcher and the response tabs, then the status, duration and size, the
 // history action and the pane's ⋯. The body's own tools sit on a compact row
 // under it when the Body view is showing.
-func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary, more []action, tools paneTools) {
+func (a *app) responsePaneHeader(selected *int, sum responseSummary, more []action, tools paneTools) {
 	views := []paneView{{resViewBody, locales.Body(), "", false}}
 	if sum.checks != "" {
 		views = append(views, paneView{resViewTests, locales.Checks(), sum.checks, false})
@@ -1514,21 +1497,21 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 	showNetwork := hasStatus && width >= 620 && sum.network.HasAny()
 	statusSlot := float32(0)
 	if hasStatus {
-		statusSlot = float32(84 + t.Space(uikit.SpaceM))
+		statusSlot = float32(84 + uikit.SpaceM)
 	}
 	if showTime && compactTime {
 		// Trade the reason phrase for the duration without displacing a tab.
-		statusSlot = uikit.ResponseStatusWidth(strconv.Itoa(sum.status)) + paneTextWidth(sum.duration, uikit.TextSmall, 400) + t.Space(uikit.SpaceM) + t.Space(uikit.SpaceS)
+		statusSlot = uikit.ResponseStatusWidth(strconv.Itoa(sum.status)) + paneTextWidth(sum.duration, uikit.TextSmall, 400) + uikit.SpaceM + uikit.SpaceS
 	} else if showTime {
 		statusSlot += 72
 	}
 	noteWidth := func(n valueNote) float32 {
 		width := float32(0)
 		if n.was != "" {
-			width += paneTextWidth(n.was, uikit.TextSmall, 400) + t.Space(uikit.SpaceS)
+			width += paneTextWidth(n.was, uikit.TextSmall, 400) + uikit.SpaceS
 		}
 		if n.next != "" {
-			width += paneTextWidth("→ "+n.next, uikit.TextSmall, 400) + t.Space(uikit.SpaceS)
+			width += paneTextWidth("→ "+n.next, uikit.TextSmall, 400) + uikit.SpaceS
 		}
 		return width
 	}
@@ -1547,9 +1530,9 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 	// Fit the tools before considering optional Raw. Never evict a regular
 	// tab or count to save the second row.
 	if tools.bodyWidth > 0 {
-		need := paneTabsWidth(paneLabels(views), paneCounts(views), nil, true) + tools.bodyWidth + statusSlot + uikit.HeightRowAction + 2*t.Space(uikit.SpaceL) + t.Space(uikit.SpaceM)
+		need := paneTabsWidth(paneLabels(views), paneCounts(views), nil, true) + tools.bodyWidth + statusSlot + uikit.HeightRowAction + 2*uikit.SpaceL + uikit.SpaceM
 		if hasStatus {
-			need += t.Space(uikit.SpaceM)
+			need += uikit.SpaceM
 		}
 		if need > width {
 			tools.bodyWidth = 0
@@ -1565,12 +1548,12 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 		labels, counts = append(labels, locales.Raw()), append(counts, "")
 		reserve := statusSlot + paneMenuWidth + tools.bodyWidth
 		if tools.draw != nil {
-			reserve += uikit.HeightControlSmall + t.Space(uikit.SpaceM)
+			reserve += uikit.HeightControlSmall + uikit.SpaceM
 		}
 		if len(tools.saveResponse) > 0 {
 			reserve += saveResponseWidth()
 		}
-		limit := width - 2*t.Space(uikit.SpaceL) - reserve - 2*t.Space(uikit.SpaceM)
+		limit := width - 2*uikit.SpaceL - reserve - 2*uikit.SpaceM
 		if paneTabsWidth(labels, counts, nil, true) <= limit {
 			views = append(views, paneView{resViewRaw, locales.Raw(), "", false})
 		}
@@ -1592,11 +1575,11 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 		labels, counts := paneLabels(views), paneCounts(views)
 		history := float32(0)
 		if tools.draw != nil {
-			history = uikit.HeightControlSmall + t.Space(uikit.SpaceM)
+			history = uikit.HeightControlSmall + uikit.SpaceM
 		}
 		fits := func(save float32, counts []string) bool {
-			need := 2*t.Space(uikit.SpaceL) + paneTabsWidth(labels, counts, nil, true) +
-				statusSlot + save + history + paneMenuWidth + 2*t.Space(uikit.SpaceM)
+			need := 2*uikit.SpaceL + paneTabsWidth(labels, counts, nil, true) +
+				statusSlot + save + history + paneMenuWidth + 2*uikit.SpaceM
 			return width <= 0 || need <= width
 		}
 		switch {
@@ -1615,19 +1598,19 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 	trailing := uikit.HeightRowAction + extraTrailing
 	if inline && !hasStatus {
 		// The status has moved up: there is only one gap after the strip.
-		trailing -= t.Space(uikit.SpaceM)
+		trailing -= uikit.SpaceM
 	}
 	if tools.draw != nil {
-		trailing += uikit.HeightControlSmall + t.Space(uikit.SpaceXS)
+		trailing += uikit.HeightControlSmall + uikit.SpaceXS
 	}
 	if width > 0 {
 		// A failed check is a result, not a size. Reserve its count before
 		// deciding which views need to move into the overflow menu.
-		limit := width - 2*t.Space(uikit.SpaceL) - statusSlot - trailing - 2*t.Space(uikit.SpaceM)
+		limit := width - 2*uikit.SpaceL - statusSlot - trailing - 2*uikit.SpaceM
 		for len(views) > 1 {
 			minimum := paneTabsWidth(paneLabels(views), nil, nil, true)
 			if sum.checks != "" && slices.ContainsFunc(views, func(v paneView) bool { return v.view == resViewTests }) {
-				minimum += t.Space(uikit.SpaceXS) + paneCountWidth(sum.checks)
+				minimum += uikit.SpaceXS + paneCountWidth(sum.checks)
 			}
 			if minimum <= limit {
 				break
@@ -1659,7 +1642,7 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 	shown := slices.IndexFunc(views, func(v paneView) bool { return v.view == before })
 	labels := paneLabels(views)
 	counts := paneCounts(views)
-	limit := width - 2*t.Space(uikit.SpaceL) - statusSlot - trailing - 2*t.Space(uikit.SpaceM)
+	limit := width - 2*uikit.SpaceL - statusSlot - trailing - 2*uikit.SpaceM
 	if width > 0 && paneTabsWidth(labels, counts, nil, true) > limit {
 		for i, view := range views {
 			if view.view != resViewTests {
@@ -1688,9 +1671,9 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 	// thing, as the hover card still carries the whole sentence.
 	statusTitle := sum.title
 	if sum.title != "" && sum.status != 0 {
-		fullSlot := uikit.ResponseStatusWidth(sum.title) + t.Space(uikit.SpaceM) + noteWidth(sum.notes.status)
+		fullSlot := uikit.ResponseStatusWidth(sum.title) + uikit.SpaceM + noteWidth(sum.notes.status)
 		if compactTime && showTime {
-			fullSlot += statusSlot - uikit.ResponseStatusWidth(strconv.Itoa(sum.status)) - t.Space(uikit.SpaceM) - noteWidth(sum.notes.status)
+			fullSlot += statusSlot - uikit.ResponseStatusWidth(strconv.Itoa(sum.status)) - uikit.SpaceM - noteWidth(sum.notes.status)
 		}
 		switch {
 		case fullSlot <= statusSlot:
@@ -1714,7 +1697,7 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 	uikit.PaneHeader(func() {
 		if captured && !sum.limited {
 			spare := limit - paneTabsWidth(labels, counts, nil, true)
-			capturePaneLabel(t, locales.Response(), lucide.ArrowDownLeft(), spare)
+			capturePaneLabel(locales.Response(), lucide.ArrowDownLeft(), spare)
 		}
 		uikit.TabStrip(func() {
 			tabs := make([]uikit.Tab, len(labels))
@@ -1729,9 +1712,9 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 			// response bar does: the status, the time, the size and the network
 			// are one group, and each says more on hover. The slot includes
 			// the air before the pane's ⋯, so the status never touches it.
-			status := ui.Row().Style(s.Width(statusSlot), s.NoShrink(true), s.Align(s.Center), s.Justify(s.End), s.PaddingEnd(t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceS))).Label(locales.ResponseResult())
+			status := ui.Row().Style(s.Width(statusSlot), s.NoShrink(true), s.Align(s.Center), s.Justify(s.End), s.PaddingEnd(uikit.SpaceM), s.Gap(uikit.SpaceS)).Label(locales.ResponseResult())
 			status.Children(func() {
-				a.responseStatus(t, sum, statusTitle)
+				a.responseStatus(sum, statusTitle)
 				sep := func() {
 					ui.Text("·").Style(s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 				}
@@ -1739,7 +1722,7 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 					if !compactTime {
 						sep()
 					}
-					a.responseTime(t, sum, selected)
+					a.responseTime(sum, selected)
 				}
 				if showSize {
 					sep()
@@ -1759,9 +1742,9 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 		// The row's own actions close the header: 16 from the response group
 		// (the pane header's 8 and the group's 8 of trailing air), and 4
 		// between the actions themselves.
-		ui.Row().Style(s.NoShrink(true), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		ui.Row().Style(s.NoShrink(true), s.Align(s.Center), s.Gap(uikit.SpaceXS)).Children(func() {
 			if inline {
-				ui.Row().Style(s.Gap(t.Space(uikit.SpaceHair)), s.Align(s.Center)).Children(func() {
+				ui.Row().Style(s.Gap(uikit.SpaceHair), s.Align(s.Center)).Children(func() {
 					tools.view(false)
 					tools.body()
 				})
@@ -1788,7 +1771,7 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 			}
 			items = append(head, items...)
 			if len(tools.saveResponse) > 0 && len(saveOverflow) == 0 {
-				saveResponseButton(t, tools.saveResponseBuild, saveCompact)
+				saveResponseButton(tools.saveResponseBuild, saveCompact)
 			}
 			items = append(saveOverflow, items...)
 			if len(items) > 0 {
@@ -1799,11 +1782,11 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 	// The body's tools belong to the body view alone.
 	if !inline && before == resViewBody && (tools.view != nil || tools.body != nil) {
 		// The code starts level with the request's beside it.
-		bottom := t.Space(uikit.SpaceM)
+		bottom := uikit.SpaceM
 		if tools.reading {
 			bottom = 0
 		}
-		ui.Row().Style(s.Height(uikit.HeightTabs), s.NoShrink(true), s.Width(s.Fill), s.Margin(0, 0, bottom, 0), s.Padding(0, t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceS)), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Height(uikit.HeightTabs), s.NoShrink(true), s.Width(s.Fill), s.Margin(0, 0, bottom, 0), s.Padding(0, uikit.SpaceM, 0, uikit.SpaceS), s.Gap(uikit.SpaceS), s.Align(s.Center)).Children(func() {
 			if tools.view != nil {
 				tools.view(compactView)
 			}
@@ -1991,9 +1974,9 @@ func (a *app) saveResponseActions(d *requestDocument, outcome string) []action {
 
 // saveResponseButton is the response header's Save Response ▾: the two save
 // commands behind one menu, before the pane's ⋯.
-func saveResponseButton(t *ui.Theme, items func() []action, compact bool) {
+func saveResponseButton(items func() []action, compact bool) {
 	b := uikit.ToolbarButton(locales.SaveResponse(), locales.SaveResponse(), false).
-		Style(s.Height(uikit.HeightControlSmall), s.Padding(0, t.Space(uikit.SpaceXS)), s.Gap(t.Space(uikit.SpaceHair)), s.Radius(uikit.RadiusInner), s.NoShrink(true))
+		Style(s.Height(uikit.HeightControlSmall), s.Padding(0, uikit.SpaceXS), s.Gap(uikit.SpaceHair), s.Radius(uikit.RadiusInner), s.NoShrink(true))
 	b.Children(func() {
 		if compact {
 			ui.Icon(saveIcon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.TextMuted))
@@ -2067,13 +2050,13 @@ func (a *app) bodyFormatShown(side int) (string, bool) {
 }
 
 // bodyFormatMenu shows and chooses the representation of one side's body.
-func (a *app) bodyFormatMenu(t *ui.Theme, side int) {
-	a.bodyFormatView(t, side, false)
+func (a *app) bodyFormatMenu(side int) {
+	a.bodyFormatView(side, false)
 }
 
 // bodyFormatView is the body's view switcher. Compact keeps only its icon and
 // chevron, for a narrow row where the label would push the tabs off.
-func (a *app) bodyFormatView(t *ui.Theme, side int, compact bool) {
+func (a *app) bodyFormatView(side int, compact bool) {
 	shown, ok := a.bodyFormatShown(side)
 	if !ok {
 		return
@@ -2169,8 +2152,8 @@ func bodyFormatLabel(side int) string {
 }
 
 // inspectorPaneBar names an exchange-wide view and gives the way back.
-func (a *app) inspectorPaneBar(t *ui.Theme, title, note string) {
-	ui.Row().Style(s.Height(uikit.HeightTabs), s.NoShrink(true), s.Padding(0, uikit.PanelPadding, 0, pageControlInset), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+func (a *app) inspectorPaneBar(title, note string) {
+	ui.Row().Style(s.Height(uikit.HeightTabs), s.NoShrink(true), s.Padding(0, uikit.PanelPadding, 0, pageControlInset), s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 		uikit.IconButton(locales.BackToRequestAndResponse(), locales.RequestAndResponse(), backIcon).OnClick(act(func() {
 			a.inspect.pane = inspectorSplit
 		}))
@@ -2182,8 +2165,6 @@ func (a *app) inspectorPaneBar(t *ui.Theme, title, note string) {
 
 // headersSide lists one side's start line and headers.
 func (a *app) headersSide(f flow, side int, links func(string, string, int, *ui.Menu), reading bool) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	revealed := ui.NewSignal(a.inspect.reveal[side])
 	ui.Watch(revealed.Get, func(value, before bool) {
 		if value == before {
@@ -2210,15 +2191,15 @@ func (a *app) headersSide(f flow, side int, links func(string, string, int, *ui.
 	// follow the eye, so the body is made again when it flips.
 	ui.DynamicOn(derive(func() bool { return a.inspect.reveal[side] }).Get, func(shown bool) {
 		ui.Column().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
-			row := ui.Row().Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center))
+			row := ui.Row().Style(s.Padding(uikit.SpaceM, uikit.SpaceL), s.Gap(uikit.SpaceM), s.Align(s.Center))
 			if reading {
-				row.Style(s.Height(uikit.HeightControl), s.Padding(0, t.Space(uikit.SpaceL)), s.NoShrink(true))
+				row.Style(s.Height(uikit.HeightControl), s.Padding(0, uikit.SpaceL), s.NoShrink(true))
 			}
 			row.Children(func() {
 				// The response pane names its status already; the request's start
 				// line is the one thing the row adds.
 				if side == 1 {
-					ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center), s.Grow(1), s.MinWidth(0)).Children(func() {
+					ui.Row().Style(s.Gap(uikit.SpaceXS), s.Align(s.Center), s.Grow(1), s.MinWidth(0)).Children(func() {
 						label := uikit.Mono(line).Style(s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Shrink(1)).Selectable()
 						uikit.Tip(label, strings.TrimSpace(line+"\n"+note))
 						a.unicodeMarker("request-line", f.path, false)
@@ -2250,9 +2231,9 @@ func (a *app) headersSide(f flow, side int, links func(string, string, int, *ui.
 			ui.ScrollView().TrackScroll(a.headerScroll[side]).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
 				if len(headers) == 0 {
 					if raw == "" {
-						uikit.Hint(locales.NoHeadersRecorded()).Style(s.Padding(t.Space(uikit.SpaceL)))
+						uikit.Hint(locales.NoHeadersRecorded()).Style(s.Padding(uikit.SpaceL))
 					} else {
-						ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Padding(t.Space(uikit.SpaceL)), s.Align(s.Start)).Children(func() {
+						ui.Row().Style(s.Gap(uikit.SpaceXS), s.Padding(uikit.SpaceL), s.Align(s.Start)).Children(func() {
 							uikit.DataBody(raw).Style(s.TextColor(s.Palette.Text), s.Shrink(1)).Selectable()
 							a.unicodeMarker(fmt.Sprintf("raw-block-%d", side), raw, false)
 						})
@@ -2262,15 +2243,15 @@ func (a *app) headersSide(f flow, side int, links func(string, string, int, *ui.
 				context.capture = &f
 				a.headerTable(headers, context, shown, fmt.Sprintf("capture-%d", side), []string{sourceResponseHeader, sourceRequestHeader}[side], links)
 				if len(trailers) > 0 {
-					uikit.Label(locales.Trailers()).Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXS)), s.Width(s.Fill))
+					uikit.Label(locales.Trailers()).Style(s.Padding(uikit.SpaceM, uikit.SpaceL, uikit.SpaceXS), s.Width(s.Fill))
 					for _, key := range slices.Sorted(maps.Keys(trailers)) {
 						value := strings.Join(trailers[key], "\n")
 						uikit.KVRow(func() {
-							ui.Row().Style(s.Width(124), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Start)).Children(func() {
+							ui.Row().Style(s.Width(124), s.Gap(uikit.SpaceXS), s.Align(s.Start)).Children(func() {
 								uikit.Hint(key).Style(s.Font(uikit.FontMono), s.SingleLine(true), s.Shrink(1))
 								a.unicodeMarker(fmt.Sprintf("trailer-%d-key-%s", side, key), key, false)
 							})
-							ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Start)).Children(func() {
+							ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(uikit.SpaceXS), s.Align(s.Start)).Children(func() {
 								uikit.DataBody(value).Style(s.TextColor(s.Palette.Text), s.Grow(1), s.MinWidth(0)).Selectable()
 								a.unicodeMarker(fmt.Sprintf("trailer-%d-value-%s", side, key), value, false)
 							})
@@ -2323,8 +2304,6 @@ func (h capturedHeader) unmasked() string {
 // credential headers. A source enables the filter menu; only captured
 // values open a rewrite draft. The caller owns the scroll around it.
 func (a *app) headerTable(headers http.Header, context headerContext, reveal bool, prefix, source string, links func(string, string, int, *ui.Menu)) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	rows := make([]capturedHeader, 0, len(headers))
 	menu := func(el ui.Element, r capturedHeader) {
 		if source == "" {
@@ -2393,7 +2372,7 @@ func (a *app) headerTable(headers http.Header, context headerContext, reveal boo
 				Title: locales.Key(), Grow: 1,
 				Cell: func(row int, _, _ ui.Element) {
 					r := rows[row]
-					ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Start)).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Gap(uikit.SpaceXS), s.Align(s.Start)).Children(func() {
 						key := uikit.Body(r.key).Style(s.TextColor(s.Palette.Text), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0), s.Shrink(1)).Selectable()
 						key = context.tip(key, r.key, r.value)
 						menu(key, r)
@@ -2405,10 +2384,10 @@ func (a *app) headerTable(headers http.Header, context headerContext, reveal boo
 				Title: locales.Value(), Grow: 2,
 				Cell: func(row int, _, _ ui.Element) {
 					r := rows[row]
-					ui.Row().Style(s.Width(s.Fill), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Start)).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.MinWidth(0), s.Gap(uikit.SpaceM), s.Align(s.Start)).Children(func() {
 						ui.DynamicOn(noted, func(string) {
 							note := notes[context.rewritePath(r.key)]
-							note.before(t, uikit.Body[string])
+							note.before(uikit.Body[string])
 							value := uikit.Body(r.value).Style(s.TextColor(s.Palette.Text), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0), s.Shrink(1)).Selectable()
 							if !r.masked {
 								value = uikit.Tip(value, r.raw)
@@ -2419,9 +2398,9 @@ func (a *app) headerTable(headers http.Header, context headerContext, reveal boo
 								return
 							}
 							if note.changed() {
-								value.Style(s.Background(changedFill(t)))
+								value.Style(s.Background(changedFill()))
 							}
-							note.after(t, uikit.Body[string])
+							note.after(uikit.Body[string])
 							ui.Spacer()
 						})
 						a.unicodeMarker(fmt.Sprintf("%s-value-%s-%d", prefix, r.key, row+1), r.raw, r.masked)
@@ -2432,17 +2411,15 @@ func (a *app) headerTable(headers http.Header, context headerContext, reveal boo
 				},
 			},
 		},
-	}).Style(s.Padding(0, t.Space(uikit.SpaceL)))
+	}).Style(s.Padding(0, uikit.SpaceL))
 }
 
 // paramsSide shows the query the request carried, which the URL keeps
 // verbatim, so nobody has to read percent escapes by eye.
 func (a *app) paramsSide(f flow) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	parsed, err := url.Parse(cmp.Or(f.url, f.scheme+"://"+f.host+f.path))
 	if err != nil || len(parsed.Query()) == 0 {
-		uikit.Hint(locales.NoQueryParametersInThis()).Style(s.Padding(t.Space(uikit.SpaceXL)))
+		uikit.Hint(locales.NoQueryParametersInThis()).Style(s.Padding(uikit.SpaceXL))
 		return
 	}
 	query := parsed.Query()
@@ -2469,14 +2446,14 @@ func (a *app) paramsSide(f flow) {
 					})
 				}
 				uikit.KVRow(func() {
-					ui.Row().Style(s.Width(uikit.WidthPicker), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Start)).Children(func() {
+					ui.Row().Style(s.Width(uikit.WidthPicker), s.Gap(uikit.SpaceXS), s.Align(s.Start)).Children(func() {
 						menu(uikit.Hint(key).Style(s.Font(uikit.FontMono), s.SingleLine(true), s.Shrink(1)).Selectable())
 						a.unicodeMarker(fmt.Sprintf("query-%s-key-%d", key, i), key, false)
 					})
-					ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Start)).Children(func() {
+					ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(uikit.SpaceM), s.Align(s.Start)).Children(func() {
 						ui.DynamicOn(noted, func(string) {
 							note := notes[path]
-							note.before(t, uikit.DataBody[string])
+							note.before(uikit.DataBody[string])
 							text := uikit.DataBody(value).Style(s.TextColor(s.Palette.Text), s.MinWidth(0), s.Shrink(1)).Selectable()
 							menu(text)
 							if note == (valueNote{}) {
@@ -2484,9 +2461,9 @@ func (a *app) paramsSide(f flow) {
 								return
 							}
 							if note.changed() {
-								text.Style(s.Background(changedFill(t)))
+								text.Style(s.Background(changedFill()))
 							}
-							note.after(t, uikit.DataBody[string])
+							note.after(uikit.DataBody[string])
 							ui.Spacer()
 						})
 						a.unicodeMarker(fmt.Sprintf("query-%s-value-%d", key, i), value, false)
@@ -2502,12 +2479,11 @@ func (a *app) paramsSide(f flow) {
 // interpretation.
 func (a *app) rawSide(f flow, side int) {
 	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	if a.rawEditor[side] == nil {
 		buf := editor.NewBuffer(a.rawText[side])
 		a.rawEditor[side] = &editor.State{Buffer: buf, ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.RawMessage()}
 	}
-	ui.Row().Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Padding(uikit.SpaceM, uikit.SpaceL), s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 		uikit.Meta(locales.AsSentAndReceivedCapture()).Style(s.Grow(1))
 		uikit.SecondaryButton(locales.CopyRaw()).Disabled(a.rawText[side] == "").OnClick(act(func() {
 			c.WriteClipboard(a.rawText[side])
@@ -2522,13 +2498,11 @@ func (a *app) rawSide(f flow, side int) {
 // diffPane compares the previous response for the same method and URL with
 // the one captured now.
 func (a *app) diffPane(f flow) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	if !a.diffBaseline {
-		uikit.Hint(locales.NoPreviousResponseForThis()).Style(s.Padding(t.Space(uikit.SpaceXL)))
+		uikit.Hint(locales.NoPreviousResponseForThis()).Style(s.Padding(uikit.SpaceXL))
 		return
 	}
-	ui.Row().Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
+	ui.Row().Style(s.Padding(uikit.SpaceM, uikit.SpaceL)).Children(func() {
 		uikit.Meta(locales.PreviousResponseLeft()).Style(s.Grow(1))
 		uikit.Meta(locales.CurrentResponseRight()).Style(s.Grow(1))
 	})

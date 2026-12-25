@@ -21,10 +21,10 @@ import (
 // is refused rather than truncated into a misleading collection.
 const maxURLImport = 32 << 20
 
-func (a *app) urlImportPanel(t *ui.Theme, d *importDrafts, preview *ui.Signal[*importPlan]) {
+func (a *app) urlImportPanel(d *importDrafts, preview *ui.Signal[*importPlan]) {
 	problem, busy := ui.NewSignal(""), ui.NewSignal(false)
 	load := a.previewLoader(locales.Url(), busy, problem, preview, nil)
-	uikit.PaneScroll().Style(s.MinHeight(0), s.Grow(1), s.Gap(t.Space(uikit.SpaceXL))).Children(func() {
+	uikit.PaneScroll().Style(s.MinHeight(0), s.Grow(1), s.Gap(uikit.SpaceXL)).Children(func() {
 		uikit.Hint(locales.ImportUrlHint())
 		uikit.FormRow(locales.Url(), "", problem.Get, func() {
 			uikit.Input(d.url).Placeholder("https://example.com/collection.json").Disabled(busy.Get).OnChange(func() { problem.Set("") }).

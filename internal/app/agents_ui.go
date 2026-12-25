@@ -76,7 +76,7 @@ type mcpConfig struct {
 	Servers map[string]mcpServerConfig `json:"mcpServers"`
 }
 
-func (a *app) agentsSettings(t *ui.Theme) {
+func (a *app) agentsSettings() {
 	uikit.SettingsCardPage(locales.AiAgents(), locales.AiAgentsHint(), func() {
 		uikit.SettingsCard(locales.LocalAutomation(), func() {
 			a.settingRow("general.localControl", locales.AllowAgentsToControl(), func() ui.Element {
@@ -107,8 +107,8 @@ func (a *app) agentsSettings(t *ui.Theme) {
 				})
 			})
 		})
-		a.agentsMCPSettings(t)
-		a.agentsTerminalSettings(t)
+		a.agentsMCPSettings()
+		a.agentsTerminalSettings()
 		ui.Row().Children(func() {
 			c := ui.Current()
 			uikit.LinkButton(locales.LearnMore()).OnClick(act(func() {
@@ -169,7 +169,7 @@ type executableKey struct {
 	found bool
 }
 
-func (a *app) agentsMCPSettings(t *ui.Theme) {
+func (a *app) agentsMCPSettings() {
 	uikit.SettingsCard(locales.McpServer(), func() {
 		ui.DynamicOn(derive(func() executableKey {
 			path, found := a.mcpExecutable()
@@ -183,7 +183,7 @@ func (a *app) agentsMCPSettings(t *ui.Theme) {
 					uikit.CodeBlock("go build -o bin/"+brand.MCPName+" ./cmd/"+brand.MCPName, nil, nil)
 				}
 				if !key.found {
-					ui.Row().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					ui.Row().Style(s.Gap(uikit.SpaceM)).Children(func() {
 						uikit.LinkButton(locales.CheckAgain()).OnClick(act(func() { a.agents.mcpChecked = false }))
 						c := ui.Current()
 						uikit.LinkButton(locales.DownloadRelease()).OnClick(act(func() {
@@ -196,7 +196,7 @@ func (a *app) agentsMCPSettings(t *ui.Theme) {
 		uikit.SettingsCardBlock(locales.McpClient(), "", func() {
 			// Access first, then the client: the reader chooses what the
 			// snippet may do before choosing where it goes.
-			ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			ui.Column().Style(s.Gap(uikit.SpaceXS)).Children(func() {
 				uikit.Hint(locales.AgentSnippetRestartHint())
 				allowWrite := bindField(&a.agents.allowWrite)
 				ui.Watch(allowWrite.Get, func(v, _ bool) {
@@ -339,7 +339,7 @@ type agentSkillKey struct {
 	installable bool
 }
 
-func (a *app) agentsTerminalSettings(t *ui.Theme) {
+func (a *app) agentsTerminalSettings() {
 	windows := runtime.GOOS == "windows"
 	uikit.SettingsCard(locales.CaptureAgentCommands(), func() {
 		ui.DynamicOn(derive(func() executableKey {
@@ -351,7 +351,7 @@ func (a *app) agentsTerminalSettings(t *ui.Theme) {
 				if !key.found {
 					uikit.Hint(locales.CliExecutableMissing())
 					uikit.CodeBlock("go build -o bin/"+brand.CLIName+" ./cmd/"+brand.CLIName, nil, nil)
-					ui.Row().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					ui.Row().Style(s.Gap(uikit.SpaceM)).Children(func() {
 						uikit.LinkButton(locales.CheckAgain()).OnClick(act(func() { a.agents.cliChecked = false }))
 						c := ui.Current()
 						uikit.LinkButton(locales.DownloadRelease()).OnClick(act(func() {

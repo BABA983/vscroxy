@@ -121,9 +121,7 @@ func (s *experimentWorkbench) includes(r experimentRecord) bool {
 }
 
 func (a *app) debugDrafts() {
-	c := ui.Current()
 	x := &a.experiments
-	t := ui.Untrack(c.Theme)
 	ui.Show(observeValue(func() bool { return x.scope == nil }), func() {
 		ui.Show(observeValue(func() bool { return x.draftKey != "" || x.assetID != "" }), func() {
 			uikit.Meta(locales.OnlyRunsLinkedToThis())
@@ -136,7 +134,7 @@ func (a *app) debugDrafts() {
 		uikit.Meta(locales.OnlyExplicitlyLinkedDraftsAnd())
 		// The column's own padding does not reach a stretched control, so the
 		// buttons keep the text's edges instead of the panel's.
-		inset := t.Space(uikit.SpaceXS)
+		inset := uikit.SpaceXS
 		uikit.SecondaryButton(locales.InspectSourceCapture()).Style(style.Margin(0, inset)).
 			Disabled(derive(func() bool { return a.sourceCaptureIndex() < 0 }).Get).
 			OnClick(act(func() {
@@ -153,7 +151,7 @@ func (a *app) debugDrafts() {
 		}))
 		// A section is a heading and its space, not a rule: the column is one
 		// surface, and a line under a sentence reads as an underline on it.
-		uikit.Body(locales.OpenDrafts()).Style(style.FontWeight(style.Weight(500)), style.Padding(t.Space(uikit.SpaceS), 0, 0, 0))
+		uikit.Body(locales.OpenDrafts()).Style(style.FontWeight(style.Weight(500)), style.Padding(uikit.SpaceS, 0, 0, 0))
 		drafts := collectionValues(func() []*requestDocument {
 			var linked []*requestDocument
 			for _, d := range a.documents {
@@ -174,7 +172,7 @@ func (a *app) debugDrafts() {
 					d.urlInput.Focus()
 				}))
 		})
-		uikit.Body(locales.History()).Style(style.FontWeight(style.Weight(500)), style.Padding(t.Space(uikit.SpaceS), 0, 0, 0))
+		uikit.Body(locales.History()).Style(style.FontWeight(style.Weight(500)), style.Padding(uikit.SpaceS, 0, 0, 0))
 	})
 }
 

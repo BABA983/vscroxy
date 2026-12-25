@@ -37,10 +37,10 @@ func (a *app) openRunReport() {
 	a.openPageTab(pageRunReport, tabOpen{})
 }
 
-func (a *app) runReportView(t *ui.Theme) {
+func (a *app) runReportView() {
 	r := &a.runner
-	ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
-		ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(uikit.SpaceXL), style.Gap(uikit.SpaceL)).Children(func() {
+		ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceM)).Children(func() {
 			uikit.Heading(locales.RunReport())
 			ui.Box().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 				ui.DynamicOn(observeValue(func() int { return len(r.history) }).Get, func(n int) {
@@ -49,7 +49,7 @@ func (a *app) runReportView(t *ui.Theme) {
 					}
 				})
 			})
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Disabled(observeValue(func() bool { return r.running || len(r.history) == 0 }).Get).Children(func() {
+			ui.Row().Style(style.Gap(uikit.SpaceM)).Disabled(observeValue(func() bool { return r.running || len(r.history) == 0 }).Get).Children(func() {
 				uikit.Tip(uikit.SecondaryButton(locales.ExportHtml()), locales.RunnerExportScope()).OnClick(func() { a.exportRunReport(locales.ExportHtml(), "html", r.report.HTML) })
 				uikit.Tip(uikit.SecondaryButton(locales.ExportRunJSON()), locales.RunnerExportScope()).OnClick(func() { a.exportRunReport(locales.ExportRunJSON(), "json", r.report.JSON) })
 				uikit.Tip(uikit.SecondaryButton(locales.ExportRunJUnit()), locales.RunnerExportScope()).OnClick(func() { a.exportRunReport(locales.ExportRunJUnit(), "xml", r.report.JUnit) })
@@ -65,7 +65,7 @@ func (a *app) runReportView(t *ui.Theme) {
 			uikit.EmptyState(locales.RunningCollection(), locales.CompletedRequestsWillAppearHere(), nil)
 		}, func() {
 			tab := ui.NewSignal(0)
-			ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+			ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceL)).Children(func() {
 				uikit.Tabs(tab, "", locales.Overview(), locales.ReportTrends(), locales.ReportPerformance(), locales.ReportManage())
 				ui.Show(derive(func() bool {
 					i, err := strconv.Atoi(r.viewKey)
@@ -77,12 +77,12 @@ func (a *app) runReportView(t *ui.Theme) {
 			ui.DynamicOn(observeValue(func() int { return len(r.history) }).Get, func(_ int) {
 				ui.DynamicOn(tab.Get, func(section int) {
 					if section == 3 {
-						a.manageReports(t, tab)
+						a.manageReports(tab)
 						return
 					}
 					ui.DynamicOn(observeField(&r.viewKey).Get, func(_ string) {
 						if section == 1 {
-							r.reportTrends(t)
+							r.reportTrends()
 							return
 						}
 						if len(r.report.Results) == 0 {
@@ -90,10 +90,10 @@ func (a *app) runReportView(t *ui.Theme) {
 							return
 						}
 						if section == 2 {
-							reportPerformance(t, r.report.Results)
+							reportPerformance(r.report.Results)
 							return
 						}
-						a.reportResults(t, r.report, r.rows)
+						a.reportResults(r.report, r.rows)
 					})
 				})
 			})
@@ -101,7 +101,7 @@ func (a *app) runReportView(t *ui.Theme) {
 	})
 }
 
-func (a *app) manageReports(t *ui.Theme, tab *ui.Signal[int]) {
+func (a *app) manageReports(tab *ui.Signal[int]) {
 	r := &a.runner
 	limit := ui.NewSignal(strconv.Itoa(cmp.Or(r.reportLimit, defaultPastRuns)))
 	confirm := ui.NewSignal(false)
@@ -123,7 +123,7 @@ func (a *app) manageReports(t *ui.Theme, tab *ui.Signal[int]) {
 	}
 	uikit.ConfirmDialog(confirm, func() uikit.ConfirmOptions { return options })
 	n := len(r.history)
-	ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceM)).Children(func() {
 		uikit.BodyStrong(locales.ReportKeep())
 		uikit.Select(limit, []string{"5", "10", "20", "50"}).Label(locales.ReportKeep()).Style(style.Width(3 * uikit.HeightRow))
 		uikit.PrimaryButton(locales.Apply()).Disabled(derive(func() bool { return limit.Get() == strconv.Itoa(cmp.Or(r.reportLimit, defaultPastRuns)) }).Get).OnClick(func() {
@@ -145,7 +145,7 @@ func (a *app) manageReports(t *ui.Theme, tab *ui.Signal[int]) {
 	}
 	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
 		for i, run := range slices.Backward(r.history) {
-			ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceL)), style.Padding(t.Space(uikit.SpaceM)), style.BorderColor(uikit.P.Border), style.BorderWidth(0, 0, uikit.HairlineWidth, 0)).Children(func() {
+			ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceL), style.Padding(uikit.SpaceM), style.BorderColor(uikit.P.Border), style.BorderWidth(0, 0, uikit.HairlineWidth, 0)).Children(func() {
 				ui.Show(derive(func() bool { return r.viewKey == strconv.Itoa(i) }).Get, func() { uikit.Badge(locales.Current(), uikit.P.Primary) })
 				uikit.Body(run.label).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
 				uikit.Meta(reportTime(run.report.DurationMillis))
@@ -158,14 +158,14 @@ func (a *app) manageReports(t *ui.Theme, tab *ui.Signal[int]) {
 
 type reportCounts struct{ passed, failed, skipped int }
 
-func overviewSection(t *ui.Theme, title string) {
-	uikit.BodyStrong(title).Style(style.Margin(t.Space(uikit.SpaceXS), 0, 0, 0))
+func overviewSection(title string) {
+	uikit.BodyStrong(title).Style(style.Margin(uikit.SpaceXS, 0, 0, 0))
 }
 
-func (n reportCounts) distribution(t *ui.Theme, title string) {
-	chartPanel(t).Style(style.Basis(0)).Children(func() {
+func (n reportCounts) distribution(title string) {
+	chartPanel().Style(style.Basis(0)).Children(func() {
 		uikit.BodyStrong(title)
-		distributionRing(t, title, []chartPart{
+		distributionRing(title, []chartPart{
 			{locales.ReportPassed(), n.passed, style.Palette.Success},
 			{locales.Failed(), n.failed, style.Palette.Danger},
 			{locales.ReportSkipped(), n.skipped, style.Palette.TextMuted},
@@ -229,10 +229,10 @@ func measureReport(report runner.Report) reportMetrics {
 
 type reportStat struct{ label, value, tip string }
 
-func reportStats(t *ui.Theme, stats ...reportStat) {
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+func reportStats(stats ...reportStat) {
+	ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
 		for _, stat := range stats {
-			ui.Column().Style(style.Grow(1), style.Basis(0), style.Padding(t.Space(uikit.SpaceL)), style.Radius(uikit.RadiusPanel), style.Background(uikit.P.Muted), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			ui.Column().Style(style.Grow(1), style.Basis(0), style.Padding(uikit.SpaceL), style.Radius(uikit.RadiusPanel), style.Background(uikit.P.Muted), style.Gap(uikit.SpaceXS)).Children(func() {
 				label := uikit.Small(stat.label).Style(style.TextColor(style.Palette.TextMuted))
 				if stat.tip != "" {
 					uikit.Tip(label, stat.tip)
@@ -243,25 +243,24 @@ func reportStats(t *ui.Theme, stats ...reportStat) {
 	})
 }
 
-func reportOverview(t *ui.Theme, report runner.Report) int64 {
+func reportOverview(report runner.Report) int64 {
 	m := measureReport(report)
-	reportStats(t,
-		reportStat{locales.ReportPassRate(), m.rateText(), locales.ReportRateHint()},
+	reportStats(reportStat{locales.ReportPassRate(), m.rateText(), locales.ReportRateHint()},
 		reportStat{locales.QuickAccessRequests(), strconv.Itoa(len(report.Results)), ""},
 		reportStat{locales.Failed(), strconv.Itoa(report.Failed), ""},
 		reportStat{locales.Duration(), reportTime(report.DurationMillis), ""},
 		reportStat{locales.ReportAverage(), m.averageText(), ""},
 	)
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-		m.requests.distribution(t, locales.QuickAccessRequests())
-		m.checks.distribution(t, locales.Checks())
+	ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
+		m.requests.distribution(locales.QuickAccessRequests())
+		m.checks.distribution(locales.Checks())
 	})
 	return m.peak
 }
 
-func (a *app) reportResults(t *ui.Theme, report runner.Report, rows []runnerRow) {
+func (a *app) reportResults(report runner.Report, rows []runnerRow) {
 	results := report.Results
-	peak := reportOverview(t, report)
+	peak := reportOverview(report)
 	ui.Divider()
 	query, failed, slow := ui.NewSignal(""), ui.NewSignal(false), ui.NewSignal(false)
 	// Only the tail has local diagnostics. Summary, filtering and timing use the full report.
@@ -291,7 +290,7 @@ func (a *app) reportResults(t *ui.Theme, report runner.Report, rows []runnerRow)
 		}
 		return indices
 	}, slices.Equal[[]int])
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
+	ui.Row().Style(style.Gap(uikit.SpaceL), style.Align(style.Center)).Children(func() {
 		uikit.PaneSearchField(query, locales.RunnerSearchResults(), locales.RunnerSearchResults()).Style(style.Grow(1), style.MinWidth(0))
 		uikit.Meta(func() string { return fmt.Sprintf("%d / %d", len(items.Get()), len(results)) })
 		uikit.Checkbox(failed, locales.RunnerOnlyFailed())
@@ -308,14 +307,14 @@ func (a *app) reportResults(t *ui.Theme, report runner.Report, rows []runnerRow)
 	ui.Row().Style(style.Grow(1), style.MinHeight(0), style.Align(style.Stretch), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusPanel), style.Overflow(style.Clip)).Children(func() {
 		ui.Column().Style(style.Grow(2), style.Basis(0), style.MinWidth(0)).Children(func() {
 			line := func() ui.Element {
-				return ui.Row().Style(style.Height(uikit.HeightTabs), style.Align(style.Center), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.BorderWidth(0, 0, uikit.HairlineWidth, 0), style.BorderColor(uikit.P.Border))
+				return ui.Row().Style(style.Height(uikit.HeightTabs), style.Align(style.Center), style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceM), style.BorderWidth(0, 0, uikit.HairlineWidth, 0), style.BorderColor(uikit.P.Border))
 			}
 			line().Children(func() {
 				uikit.Label(locales.RequestName()).Style(style.Grow(1))
 				uikit.Label(locales.Status()).Style(style.Width(uikit.WidthNumber))
 				uikit.Label(locales.Duration()).Style(style.Width(uikit.WidthFieldWide))
 			})
-			ui.Show(func() bool { return len(items.Get()) == 0 }, func() { uikit.Hint(locales.NoMatches()).Style(style.Padding(t.Space(uikit.SpaceL))) })
+			ui.Show(func() bool { return len(items.Get()) == 0 }, func() { uikit.Hint(locales.NoMatches()).Style(style.Padding(uikit.SpaceL)) })
 			uikit.DataList(items, func(i int) int { return i + 1 }, func(i int, _ ui.ListRow) {
 				item := results[i]
 				line().Children(func() {
@@ -323,8 +322,8 @@ func (a *app) reportResults(t *ui.Theme, report runner.Report, rows []runnerRow)
 					uikit.Tip(uikit.Body(name).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true)), name)
 					status, ink := reportOutcome(item)
 					uikit.Small(status).Style(style.Width(uikit.WidthNumber), style.TextColor(ink))
-					ui.Row().Style(style.Width(uikit.WidthFieldWide), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-						ui.Row().Style(style.Width(uikit.WidthNarrow), style.Height(t.Space(uikit.SpaceS)), style.Background(uikit.P.Muted), style.Radius(uikit.RadiusInner), style.Overflow(style.Clip)).Children(func() {
+					ui.Row().Style(style.Width(uikit.WidthFieldWide), style.Align(style.Center), style.Gap(uikit.SpaceM)).Children(func() {
+						ui.Row().Style(style.Width(uikit.WidthNarrow), style.Height(uikit.SpaceS), style.Background(uikit.P.Muted), style.Radius(uikit.RadiusInner), style.Overflow(style.Clip)).Children(func() {
 							if peak > 0 && !item.Skipped {
 								ui.Box().Style(style.Height(style.Fill), style.Width(style.Percent(100*float32(item.DurationMillis)/float32(peak))), style.Background(ink))
 							}
@@ -342,7 +341,7 @@ func (a *app) reportResults(t *ui.Theme, report runner.Report, rows []runnerRow)
 				}
 				i := key - 1
 				item := results[i]
-				ui.ScrollView().Style(style.Grow(1), style.Padding(t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				ui.ScrollView().Style(style.Grow(1), style.Padding(uikit.SpaceXL), style.Gap(uikit.SpaceM)).Children(func() {
 					uikit.Meta(item.Collection)
 					uikit.Heading(locales.IterationName(item.Iteration, item.Name))
 					status, ink := reportOutcome(item)
@@ -354,13 +353,13 @@ func (a *app) reportResults(t *ui.Theme, report runner.Report, rows []runnerRow)
 					row := rows[i-first]
 					uikit.Body(row.summary).Selectable()
 					if len(row.tests) > 0 {
-						overviewSection(t, locales.Checks())
+						overviewSection(locales.Checks())
 					}
 					for _, test := range row.tests {
 						testResultRow(test, a.openTestDiff)
 					}
 					if len(row.console) > 0 {
-						overviewSection(t, locales.Console())
+						overviewSection(locales.Console())
 					}
 					for _, entry := range row.console {
 						uikit.Body(entry.Phase + " · " + entry.Kind + " · " + entry.Text).Selectable()

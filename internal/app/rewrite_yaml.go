@@ -99,7 +99,7 @@ func (a *app) yamlChoices(text string, lo, hi int) (queryRange, []queryChoice) {
 	return r, r.choices(text, items, nil)
 }
 
-func (a *app) rewriteYAML(t *ui.Theme, text *ui.Signal[string]) {
+func (a *app) rewriteYAML(text *ui.Signal[string]) {
 	area := uikit.TextArea(text, "YAML · "+locales.QuickRewrite())
 	area.Style(style.Width(style.Fill), style.Height(uikit.HeightRow*9), style.Font(uikit.FontMono))
 	uikit.Meta(locales.CompleteYAML())
@@ -161,10 +161,10 @@ func (a *app) rewriteYAML(t *ui.Theme, text *ui.Signal[string]) {
 	})
 	area.OnClick(refresh)
 	ui.PopoverBase(area.Element, open, func(panel ui.Element) {
-		uikit.PopoverPanel(panel).KeepFocus().Style(style.Width(uikit.CompletionWidth), style.Padding(t.Space(uikit.SpaceXS)))
+		uikit.PopoverPanel(panel).KeepFocus().Style(style.Width(uikit.CompletionWidth), style.Padding(uikit.SpaceXS))
 		ui.For(items.Get, func(c queryChoice) queryChoice { return c }, func(c queryChoice) {
 			row := uikit.RowButton(c.text).KeepFocus().Checked(func() bool { return slices.Index(items.Get(), c) == index.Get() }).OnClick(func() { accept(c) })
-			queryRow(t, row, c)
+			queryRow(row, c)
 		})
 	})
 }

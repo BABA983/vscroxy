@@ -49,18 +49,17 @@ func TestTimingBarIsCumulativeAndProportional(t *testing.T) {
 // 3xx accent, 4xx warning, 5xx danger, and the same information icon in the
 // quiet ink for a status outside them.
 func TestStatusClassIconAndInk(t *testing.T) {
-	th := Theme(false)
 	for _, tc := range []struct {
 		status int
 		class  StatusClass
 		icon   *ui.SVG
 		ink    s.Color
 	}{
-		{200, StatusSuccess, lucide.CircleCheck(), th.Success},
-		{301, StatusRedirect, lucide.Info(), th.Accent},
-		{404, StatusClientError, lucide.TriangleAlert(), th.Warning},
-		{503, StatusServerError, lucide.CircleX(), th.Danger},
-		{101, StatusOther, lucide.Info(), th.TextMuted},
+		{200, StatusSuccess, lucide.CircleCheck(), s.Palette.Success},
+		{301, StatusRedirect, lucide.Info(), s.Palette.Accent},
+		{404, StatusClientError, lucide.TriangleAlert(), s.Palette.Warning},
+		{503, StatusServerError, lucide.CircleX(), s.Palette.Danger},
+		{101, StatusOther, lucide.Info(), s.Palette.TextMuted},
 	} {
 		if got := ClassifyStatus(tc.status); got != tc.class {
 			t.Fatalf("%d classified as %v, want %v", tc.status, got, tc.class)
@@ -68,7 +67,7 @@ func TestStatusClassIconAndInk(t *testing.T) {
 		if got := tc.class.Icon(); got != tc.icon {
 			t.Fatalf("%v drew icon %p, want %p", tc.class, got, tc.icon)
 		}
-		if got := tc.class.Ink(th); got != tc.ink {
+		if got := tc.class.Ink(); got != tc.ink {
 			t.Fatalf("%v inked %v, want %v", tc.class, got, tc.ink)
 		}
 	}

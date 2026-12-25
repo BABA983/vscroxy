@@ -506,7 +506,7 @@ func proxyOutcome(result proxyResult) string {
 }
 
 // systemProxyStatus is the panel's verdict in words.
-func (a *app) systemProxyStatus(t *ui.Theme) (string, style.Color) {
+func (a *app) systemProxyStatus() (string, style.Color) {
 	s := &a.systemProxy
 	switch {
 	case s.applying:
@@ -611,7 +611,7 @@ func systemProxyHint(detail string, running bool) string {
 // systemProxySettings reports the machine's proxy configuration and offers the
 // actions that change it. It verifies the OS setting, not whether applications
 // use the proxy.
-func (a *app) systemProxySettings(t *ui.Theme) {
+func (a *app) systemProxySettings() {
 	// The panel's visit begins here; checkProxyTarget, on the next tick,
 	// reads the OS for it, as it does when the address changes.
 	a.systemProxy.shown = true
@@ -623,7 +623,7 @@ func (a *app) systemProxySettings(t *ui.Theme) {
 		// OS's own summary follows as the quiet third line. The lines keep
 		// SettingsCardRow's own padding and no gap: the title and the first
 		// description line sit as close here as in every other row.
-		ui.Row().Style(style.Width(style.Fill), style.MinHeight(uikit.SettingsRowHeight), style.Padding(uikit.CardRowPaddingY, uikit.CardPaddingX), style.Gap(t.Space(uikit.SpaceXL)), style.Align(style.Center)).
+		ui.Row().Style(style.Width(style.Fill), style.MinHeight(uikit.SettingsRowHeight), style.Padding(uikit.CardRowPaddingY, uikit.CardPaddingX), style.Gap(uikit.SpaceXL), style.Align(style.Center)).
 			Children(func() {
 				left := ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(0))
 				left.Children(func() {
@@ -633,12 +633,12 @@ func (a *app) systemProxySettings(t *ui.Theme) {
 						// used: the status and the check would only repeat it.
 						uikit.Small(locales.StartCaptureToChangeThis()).Style(style.TextColor(style.Palette.TextMuted))
 					}, func() {
-						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+						ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Align(style.Center)).Children(func() {
 							uikit.Small(derive(func() string {
-								status, _ := a.systemProxyStatus(t)
+								status, _ := a.systemProxyStatus()
 								return status
 							}).Get).Style(style.Dynamic(func() style.Attr {
-								_, ink := a.systemProxyStatus(t)
+								_, ink := a.systemProxyStatus()
 								return style.TextColor(ink)
 							}))
 							// The status keeps the one spinner while a check
@@ -675,12 +675,12 @@ func (a *app) systemProxySettings(t *ui.Theme) {
 				}).Get)
 			})
 		a.settingBlock("proxy.systemBypass", locales.BypassList(), func() ui.Element {
-			return ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			return ui.Column().Style(style.Gap(uikit.SpaceM)).Children(func() {
 				uikit.Checkbox(bindField(&a.systemProxyBypassSet), locales.ReplaceSystemBypassList())
 				uikit.TextArea(bindField(&a.systemProxyBypassText), locales.SystemProxyBypassList()).Placeholder("localhost, *.internal.test, 10.0.0.0/8").
 					Style(style.Height(64), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl)).
 					Disabled(observeValue(func() bool { return !a.systemProxyBypassSet }).Get)
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 					uikit.SecondaryButton(locales.SaveBypassList()).OnClick(act(a.saveSystemProxyBypass))
 					uikit.Hint(locales.RestoredWhenTheSystemProxy())
 				})

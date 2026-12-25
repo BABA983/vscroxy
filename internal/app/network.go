@@ -389,10 +389,10 @@ func (a *app) openNetwork() {
 	n.open = true
 }
 
-func (a *app) networkModal(t *ui.Theme) {
+func (a *app) networkModal() {
 	n := &a.network
 	uikit.Modal(bindField(&n.open), locales.CustomNetworkPresets(), func() {
-		ui.Column().Style(s.Width(560), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Column().Style(s.Width(560), s.Gap(uikit.SpaceM)).Children(func() {
 			uikit.DialogTitle(locales.CustomNetworkPresets())
 			uikit.Meta(locales.HttpInspectedHttpsAndSse())
 			uikit.Meta(locales.RatesLimitEachBodyBy())
@@ -424,7 +424,7 @@ func (a *app) networkModal(t *ui.Theme) {
 					for _, p := range n.presets {
 						names = append(names, p.Name)
 					}
-					ui.Row().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					ui.Row().Style(s.Gap(uikit.SpaceM)).Children(func() {
 						uikit.SecondaryButton(locales.NewPreset()).OnClick(act(func() { n.selectPreset("") }))
 						uikit.SelectLabels(selection, names, func(name string) string {
 							if name == "" {
@@ -441,12 +441,12 @@ func (a *app) networkModal(t *ui.Theme) {
 			uikit.Meta(locales.WholeNumbersRates01073741824())
 			ui.Show(observeField(&n.deleting), func() {
 				uikit.Meta(derive(func() string { return locales.DeleteConditionConfirm(n.editing) }).Get)
-				ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Justify(s.End)).Children(func() {
+				ui.Row().Style(s.Gap(uikit.SpaceM), s.Justify(s.End)).Children(func() {
 					uikit.SecondaryButton(locales.CancelDelete()).OnClick(act(func() { n.deleting = false }))
 					uikit.SecondaryButton(locales.ConfirmDelete()).OnClick(act(func() { a.deleteNetworkPreset(n.editing) }))
 				})
 			}, func() {
-				ui.Row().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				ui.Row().Style(s.Gap(uikit.SpaceM)).Children(func() {
 					uikit.SecondaryButton(locales.CopyActiveConditions()).OnClick(act(func() { n.draft = newNetworkDraft(a.throttle) }))
 					uikit.SecondaryButton(locales.Delete()).Disabled(observeValue(func() bool { return n.editing == "" }).Get).OnClick(act(func() { n.deleting = true }))
 					ui.Spacer()

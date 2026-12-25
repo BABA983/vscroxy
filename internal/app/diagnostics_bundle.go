@@ -26,7 +26,6 @@ import (
 	"github.com/baba983/vscroxy/internal/version"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
 )
 
 // diagnosticsLogBytes is how much of each recent log file goes in.
@@ -103,7 +102,7 @@ func (a *app) diagnosticSettings() diagnosticSettings {
 }
 
 // buildDiagnosticsBundle is the zip a person attaches to a bug report.
-func (a *app) buildDiagnosticsBundle(t *ui.Theme, target *url.URL) ([]byte, error) {
+func (a *app) buildDiagnosticsBundle(target *url.URL) ([]byte, error) {
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)
 	add := func(name string, data []byte) error {
@@ -129,7 +128,7 @@ func (a *app) buildDiagnosticsBundle(t *ui.Theme, target *url.URL) ([]byte, erro
 	if err := add("startup-marks.txt", startupMarksReport()); err != nil {
 		return nil, err
 	}
-	if err := add("diagnostics.txt", a.diagnosticsReport(t, target)); err != nil {
+	if err := add("diagnostics.txt", a.diagnosticsReport(target)); err != nil {
 		return nil, err
 	}
 	for _, log := range a.recentLogs() {
@@ -145,7 +144,7 @@ func (a *app) buildDiagnosticsBundle(t *ui.Theme, target *url.URL) ([]byte, erro
 
 // diagnosticsReport is the connection diagnostics as text. A target is its
 // scheme and host: the path and query can hold tokens and are request content.
-func (a *app) diagnosticsReport(t *ui.Theme, target *url.URL) []byte {
+func (a *app) diagnosticsReport(target *url.URL) []byte {
 	var b strings.Builder
 	fmt.Fprintf(&b, "target: %s://%s\n", target.Scheme, target.Host)
 	client := "System proxy"
@@ -156,7 +155,7 @@ func (a *app) diagnosticsReport(t *ui.Theme, target *url.URL) []byte {
 		client = "One process"
 	}
 	fmt.Fprintf(&b, "client: %s\n\n", client)
-	for i, check := range a.diagnosticChecks(t, target) {
+	for i, check := range a.diagnosticChecks(target) {
 		state := "not checked"
 		switch check.state {
 		case checkPass:
@@ -226,7 +225,7 @@ func tailFile(path string, limit int64) ([]byte, error) {
 }
 
 // chooseDiagnosticsExport asks where to save the bundle and writes it.
-func (a *app) chooseDiagnosticsExport(t *ui.Theme, target *url.URL) {
+func (a *app) chooseDiagnosticsExport(target *url.URL) {
 	win := a.win
 	go guarded(func() {
 		path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
@@ -242,7 +241,7 @@ func (a *app) chooseDiagnosticsExport(t *ui.Theme, target *url.URL) {
 			if path == "" {
 				return
 			}
-			data, err := a.buildDiagnosticsBundle(t, target)
+			data, err := a.buildDiagnosticsBundle(target)
 			if err == nil {
 				err = store.WriteFile(path, data)
 			}

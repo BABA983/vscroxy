@@ -15,12 +15,11 @@ import (
 // timingView draws the Timing tab: the phases a request went through as the
 // same waterfall rows the status row's time card uses, at the pane's width.
 func (a *app) timingView(f flow) {
-	t := ui.Untrack(ui.Current().Theme)
-	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(uikit.SpaceL), s.Gap(uikit.SpaceXS)).Children(func() {
 		switch {
 		case f.timing != nil:
 			timingWaterfall(f)
-			timingComparison(t, a.flows, f)
+			timingComparison(a.flows, f)
 		case f.wait == 0 && f.download == 0:
 			uikit.Hint(locales.NoTimingForThisFlow())
 		default:
@@ -33,7 +32,7 @@ func (a *app) timingView(f flow) {
 			uikit.TimingWaterfall(timing, timingTabLabelWidth, timingTabValueWidth)
 			uikit.Meta(timing.Note)
 		}
-		serverTiming(t, f.respHeader, f.resTrailer)
+		serverTiming(f.respHeader, f.resTrailer)
 	})
 }
 
@@ -266,11 +265,9 @@ func timingAdvice(trace *capture.Timing) (int, string) {
 // the rows and their track are the card's own.
 func timingWaterfall(f flow) {
 	timing := f.timing
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	chart := tracedTiming(timing)
 	if !chart.Precise {
-		uikit.Hint(locales.InvalidTimingDataRecordedOffsets()).Style(s.Padding(t.Space(uikit.SpaceXL)))
+		uikit.Hint(locales.InvalidTimingDataRecordedOffsets()).Style(s.Padding(uikit.SpaceXL))
 		return
 	}
 	total := chart.Total
@@ -285,8 +282,8 @@ func timingWaterfall(f flow) {
 		phase.Facts = phaseFacts(f, p)
 	}
 	firstByte, longest := timingHighlights(timing)
-	ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(uikit.SpaceXS)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(uikit.SpaceM)).Children(func() {
 			uikit.BodyStrong(locales.TimingWaterfall()).Style(s.Grow(1))
 			// The two readings of the numbers live behind the info button
 			// instead of under the waterfall, where they pushed the rows
@@ -295,14 +292,14 @@ func timingWaterfall(f flow) {
 			info.Children(func() { ui.Icon(infoIcon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline)) })
 			uikit.DetailTip(info, locales.Info(), 320, func(panel ui.Element) {
 				panel.Children(func() {
-					ui.Column().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					ui.Column().Style(s.Gap(uikit.SpaceM)).Children(func() {
 						uikit.Small(locales.PhasesMayOverlapDoNot()).Style(s.TextColor(s.Palette.TextMuted))
 						uikit.Small(locales.ProxyObservedOnlyPreRequest()).Style(s.TextColor(s.Palette.TextMuted))
 					})
 				})
 			})
 		})
-		ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceL)), s.PaddingY(t.Space(uikit.SpaceXS))).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(uikit.SpaceL), s.PaddingY(uikit.SpaceXS)).Children(func() {
 			metric := func(label, value string, ink s.Color, weight float32) {
 				ui.Column().Style(s.Basis(0), s.Grow(weight), s.MinWidth(0)).Children(func() {
 					uikit.Meta(label).Style(s.SingleLine(true))

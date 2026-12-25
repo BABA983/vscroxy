@@ -171,33 +171,33 @@ func (a *app) desktopContent() {
 		w.sideBySide = w.layout == "right" && available >= 1000
 		switch a.page {
 		case pageRunReport:
-			a.runReportView(ui.Untrack(c.Theme))
+			a.runReportView()
 		case pageRuns:
 			if !a.experiments.open {
-				a.experimentsView(ui.Untrack(c.Theme), true)
+				a.experimentsView(true)
 			}
 		case pageAPI:
-			a.apiView(ui.Untrack(c.Theme))
+			a.apiView()
 		case pageRequest:
 			ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
-				a.documentHeader(ui.Untrack(c.Theme))
-				a.composeView(ui.Untrack(c.Theme))
+				a.documentHeader()
+				a.composeView()
 			})
 		case pageSession:
-			a.sessionsView(ui.Untrack(c.Theme))
+			a.sessionsView()
 		case pageDiagnostics:
-			a.diagnosticsView(ui.Untrack(c.Theme))
+			a.diagnosticsView()
 		case pageOverview:
-			a.overviewView(ui.Untrack(c.Theme))
+			a.overviewView()
 		case pageDiff:
-			a.diffWorkspaceView(ui.Untrack(c.Theme))
+			a.diffWorkspaceView()
 		case pageSettings:
-			a.settingsPage(ui.Untrack(c.Theme))
+			a.settingsPage()
 		default:
 			ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
 				ui.Shortcut(0, ui.KeyEscape, act(a.popFocus))
 				if w.focused && !a.inspectorDetached {
-					ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, ui.Untrack(c.Theme).Space(uikit.SpaceL)), style.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 						a.actionButton("view.focus-inspector", locales.BackToList())
 						uikit.Meta(locales.InspectorFocusCtrlCmdShift())
 					})
@@ -229,9 +229,9 @@ func (a *app) desktopContent() {
 					ui.Show(derive(func() bool { return !emptyList() }), func() { a.detail() })
 				}
 				chrome := func(width float32) {
-					a.captureToolbar(c.Theme(), width)
-					a.guideBanner(c.Theme())
-					a.certificateBanner(c.Theme())
+					a.captureToolbar(width)
+					a.guideBanner()
+					a.certificateBanner()
 				}
 				// A filter that hides every row must not remake the screen: the
 				// search field would lose the keyboard being typed into it, and
@@ -304,7 +304,7 @@ func (a *app) desktopContent() {
 		}
 	}
 	content := func() {
-		a.tabBar(ui.Untrack(c.Theme))
+		a.tabBar()
 		uikit.DocumentPage(uikit.DocumentPageOptions{
 			FirstOpen:  derive(func() bool { return a.tabsGroup().active().kind == pageLive }).Get,
 			ShellAtEnd: func() bool { return w.columns.widths.Get()[1] > 0 },
@@ -343,14 +343,12 @@ func protocolChipLabel(name string) string {
 // protocolChipsWidth is the room the type chips need with every label
 // whole: its text, the padding on both sides, and the gaps between.
 func protocolChipsWidth(kinds []string) float32 {
-	c := ui.Current()
-	t := c.Theme()
 	var width float32
 	for i, name := range kinds {
 		if i > 0 {
-			width += t.Space(uikit.SpaceHair)
+			width += uikit.SpaceHair
 		}
-		width += 2*t.Space(uikit.SpaceXS) + paneTextWidth(protocolChipLabel(name), uikit.TextMeta, 400)
+		width += 2*uikit.SpaceXS + paneTextWidth(protocolChipLabel(name), uikit.TextMeta, 400)
 	}
 	return width
 }
@@ -399,9 +397,9 @@ func (a *app) quickFilters(status, duration string) []action {
 
 var trafficShortcutLabels = [...]string{"4xx", "5xx", "≥1 s"}
 
-func (a *app) trafficShortcuts(t *ui.Theme, view *captureView) {
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceHair)), style.NoShrink(true), style.Align(style.Center),
-		style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceHair)), style.Radius(uikit.RadiusControl), style.Background(uikit.P.Muted)).Children(func() {
+func (a *app) trafficShortcuts(view *captureView) {
+	ui.Row().Style(style.Gap(uikit.SpaceHair), style.NoShrink(true), style.Align(style.Center),
+		style.Height(uikit.HeightRow), style.Padding(0, uikit.SpaceHair), style.Radius(uikit.RadiusControl), style.Background(uikit.P.Muted)).Children(func() {
 		ui.DynamicOn(derive(func() [2]string {
 			c, _ := a.toolbarConditions(view)
 			return [2]string{c.status, c.triage.Duration}
@@ -411,7 +409,7 @@ func (a *app) trafficShortcuts(t *ui.Theme, view *captureView) {
 				for i, f := range a.quickFilters(current[0], current[1]) {
 					label := trafficShortcutLabels[i]
 					button := uikit.FilterChip(label, f.check == checkOn).Label(locales.QuickFilterNamed(label)).
-						Style(style.Padding(0, t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl), style.Shadow(style.BoxShadow{})).Disabled(!f.enabled)
+						Style(style.Padding(0, uikit.SpaceM), style.Radius(uikit.RadiusControl), style.Shadow(style.BoxShadow{})).Disabled(!f.enabled)
 					if f.check == checkOn {
 						button.Style(style.Background(style.Palette.Surface), style.TextColor(style.Palette.Text))
 					}
@@ -445,9 +443,9 @@ func shortcutChoices(text string, caret int) []queryChoice {
 	return nil
 }
 
-func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
+func (a *app) captureToolbar(listWidth float32) {
 	view := a.views.activeView()
-	a.focusBar(t, view)
+	a.focusBar(view)
 	// Both fields outlive the draw pass that lent their group the app's
 	// fields. Only the single-pane toolbar follows the current view.
 	readQuery := func() string {
@@ -506,12 +504,12 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 		paneTextWidth(locales.AutoSelectNew("+99"), sizeMeta, 400))
 	// Budget the actual chips, divider and gaps. A field-sized placeholder
 	// crowds the last-request time out on platforms with wider text.
-	shortcutsWidth := uikit.HairlineWidth + 2*t.Space(uikit.SpaceM) + 4*t.Space(uikit.SpaceHair)
+	shortcutsWidth := uikit.HairlineWidth + 2*uikit.SpaceM + 4*uikit.SpaceHair
 	for _, label := range trafficShortcutLabels {
-		shortcutsWidth += paneTextWidth(label, sizeMeta, 400) + 2*t.Space(uikit.SpaceM)
+		shortcutsWidth += paneTextWidth(label, sizeMeta, 400) + 2*uikit.SpaceM
 	}
 	// Keep the protocol shortcuts before expanding the follow icon to text.
-	fixedWidth := 4*(uikit.HeightControl+t.Space(uikit.SpaceM)) + t.Space(uikit.SpaceM) + uikit.WidthField
+	fixedWidth := 4*(uikit.HeightControl+uikit.SpaceM) + uikit.SpaceM + uikit.WidthField
 	freeWidth := func() float32 {
 		room := toolbarWidth() - fixedWidth
 		if toolbarWidth() >= 900 {
@@ -521,7 +519,7 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 	}
 	// Choose from the pane's measured width. A brush adds a chip but must
 	// never resize or remount the plot under the pointer.
-	followWidth := followLabel + t.Space(uikit.SpaceXS)
+	followWidth := followLabel + uikit.SpaceXS
 	activityWidth := ui.NewMemo(derive(func() float32 {
 		c, body := a.toolbarConditions(view)
 		c.activity = activityRange{}
@@ -582,11 +580,11 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 		return 0
 	}
 	bar.Children(func() {
-		row := ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Grow(1), style.MinWidth(0))
+		row := ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center), style.Grow(1), style.MinWidth(0))
 		row.Children(func() {
 			// The field's sides take SearchField's inset, so chips and the
 			// placeholder clear its edge.
-			box := ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Height(uikit.HeightPaneSearch), style.Gap(t.Space(uikit.SpaceXS)), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center))
+			box := ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Height(uikit.HeightPaneSearch), style.Gap(uikit.SpaceXS), style.Padding(0, uikit.SpaceM), style.Align(style.Center))
 			boxSize := box.Size()
 			uikit.FieldFace(box).Children(func() {
 				mode := derive(func() searchMode { c, _ := a.toolbarConditions(view); return c.mode })
@@ -682,7 +680,7 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 					return cmp.Or(a.queryProblem, a.searchProblem)
 				})
 				search := uikit.Tip(in.Element, func() string { return cmp.Or(problem.Get(), locales.SearchHostAndPathIncluding()) }).
-					Style(style.Height(uikit.HeightPaneSearch), style.Padding(0, t.Space(uikit.SpaceXS)), style.Grow(1), style.MinWidth(inputMin), style.BorderWidth(0)).
+					Style(style.Height(uikit.HeightPaneSearch), style.Padding(0, uikit.SpaceXS), style.Grow(1), style.MinWidth(inputMin), style.BorderWidth(0)).
 					FocusRing(false)
 				search.OnShortcut(0, ui.KeyEscape, a.groupAction(view, a.clearQuery))
 				search.Style(style.When(func() bool { return problem.Get() != "" }, style.TextColor(style.Palette.Danger)))
@@ -726,7 +724,7 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 						a.focusTraffic()
 					}
 				})
-				queryPopup(t, cb, query, func(text string, r queryRange) []queryChoice {
+				queryPopup(cb, query, func(text string, r queryRange) []queryChoice {
 					caret, _ := in.TextSelection()
 					if choices := shortcutChoices(text, caret); len(choices) > 0 {
 						return choices
@@ -815,13 +813,13 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 						a.chooseKind(index)
 					})
 					segments := ui.SegmentedBase(chip)
-					segments.Group.Label(locales.ProtocolAndContentTypeLabel()).Style(style.Height(uikit.HeightRow), style.Gap(t.Space(uikit.SpaceHair))).Children(func() {
+					segments.Group.Label(locales.ProtocolAndContentTypeLabel()).Style(style.Height(uikit.HeightRow), style.Gap(uikit.SpaceHair)).Children(func() {
 						for _, name := range captureKinds[:count] {
 							label := protocolChipLabel(name)
 							// A filter's chosen tab is a neutral face: green is
 							// only for what is selected as data, primary or on.
 							segment := segments.Segment().Label(locales.ProtocolAndContentType(name)).Style(
-								style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceXS)),
+								style.Height(uikit.HeightRow), style.Padding(0, uikit.SpaceXS),
 								style.Radius(uikit.RadiusControl), style.Align(style.Center), style.TextColor(style.Palette.TextMuted),
 								style.Checked(style.Background(uikit.WashChosen), style.TextColor(style.Palette.Text)),
 								style.Pressed(style.Background(uikit.P.MutedPressed)),
@@ -857,10 +855,10 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 			// Anchor the shortcuts to the actions: the activity strip disappears
 			// on the first click, but the next shortcut must stay under the pointer.
 			ui.Show(derive(func() bool { return toolbarWidth() >= 900 }).Get, func() {
-				a.trafficShortcuts(t, view)
+				a.trafficShortcuts(view)
 				ui.Box().Style(style.Width(uikit.HairlineWidth), style.Height(uikit.IconInline), style.Background(uikit.P.Border), style.NoShrink(true))
 			})
-			a.followButton(t, showFollowLabel, followLabel)
+			a.followButton(showFollowLabel, followLabel)
 			uikit.IconButton(locales.Clear(), locales.ClearRecords(), clearIcon).
 				Disabled(observeValue(func() bool { return len(a.flows) == 0 }).Get).
 				OnClick(act(func() { a.clearOpen = true }))
@@ -901,7 +899,7 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 // Keep the same target under the pointer when following changes. A narrow
 // list keeps the icon, which the on face tells apart, and leaves the
 // explanation to the tip.
-func (a *app) followButton(t *ui.Theme, wide func() bool, labelWidth float32) {
+func (a *app) followButton(wide func() bool, labelWidth float32) {
 	tip := func() string {
 		text := locales.AutoSelectOnTip()
 		if !a.following() {
@@ -914,8 +912,8 @@ func (a *app) followButton(t *ui.Theme, wide func() bool, labelWidth float32) {
 	}
 	on := derive(a.following).Get
 	b := uikit.ToolbarButton(locales.AutoSelect(), "", on).Checked(on).
-		Style(style.MinWidth(uikit.HeightControl), style.NoShrink(true), style.Padding(0, t.Space(uikit.SpaceS)),
-			style.Gap(t.Space(uikit.SpaceXS)), style.Justify(style.Center))
+		Style(style.MinWidth(uikit.HeightControl), style.NoShrink(true), style.Padding(0, uikit.SpaceS),
+			style.Gap(uikit.SpaceXS), style.Justify(style.Center))
 	uikit.Tip(b, derive(tip).Get)
 	b.Children(func() {
 		ui.Icon(followIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
@@ -947,8 +945,6 @@ func (a *app) followButton(t *ui.Theme, wide func() bool, labelWidth float32) {
 // scope conditions always narrow. A chip the query syntax can write turns back
 // into text at the end of the field, so it can be changed and committed again.
 func (a *app) captureConditions(view *captureView, chipWidth func() float32) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	type chips struct {
 		captureConditions
 		body string
@@ -967,7 +963,7 @@ func (a *app) captureConditions(view *captureView, chipWidth func() float32) {
 		return locales.ConditionsMatchAll()
 	}).Get
 
-	uikit.Tip(ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)), note).Children(func() {
+	uikit.Tip(ui.Row().Style(style.Gap(uikit.SpaceXS), style.Align(style.Center)), note).Children(func() {
 		// The chips change the filter and the clock: a condition removed
 		// must remake the strip, which follows the model.
 		commit := func(change func()) func() {
@@ -1277,10 +1273,9 @@ func (a *app) commandPalette() {
 	w.navigation.observe(a)
 	var matches []paletteEntry
 	uikit.ModalFlush(bindField(&w.paletteOpen), locales.Commands2(), func() {
-		t := ui.Untrack(c.Theme)
 		ui.Column().Style(style.Width(func() float32 { return min(uikit.CommandPaletteWidth, size.Get().Width-32) }), style.Gap(0)).Children(func() {
 			var input *ui.TextInputElement
-			ui.Row().Style(style.Height(uikit.CommandPaletteInputRow), style.Padding(0, t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(style.Height(uikit.CommandPaletteInputRow), style.Padding(0, uikit.SpaceXL), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 				ui.Icon(searchIcon).Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.TextColor(style.Palette.TextMuted))
 				// Modal focuses its first input after remembering the opener.
 				// An explicit AutoFocus here would replace that focus.
@@ -1311,13 +1306,13 @@ func (a *app) commandPalette() {
 					item := row.entry
 					if item.header {
 						ui.Row().Style(style.Height(row.height()), style.Background(style.Palette.Background),
-							style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM), 0), style.Align(style.Center)).Children(func() {
+							style.Padding(uikit.SpaceXS, uikit.SpaceM, 0), style.Align(style.Center)).Children(func() {
 							uikit.Label(item.label).Style(style.SingleLine(true))
 						})
 						return
 					}
-					b := uikit.RowButton(item.label).Style(style.Height(row.height()), style.Padding(0, t.Space(uikit.SpaceM)),
-						style.PaddingEnd(uikit.SmallScrollbar.TrackWidth+t.Space(uikit.SpaceXS)),
+					b := uikit.RowButton(item.label).Style(style.Height(row.height()), style.Padding(0, uikit.SpaceM),
+						style.PaddingEnd(uikit.SmallScrollbar.TrackWidth+uikit.SpaceXS),
 						style.Radius(uikit.RadiusPanel), style.Hover(style.Background(uikit.WashHover)),
 						style.When(r.Selected, style.Background(uikit.WashChosen)))
 					b.Disabled(!item.enabled)
@@ -1364,7 +1359,7 @@ func (a *app) commandPalette() {
 					return height
 				}
 				ui.Show(observeValue(func() bool { return len(matches) > 0 }).Get, func() {
-					ui.Column().Style(style.Padding(uikit.CommandPaletteRowInset, t.Space(uikit.SpaceM)), style.Gap(0)).Children(func() {
+					ui.Column().Style(style.Padding(uikit.CommandPaletteRowInset, uikit.SpaceM), style.Gap(0)).Children(func() {
 						// The command button owns the rounded highlight, not the full list row.
 						list = ui.List(rows, func(row paletteRow) int { return row.index }, buildRow)
 						list.SelectionColor(style.Transparent)
@@ -1381,7 +1376,7 @@ func (a *app) commandPalette() {
 						})
 					})
 				}, func() {
-					ui.Row().Style(style.Padding(t.Space(uikit.SpaceXL))).Children(func() {
+					ui.Row().Style(style.Padding(uikit.SpaceXL)).Children(func() {
 						uikit.Hint(locales.NoMatchingCommandsRequestsOr())
 					})
 				})
@@ -1399,7 +1394,7 @@ func (a *app) commandPalette() {
 					}
 				}))
 				ui.Show(observeValue(func() bool { return more > 0 }).Get, func() {
-					ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceXL))).Children(func() {
+					ui.Row().Style(style.Padding(0, uikit.SpaceXL)).Children(func() {
 						uikit.Meta(locales.MoreResults(more)).Style(style.SingleLine(true))
 					})
 				})
@@ -1408,7 +1403,7 @@ func (a *app) commandPalette() {
 				if runtime.GOOS == "darwin" {
 					enter = "↩"
 				}
-				ui.Row().Style(style.Height(40), style.Padding(0, t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				ui.Row().Style(style.Height(40), style.Padding(0, uikit.SpaceXL), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 					uikit.Meta(derive(func() string { return a.paletteContext(matches, w.command) }).Get).
 						Style(style.SingleLine(true), style.MinWidth(0), style.Basis(0), style.Grow(1), style.Ellipsis("…"))
 					uikit.Kbd("↑")
@@ -1488,14 +1483,12 @@ func (b *bottomPanelState) close() {
 // panel: one tab row with the view's own actions at its end, then the chosen
 // view. Problems and Console share the room, so only one of them is open.
 func (a *app) bottomPanelView() {
-	c := ui.Current()
 	b := a.bottomPanel()
 	tab := b.tab
 	problems := func() bool { return tab.Get() == bottomProblems }
 	ui.Show(func() bool { return tab.Get() != bottomClosed }, func() {
-		t := ui.Untrack(c.Theme)
 		ui.Column().Key("bottom-panel").Style(style.Position(style.Absolute), style.Bottom(0), style.Left(a.panelLeft), style.Right(a.panelRight), style.Height(a.panelHeight), style.Background(uikit.P.Background), style.Overflow(style.Clip), style.Dynamic(a.panelEdge), style.BorderColor(style.Palette.Border)).Children(func() {
-			ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, uikit.PageIconInset, 0, t.Space(uikit.SpaceS)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, uikit.PageIconInset, 0, uikit.SpaceS), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 				ui.DynamicOn(a.problemCount, func(count int) {
 					uikit.Tabs(tab, locales.BottomPanelName(),
 						uikit.Tab{Label: locales.Problems(), Count: strconv.Itoa(count)}, uikit.Tab{Label: locales.Console()}).Style(style.NoShrink(true))
@@ -1506,7 +1499,7 @@ func (a *app) bottomPanelView() {
 					}
 				})
 				ui.Show(problems, func() {
-					a.problemsPanelActions(t)
+					a.problemsPanelActions()
 				}, func() {
 					a.consolePanelActions()
 				})
@@ -1514,9 +1507,9 @@ func (a *app) bottomPanelView() {
 				uikit.RowIconButton(locales.Close(), locales.Close(), closeIcon).KeepFocus().OnClick(b.close)
 			})
 			ui.Show(problems, func() {
-				a.problemsView(t)
+				a.problemsView()
 			}, func() {
-				a.consoleView(t)
+				a.consoleView()
 			})
 		})
 		ui.Show(func() bool { return !b.maximized.Get() }, a.panelGrip)

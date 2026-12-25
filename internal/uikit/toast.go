@@ -13,15 +13,14 @@ import (
 // bottom points more clear.
 func ToastsAbove(bottom float32) {
 	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	size := c.Size()
-	gap := t.Space(SpaceM)
+	gap := SpaceM
 	ui.ToastViewportBase(func(viewport ui.Element) {
 		// The toasts stack at the window's bottom end. They keep clear of the
 		// footer: its buttons and tool chips are at the window's bottom edge
 		// and must stay reachable. The viewport is only as large as the
 		// toasts, so the pointer pauses them only while it is over one.
-		viewport.Style(s.Position(s.Absolute), s.Right(t.Space(SpaceXL)), s.Bottom(t.Space(SpaceXL)+HeightFooter+bottom),
+		viewport.Style(s.Position(s.Absolute), s.Right(SpaceXL), s.Bottom(SpaceXL+HeightFooter+bottom),
 			s.Align(s.End), s.Gap(gap))
 	}, func(toast ui.ToastParts) {
 		icon, color := infoIcon, s.Palette.TextMuted
@@ -37,7 +36,7 @@ func ToastsAbove(bottom float32) {
 		// first line, so the icon stays beside the title however long the
 		// description below runs; the description lines up with the title.
 		toastPanel(toast.Root).Style(s.Direction(s.Vertical), s.Width(func() float32 { return min(ToastWidth, size.Get().Width-2*WindowMargin) }),
-			s.Gap(t.Space(SpaceXS)), s.Padding(ToastPaddingY, ToastPaddingX))
+			s.Gap(SpaceXS), s.Padding(ToastPaddingY, ToastPaddingX))
 		ui.Row().Style(s.Width(s.Fill), s.Gap(gap), s.Align(s.Center)).Children(func() {
 			ui.Icon(icon).Style(s.Width(IconLarge), s.Height(IconLarge), s.TextColor(color))
 			ui.Text(toast.Title).Style(s.Grow(1), s.MinWidth(0), s.FontSize(Scaled(TextBody)), s.TextColor(s.Palette.Text))

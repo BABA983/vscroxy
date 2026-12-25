@@ -45,8 +45,7 @@ func (s *structuredInspector) view(a *app, source inspectionBody, contentType st
 	}
 	state := inspectProgress(&s.job)
 	ui.DynamicOn(state.Get, func(uint64) {
-		t := ui.Untrack(c.Theme)
-		ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			label := locales.ReadOnlyInspection(inspect.BodyFormat(contentType))
 			if s.job.body != nil {
 				switch s.job.body.Format {
@@ -66,12 +65,12 @@ func (s *structuredInspector) view(a *app, source inspectionBody, contentType st
 			})
 		})
 		if s.job.problem != "" {
-			uikit.Callout(uikit.CalloutWarning, s.job.problem, nil).Style(style.Padding(t.Space(uikit.SpaceL)))
-			uikit.Hint(locales.ChoosePrettyRawOrHex()).Style(style.Padding(t.Space(uikit.SpaceL)))
+			uikit.Callout(uikit.CalloutWarning, s.job.problem, nil).Style(style.Padding(uikit.SpaceL))
+			uikit.Hint(locales.ChoosePrettyRawOrHex()).Style(style.Padding(uikit.SpaceL))
 			return
 		}
 		if s.job.body == nil {
-			uikit.Hint(locales.InspectingRetainedBody()).Style(style.Padding(t.Space(uikit.SpaceL)))
+			uikit.Hint(locales.InspectingRetainedBody()).Style(style.Padding(uikit.SpaceL))
 			return
 		}
 		body := s.job.body
@@ -106,7 +105,7 @@ func (s *structuredInspector) view(a *app, source inspectionBody, contentType st
 		case "Multipart":
 			uikit.DataListIndexed(len(body.Parts), func(i int) {
 				part := body.Parts[i]
-				ui.Column().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceXS)), style.Width(style.Fill)).Children(func() {
+				ui.Column().Style(style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceXS), style.Width(style.Fill)).Children(func() {
 					uikit.Body(locales.PartInfo(i+1, fmt.Sprintf("%q", part.Name), part.Size)).Style(style.Width(style.Fill))
 					if part.File {
 						uikit.Meta(locales.FilePart(fmt.Sprintf("%q", part.Filename))).Style(style.Width(style.Fill))

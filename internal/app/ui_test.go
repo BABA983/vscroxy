@@ -3745,10 +3745,9 @@ func TestEditorRequestTabsStayWholeWords(t *testing.T) {
 	a := workspaceApp()
 	labelWidth := map[string]float32{}
 	tt := newTester(t, func() {
-		c := ui.Current()
 		a.view()
 		for _, label := range []string{"Headers", "Params", "Body", "Auth"} {
-			labelWidth[label] = paneTextWidth(label, uikit.TextSmall, 400) + 2*c.Theme().Space(uikit.SpaceS)
+			labelWidth[label] = paneTextWidth(label, uikit.TextSmall, 400) + 2*uikit.SpaceS
 		}
 	}, 1280, 800)
 	openEditorResponse(t, tt, a)
@@ -5149,7 +5148,7 @@ func TestHeaderCellsLineUpWithRows(t *testing.T) {
 	// The title and the cell end at the same column line. The header keeps
 	// the cell's own text inset, so its label ends GridCellPadding short of
 	// the line, exactly where the cell's text stops.
-	pad := float32(uikit.GridCellPadding * uikit.SpaceGrid)
+	pad := float32(uikit.GridCellPadding)
 	if d := header.X + header.W - (cell.X + cell.W - pad); d < -1 || d > 1 {
 		t.Fatalf("the Key title ends %vpx from the first cell's text edge", d)
 	}

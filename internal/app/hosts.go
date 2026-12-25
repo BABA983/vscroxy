@@ -236,14 +236,14 @@ func (a *app) hostsLabel() string {
 
 // hostsMenu lists the profiles with their switches, the mode, and the way to
 // Tools.
-func (a *app) hostsMenu(t *ui.Theme) {
+func (a *app) hostsMenu() {
 	h := &a.profiles
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))).Children(func() {
+	ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center), style.Padding(uikit.SpaceXS, uikit.SpaceXS, uikit.SpaceXS, uikit.SpaceM)).Children(func() {
 		uikit.BodyStrong(locales.HostProfiles()).Style(style.TextColor(style.Palette.Text), style.Grow(1))
 		a.hostsMode()
 	})
 	ui.Show(observeValue(func() bool { return len(h.set.Profiles) == 0 }), func() {
-		uikit.Meta(locales.NoProfilesYetMapHosts()).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)))
+		uikit.Meta(locales.NoProfilesYetMapHosts()).Style(style.Padding(uikit.SpaceXS, uikit.SpaceM))
 	})
 	// A switch saves and applies the profiles, so the rows are made anew as
 	// the set changes rather than following a field of their own.
@@ -257,7 +257,7 @@ func (a *app) hostsMenu(t *ui.Theme) {
 					act(func() { a.switchProfile(i, v) })()
 				}
 			})
-			ui.Row().Key("hosts-menu-"+p.Name).Style(style.Height(uikit.HeightControl), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Padding(0, t.Space(uikit.SpaceM))).Children(func() {
+			ui.Row().Key("hosts-menu-"+p.Name).Style(style.Height(uikit.HeightControl), style.Gap(uikit.SpaceM), style.Align(style.Center), style.Padding(0, uikit.SpaceM)).Children(func() {
 				uikit.Switch(on).Label(locales.HostProfileNamed(p.Name))
 				uikit.Body(p.Name).Style(style.TextColor(style.Palette.Text), style.SingleLine(true), style.MinWidth(0))
 				if p.URL != "" {
@@ -273,7 +273,7 @@ func (a *app) hostsMenu(t *ui.Theme) {
 			})
 		}
 	})
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))).Children(func() {
+	ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center), style.Padding(uikit.SpaceXS, uikit.SpaceM)).Children(func() {
 		uikit.Meta(locales.AppliesToNewConnections()).Style(style.Grow(1), style.SingleLine(true))
 		ui.Row().Disabled(observeValue(func() bool { return a.srv == nil }).Get).Children(func() {
 			uikit.Tip(uikit.CompactButton(locales.DropOpenConnections()), locales.CloseTheClientsOpenConnections()).

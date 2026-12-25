@@ -208,12 +208,12 @@ func analyzeCache(method string, status int, req, res http.Header) cacheDecision
 	return d
 }
 
-func (card *insight) cacheDecisionView(t *ui.Theme, method string, status int, req, res http.Header) {
+func (card *insight) cacheDecisionView(method string, status int, req, res http.Header) {
 	d := analyzeCache(method, status, req, res)
 	if d.summary == "" {
 		return
 	}
-	gap := t.Space(uikit.SpaceM)
+	gap := uikit.SpaceM
 	pal := &uikit.P
 	ink := pal.Info
 	switch d.outcome {
@@ -231,7 +231,7 @@ func (card *insight) cacheDecisionView(t *ui.Theme, method string, status int, r
 		}
 	}
 	card.describe(layersIcon, locales.CacheDecision(), d.summary, d.outcome, ink, func(links *fieldLinks) {
-		links.cacheRoute(t, d, method, status, req, res, ink)
+		links.cacheRoute(d, method, status, req, res, ink)
 		if len(d.windows) == 0 {
 			return
 		}
@@ -240,7 +240,7 @@ func (card *insight) cacheDecisionView(t *ui.Theme, method string, status int, r
 			field := links.fields("", "Cache-Control Age")
 			uikit.RowButton(w.scope).Style(s.Padding(0), s.Gap(gap), s.Hover(s.Background(uikit.WashHover))).OnHover(links.preview(field)).OnClick(func() { links.pinned.Set(field) }).Children(func() {
 				uikit.Small(w.scope)
-				ui.Box().Style(s.Grow(1), s.MinWidth(0), s.Height(t.Space(uikit.SpaceS)), s.Background(s.Palette.Border), s.Radius(uikit.RadiusInner)).Children(func() {
+				ui.Box().Style(s.Grow(1), s.MinWidth(0), s.Height(uikit.SpaceS), s.Background(s.Palette.Border), s.Radius(uikit.RadiusInner)).Children(func() {
 					if w.left > 0 {
 						ui.Box().Style(s.Height(s.Fill), s.Width(s.Percent(100*float32(w.left)/float32(w.lifetime))), s.Radius(uikit.RadiusInner), s.Background(pal.Success))
 					}

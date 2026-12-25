@@ -156,9 +156,7 @@ func (f NetworkFacts) HasAny() bool {
 // when the certificate was not trusted. Its card lists the protocol and
 // addresses, then TLS and the peer certificate, and ends with the warning.
 func ResponseNetwork(label string, facts NetworkFacts) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	item := ui.Row().Style(style.NoShrink(true), style.Align(style.Center), style.Gap(t.Space(SpaceXS)))
+	item := ui.Row().Style(style.NoShrink(true), style.Align(style.Center), style.Gap(SpaceXS))
 	var labelEl ui.Element
 	item.Children(func() {
 		if facts.Warning != "" {
@@ -202,7 +200,7 @@ func ResponseNetwork(label string, facts NetworkFacts) ui.Element {
 				}
 				if facts.Warning != "" {
 					cardDivider()
-					ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(SpaceS)), style.Align(style.Start), style.Radius(RadiusControl), style.Background(WashStatus(P.Warning)), style.Padding(t.Space(SpaceS), t.Space(SpaceM))).Children(func() {
+					ui.Row().Style(style.Width(style.Fill), style.Gap(SpaceS), style.Align(style.Start), style.Radius(RadiusControl), style.Background(WashStatus(P.Warning)), style.Padding(SpaceS, SpaceM)).Children(func() {
 						ui.Icon(lucide.TriangleAlert()).Style(style.Width(IconInline), style.Height(IconInline), style.TextColor(style.Palette.Warning), style.NoShrink(true))
 						Small(facts.Warning).Style(style.TextColor(style.Palette.Warning), style.Grow(1), style.MinWidth(0))
 					})
@@ -216,9 +214,7 @@ func ResponseNetwork(label string, facts NetworkFacts) ui.Element {
 // cardHeader is the first row of a response card: the section's icon and name,
 // then its total at the far edge.
 func cardHeader(icon *ui.SVG, ink style.Color, title, total string) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	ui.Row().Style(style.Width(style.Fill), style.Height(cardHeaderHeight), style.Align(style.Center), style.Gap(t.Space(SpaceM))).Children(func() {
+	ui.Row().Style(style.Width(style.Fill), style.Height(cardHeaderHeight), style.Align(style.Center), style.Gap(SpaceM)).Children(func() {
 		ui.Icon(icon).Style(style.Width(IconInline), style.Height(IconInline), style.TextColor(ink), style.NoShrink(true))
 		Body(title).Style(style.FontWeight(style.Weight(WeightMedium)), style.TextColor(style.Palette.Text), style.SingleLine(true), style.Grow(1), style.MinWidth(0))
 		if total != "" {
@@ -229,14 +225,12 @@ func cardHeader(icon *ui.SVG, ink style.Color, title, total string) {
 
 // cardRows sets a section's rows down 6 points from its header.
 func cardRows(build func()) {
-	c := ui.Current()
-	ui.Column().Style(style.Width(style.Fill), style.Padding(ui.Untrack(c.Theme).Space(SpaceS), 0, 0, 0)).Children(build)
+	ui.Column().Style(style.Width(style.Fill), style.Padding(SpaceS, 0, 0, 0)).Children(build)
 }
 
 // cardDivider parts two sections of a card, 8 points above and below.
 func cardDivider() {
-	c := ui.Current()
-	ui.Column().Style(style.Width(style.Fill), style.Padding(ui.Untrack(c.Theme).Space(SpaceM), 0)).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Padding(SpaceM, 0)).Children(func() {
 		ui.Divider()
 	})
 }
@@ -331,7 +325,7 @@ func timeCard(panel ui.Element, total string, timing Timing) {
 			cardDivider()
 			Meta(timing.Note).Style(style.MaxLines(2))
 		}
-		Small(locales.TimingInspect()).Style(style.MarginTop(ui.Untrack(ui.Current().Theme).Space(SpaceM)))
+		Small(locales.TimingInspect()).Style(style.MarginTop(SpaceM))
 	})
 }
 
@@ -344,8 +338,6 @@ func TimingWaterfall(timing Timing, labelWidth, valueWidth float32) ui.Element {
 }
 
 func timingRows(timing Timing, labelWidth, valueWidth float32, axis bool) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	selected, hovered := ui.NewSignal(-1), ui.NewSignal(-1)
 	total := timing.Total
 	if total <= 0 {
@@ -355,7 +347,7 @@ func timingRows(timing Timing, labelWidth, valueWidth float32, axis bool) ui.Ele
 	}
 	return ui.Column().Style(style.Width(style.Fill)).Children(func() {
 		if axis && total > 0 {
-			ui.Row().Style(style.Width(style.Fill), style.Height(waterfallRowHeight), style.Gap(t.Space(SpaceM)), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(style.Width(style.Fill), style.Height(waterfallRowHeight), style.Gap(SpaceM), style.Align(style.Center)).Children(func() {
 				ui.Box().Style(style.Width(labelWidth), style.NoShrink(true))
 				ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Justify(style.SpaceBetween)).Children(func() {
 					Meta("0")
@@ -365,7 +357,7 @@ func timingRows(timing Timing, labelWidth, valueWidth float32, axis bool) ui.Ele
 			})
 		}
 		for i, phase := range timing.Phases {
-			row := ui.Row().Key(i).Style(style.Width(style.Fill), style.Height(waterfallRowHeight), style.Gap(t.Space(SpaceM)), style.Align(style.Center))
+			row := ui.Row().Key(i).Style(style.Width(style.Fill), style.Height(waterfallRowHeight), style.Gap(SpaceM), style.Align(style.Center))
 			active := func() bool { return hovered.Get() == i || selected.Get() == i }
 			if axis {
 				row.Focusable().Role(ui.RoleButton).Label(phase.Name).Style(style.Cursor(style.CursorPointer), style.Radius(RadiusControl), style.When(active, style.Background(P.Muted))).OnHover(func(on bool) {
@@ -418,7 +410,7 @@ func timingRows(timing Timing, labelWidth, valueWidth float32, axis bool) ui.Ele
 					p.Fill(bar, phase.Color, waterfallBarRadius)
 					if axis && active() {
 						for _, edge := range []float32{bar.X, bar.X + bar.W} {
-							p.Line(edge, r.Y+t.Space(SpaceXS), edge, r.Y+r.H-t.Space(SpaceXS), HairlineWidth, phase.Color)
+							p.Line(edge, r.Y+SpaceXS, edge, r.Y+r.H-SpaceXS, HairlineWidth, phase.Color)
 						}
 					}
 					if phase.Incomplete {
@@ -431,10 +423,10 @@ func timingRows(timing Timing, labelWidth, valueWidth float32, axis bool) ui.Ele
 		if axis && len(timing.Phases) > 0 {
 			ui.DynamicOn(selected.Get, func(index int) {
 				if index < 0 {
-					Meta(locales.TimingPick()).Style(style.PaddingY(t.Space(SpaceXS)))
+					Meta(locales.TimingPick()).Style(style.PaddingY(SpaceXS))
 					return
 				}
-				ui.Column().Style(style.Width(style.Fill), style.Margin(t.Space(SpaceM), 0, 0, 0), style.Background(P.Muted), style.Radius(RadiusControl), style.Padding(t.Space(SpaceM)), style.Gap(t.Space(SpaceXS))).Children(func() {
+				ui.Column().Style(style.Width(style.Fill), style.Margin(SpaceM, 0, 0, 0), style.Background(P.Muted), style.Radius(RadiusControl), style.Padding(SpaceM), style.Gap(SpaceXS)).Children(func() {
 					phaseDetails(timing.Phases[index], total)
 				})
 			})
@@ -543,24 +535,7 @@ func (class StatusClass) Icon() *ui.SVG {
 
 // Ink is the class's color: success, accent, warning or danger, and the quiet
 // ink for a status that is not one of the classes.
-func (class StatusClass) Ink(t *ui.Theme) style.Color {
-	switch class {
-	case StatusSuccess:
-		return t.Success
-	case StatusRedirect:
-		return t.Accent
-	case StatusClientError:
-		return t.Warning
-	case StatusServerError:
-		return t.Danger
-	default:
-		return t.TextMuted
-	}
-}
-
-// AdaptiveInk is Ink as the palette's roles, which follow the window's theme as they
-// paint: for a style, where Ink's colors would stay those of one theme.
-func (class StatusClass) AdaptiveInk() style.Color {
+func (class StatusClass) Ink() style.Color {
 	switch class {
 	case StatusSuccess:
 		return style.Palette.Success
@@ -589,10 +564,8 @@ func ResponseStatusWidth(title string) float32 {
 // label is what the pill prints, which the caller may narrow to the code; the
 // card keeps title, the whole status.
 func ResponseStatus(status int, label, title, meaning string) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	class := ClassifyStatus(status)
-	ink := class.AdaptiveInk()
+	ink := class.Ink()
 	var text ui.Element
 	pill := ui.Row().Style(style.NoShrink(true), style.Align(style.Center), style.Radius(RadiusInner), style.Background(WashStatus(ink)), style.Padding(statusPillPadY, statusPillPadX)).Children(func() {
 		text = Small(label).Style(style.FontWeight(style.Weight(WeightMedium)), style.TextColor(ink), style.SingleLine(true), style.NoShrink(true))
@@ -603,7 +576,7 @@ func ResponseStatus(status int, label, title, meaning string) ui.Element {
 	DetailTip(text, meaning, statusCardWidth, func(panel ui.Element) {
 		panel.Children(func() {
 			cardHeader(class.Icon(), ink, title, "")
-			Small(meaning).Style(style.TextColor(style.Palette.TextMuted), style.FixedLineHeight(statusMeaningLine), style.Padding(t.Space(SpaceXS), 0, 0, detailIndent))
+			Small(meaning).Style(style.TextColor(style.Palette.TextMuted), style.FixedLineHeight(statusMeaningLine), style.Padding(SpaceXS, 0, 0, detailIndent))
 		})
 	})
 	return pill

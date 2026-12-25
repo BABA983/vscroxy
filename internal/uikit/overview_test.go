@@ -78,13 +78,13 @@ func (o *overview) view(dark bool) {
 	o.segment, o.tab, o.subtab = ui.NewSignal(0), ui.NewSignal(0), ui.NewSignal(0)
 	o.reqTab, o.resTab, o.sources = ui.NewSignal(0), ui.NewSignal(0), ui.NewSignal(0)
 	section := func(title string, content func()) {
-		ui.Column().Style(style.Gap(t.Space(SpaceM))).Children(func() {
+		ui.Column().Style(style.Gap(SpaceM)).Children(func() {
 			Label(title)
 			content()
 		})
 	}
 	row := func(content func()) {
-		ui.Row().Style(style.Gap(t.Space(SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(content)
+		ui.Row().Style(style.Gap(SpaceM), style.Align(style.Center), style.Wrap(true)).Children(content)
 	}
 	ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(style.Palette.Background)).Children(func() {
 		ui.Sidebar(o.side, func() {
@@ -97,12 +97,12 @@ func (o *overview) view(dark bool) {
 			// A row without an icon keeps the slot, so its label lines up.
 			SidebarItem("host", nil, "api.example.com", false, true).Children(func() { Meta("12") })
 			SidebarHeading("Sources", o.sections, func() {
-				Segmented(o.sources, "Apps", "Domains").Style(style.Height(t.Space(SpaceXXL)))
+				Segmented(o.sources, "Apps", "Domains").Style(style.Height(SpaceXXL))
 			})
 			SidebarButton("Show all domains", "", lucide.ChevronRight(), false).Style(style.TextColor(style.Palette.TextMuted))
-		}).Style(style.Padding(t.Space(SpaceXS), 0), style.Gap(0), style.Width(200), style.Height(style.Fill), style.Background(Colors(t).Window))
+		}).Style(style.Padding(SpaceXS, 0), style.Gap(0), style.Width(200), style.Height(style.Fill), style.Background(Colors(t).Window))
 		ui.Divider()
-		ui.ScrollView().Style(style.Grow(1), style.Padding(t.Space(Space2XL)), style.Gap(t.Space(Space2XL))).Children(func() {
+		ui.ScrollView().Style(style.Grow(1), style.Padding(Space2XL), style.Gap(Space2XL)).Children(func() {
 			ui.Text("vscroxy uikit").Style(style.FontSize(Scaled(TextTitle)), style.FontWeight(500))
 			section("Surfaces", func() {
 				// A control and a field read the same on all three.
@@ -111,7 +111,7 @@ func (o *overview) view(dark bool) {
 						name string
 						fill style.Color
 					}{{"Window", Colors(t).Window}, {"Background", Colors(t).Background}, {"Input", Colors(t).Input}} {
-						ui.Column().Style(style.Width(230), style.Padding(t.Space(SpaceL)), style.Gap(t.Space(SpaceM)), style.Radius(RadiusPanel), style.Background(s.fill)).Children(func() {
+						ui.Column().Style(style.Width(230), style.Padding(SpaceL), style.Gap(SpaceM), style.Radius(RadiusPanel), style.Background(s.fill)).Children(func() {
 							Label(s.name)
 							Body("Body · the draft was replayed")
 							Meta("Meta · 12 ms · 4.2 KB")
@@ -119,7 +119,7 @@ func (o *overview) view(dark bool) {
 								SecondaryButton("Save")
 								PrimaryButton("Send")
 							})
-							field := ui.Row().Style(style.Height(HeightRow), style.Align(style.Center), style.Padding(0, t.Space(SpaceM)))
+							field := ui.Row().Style(style.Height(HeightRow), style.Align(style.Center), style.Padding(0, SpaceM))
 							FieldFace(field)
 							field.Children(func() { Meta("Search") })
 						})
@@ -259,7 +259,7 @@ func (o *overview) view(dark bool) {
 			})
 			section("Panels", func() {
 				row(func() {
-					PopoverPanel(ui.Column()).Style(style.Padding(t.Space(SpaceL)), style.Width(240)).Children(func() {
+					PopoverPanel(ui.Column()).Style(style.Padding(SpaceL), style.Width(240)).Children(func() {
 						ui.Text("Popover panel")
 						ui.Text("Menus, popovers and toasts").Style(style.FontSize(Scaled(TextMeta)), style.TextColor(style.Palette.TextMuted))
 					})

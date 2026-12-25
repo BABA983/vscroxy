@@ -26,8 +26,8 @@ func (a *app) transferSettings(d *requestDocument) request.Settings {
 
 // requestDocsEditor edits the request's Markdown description, which the
 // collection's documentation view renders.
-func (a *app) requestDocsEditor(d *requestDocument, t *ui.Theme) {
-	ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+func (a *app) requestDocsEditor(d *requestDocument) {
+	ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceM)).Children(func() {
 		uikit.Meta(locales.MarkdownShownInTheCollection())
 		uikit.TextArea(bindField(&d.description),
 			locales.RequestDescription()).Placeholder(locales.WhatThisRequestDoesIts()).
@@ -79,7 +79,7 @@ func settingsKey(v request.Settings) string {
 // requestSettingsEditor edits the request's transport choices. Unset fields
 // follow the collection and folder defaults, which each row names under its
 // control; a request's own value offers Reset for that one field.
-func (a *app) requestSettingsEditor(d *requestDocument, t *ui.Theme) {
+func (a *app) requestSettingsEditor(d *requestDocument) {
 	inheritance := a.inheritance(d.composeCollection)
 	type settingDefault struct {
 		scope      string
@@ -120,7 +120,7 @@ func (a *app) requestSettingsEditor(d *requestDocument, t *ui.Theme) {
 		d.timeout, d.maxRedirects = next.Timeout().Seconds(), float64(next.RedirectLimit())
 		d.timeoutText, d.maxRedirectsText = strconv.Itoa(int(d.timeout)), strconv.Itoa(int(d.maxRedirects))
 	}
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceL)), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(uikit.SpaceL), style.Padding(uikit.SpaceM, uikit.SpaceL)).Children(func() {
 		ui.DynamicOn(derive(func() string { return a.requestSettingsKey(d) }).Get, func(string) {
 			effective := a.inheritance(d.composeCollection).InheritSettings(d.settings)
 			if a.isWebSocket(d) {
@@ -202,13 +202,13 @@ func (a *app) requestSettingsEditor(d *requestDocument, t *ui.Theme) {
 				uikit.Input(socket).Placeholder("/var/run/app.sock").Label(locales.SocketPath()).Style(style.Width(style.Fill))
 			}, defaultFor(func(s request.Settings) bool { return s.SocketPath != "" }, func() { d.settings.SocketPath = "" }))
 			if !effective.Verifies() {
-				ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl), style.Background(uikit.WashStatus(uikit.P.Warning)), style.Align(style.Start)).Children(func() {
+				ui.Row().Style(style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Radius(uikit.RadiusControl), style.Background(uikit.WashStatus(uikit.P.Warning)), style.Align(style.Start)).Children(func() {
 					ui.Icon(warningIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(uikit.P.Warning))
 					uikit.Caption(locales.CertificateVerificationIsOffThis()).Style(style.TextColor(uikit.P.Warning), style.Grow(1))
 				})
 			}
 			if !d.settings.IsZero() {
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 					uikit.LinkButton(locales.UseCollectionDefaults()).OnClick(act(func() {
 						d.resetSettings(a)
 					}))
@@ -401,7 +401,7 @@ func (d *requestDocument) resetSettings(a *app) {
 
 // folderSettingsEditor edits the transport defaults requests under a folder
 // or collection inherit. Unset fields keep inheriting from above.
-func (a *app) folderSettingsEditor(f *folderEditor, t *ui.Theme) {
+func (a *app) folderSettingsEditor(f *folderEditor) {
 	ancestors := a.ancestorInheritance(f.draft.Path)
 	type settingDefault struct {
 		scope      string
@@ -442,7 +442,7 @@ func (a *app) folderSettingsEditor(f *folderEditor, t *ui.Theme) {
 		f.timeout, f.maxRedirects = next.Timeout().Seconds(), float64(next.RedirectLimit())
 		f.timeoutText, f.maxRedirectsText = strconv.Itoa(int(f.timeout)), strconv.Itoa(int(f.maxRedirects))
 	}
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL)), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceL), style.Padding(uikit.SpaceM, uikit.SpaceL)).Children(func() {
 		uikit.Meta(locales.RequestsUnderItInheritThese())
 		ui.DynamicOn(derive(func() string { return settingsKey(f.settings) }).Get, func(string) {
 			effective := ancestors.InheritSettings(f.settings)
@@ -527,7 +527,7 @@ func (a *app) folderSettingsEditor(f *folderEditor, t *ui.Theme) {
 				refreshNumbers()
 			}))
 			if !effective.Verifies() {
-				ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl), style.Background(uikit.WashStatus(uikit.P.Warning)), style.Align(style.Start)).Children(func() {
+				ui.Row().Style(style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Radius(uikit.RadiusControl), style.Background(uikit.WashStatus(uikit.P.Warning)), style.Align(style.Start)).Children(func() {
 					ui.Icon(warningIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(uikit.P.Warning))
 					uikit.Caption(locales.CertificateVerificationIsOffFor()).Style(style.TextColor(uikit.P.Warning), style.Grow(1))
 				})

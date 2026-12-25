@@ -73,7 +73,7 @@ func TestExchangeTopicsUseFinalRequest(t *testing.T) {
 	tt := newTester(t, func() {
 		c := ui.Current()
 		c.SetTheme(uikit.Theme(false))
-		new(app).responseInsights(c.Theme(), r, 340, insightJump{})
+		new(app).responseInsights(r, 340, insightJump{})
 	}, 340, 520)
 	for _, label := range []string{locales.RangeTitle(), locales.Overview(), locales.ConditionTitle()} {
 		if err := tt.Click(label); err != nil {

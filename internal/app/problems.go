@@ -763,7 +763,7 @@ func severityLabel(severity markers.Severity) string {
 	}
 }
 
-func severityGlyph(severity markers.Severity, t *ui.Theme) (*ui.SVG, s.Color) {
+func severityGlyph(severity markers.Severity) (*ui.SVG, s.Color) {
 	palette := &uikit.P
 	switch severity {
 	case markers.Error:
@@ -781,7 +781,7 @@ func severityGlyph(severity markers.Severity, t *ui.Theme) (*ui.SVG, s.Color) {
 // request, each group folding from its heading. The search field and the
 // severity filter sit in the panel's tab row, so the list owns the panel's
 // whole height.
-func (a *app) problemsView(t *ui.Theme) {
+func (a *app) problemsView() {
 	sources := projection(a.problemSources, slices.Equal[[]problemSource])
 	selection := observeValue(func() int { return a.problems.selection })
 	groups := ui.NewMemoFunc(func() []problemGroup {
@@ -802,7 +802,7 @@ func (a *app) problemsView(t *ui.Theme) {
 				if message == "" {
 					return
 				}
-				ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
+				ui.Column().Style(s.Gap(uikit.SpaceXS), s.Padding(uikit.SpaceM, uikit.SpaceL)).Children(func() {
 					uikit.Body(message)
 					uikit.Hint(locales.NoProblemsHint())
 				})
@@ -812,7 +812,7 @@ func (a *app) problemsView(t *ui.Theme) {
 			if i > 0 {
 				ui.Divider()
 			}
-			row := ui.Row().Key("problem-group-"+strconv.Itoa(i)).Style(s.Width(s.Fill), s.Height(uikit.HeightRow), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceS)), s.Radius(uikit.RadiusControl), s.Align(s.Center), s.Hover(s.Background(uikit.WashHover))).
+			row := ui.Row().Key("problem-group-"+strconv.Itoa(i)).Style(s.Width(s.Fill), s.Height(uikit.HeightRow), s.Padding(0, uikit.SpaceL), s.Gap(uikit.SpaceS), s.Radius(uikit.RadiusControl), s.Align(s.Center), s.Hover(s.Background(uikit.WashHover))).
 				Label(locales.ProblemGroup(label))
 			row.Children(func() {
 				icon := statusMoreIcon
@@ -835,12 +835,12 @@ func (a *app) problemsView(t *ui.Theme) {
 			}
 			for offset, m := range g.list {
 				i := g.start + offset
-				row := ui.Row().Key("problem-"+strconv.Itoa(i)).Style(s.Width(s.Fill), s.Height(uikit.HeightRow), s.PaddingStart(t.Space(uikit.SpaceL)+uikit.HeightRowAction+t.Space(uikit.SpaceXL)), s.PaddingEnd(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center), s.Hover(s.Background(uikit.WashHover)))
+				row := ui.Row().Key("problem-"+strconv.Itoa(i)).Style(s.Width(s.Fill), s.Height(uikit.HeightRow), s.PaddingStart(uikit.SpaceL+uikit.HeightRowAction+uikit.SpaceXL), s.PaddingEnd(uikit.SpaceL), s.Gap(uikit.SpaceS), s.Align(s.Center), s.Hover(s.Background(uikit.WashHover)))
 				if i == g.selected {
 					row.Style(s.Background(uikit.WashChosen), s.Hover(s.Background(uikit.WashChosen)))
 				}
 				row.Children(func() {
-					icon, ink := severityGlyph(m.Severity, t)
+					icon, ink := severityGlyph(m.Severity)
 					ui.Icon(icon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(ink), s.NoShrink(true)).Label(severityLabel(m.Severity))
 					uikit.Body(m.Message).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 					if fixes := a.quickFixesForMarker(m); len(fixes) > 0 {
@@ -882,7 +882,7 @@ func (a *app) problemCount() int {
 // problemsPanelActions are the Problems tab's own controls, at the panel tab
 // row's end: the filter field, the severity menu and its dot while a
 // severity is hidden. Closing the panel is the row's shared action.
-func (a *app) problemsPanelActions(t *ui.Theme) {
+func (a *app) problemsPanelActions() {
 	field, input := uikit.PaneSearchFieldInput(bindField(&a.problems.query), locales.FilterProblems(), locales.FilterProblems())
 	field.Style(s.Width(uikit.WidthFieldWide), s.Shrink(1), s.MinWidth(uikit.WidthNarrow))
 	input.Ref(&a.problems.filter)

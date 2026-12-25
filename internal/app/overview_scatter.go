@@ -33,7 +33,7 @@ func scatterCoords(ms, bytes int) ui.Point {
 	return ui.Point{X: float32(math.Log1p(float64(max(0, ms)))), Y: float32(math.Log1p(float64(max(0, bytes))))}
 }
 
-func captureScatter(t *ui.Theme, points []capturePoint, selection timelineSelection, inspect func(overviewRequest)) {
+func captureScatter(points []capturePoint, selection timelineSelection, inspect func(overviewRequest)) {
 	coords := make([]ui.Point, len(points))
 	var ms, size int
 	for i, v := range points {
@@ -48,14 +48,14 @@ func captureScatter(t *ui.Theme, points []capturePoint, selection timelineSelect
 		inspect(overviewRequest{id: v.id, index: v.index})
 		changed()
 	}
-	ui.Row().Style(style.Wrap(true), style.Align(style.Stretch), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
-		chartPanel(t).Style(style.Grow(3)).Children(func() {
-			ui.Row().Style(style.Align(style.Center), style.Wrap(true), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+	ui.Row().Style(style.Wrap(true), style.Align(style.Stretch), style.Gap(uikit.SpaceL)).Children(func() {
+		chartPanel().Style(style.Grow(3)).Children(func() {
+			ui.Row().Style(style.Align(style.Center), style.Wrap(true), style.Gap(uikit.SpaceS)).Children(func() {
 				uikit.BodyStrong(locales.ScatterTitle())
 				ui.Spacer()
 				uikit.Meta(locales.ScatterHint())
 			})
-			ui.Row().Style(style.Align(style.Stretch), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+			ui.Row().Style(style.Align(style.Stretch), style.Gap(uikit.SpaceS)).Children(func() {
 				ui.Column().Style(style.Align(style.End)).Children(func() { uikit.Meta(sizeName(max(size, 1))); ui.Spacer(); uikit.Meta(sizeName(0)) })
 				scatterPlot(points, coords, limit, selection, hot)
 			})
@@ -73,7 +73,7 @@ func captureScatter(t *ui.Theme, points []capturePoint, selection timelineSelect
 				uikit.Meta(locales.Millis(max(ms, 1)))
 			})
 		})
-		scatterRanking(t, points, coords, selection, hot, open)
+		scatterRanking(points, coords, selection, hot, open)
 	})
 }
 
@@ -182,8 +182,8 @@ func scatterPlot(points []capturePoint, coords []ui.Point, limit ui.Point, selec
 	})
 }
 
-func scatterRanking(t *ui.Theme, points []capturePoint, coords []ui.Point, selection timelineSelection, hot *ui.Signal[int], open func(int)) {
-	chartPanel(t).Children(func() {
+func scatterRanking(points []capturePoint, coords []ui.Point, selection timelineSelection, hot *ui.Signal[int], open func(int)) {
+	chartPanel().Children(func() {
 		order := selection.order.Peek()
 		ui.Watch(selection.order.Get, func(next, _ int) {
 			if next != order {
@@ -214,7 +214,7 @@ func scatterRanking(t *ui.Theme, points []capturePoint, coords []ui.Point, selec
 			page := selection.start
 			ui.DynamicOn(page.Get, func(start int) {
 				start = min(start, (len(ids)-1)/pageSize*pageSize)
-				ui.Row().Style(style.Align(style.Center), style.Wrap(true), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+				ui.Row().Style(style.Align(style.Center), style.Wrap(true), style.Gap(uikit.SpaceS)).Children(func() {
 					uikit.Segmented(selection.order, locales.ResponseSize(), locales.Duration()).Label(locales.ScatterTitle())
 					if b.active {
 						uikit.Meta(fmt.Sprint(len(ids)))
@@ -236,7 +236,7 @@ func scatterRanking(t *ui.Theme, points []capturePoint, coords []ui.Point, selec
 					if v.failed {
 						ink = uikit.P.Danger
 					}
-					ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM)), style.When(func() bool { return hot.Get() == i }, style.Background(uikit.P.Muted))).OnHover(func(in bool) {
+					ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceM), style.When(func() bool { return hot.Get() == i }, style.Background(uikit.P.Muted))).OnHover(func(in bool) {
 						if in {
 							hot.Set(i)
 						} else if hot.Peek() == i {

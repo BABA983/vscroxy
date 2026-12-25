@@ -154,7 +154,6 @@ func (a *app) jsonQueryModal() {
 		}
 	})
 	size := c.Size()
-	t := ui.Untrack(c.Theme)
 	title := locales.QueryJson2()
 	uikit.Modal(open, title, func() {
 		// Keep the expression editor outside the result so its caret stays put.
@@ -172,7 +171,7 @@ func (a *app) jsonQueryModal() {
 		})
 		uikit.DialogColumn(uikit.DialogLarge).Style(s.Height(func() float32 { return min(570, size.Get().Height-70) })).Children(func() {
 			uikit.DialogTitle(title)
-			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 				uikit.Select(dialect, []string{"JSONPath", "jq"}).Label(locales.QueryDialect()).Style(s.Width(uikit.WidthPicker))
 				uikit.Meta(locales.ReadOnlySnapshot1Mib()).Style(s.Grow(1))
 			})
@@ -234,7 +233,6 @@ func (a *app) jsonQueryModal() {
 // jsonQueryPanel is the query bar beside the JSON tree: the expression, its
 // results and saved queries, without leaving the tree.
 func (a *app) jsonQueryPanel(side int, narrow func() bool) {
-	c := ui.Current()
 	f, ok := a.current()
 	if !ok {
 		return
@@ -251,8 +249,7 @@ func (a *app) jsonQueryPanel(side int, narrow func() bool) {
 		u.job.result, u.job.problem = nil, ""
 	}
 	state := inspectProgress(&u.job)
-	t := ui.Untrack(c.Theme)
-	panel := ui.ScrollView().Style(s.MinHeight(0), s.Gap(t.Space(uikit.SpaceXS)), s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), s.Background(uikit.P.Window),
+	panel := ui.ScrollView().Style(s.MinHeight(0), s.Gap(uikit.SpaceXS), s.Padding(uikit.SpaceXS, uikit.SpaceM), s.Background(uikit.P.Window),
 		s.Width(func() s.Length {
 			if !narrow() {
 				return 300
@@ -273,7 +270,7 @@ func (a *app) jsonQueryPanel(side int, narrow func() bool) {
 				changed()
 			}
 		})
-		ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Gap(uikit.SpaceXS), s.Align(s.Center)).Children(func() {
 			uikit.Select(dialect, []string{"JSONPath", "jq"}).Label(locales.QueryDialect()).Style(s.Width(uikit.WidthNarrow))
 			ui.Spacer()
 			uikit.PrimaryButton(locales.RunQuery()).OnClick(act(func() {
@@ -293,7 +290,7 @@ func (a *app) jsonQueryPanel(side int, narrow func() bool) {
 				uikit.Hint(locales.RunToPreviewResults())
 			}
 		})
-		ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Gap(uikit.SpaceXS), s.Align(s.Center)).Children(func() {
 			uikit.MenuSelect(cmp.Or(u.saved, locales.SavedQuery()), func(m *ui.Menu) {
 				for _, q := range a.queries {
 					m.Item(q.Name).Radio(q.Name == u.saved).OnClick(act(func() {
@@ -309,7 +306,7 @@ func (a *app) jsonQueryPanel(side int, narrow func() bool) {
 				u.saved = ""
 			}))
 		})
-		ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Gap(uikit.SpaceXS), s.Align(s.Center)).Children(func() {
 			uikit.Input(bindField(&u.name)).Placeholder(locales.Name()).Label(locales.QueryName()).Style(s.Width(uikit.WidthPicker))
 			uikit.SecondaryButton(locales.Save()).Disabled(observeValue(func() bool { return u.name == "" || u.expression == "" }).Get).OnClick(act(func() {
 				if a.saveQuery(u.name, u.dialect, u.expression) {

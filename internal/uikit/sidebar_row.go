@@ -19,13 +19,11 @@ var SidebarDot = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg"
 // trailing draws what the heading itself offers at the far end, as the switch
 // between two lists of the same thing does.
 func SidebarHeading(title string, open *ui.Signal[bool], trailing func(), compact ...bool) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	top := t.Space(SpaceM)
+	top := SpaceM
 	if len(compact) > 0 && compact[0] {
 		top = 0
 	}
-	head := ui.Row().Style(s.Height(HeightStatus), s.NoShrink(true), s.Margin(top, 0, 0, 0), s.Padding(0, t.Space(SpaceL)), s.Gap(t.Space(SpaceM)), s.Align(s.Center)).Label(title)
+	head := ui.Row().Style(s.Height(HeightStatus), s.NoShrink(true), s.Margin(top, 0, 0, 0), s.Padding(0, SpaceL), s.Gap(SpaceM), s.Align(s.Center)).Label(title)
 	hovered := ui.NewSignal(false)
 	if open != nil {
 		head.OnClick(func() { open.Set(!open.Peek()) })
@@ -59,11 +57,9 @@ func SidebarHeading(title string, open *ui.Signal[bool], trailing func(), compac
 // accent. Add to it with Children for what follows the label, as a chevron or
 // a close button.
 func SidebarButton[O ui.BoolValue](label, tip string, icon *ui.SVG, on O) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	// An acting row takes a choosing row's height, icon and gap: "New view"
 	// and "Open session" sit in the same column as the rows around them.
-	return ToolbarButton(label, tip, false).Style(s.TextColor(s.Palette.Text), s.Height(HeightRow), s.Margin(0, t.Space(SpaceS)), s.Padding(0, t.Space(SpaceS)), s.Gap(t.Space(SpaceS))).Children(func() {
+	return ToolbarButton(label, tip, false).Style(s.TextColor(s.Palette.Text), s.Height(HeightRow), s.Margin(0, SpaceS), s.Padding(0, SpaceS), s.Gap(SpaceS)).Children(func() {
 		ui.Icon(cmp.Or(icon, SidebarDot)).Style(s.Width(IconLarge), s.Height(IconLarge), s.TextColor(s.Palette.TextMuted), s.When(Bool(on), s.TextColor(s.Palette.Accent)))
 		Body(label).Style(s.SingleLine(true), s.Grow(1))
 	})

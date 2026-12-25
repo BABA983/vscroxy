@@ -31,7 +31,7 @@ func TestProblemMarkerSubscriptions(t *testing.T) {
 		ui.Effect(func() { a.problemCount(); counts++ })
 		probe := derive(func() int { return 0 }).Get
 		ui.Effect(func() { probe(); ticks++ })
-		a.problemsView(ui.Untrack(ui.Current().Theme))
+		a.problemsView()
 	}, 640, 400)
 	tt.Frame()
 	if !tt.HasText("original") || !tt.HasText("unchanged") {

@@ -23,9 +23,9 @@ func (r queryRange) choices(q string, suggestions []querySuggestion, out []query
 	return out
 }
 
-func queryRow(t *ui.Theme, item ui.Element, choice queryChoice) {
-	item.Style(style.Height(uikit.MenuRowHeight), style.Padding(0, t.Space(uikit.SpaceM)),
-		style.Gap(t.Space(uikit.SpaceL)), style.Radius(uikit.RadiusInner), style.Align(style.Center),
+func queryRow(item ui.Element, choice queryChoice) {
+	item.Style(style.Height(uikit.MenuRowHeight), style.Padding(0, uikit.SpaceM),
+		style.Gap(uikit.SpaceL), style.Radius(uikit.RadiusInner), style.Align(style.Center),
 		style.Checked(style.Background(uikit.P.Accent), style.TextColor(style.Palette.Text)),
 		style.Hover(style.Background(uikit.P.MutedHover))).Children(func() {
 		uikit.Mono(choice.text).Style(style.TextColor(style.Palette.Text), style.SingleLine(true), style.Grow(1), style.MinWidth(0), style.Ellipsis("…"))
@@ -33,7 +33,7 @@ func queryRow(t *ui.Theme, item ui.Element, choice queryChoice) {
 	})
 }
 
-func queryPopup(t *ui.Theme, cb *ui.ComboboxParts, text *ui.Signal[string], choices func(string, queryRange) []queryChoice, accept func(queryChoice) func()) {
+func queryPopup(cb *ui.ComboboxParts, text *ui.Signal[string], choices func(string, queryRange) []queryChoice, accept func(queryChoice) func()) {
 	in := cb.Input
 	// TextSelection isn't reactive. Read it alongside every edit and also
 	// invalidate the rows on navigation without waking the workspace.
@@ -69,7 +69,7 @@ func queryPopup(t *ui.Theme, cb *ui.ComboboxParts, text *ui.Signal[string], choi
 		return false
 	})
 	uikit.ComboboxPopup(cb, func(panel ui.Element) {
-		panel.Style(style.Padding(t.Space(uikit.SpaceXS)), style.Margin(t.Space(uikit.SpaceS), 0, 0, 0))
+		panel.Style(style.Padding(uikit.SpaceXS), style.Margin(uikit.SpaceS, 0, 0, 0))
 		ui.For(func() []queryChoice {
 			cursor.Get()
 			if in.Composing() {
@@ -77,7 +77,7 @@ func queryPopup(t *ui.Theme, cb *ui.ComboboxParts, text *ui.Signal[string], choi
 			}
 			return choices(current())
 		}, func(c queryChoice) queryChoice { return c }, func(c queryChoice) {
-			queryRow(t, cb.Item(c.value).Label(c.value).OnClick(accept(c)), c)
+			queryRow(cb.Item(c.value).Label(c.value).OnClick(accept(c)), c)
 		})
 	})
 }

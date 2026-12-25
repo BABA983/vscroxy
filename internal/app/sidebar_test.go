@@ -116,7 +116,7 @@ func TestSidebarSourcePathFolders(t *testing.T) {
 	}
 	a.applyFilter()
 	a.toggleSourcePaths(host)
-	tt := newTester(t, func() { a.sourcesPane(ui.Current().Theme()) }, 220, 800)
+	tt := newTester(t, func() { a.sourcesPane() }, 220, 800)
 	step(tt)
 	click := func(label string) {
 		t.Helper()
@@ -173,7 +173,7 @@ func TestSidebarSourcePathSearch(t *testing.T) {
 	}
 	a.applyFilter()
 	a.toggleSourcePaths("api.example.com")
-	tt := newTester(t, func() { a.sourcesPane(ui.Current().Theme()) }, 300, 800)
+	tt := newTester(t, func() { a.sourcesPane() }, 300, 800)
 	step(tt)
 	for _, label := range []string{"Search sources", "Search paths"} {
 		if field, ok := tt.Find(label); !ok || field.H != uikit.HeightPaneSearch {

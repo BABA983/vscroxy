@@ -65,7 +65,7 @@ func (a *app) rawBodyStatus(d *requestDocument, focus *ui.Element) {
 		}
 		return nil
 	}, slices.Equal[[]int])
-	bar := ui.Row().Style(s.Width(s.Fill), s.NoShrink(true), s.Align(s.Center), s.Gap(ui.Untrack(ui.Current().Theme).Space(uikit.SpaceM)))
+	bar := ui.Row().Style(s.Width(s.Fill), s.NoShrink(true), s.Align(s.Center), s.Gap(uikit.SpaceM))
 	size := a.workbench.layoutSize(bar.Size())
 	bar.Children(func() {
 		encoding := uikit.Meta(func() string {

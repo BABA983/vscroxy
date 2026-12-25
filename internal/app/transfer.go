@@ -14,7 +14,7 @@ import (
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
-func (card *insight) transferView(t *ui.Theme, r *capture.Flow) {
+func (card *insight) transferView(r *capture.Flow) {
 	coding := strings.TrimSpace(strings.Join(r.ResponseHeader.Values("Content-Encoding"), ", "))
 	chunked := slices.Contains(splitHeaderList(strings.ToLower(strings.Join(r.ResponseHeader.Values("Transfer-Encoding"), ","))), "chunked")
 	encoded := coding != "" && !strings.EqualFold(coding, "identity")
@@ -53,9 +53,9 @@ func (card *insight) transferView(t *ui.Theme, r *capture.Flow) {
 			if links.jump.field == "Content-Encoding" {
 				field = links.resolve(field)
 			}
-			uikit.RowButton(locales.TransferTitle()+" · "+field.name).Style(s.Padding(0), s.BorderWidth(uikit.HairlineWidth), s.BorderColor(s.Transparent), s.Radius(uikit.RadiusPanel), s.Hover(s.BorderColor(s.Palette.TextMuted)), s.When(func() bool { return links.pinned.Get() == field }, s.BorderColor(s.Palette.TextMuted))).OnHover(links.preview(field)).OnClick(func() { links.pinned.Set(field) }).Children(func() { card.transferRibbon(t) })
+			uikit.RowButton(locales.TransferTitle()+" · "+field.name).Style(s.Padding(0), s.BorderWidth(uikit.HairlineWidth), s.BorderColor(s.Transparent), s.Radius(uikit.RadiusPanel), s.Hover(s.BorderColor(s.Palette.TextMuted)), s.When(func() bool { return links.pinned.Get() == field }, s.BorderColor(s.Palette.TextMuted))).OnHover(links.preview(field)).OnClick(func() { links.pinned.Set(field) }).Children(func() { card.transferRibbon() })
 			larger, smaller := max(wire, decoded), min(wire, decoded)
-			links.row(t, locales.InsightCalculation(), links.fields("", "Content-Length Content-Encoding Transfer-Encoding"), func() {
+			links.row(locales.InsightCalculation(), links.fields("", "Content-Length Content-Encoding Transfer-Encoding"), func() {
 				uikit.BodyStrong(locales.InsightCalculation()).Style(s.Grow(1))
 				uikit.BodyStrong(uikit.ByteSize(larger - smaller)).Style(s.TextColor(ink))
 			}, func() {
@@ -78,7 +78,7 @@ func (card *insight) transferView(t *ui.Theme, r *capture.Flow) {
 
 // Thickness at each end uses the same bytes-per-point scale. Individual
 // strands subdivide the body visually; they are not transport chunks.
-func (card *insight) transferRibbon(t *ui.Theme) {
+func (card *insight) transferRibbon() {
 	from, to := uikit.P.Info, card.ink
 	end := func(title string, n int, color s.Color, align s.Alignment) {
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Align(align)).Children(func() {
@@ -86,7 +86,7 @@ func (card *insight) transferRibbon(t *ui.Theme) {
 			uikit.Tip(uikit.Display(uikit.ByteSize(n)).Style(s.FontFeatures("tnum"), s.TextColor(color)), strconv.Itoa(n)+" B")
 		})
 	}
-	ui.Column().Style(s.Width(s.Fill), s.Background(uikit.P.Window), s.Radius(uikit.RadiusPanel), s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Background(uikit.P.Window), s.Radius(uikit.RadiusPanel), s.Padding(uikit.SpaceL), s.Gap(uikit.SpaceM)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill)).Children(func() {
 			end(locales.TransferDecoded(), card.decoded, from, s.Start)
 			ui.Icon(lucide.ArrowRight()).Style(s.Width(uikit.IconLarge), s.Height(uikit.IconLarge), s.TextColor(s.Palette.TextMuted))

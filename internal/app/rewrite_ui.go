@@ -34,14 +34,14 @@ func (d *rewriteDraft) completionScope(step *rewriteRow, target bool) completion
 	return completionScope{rule: true, requestOnly: slices.ContainsFunc(d.rows, request)}
 }
 
-func (a *app) rewriteInput(t *ui.Theme, text *ui.Signal[string], step *rewriteRow, target bool) *ui.TextInputElement {
+func (a *app) rewriteInput(text *ui.Signal[string], step *rewriteRow, target bool) *ui.TextInputElement {
 	cb := uikit.ComboboxBase(text)
 	in := cb.Input
 	in.Label(locales.QuickRewrite()).FocusRing(false).Style(style.Width(style.Fill), style.Height(uikit.HeightControl), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
 	uikit.TextInset(in.Element, uikit.Scaled(uikit.ControlPaddingX))
 	uikit.FieldFace(in.Element)
 	in.AutoComplete(ui.AutoCompleteList)
-	queryPopup(t, cb, text, func(q string, r queryRange) []queryChoice {
+	queryPopup(cb, text, func(q string, r queryRange) []queryChoice {
 		scope := a.ruleUI.rewrite.completionScope(step, target)
 		return r.choices(q, a.scopedSuggestions(r.prefix, true, scope), nil)
 	}, func(c queryChoice) func() {
@@ -76,7 +76,7 @@ func changeKinds() []struct {
 
 // rewriteForm edits a rewrite: the requests, and each changed value under
 // what it was.
-func (a *app) rewriteForm(t *ui.Theme) {
+func (a *app) rewriteForm() {
 	e := &a.ruleUI
 	d := &e.rewrite
 	run := func(bool) {} // the preview's, while it shows
@@ -94,14 +94,14 @@ func (a *app) rewriteForm(t *ui.Theme) {
 			preview, again := a.newRewritePreview()
 			run = again
 			ui.OnCleanup(func() { run = func(bool) {} })
-			ui.Column().Style(style.Width(style.Fill), style.NoShrink(true), style.Gap(t.Space(uikit.SpaceM))).Children(func() { previewPanel(t, preview, again) })
+			ui.Column().Style(style.Width(style.Fill), style.NoShrink(true), style.Gap(uikit.SpaceM)).Children(func() { previewPanel(preview, again) })
 		}, func() {
 			ui.Row().Children(func() { addButton(locales.RuleTry()).OnClick(func() { trying.Set(true) }) })
 		})
 	}
 	if d.raw {
-		ruleSection(t, "YAML", func() {
-			a.rewriteYAML(t, field(&d.text))
+		ruleSection("YAML", func() {
+			a.rewriteYAML(field(&d.text))
 			ui.Row().Children(func() {
 				addButton(locales.Copy()).OnClick(act(func() {
 					text := d.text
@@ -113,9 +113,9 @@ func (a *app) rewriteForm(t *ui.Theme) {
 		return
 	}
 	line := func(list *capture.Conditions, i int, step *rewriteRow) {
-		ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(uikit.SpaceS)).Children(func() {
 			ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-				in := a.rewriteInput(t, field(&(*list)[i]), step, false)
+				in := a.rewriteInput(field(&(*list)[i]), step, false)
 				in.Placeholder(locales.RewritePlaceholder())
 				if (*list)[i] == "" {
 					in.AutoFocus()
@@ -127,7 +127,7 @@ func (a *app) rewriteForm(t *ui.Theme) {
 			}))
 		})
 	}
-	ruleSection(t, locales.RuleRequests(), func() {
+	ruleSection(locales.RuleRequests(), func() {
 		scope, rest := splitScope(d.when)
 		used := len(d.when) - len(rest)
 		text := ui.NewSignal(scope)
@@ -137,7 +137,7 @@ func (a *app) rewriteForm(t *ui.Theme) {
 			used = len(lines)
 			run(false)
 		})
-		in := a.rewriteInput(t, text, nil, false)
+		in := a.rewriteInput(text, nil, false)
 		in.Label(locales.MatchUrl()).Placeholder("api.example.com/v1/users")
 		if e.index < 0 && scope == "" {
 			in.AutoFocus()
@@ -145,7 +145,7 @@ func (a *app) rewriteForm(t *ui.Theme) {
 		// The address takes one or two conditions as it is typed, so a line
 		// finds its own from the end.
 		for i := range rest {
-			ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+			ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(uikit.SpaceS)).Children(func() {
 				value := ui.NewSignal(rest[i])
 				at := func() int { return len(d.when) - len(rest) + i }
 				ui.Watch(value.Get, func(next, _ string) {
@@ -153,7 +153,7 @@ func (a *app) rewriteForm(t *ui.Theme) {
 					run(false)
 				})
 				ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-					in := a.rewriteInput(t, value, nil, false)
+					in := a.rewriteInput(value, nil, false)
 					in.Placeholder(locales.RewritePlaceholder())
 					if rest[i] == "" {
 						in.AutoFocus()
@@ -175,14 +175,14 @@ func (a *app) rewriteForm(t *ui.Theme) {
 			}))
 		})
 	})
-	ruleSection(t, locales.RuleChangeTo(), func() {
+	ruleSection(locales.RuleChangeTo(), func() {
 		for i := range d.rows {
 			step := &d.rows[i]
-			ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceXS)), style.Padding(0, 0, t.Space(uikit.SpaceS), 0)).Children(func() {
-				ui.Row().Style(style.Width(style.Fill), style.MinHeight(uikit.HeightRowAction), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+			ui.Column().Style(style.Width(style.Fill), style.Gap(uikit.SpaceXS), style.Padding(0, 0, uikit.SpaceS, 0)).Children(func() {
+				ui.Row().Style(style.Width(style.Fill), style.MinHeight(uikit.HeightRowAction), style.Gap(uikit.SpaceS), style.Align(style.Center)).Children(func() {
 					if step.naming {
 						ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-							in := a.rewriteInput(t, field(&step.path), step, true)
+							in := a.rewriteInput(field(&step.path), step, true)
 							in.Label(locales.CaptureRewriteTarget())
 							if i == len(d.rows)-1 && step.value == "" {
 								in.AutoFocus()
@@ -208,7 +208,7 @@ func (a *app) rewriteForm(t *ui.Theme) {
 						line(&step.guard, j, step)
 						continue
 					}
-					ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+					ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Gap(uikit.SpaceS), style.Align(style.Center)).Children(func() {
 						uikit.Tip(uikit.DataBody("− "+plainText(was)).Style(style.TextColor(uikit.P.DiffRemoved), style.Grow(1), style.MinWidth(0), style.SingleLine(true)), locales.RuleOnlyWas())
 						uikit.RowIconButton(locales.RuleAnyValue(), locales.RuleAnyValue(), closeIcon).OnClick(act(func() {
 							step.guard = slices.Delete(step.guard, j, j+1)

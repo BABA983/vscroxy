@@ -740,7 +740,6 @@ func (a *app) syncProtobufOwner() {
 // pane that owns it is named, so the other side still says where to read. A
 // reader no pane claims is this side's to draw.
 func (a *app) protobufReadElsewhere(side int) bool {
-	c := ui.Current()
 	if a.protoOwner == side || a.protoOwner < 0 {
 		return false
 	}
@@ -748,7 +747,7 @@ func (a *app) protobufReadElsewhere(side int) bool {
 	if a.protoOwner == 1 {
 		name = "request"
 	}
-	uikit.Hint(locales.ProtobufReadInPane(name)).Style(s.Padding(ui.Untrack(c.Theme).Space(uikit.SpaceXL)))
+	uikit.Hint(locales.ProtobufReadInPane(name)).Style(s.Padding(uikit.SpaceXL))
 	return true
 }
 
@@ -789,7 +788,6 @@ func (a *app) protobufReader(f flow, side int) {
 	// and copy footer end at the pane's bottom edge rather than under the
 	// window. A pane too short for the controls and messages still scrolls
 	// the whole reader.
-	c := ui.Current()
 	p := &a.protobuf
 	scroll := ui.ScrollView().Label(locales.ProtobufReader()).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill))
 	measured := scroll.Size()
@@ -807,7 +805,7 @@ func (a *app) protobufReader(f flow, side int) {
 				h = size.Height
 			}
 			return max(h, 320)
-		}), s.Padding(0, 0, ui.Untrack(c.Theme).Space(uikit.SpaceM), 0)).Children(func() {
+		}), s.Padding(0, 0, uikit.SpaceM, 0)).Children(func() {
 			a.protobuf.view(a, f, side)
 		})
 	})
@@ -821,16 +819,16 @@ func emptyResponseBody(method string, status int, body, file string, size int) b
 		method != "HEAD" && status != 204 && status != 304
 }
 
-func (a *app) captureFailure(t *ui.Theme, cn conn) {
+func (a *app) captureFailure(cn conn) {
 	c := ui.Current()
 	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-		ui.Column().Style(s.Padding(t.Space(uikit.SpaceXL)), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Column().Style(s.Padding(uikit.SpaceXL), s.Gap(uikit.SpaceM)).Children(func() {
 			uikit.Heading(locales.CaptureTransportFailed(cmp.Or(cn.errorStage, locales.Connection())))
 			uikit.Tip(uikit.DataMeta(cn.error).Selectable().Style(s.MaxLines(3)), cn.error)
 			if cn.errorStage == "TCP" && classifySendErrorText(cn.error) == sendErrorRefused {
 				uikit.Hint(locales.CaptureCheckPort())
 			}
-			ui.Row().Style(s.Wrap(true), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			ui.Row().Style(s.Wrap(true), s.Align(s.Center), s.Gap(uikit.SpaceM)).Children(func() {
 				uikit.PrimaryButton(locales.ViewConnectionRecord()).OnClick(act(func() { a.inspect.pane = inspectorConnection }))
 				uikit.LinkButton(locales.CopyError()).OnClick(act(func() {
 					c.WriteClipboard(cn.error)
@@ -843,8 +841,8 @@ func (a *app) captureFailure(t *ui.Theme, cn conn) {
 
 // emptyBodyHint says a response carried no bytes, 24 points under the body
 // row's top, instead of opening an editor on a single empty line.
-func emptyBodyHint(t *ui.Theme) {
-	ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(uikit.Space2XL), 0, 0, 0), s.Align(s.Center)).Children(func() {
+func emptyBodyHint() {
+	ui.Column().Style(s.Width(s.Fill), s.Padding(uikit.Space2XL, 0, 0, 0), s.Align(s.Center)).Children(func() {
 		uikit.Hint(locales.ThisResponseHasNoBody())
 	})
 }
@@ -865,8 +863,6 @@ func (a *app) bodySideView(f flow, side int) {
 }
 
 func (a *app) bodySide(f flow, side int) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	if a.detailFor != f.id {
 		// The table took the click after the detail was synced, so the body
 		// still belongs to the previous flow: show it next frame, when
@@ -915,22 +911,22 @@ func (a *app) bodySide(f flow, side int) {
 	key := fmt.Sprintf("%d:%d", f.id, side)
 	if notice := strings.TrimSpace(a.bodyNotice[side]); notice != "" {
 		uikit.Tip(uikit.Caption(notice).Style(s.TextColor(s.Palette.Warning), s.Background(uikit.WashStatus(s.Palette.Warning)),
-			s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.Width(s.Fill)), notice)
+			s.Padding(uikit.SpaceXS, uikit.SpaceL), s.Width(s.Fill)), notice)
 		if body == "" {
-			uikit.Hint(locales.NoBodyBytes()).Style(s.Padding(t.Space(uikit.SpaceXL)))
+			uikit.Hint(locales.NoBodyBytes()).Style(s.Padding(uikit.SpaceXL))
 			return
 		}
 	}
 	if side == 0 && body == "" {
 		switch {
 		case f.conn.error != "":
-			a.captureFailure(t, f.conn)
+			a.captureFailure(f.conn)
 		case f.status == 0:
-			uikit.Hint(locales.NoResponseReceived()).Style(s.Padding(t.Space(uikit.SpaceXL)), s.AlignSelf(s.Center))
+			uikit.Hint(locales.NoResponseReceived()).Style(s.Padding(uikit.SpaceXL), s.AlignSelf(s.Center))
 		case f.method == "HEAD" || f.status == 204 || f.status == 304:
-			uikit.Hint(locales.NoResponseBodyExpected(f.method, strconv.Itoa(f.status))).Style(s.Padding(t.Space(uikit.SpaceXL)), s.AlignSelf(s.Center))
+			uikit.Hint(locales.NoResponseBodyExpected(f.method, strconv.Itoa(f.status))).Style(s.Padding(uikit.SpaceXL), s.AlignSelf(s.Center))
 		default:
-			emptyBodyHint(t)
+			emptyBodyHint()
 		}
 		return
 	}
@@ -953,13 +949,13 @@ func (a *app) bodySide(f flow, side int) {
 		a.encodingLabel(side)
 	}
 	if body == "" {
-		uikit.Hint(locales.EmptyBody()).Style(s.Padding(t.Space(uikit.SpaceXL)))
+		uikit.Hint(locales.EmptyBody()).Style(s.Padding(uikit.SpaceXL))
 		return
 	}
 	switch mode {
 	case bodyModeHex:
 		placeholder := locales.FilterHexRows()
-		ui.Row().Style(s.Width(s.Fill), s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM))).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Padding(0, uikit.SpaceL, uikit.SpaceM)).Children(func() {
 			uikit.PaneSearchField(bindField(&a.bodyQuery[side]), locales.SearchBody(), placeholder).Style(s.Grow(1), s.MinWidth(0))
 		})
 		ui.DynamicOn(derive(func() string { return a.bodyQuery[side] }).Get, func(string) { a.hexBody(body, side) })
@@ -971,11 +967,11 @@ func (a *app) bodySide(f flow, side int) {
 				return
 			}
 			if len(reader.result.tree.roots) == 0 {
-				uikit.Meta(locales.BodyIsNotJsonShowing()).Style(s.Padding(t.Space(uikit.SpaceL)))
+				uikit.Meta(locales.BodyIsNotJsonShowing()).Style(s.Padding(uikit.SpaceL))
 				a.prettyBody(&a.jsonCrumbs[side], key, shown, side, reader, &f)
 				return
 			}
-			a.jsonBody(t, side, &f)
+			a.jsonBody(side, &f)
 		})
 	case bodyModeBase64:
 		a.base64Body(side, body)
@@ -998,8 +994,6 @@ func (a *app) bodySide(f flow, side int) {
 // previewBody shows a body the way it is meant to be seen: an image at its
 // size, or HTML as rich text.
 func (a *app) previewBody(f flow, body string, side int) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	ct := f.contentType(side == 0)
 	key := fmt.Sprintf("%d:%d", f.id, side)
 	switch {
@@ -1008,10 +1002,10 @@ func (a *app) previewBody(f flow, body string, side int) {
 	case ct == "text/html" || ct == "application/xhtml+xml":
 		a.htmlPreview(key, body, side)
 	default:
-		uikit.Hint(locales.NoPreviewFor(cmp.Or(ct, "this body"))).Style(s.Padding(t.Space(uikit.SpaceXL)))
-		uikit.SecondaryButton(locales.ShowAsText()).Style(s.Margin(0, t.Space(uikit.SpaceL))).
+		uikit.Hint(locales.NoPreviewFor(cmp.Or(ct, "this body"))).Style(s.Padding(uikit.SpaceXL))
+		uikit.SecondaryButton(locales.ShowAsText()).Style(s.Margin(0, uikit.SpaceL)).
 			OnClick(act(func() { a.bodyMode[side] = bodyModePretty }))
-		uikit.SecondaryButton(locales.ShowAsHex()).Style(s.Margin(0, t.Space(uikit.SpaceL))).
+		uikit.SecondaryButton(locales.ShowAsHex()).Style(s.Margin(0, uikit.SpaceL)).
 			OnClick(act(func() { a.bodyMode[side] = bodyModeHex }))
 	}
 }
@@ -1040,15 +1034,13 @@ func (a *app) imagePreview(key, body string, side int) {
 // only as small as the pane needs; a body that did not decode says why and
 // offers the text and hex views.
 func (a *app) imagePreviewView(bmp *ui.Bitmap, problem string, onText, onHex func()) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	if problem != "" {
-		uikit.Hint(problem).Style(s.Padding(t.Space(uikit.SpaceXL)))
+		uikit.Hint(problem).Style(s.Padding(uikit.SpaceXL))
 		if onText != nil {
-			uikit.SecondaryButton(locales.ShowAsText()).Style(s.Margin(0, t.Space(uikit.SpaceL))).OnClick(act(onText))
+			uikit.SecondaryButton(locales.ShowAsText()).Style(s.Margin(0, uikit.SpaceL)).OnClick(act(onText))
 		}
 		if onHex != nil {
-			uikit.SecondaryButton(locales.ShowAsHex()).Style(s.Margin(0, t.Space(uikit.SpaceL))).OnClick(act(onHex))
+			uikit.SecondaryButton(locales.ShowAsHex()).Style(s.Margin(0, uikit.SpaceL)).OnClick(act(onHex))
 		}
 		return
 	}
@@ -1057,7 +1049,7 @@ func (a *app) imagePreviewView(bmp *ui.Bitmap, problem string, onText, onHex fun
 	}
 	w, h := bmp.Size()
 	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-		ui.Column().Style(s.MinHeight(s.Percent(100)), s.Width(s.Fill), s.Justify(s.Center), s.Align(s.Center), s.Padding(t.Space(uikit.SpaceXL)), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Column().Style(s.MinHeight(s.Percent(100)), s.Width(s.Fill), s.Justify(s.Center), s.Align(s.Center), s.Padding(uikit.SpaceXL), s.Gap(uikit.SpaceM)).Children(func() {
 			uikit.Meta(fmt.Sprintf("%d × %d px", w, h)).Style(s.FontFeatures("tnum"))
 			// Natural size, scaled down only as far as the pane needs.
 			ui.Image(bmp).Style(s.MaxWidth(s.Percent(100)), s.MaxHeight(s.Percent(100)), s.AspectRatio(float32(w)/float32(h)))
@@ -1068,7 +1060,6 @@ func (a *app) imagePreviewView(bmp *ui.Bitmap, problem string, onText, onHex fun
 // htmlPreview renders the body as rich text, read-only, keeping the parsed
 // document so the pane keeps its scroll.
 func (a *app) htmlPreview(key, body string, side int) {
-	c := ui.Current()
 	if a.htmlFor[side] != key {
 		a.htmlFor[side] = key
 		a.htmlDoc[side] = richtext.NewDocument(richtext.ParseHTML(body))
@@ -1077,8 +1068,7 @@ func (a *app) htmlPreview(key, body string, side int) {
 	// panel with the padding every other view has. EditorBase draws its text at
 	// its own origin and ignores the element's padding, so the room comes from
 	// the box around it.
-	t := ui.Untrack(c.Theme)
-	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
+	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(uikit.SpaceM, uikit.SpaceL)).Children(func() {
 		richtext.EditorBase(a.htmlDoc[side], richtext.EditorOptions{ReadOnly: true,
 			OnLink: func(raw string) { a.openCapturedLink(raw) }}).Style(s.Grow(1))
 	})
@@ -1147,10 +1137,8 @@ func formatNDJSON(body string, options jsonc.FormattingOptions) string {
 // prettyBody shows body in the reader. A captured source lets the reader's
 // menu change a value in later requests.
 func (a *app) prettyBody(crumbs *jsonBreadcrumbs, key, body string, side int, json *jsonReader, source *flow) {
-	c := ui.Current()
 	if json != nil && json.ready && json.result.tree.stop != "" {
-		t := ui.Untrack(c.Theme)
-		uikit.Meta(json.result.tree.stop).Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM)))
+		uikit.Meta(json.result.tree.stop).Style(s.Padding(0, uikit.SpaceL, uikit.SpaceM))
 	}
 	view := a.bodyText[side]
 	if view == nil {
@@ -1165,9 +1153,7 @@ func (a *app) prettyBody(crumbs *jsonBreadcrumbs, key, body string, side int, js
 	}
 	view.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 	view.SoftWrap = !a.bodyNoWrap[side]
-	ui.Watch(c.Theme, func(t, _ *ui.Theme) {
-		view.Theme = uikit.EditorThemeFor(view.Focused())
-	})
+	view.Theme = uikit.EditorThemeFor(view.Focused())
 	var provided jsonCrumbSource
 	if json != nil && json.ready && json.result.crumbRoot != nil {
 		provided = jsonCrumbSource{root: json.result.crumbRoot, text: json.result.crumbText}
@@ -1200,12 +1186,10 @@ func (a *app) prettyBody(crumbs *jsonBreadcrumbs, key, body string, side int, js
 
 // Keep the library's search semantics, with controls that fit a side inspector.
 func (a *app) bodyFindBar(bar ui.Element, find *editor.FindBar, side int) {
-	c := ui.Current()
 	state := &a.bodyFind[side]
 	bar.Ref(&state.handle)
 	state.find = find
-	t := c.Theme()
-	bar.Style(s.Gap(t.Space(uikit.SpaceS)), s.Padding(t.Space(uikit.SpaceS)), s.Align(s.Center),
+	bar.Style(s.Gap(uikit.SpaceS), s.Padding(uikit.SpaceS), s.Align(s.Center),
 		s.Background(uikit.P.Window), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(uikit.RadiusControl))
 	bar.Children(func() {
 		// The query and its three options share one field, as in VS Code.
@@ -1213,7 +1197,7 @@ func (a *app) bodyFindBar(bar ui.Element, find *editor.FindBar, side int) {
 		queryField.Style(s.Width(uikit.WidthWide), s.Shrink(1))
 		bindFindOptionKeys(query.Element, state)
 		find.QueryInput(query)
-		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(uikit.SpaceXS)).Children(func() {
 			uikit.Meta(find.Status()).Style(s.FontFeatures("tnum"), s.Grow(1), s.MinWidth(0), s.SingleLine(true)).Role(ui.RoleStatus)
 			uikit.IconButton(locales.PreviousBodyMatch(), locales.PreviousMatchShiftEnter(), lucide.ArrowUp()).KeepFocus().
 				OnClick(find.Previous)
@@ -1260,14 +1244,12 @@ func (a *app) codeBody(f flow, body string, side int, kind string) {
 
 // markdownBody renders a Markdown body as rich text.
 func (a *app) markdownBody(f flow, body string, side int) {
-	c := ui.Current()
 	key := fmt.Sprintf("%d:%d", f.id, side)
 	if a.markdownFor[side] != key {
 		a.markdownFor[side] = key
 		a.markdownDoc[side] = richtext.NewDocument(richtext.ParseMarkdown(body))
 	}
-	t := ui.Untrack(c.Theme)
-	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
+	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(uikit.SpaceM, uikit.SpaceL)).Children(func() {
 		richtext.EditorBase(a.markdownDoc[side], richtext.EditorOptions{ReadOnly: true,
 			OnLink: func(raw string) { a.openCapturedLink(raw) }}).Style(s.Grow(1))
 	})
@@ -1275,7 +1257,6 @@ func (a *app) markdownBody(f flow, body string, side int) {
 
 // mergedBody joins an SSE or OpenAI-style chunk stream into one message.
 func (a *app) mergedBody(f flow, body string, side int) {
-	c := ui.Current()
 	key := fmt.Sprintf("%d:%d", f.id, side)
 	if a.mergedFor[side] != key {
 		a.mergedFor[side] = key
@@ -1287,7 +1268,7 @@ func (a *app) mergedBody(f flow, body string, side int) {
 		}
 	}
 	if a.mergedText[side] == nil {
-		uikit.Hint(locales.NoMergeableStream()).Style(s.Padding(ui.Untrack(c.Theme).Space(uikit.SpaceXL)))
+		uikit.Hint(locales.NoMergeableStream()).Style(s.Padding(uikit.SpaceXL))
 		return
 	}
 	a.mergedText[side].Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
@@ -1295,7 +1276,7 @@ func (a *app) mergedBody(f flow, body string, side int) {
 	uikit.CodeView(a.mergedText[side]).Style(s.Grow(1))
 }
 
-func (a *app) jsonTreeToolbar(t *ui.Theme, side int) {
+func (a *app) jsonTreeToolbar(side int) {
 	query := bindField(&a.bodyQuery[side])
 	field, input := uikit.PaneSearchFieldInput(query, locales.SearchBody(), locales.FilterJSONPaths())
 	field.Style(s.Grow(1), s.MinWidth(0))
@@ -1322,22 +1303,22 @@ func (a *app) jsonTreeToolbar(t *ui.Theme, side int) {
 	})
 }
 
-func (a *app) jsonBody(t *ui.Theme, side int, source *flow) {
+func (a *app) jsonBody(side int, source *flow) {
 	theme := uikit.EditorTheme()
 	panel := bindField(&a.jsonReader[side].queryOpen)
-	bar := ui.Row().Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceXS)), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceXS)))
+	bar := ui.Row().Style(s.Padding(0, uikit.SpaceL, uikit.SpaceXS), s.Align(s.Center), s.Gap(uikit.SpaceXS))
 	size := a.workbench.layoutSize(bar.Size())
 	narrow := func() bool { return cmp.Or(size.Get().Width, a.paneWidth()) < 620 }
 	bar.Children(func() {
 		ui.Show(func() bool { return panel.Get() && narrow() }, func() {
 			uikit.LinkButton(locales.JsonTreeView()).OnClick(func() { panel.Set(false) })
 			ui.Spacer()
-		}, func() { a.jsonTreeToolbar(t, side) })
+		}, func() { a.jsonTreeToolbar(side) })
 		label := locales.InlineJSONQuery()
 		uikit.ToolbarButton(label, label, panel.Get).OnClick(func() { panel.Set(!panel.Peek()) }).Children(func() { uikit.Caption(label) })
 	})
 	if stop := a.jsonTrees[side].stop; stop != "" {
-		uikit.Meta(stop).Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM)))
+		uikit.Meta(stop).Style(s.Padding(0, uikit.SpaceL, uikit.SpaceM))
 	}
 	ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Align(s.Stretch), s.Overflow(s.Clip)).Children(func() {
 		ui.Show(func() bool { return !panel.Get() || !narrow() }, func() {
@@ -1362,10 +1343,10 @@ func (a *app) jsonBody(t *ui.Theme, side int, source *flow) {
 						rows = a.visibleJSON(side)
 					}
 					if len(rows) == 0 {
-						uikit.Hint(locales.NoMatches()).Style(s.Padding(t.Space(uikit.SpaceXL)))
+						uikit.Hint(locales.NoMatches()).Style(s.Padding(uikit.SpaceXL))
 						return
 					}
-					a.jsonTree(side, rows, theme, t, source, notes)
+					a.jsonTree(side, rows, theme, source, notes)
 				})
 			})
 		})
@@ -1376,7 +1357,7 @@ func (a *app) jsonBody(t *ui.Theme, side int, source *flow) {
 // jsonTree draws the visible JSON rows, using the same editor token colors
 // that Pretty gives the same values: strings in the string ink, numbers,
 // booleans and null in the constant ink.
-func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Theme, source *flow, notes map[string]valueNote) {
+func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, source *flow, notes map[string]valueNote) {
 	keyColor := theme.Tokens[editor.TokenProperty].Color
 	stringColor := theme.Tokens[editor.TokenString].Color
 	constantColor := theme.Tokens[editor.TokenConstant].Color
@@ -1400,14 +1381,14 @@ func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Them
 				a.jsonFieldMenu(m, customColumn{Source: jsonSide[side], Name: row.node.path}, row.node.value, nil)
 			}
 		}
-		line = ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Padding(0, t.Space(uikit.SpaceL)), s.MinHeight(uikit.HeightRow), s.Align(s.Center), s.Hover(s.Background(uikit.WashHover)))
+		line = ui.Row().Style(s.Gap(uikit.SpaceXS), s.Padding(0, uikit.SpaceL), s.MinHeight(uikit.HeightRow), s.Align(s.Center), s.Hover(s.Background(uikit.WashHover)))
 		textMenu := func(m *ui.Menu) { menu(m, true) }
 		uikit.ContextMenu(line, func(m *ui.Menu) { menu(m, false) })
 		line.Children(func() {
 			searching := a.bodyQuery[side] != ""
 			if !searching && row.depth > 0 {
 				// Each guide continues through the centre of its parent's disclosure button.
-				ui.Row().Style(s.Height(uikit.HeightRow), s.NoShrink(true), s.MarginEnd(-t.Space(uikit.SpaceXS))).Children(func() {
+				ui.Row().Style(s.Height(uikit.HeightRow), s.NoShrink(true), s.MarginEnd(-uikit.SpaceXS)).Children(func() {
 					for range min(row.depth, 8) {
 						ui.Box().Style(s.Width(uikit.HairlineWidth), s.Height(s.Fill), s.Background(uikit.P.Border),
 							s.Margin(0, uikit.HeightRowAction/2-uikit.HairlineWidth, 0, uikit.HeightRowAction/2))
@@ -1447,7 +1428,7 @@ func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Them
 			if len(notes) > 0 {
 				note = notes[cmp.Or(rewriteJSONPath(row.node, side == 1), bodyPath(side == 1))]
 			}
-			note.before(t, uikit.DataBody[string])
+			note.before(uikit.DataBody[string])
 			var value ui.Element
 			switch row.node.kind {
 			case "object":
@@ -1463,24 +1444,22 @@ func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Them
 				uikit.ContextMenu(value, textMenu)
 			}
 			if note.changed() {
-				value.Style(s.Background(changedFill(t)))
+				value.Style(s.Background(changedFill()))
 			}
-			note.after(t, uikit.DataBody[string])
+			note.after(uikit.DataBody[string])
 		})
 	}).TrackScroll(bodyScrollState(&a.jsonScroll[side])).Style(s.Grow(1))
 }
 
 func (a *app) hexBody(body string, side int) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	rows := hexRows(body, a.bodyQuery[side])
 	if len(rows) == 0 {
-		uikit.Hint(locales.NoMatches()).Style(s.Padding(t.Space(uikit.SpaceXL)))
+		uikit.Hint(locales.NoMatches()).Style(s.Padding(uikit.SpaceXL))
 		return
 	}
 	uikit.DataListIndexed(len(rows), func(i int) {
 		uikit.DataMeta(hexLine(body, rows[i])).Style(s.TextColor(s.Palette.Text),
-			s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.SingleLine(true))
+			s.Padding(uikit.SpaceXS, uikit.SpaceL), s.SingleLine(true))
 	}).TrackScroll(bodyScrollState(&a.hexScroll[side])).Style(s.Grow(1))
 }
 
@@ -1489,16 +1468,14 @@ func (a *app) hexBody(body string, side int) {
 // encoding that was not undone. It also saves the exact bytes, which is what
 // the viewer is showing.
 func (a *app) binaryBodyLine(f flow, side int, body string) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	size, contentType := len(body), f.bodyContentType(side == 0)
 	if side == 0 {
 		size = max(f.resSize, size)
 	} else {
 		size = max(f.reqSize, size)
 	}
-	ui.Row().Style(s.Align(s.Center), s.Gap(t.Space(uikit.SpaceM)),
-		s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL), t.Space(uikit.SpaceS))).Children(func() {
+	ui.Row().Style(s.Align(s.Center), s.Gap(uikit.SpaceM),
+		s.Padding(uikit.SpaceXS, uikit.SpaceL, uikit.SpaceS)).Children(func() {
 		uikit.Meta(locales.BinaryBodySummary(size, cmp.Or(contentType, locales.BinaryBodyUnknownContentType()))).
 			Style(s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Shrink(1))
 		ui.Spacer()
@@ -1512,7 +1489,7 @@ func (a *app) binaryBodyLine(f flow, side int, body string) {
 	if side == 0 && f.resBinary {
 		if encoding := f.respHeader.Get("Content-Encoding"); encoding != "" {
 			uikit.Hint(locales.BinaryBodyEncodingUndecoded(encoding)).
-				Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceS)))
+				Style(s.Padding(0, uikit.SpaceL, uikit.SpaceS))
 		}
 	}
 }
@@ -1548,15 +1525,14 @@ func base64Line(text string, i int) string {
 // base64Body shows the exact bytes as Base64, wrapped into rows a list builds
 // only in view. It is available for text and binary bodies alike.
 func (a *app) base64Body(side int, body string) {
-	c := ui.Current()
 	text := base64Text(&a.bodyB64[side], body)
 	rows := base64Rows(text)
 	if rows == 0 {
-		uikit.Hint(locales.EmptyBody()).Style(s.Padding(ui.Untrack(c.Theme).Space(uikit.SpaceL)))
+		uikit.Hint(locales.EmptyBody()).Style(s.Padding(uikit.SpaceL))
 		return
 	}
 	uikit.DataListIndexed(rows, func(i int) {
 		uikit.DataMeta(base64Line(text, i)).Style(s.TextColor(s.Palette.Text),
-			s.Padding(c.Theme().Space(uikit.SpaceXS), c.Theme().Space(uikit.SpaceL)), s.SingleLine(true))
+			s.Padding(uikit.SpaceXS, uikit.SpaceL), s.SingleLine(true))
 	}).TrackScroll(bodyScrollState(&a.base64Scroll[side])).Style(s.Grow(1))
 }

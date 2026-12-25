@@ -32,7 +32,7 @@ func (f *finding) body(*fieldLinks) {
 	uikit.BodyStrong(locales.NextStep(f.next)).Style(s.Width(s.Fill))
 }
 
-func responseFindings(t *ui.Theme, r *capture.Flow, method, target string, req http.Header) []*insight {
+func responseFindings(r *capture.Flow, method, target string, req http.Header) []*insight {
 	var cards []*insight
 	res := r.ResponseHeader
 	status := "HTTP " + strconv.Itoa(r.Status)
@@ -69,11 +69,11 @@ func responseFindings(t *ui.Theme, r *capture.Flow, method, target string, req h
 		cards = append(cards, card)
 	}
 	if r.Status == 200 && method != "HEAD" && method != "CONNECT" {
-		if graph := graphFinding(t, r, method, target, req); graph != nil {
+		if graph := graphFinding(r, method, target, req); graph != nil {
 			cards = append([]*insight{graph}, cards...)
 		}
 	}
-	if auth := authFinding(t, r, req, status); auth != nil {
+	if auth := authFinding(r, req, status); auth != nil {
 		if r.Status == 401 || r.Status == 407 {
 			cards = append([]*insight{auth}, cards...)
 		} else {
@@ -83,7 +83,7 @@ func responseFindings(t *ui.Theme, r *capture.Flow, method, target string, req h
 	return cards
 }
 
-func graphFinding(t *ui.Theme, r *capture.Flow, method, target string, req http.Header) *insight {
+func graphFinding(r *capture.Flow, method, target string, req http.Header) *insight {
 	res := r.ResponseHeader
 	body := r.RequestBody
 	if len(r.Redirects) > 0 || r.RequestBodyFile != "" || r.RequestBodyError != "" || r.RequestBodySummary || r.RequestBodySize > len(body) {
@@ -119,7 +119,7 @@ func graphFinding(t *ui.Theme, r *capture.Flow, method, target string, req http.
 	return nil
 }
 
-func authFinding(t *ui.Theme, r *capture.Flow, req http.Header, status string) *insight {
+func authFinding(r *capture.Flow, req http.Header, status string) *insight {
 	res := r.ResponseHeader
 	clock, source := inspect.ResponseClock(res, r.At)
 	times, jwt := inspect.BearerTimes(req, clock)

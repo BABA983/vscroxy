@@ -145,7 +145,7 @@ func matchPath(template, actual string) bool {
 // its own under the source. The capture's title stays the capture: a saved
 // request answers what this traffic was, not where it came from. It reports
 // whether the link showed as it was made; the row follows the matches.
-func (a *app) capturedRequestLink(t *ui.Theme, f flow, d *requestDocument) bool {
+func (a *app) capturedRequestLink(f flow, d *requestDocument) bool {
 	c := ui.Current()
 	if a.matchUI.forID != f.id {
 		a.matchUI = requestMatchState{forID: f.id}
@@ -178,7 +178,7 @@ func (a *app) capturedRequestLink(t *ui.Theme, f flow, d *requestDocument) bool 
 			}
 			card := savedRequestCard(f, matches)
 			open := bindField(&a.matchUI.open)
-			ui.Row().Style(s.Height(uikit.HeightTabs), s.NoShrink(true), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Start), s.Padding(0, t.Space(uikit.SpaceL))).
+			ui.Row().Style(s.Height(uikit.HeightTabs), s.NoShrink(true), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Start), s.Padding(0, uikit.SpaceL)).
 				Ref(&a.capturedRowHandlesFor(d).savedRow).Children(func() {
 				// The link is its own control: the card is the one hover surface, so
 				// no plain tip repeats the label. A long saved name gives up its room
@@ -187,7 +187,7 @@ func (a *app) capturedRequestLink(t *ui.Theme, f flow, d *requestDocument) bool 
 
 				// Bare: a link has no chip face; its text is the control, and the card is its only tip.
 				link := ui.ButtonBase().Label(label).Style(
-					s.Height(uikit.HeightRowAction), s.Padding(0), s.Gap(t.Space(uikit.SpaceXS)),
+					s.Height(uikit.HeightRowAction), s.Padding(0), s.Gap(uikit.SpaceXS),
 					s.Radius(uikit.RadiusInner), s.Align(s.Center), s.Shrink(1), s.MinWidth(0),
 				)
 				link.Children(func() {
@@ -201,7 +201,7 @@ func (a *app) capturedRequestLink(t *ui.Theme, f flow, d *requestDocument) bool 
 				}
 				anchor.OnClick(act(func() {
 					a.matchUI.open = !a.matchUI.open
-					a.matchUI.gap = t.Space(uikit.SpaceXS)
+					a.matchUI.gap = uikit.SpaceXS
 					// If MyGo must flip below the header, leave the existing URL/Send
 					// row exposed. Read committed geometry in the action, not an element
 					// from the previous build. The same gap is harmless above the header.
@@ -209,7 +209,7 @@ func (a *app) capturedRequestLink(t *ui.Theme, f flow, d *requestDocument) bool 
 						bar := d.urlInput.Bounds()
 						link := a.matchUI.anchor.Bounds()
 						if bar.H > 0 && link.H > 0 {
-							a.matchUI.gap = max(a.matchUI.gap, bar.Y+bar.H-link.Y-link.H+t.Space(uikit.SpaceL))
+							a.matchUI.gap = max(a.matchUI.gap, bar.Y+bar.H-link.Y-link.H+uikit.SpaceL)
 						}
 					}
 				}))
@@ -218,20 +218,20 @@ func (a *app) capturedRequestLink(t *ui.Theme, f flow, d *requestDocument) bool 
 				size := c.Size()
 				ui.PopoverBase(anchor, open, func(panel ui.Element) {
 					uikit.PopoverPanel(panel).Style(
-						s.Margin(0, 0, a.matchUI.gap, 0), s.Padding(t.Space(uikit.SpaceL)),
+						s.Margin(0, 0, a.matchUI.gap, 0), s.Padding(uikit.SpaceL),
 						s.Width(func() float32 { return min(400, size.Get().Width-32) }),
 						s.MaxHeight(func() float32 { return size.Get().Height - 32 }),
-						s.Gap(t.Space(uikit.SpaceM)),
+						s.Gap(uikit.SpaceM),
 					)
 					uikit.Meta(locales.MatchesMethodFullPathSegments())
 					ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(s.MaxHeight(func() float32 { return min(280, size.Get().Height-120) }), s.MinHeight(0)).Children(func() {
-						ui.Column().Style(s.Gap(t.Space(uikit.SpaceL))).Children(func() {
+						ui.Column().Style(s.Gap(uikit.SpaceL)).Children(func() {
 							ui.For(matches, func(r savedRequest) string { return r.key() }, func(r savedRequest) {
-								ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+								ui.Column().Style(s.Gap(uikit.SpaceXS)).Children(func() {
 									uikit.Body(r.Name)
 									uikit.Tip(uikit.Meta(locales.CollectionPath(cmp.Or(r.Collection, locales.Unfiled()))).Style(s.SingleLine(true)), r.Collection)
 									uikit.Tip(uikit.Mono(cmp.Or(r.Method, "GET")+" "+r.URL).Style(s.SingleLine(true)), r.URL)
-									ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Wrap(true)).Children(func() {
+									ui.Row().Style(s.Gap(uikit.SpaceM), s.Wrap(true)).Children(func() {
 										uikit.SecondaryButton(locales.OpenRequest()).Label(locales.OpenRequestNamed(r.Name)).OnClick(act(func() {
 											a.matchUI.open = false
 											a.openSaved(r.key())

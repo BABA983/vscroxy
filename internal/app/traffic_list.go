@@ -192,7 +192,7 @@ func (l trafficLayout) bar(f *flow) (left, width float32) {
 	return float32(start.Sub(l.start)) / float32(span), float32(f.at.Sub(start)) / float32(span)
 }
 
-func (a *app) trafficList(t *ui.Theme, view *captureView, visible func() []int, picked *ui.Signal[int], chosen *ui.Set[int], width int) {
+func (a *app) trafficList(view *captureView, visible func() []int, picked *ui.Signal[int], chosen *ui.Set[int], width int) {
 	p := &view.traffic
 	mode := p.mode
 	order, revision := observeField(&a.rowOrderVersion), observeField(&p.revision)
@@ -217,7 +217,7 @@ func (a *app) trafficList(t *ui.Theme, view *captureView, visible func() []int, 
 		}
 		p.revision++
 	}
-	gap := t.Space(uikit.SpaceM)
+	gap := uikit.SpaceM
 	ui.Row().Style(s.Height(uikit.HeightControl), s.Align(s.Center), s.Padding(0, gap), s.Gap(gap), s.BorderWidth(0, 0, uikit.HairlineWidth, 0), s.BorderColor(s.Palette.Border)).Children(func() {
 		uikit.ToolbarSelect(trafficLabels()[mode.group], func(m *ui.Menu) { a.focusCaptureView(view); actionMenu(m, p.groupActions()) })
 		if mode.waterfall {
@@ -288,7 +288,7 @@ func (a *app) trafficList(t *ui.Theme, view *captureView, visible func() []int, 
 					return
 				}
 				f := &a.flows[at]
-				ink := f.statusColor(t)
+				ink := f.statusColor()
 				ui.Row().Style(s.Height(uikit.HeightRow), s.Width(s.Fill), s.Align(s.Center), s.Padding(0, gap), s.Gap(gap)).Children(func() {
 					if width >= 560 {
 						uikit.Meta(strconv.Itoa(id)).Style(s.Width(2 * uikit.HeightRow))
@@ -302,7 +302,7 @@ func (a *app) trafficList(t *ui.Theme, view *captureView, visible func() []int, 
 					uikit.Tip(uikit.Small(name).Style(s.Width(0), s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…")).TruncateMiddle(), name)
 					if mode.waterfall {
 						track := ui.Box().Style(s.Width(0), s.Grow(1), s.MinWidth(0), s.Height(uikit.IconInline))
-						l.drawBar(track, t, f, ink)
+						l.drawBar(track, f, ink)
 					}
 					ms := "—"
 					if f.millis >= 0 {
@@ -350,7 +350,7 @@ func (a *app) trafficList(t *ui.Theme, view *captureView, visible func() []int, 
 	})
 }
 
-func (l trafficLayout) drawBar(track ui.Element, t *ui.Theme, f *flow, ink s.Color) {
+func (l trafficLayout) drawBar(track ui.Element, f *flow, ink s.Color) {
 	start := f.waterfallStart()
 	if start.IsZero() {
 		track.Children(func() { uikit.Meta(locales.TrafficMissingTime()).Style(s.SingleLine(true), s.Ellipsis("…")) })

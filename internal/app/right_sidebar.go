@@ -101,8 +101,6 @@ func (a *app) rightSidebarPanel() rightSidebarPanelKey {
 
 // rightSidebarView is the column's own surface and its icon tabs.
 func (a *app) rightSidebarView() {
-	c := ui.Current()
-	t := c.Theme()
 	s := &a.rightSidebar
 	a.defaultRightSidebarPanel()
 	items := []uikit.ModeItem{
@@ -127,16 +125,16 @@ func (a *app) rightSidebarView() {
 		ui.DynamicOn(derive(a.rightSidebarPanel).Get, func(key rightSidebarPanelKey) {
 			switch key.tab {
 			case rightCode:
-				a.rightSidebarCode(t)
+				a.rightSidebarCode()
 			case rightInfo:
-				a.rightSidebarInfo(t)
+				a.rightSidebarInfo()
 			case rightRuns, rightExamples:
-				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceS), uikit.PanelPadding)).Children(func() {
-					ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(uikit.SpaceS, uikit.PanelPadding)).Children(func() {
+					ui.Column().Style(style.Width(style.Fill), style.Gap(uikit.SpaceM)).Children(func() {
 						if key.tab == rightRuns {
-							a.rightSidebarRuns(t)
+							a.rightSidebarRuns()
 						} else {
-							a.rightSidebarExamples(t)
+							a.rightSidebarExamples()
 						}
 					})
 				})
@@ -146,10 +144,10 @@ func (a *app) rightSidebarView() {
 				}
 				variables := a.observeDocumentVariables(key.doc)
 				content := derive(func() string { return a.rightSidebarVariablesKey(key.doc, variables()) })
-				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceS), uikit.PanelPadding)).Children(func() {
+				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(uikit.SpaceS, uikit.PanelPadding)).Children(func() {
 					ui.DynamicOn(content.Get, func(string) {
-						ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-							a.rightSidebarVariables(t)
+						ui.Column().Style(style.Width(style.Fill), style.Gap(uikit.SpaceM)).Children(func() {
+							a.rightSidebarVariables()
 						})
 					})
 				})
@@ -219,7 +217,7 @@ func (a *app) scopeOfSource(source string) (letter, label string) {
 // rightSidebarVariables lists what the request uses and every variable the
 // request's scopes offer. A missing name can be added where a send would
 // look for it, then its editor opens on that value.
-func (a *app) rightSidebarVariables(t *ui.Theme) {
+func (a *app) rightSidebarVariables() {
 	d := a.requestDocument
 	if d == nil {
 		return
@@ -227,7 +225,7 @@ func (a *app) rightSidebarVariables(t *ui.Theme) {
 	set := a.variableHintSet(d.composeCollection)
 	rows := a.documentVariables(d)
 	uikit.BodyStrong(locales.VariablesInRequest())
-	ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Gap(uikit.SpaceXS)).Children(func() {
 		if len(rows) == 0 {
 			uikit.Hint(locales.NoReferencedVariablesInThis())
 			return
@@ -239,7 +237,7 @@ func (a *app) rightSidebarVariables(t *ui.Theme) {
 			if known && !undefined {
 				letter, label = a.scopeBadgeForScope(hint.Scope)
 			}
-			ui.Row().Style(style.Width(style.Fill), style.Padding(0, t.Space(uikit.SpaceXS)), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(style.Width(style.Fill), style.Padding(0, uikit.SpaceXS), style.Gap(uikit.SpaceS), style.Align(style.Center)).Children(func() {
 				if undefined {
 					warn := ui.Box().Style(style.Width(14), style.Height(14), style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center))
 					warn.Children(func() {
@@ -263,11 +261,11 @@ func (a *app) rightSidebarVariables(t *ui.Theme) {
 				continue
 			}
 			value, ink := a.hintValueText(set, row.Name, row.Value)
-			uikit.Tip(uikit.DataMeta(value).Style(style.PaddingStart(t.Space(uikit.SpaceXS)), style.TextColor(ink), style.SingleLine(true)), value)
+			uikit.Tip(uikit.DataMeta(value).Style(style.PaddingStart(uikit.SpaceXS), style.TextColor(ink), style.SingleLine(true)), value)
 			if known {
-				uikit.Meta(hint.source()).Style(style.PaddingStart(t.Space(uikit.SpaceXS)))
+				uikit.Meta(hint.source()).Style(style.PaddingStart(uikit.SpaceXS))
 				if hint.Overridden != "" {
-					uikit.Meta(locales.VariableOverrides(hint.Overridden)).Style(style.PaddingStart(t.Space(uikit.SpaceXS)))
+					uikit.Meta(locales.VariableOverrides(hint.Overridden)).Style(style.PaddingStart(uikit.SpaceXS))
 				}
 			}
 		}
@@ -275,7 +273,7 @@ func (a *app) rightSidebarVariables(t *ui.Theme) {
 
 	uikit.BodyStrong(locales.AllVariables())
 	groups := a.rightSidebarVariableGroups(set)
-	ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Gap(uikit.SpaceXS)).Children(func() {
 		if len(groups) == 0 {
 			uikit.Hint(locales.NoReferencedVariablesInThis())
 			return
@@ -286,7 +284,7 @@ func (a *app) rightSidebarVariables(t *ui.Theme) {
 			if open {
 				arrow = chevronIcon
 			}
-			row := ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceXS)), style.Gap(t.Space(uikit.SpaceS)), style.Radius(uikit.RadiusControl), style.Align(style.Center),
+			row := ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, uikit.SpaceXS), style.Gap(uikit.SpaceS), style.Radius(uikit.RadiusControl), style.Align(style.Center),
 				style.Hover(style.Background(uikit.WashHover)))
 			row.Children(func() {
 				ui.Box().Style(style.Width(14), style.Height(14), style.NoShrink(true)).Children(func() {
@@ -303,9 +301,9 @@ func (a *app) rightSidebarVariables(t *ui.Theme) {
 				a.toggleVarsGroup(group.key)
 			}))
 			if open {
-				ui.Column().Style(style.Width(style.Fill), style.PaddingStart(t.Space(uikit.SpaceL)), style.BorderColor(uikit.P.Border), style.Gap(t.Space(uikit.SpaceXS)), style.BorderWidth(0, 0, 0, 1)).Children(func() {
+				ui.Column().Style(style.Width(style.Fill), style.PaddingStart(uikit.SpaceL), style.BorderColor(uikit.P.Border), style.Gap(uikit.SpaceXS), style.BorderWidth(0, 0, 0, 1)).Children(func() {
 					for _, hint := range group.hints {
-						ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+						ui.Row().Style(style.Width(style.Fill), style.Gap(uikit.SpaceS), style.Align(style.Center)).Children(func() {
 							uikit.DataMeta(hint.Name).Style(style.NoShrink(true), style.MaxWidth(110), style.SingleLine(true))
 							value, ink := a.hintValueText(set, hint.Name, hint.Value)
 							uikit.Tip(uikit.DataMeta(value).Style(style.TextColor(ink), style.SingleLine(true), style.Grow(1), style.MinWidth(0)), value)
@@ -478,7 +476,7 @@ type sidebarSnippet struct {
 // rightSidebarCode is the generated snippet: its format, a copy action and
 // the request rendered in the editor's syntax colors. The snippet follows the
 // draft as it is edited.
-func (a *app) rightSidebarCode(t *ui.Theme) {
+func (a *app) rightSidebarCode() {
 	d := a.requestDocument
 	if d == nil {
 		return
@@ -492,8 +490,8 @@ func (a *app) rightSidebarCode(t *ui.Theme) {
 		return sidebarSnippet{display: display, copy: copyText, problem: problem}
 	})
 
-	ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceS), uikit.PanelPadding), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
-		ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+	ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(uikit.SpaceS, uikit.PanelPadding), style.Gap(uikit.SpaceS)).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Gap(uikit.SpaceS), style.Align(style.Center)).Children(func() {
 			uikit.Select(bindField(&s.codeFormat), codeLanguages).Label(locales.CodeLanguage()).Style(style.Grow(1), style.MinWidth(0))
 			copy := uikit.ToolbarButton(locales.Copy(), locales.Copy(), false).
 				Disabled(func() bool { return snippet.Get().copy == "" }).
@@ -513,7 +511,7 @@ func (a *app) rightSidebarCode(t *ui.Theme) {
 			}))
 		})
 
-		ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(uikit.SpaceM)).Children(func() {
 			uikit.Checkbox(bindField(&s.codeKeep), locales.KeepVariables())
 			uikit.Checkbox(bindField(&s.codeWrap), locales.CodeWrap())
 		})
@@ -738,16 +736,16 @@ func (a *app) secretValues(d *requestDocument) []string {
 // its file, its last send and its identity. It is a panel like Variables and
 // Code, with the same inset and its own scroll, so its first line does not sit
 // on the column's edge.
-func (a *app) rightSidebarInfo(t *ui.Theme) {
+func (a *app) rightSidebarInfo() {
 	d := a.requestDocument
 	if d == nil {
 		return
 	}
 	r := d.value()
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceS), uikit.PanelPadding)).Children(func() {
-		ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(uikit.SpaceS, uikit.PanelPadding)).Children(func() {
+		ui.Column().Style(style.Width(style.Fill), style.Gap(uikit.SpaceM)).Children(func() {
 			uikit.BodyStrong(locales.Details())
-			ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+			ui.Column().Style(style.Width(style.Fill), style.Gap(uikit.SpaceS)).Children(func() {
 				infoRow(locales.Name(), d.title(), false)
 				if r.Collection != "" {
 					infoRow(locales.Collection(), strings.ReplaceAll(r.Collection, "/", " / "), false)
@@ -772,7 +770,7 @@ func (a *app) rightSidebarInfo(t *ui.Theme) {
 					infoRow(locales.LastSent(), sent, false)
 				}
 				if r.ID != "" {
-					a.requestIDField(t, r.ID)
+					a.requestIDField(r.ID)
 				}
 			})
 		})
@@ -782,10 +780,10 @@ func (a *app) rightSidebarInfo(t *ui.Theme) {
 // requestIDField shows the request's identity in a read-only field box, as
 // Postman's Details shows its ID: the whole value selectable, and a copy
 // action at its end.
-func (a *app) requestIDField(t *ui.Theme, id string) {
-	ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+func (a *app) requestIDField(id string) {
+	ui.Column().Style(style.Width(style.Fill), style.Gap(uikit.SpaceXS)).Children(func() {
 		uikit.Meta(locales.RequestId())
-		field := ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightControl), style.Align(style.Center), style.Padding(0, t.Space(uikit.SpaceS)))
+		field := ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightControl), style.Align(style.Center), style.Padding(0, uikit.SpaceS))
 		uikit.FieldFace(field)
 		field.Children(func() {
 			uikit.Tip(uikit.DataMeta(id).Selectable().Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true)), id)

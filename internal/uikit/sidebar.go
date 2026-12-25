@@ -281,15 +281,13 @@ func sidebarRow[C, A ui.BoolValue](id, label string, chosen C, active A, icon fu
 }
 
 func newSidebarRow(id, label string, chosen, active func() bool, icon func(ink s.Attr)) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	rec := &sidebarRowRec{id: id, label: label}
 	// The row joins its list first: the ring below watches the list's focus.
 	addSidebarRow(rec)
 	// The label is muted at rest and ink under the pointer or while chosen;
 	// the icon one step quieter than the label.
 	row := ui.Row().Key(id).Group().Role(ui.RoleTreeItem).Level(1).AccessSelected(chosen).Style(
-		s.Height(HeightRow), s.NoShrink(true), s.Align(s.Center), s.Gap(t.Space(SpaceS)), s.Padding(0, t.Space(SpaceS)), s.Margin(0, t.Space(SpaceS)), s.Radius(RadiusControl),
+		s.Height(HeightRow), s.NoShrink(true), s.Align(s.Center), s.Gap(SpaceS), s.Padding(0, SpaceS), s.Margin(0, SpaceS), s.Radius(RadiusControl),
 		s.TextColor(s.Palette.TextMuted), s.Hover(s.Background(WashHover), s.TextColor(s.Palette.Text)),
 		// A chosen row takes the same wash in either list: Settings draws
 		// its categories on the page's own surface, so a lighter face
@@ -361,8 +359,6 @@ func (p SidebarPane) open() bool { return p.Open == nil || p.Open.Get() }
 // body being cut off by the window. Each body also scrolls inside itself, so
 // a list longer than its region keeps its heading and the regions below it.
 func SidebarPanes(key string, available func() float32, panes []SidebarPane) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	// The minimum is every heading plus every open body's least height and
 	// the dividers between open bodies: the point where the middle stops
 	// compressing and starts scrolling.
@@ -371,7 +367,7 @@ func SidebarPanes(key string, available func() float32, panes []SidebarPane) ui.
 		for _, pane := range panes {
 			h += HeightStatus
 			if !compact {
-				h += t.Space(SpaceM)
+				h += SpaceM
 			}
 			if pane.open() {
 				h += max(pane.Min, HeightRow)
@@ -432,7 +428,7 @@ func SidebarPanes(key string, available func() float32, panes []SidebarPane) ui.
 							if compact() {
 								return s.Pad(0, 0, 0, 0)
 							}
-							return s.Pad(t.Space(SpaceM), 0, 0, 0)
+							return s.Pad(SpaceM, 0, 0, 0)
 						}))
 					if !open {
 						continue

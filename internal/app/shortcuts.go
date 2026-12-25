@@ -154,7 +154,7 @@ func shortcutSections(actions []action) []shortcutSection {
 // shortcutsModal lists the commands that have keys, grouped by category. It
 // reads the same registry as the palette, the menus and the shortcut
 // dispatcher, so a new keybinding appears here without a second table.
-func (a *app) shortcutsModal(t *ui.Theme) {
+func (a *app) shortcutsModal() {
 	uikit.Modal(bindField(&a.shortcutsOpen), locales.KeyboardShortcuts(), func() {
 		uikit.DialogColumn(uikit.DialogLarge).Children(func() {
 			uikit.DialogTitle(locales.KeyboardShortcuts())
@@ -168,7 +168,7 @@ func (a *app) shortcutsModal(t *ui.Theme) {
 					}
 					uikit.Meta(section.title)
 					for _, row := range section.rows {
-						ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightRow), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Label(row.label).Children(func() {
+						ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightRow), s.Gap(uikit.SpaceM), s.Align(s.Center)).Label(row.label).Children(func() {
 							uikit.Body(row.label).Style(s.Grow(1), s.SingleLine(true))
 							for _, key := range row.keys {
 								uikit.Kbd(key.keycap())

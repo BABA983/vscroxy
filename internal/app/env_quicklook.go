@@ -38,7 +38,7 @@ func (a *app) refreshEnvQuickLook() {
 // envQuickLookButton is the eye after the environment select. The popover is
 // 420 wide and scrolls its rows within 480 points, with the overlay bar the
 // rest of the app's lists use.
-func (a *app) envQuickLookButton(t *ui.Theme) {
+func (a *app) envQuickLookButton() {
 	s := &a.envLook
 	open := bindField(&s.open)
 	eye := uikit.IconButton(locales.EnvironmentQuickLook(), locales.EnvironmentQuickLook(), lucide.Eye()).Style(style.Width(24), style.Height(24))
@@ -49,8 +49,8 @@ func (a *app) envQuickLookButton(t *ui.Theme) {
 		}
 	}))
 	ui.PopoverBase(eye, open, func(panel ui.Element) {
-		uikit.PopoverPanel(panel).Style(style.Width(420), style.Padding(t.Space(uikit.SpaceL)),
-			style.Margin(t.Space(uikit.SpaceS), 0, 0, 0))
+		uikit.PopoverPanel(panel).Style(style.Width(420), style.Padding(uikit.SpaceL),
+			style.Margin(uikit.SpaceS, 0, 0, 0))
 		// The rows are a copy taken when the popover opens and whenever the
 		// active environment changes under it.
 		ui.DynamicOn(observeValue(func() string { return s.forEnv + "\x00" + a.activeEnv }).Get, func(string) {
@@ -59,9 +59,9 @@ func (a *app) envQuickLookButton(t *ui.Theme) {
 			}
 			ui.ScrollView().Style(style.MaxHeight(480), style.PaddingEnd(uikit.SmallScrollbar.TrackWidth)).ScrollbarStyle(uikit.SmallScrollbar).
 				Children(func() {
-					a.envQuickLookActive(t)
-					ui.Box().Style(style.Height(uikit.HairlineWidth), style.Margin(t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceM), 0), style.Background(uikit.P.Border))
-					a.envQuickLookGlobals(t)
+					a.envQuickLookActive()
+					ui.Box().Style(style.Height(uikit.HairlineWidth), style.Margin(uikit.SpaceM, 0, uikit.SpaceM, 0), style.Background(uikit.P.Border))
+					a.envQuickLookGlobals()
 					if a.page == pageRequest && a.requestDocument != nil {
 						uikit.LinkButton(locales.VariablesInRequest()).OnClick(act(func() {
 							s.open = false
@@ -78,7 +78,7 @@ func (a *app) envQuickLookButton(t *ui.Theme) {
 
 // envQuickLookActive draws the active environment's name, its Edit link and
 // its rows. With no environment in use, a select names one instead.
-func (a *app) envQuickLookActive(t *ui.Theme) {
+func (a *app) envQuickLookActive() {
 	s := &a.envLook
 	names := a.envNames()
 	header := ui.Row().Style(style.Height(26), style.Align(style.Center))
@@ -91,7 +91,7 @@ func (a *app) envQuickLookActive(t *ui.Theme) {
 		}))
 	})
 	ui.Show(derive(func() bool { return a.activeEnvironment().Name == "" }), func() {
-		ui.Row().Style(style.Height(26), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Height(26), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			uikit.Body(locales.NoEnvironmentSelected()).Style(style.Grow(1), style.SingleLine(true))
 			if len(names) > 0 {
 				uikit.Select(bindField(&a.activeEnv), names).Style(style.Width(uikit.WidthField)).Label(locales.Environment())
@@ -119,12 +119,12 @@ func (a *app) envQuickLookActive(t *ui.Theme) {
 		ui.Row().Style(style.Height(26), style.Align(style.Center)).Children(func() {
 			uikit.Body(derive(func() string { return a.activeEnvironment().Name }).Get).Style(style.Grow(1), style.SingleLine(true))
 		})
-		a.envQuickLookRows(t, "env", &s.envRows)
+		a.envQuickLookRows("env", &s.envRows)
 	})
 }
 
 // envQuickLookGlobals draws the globals beneath every environment.
-func (a *app) envQuickLookGlobals(t *ui.Theme) {
+func (a *app) envQuickLookGlobals() {
 	s := &a.envLook
 	header := ui.Row().Style(style.Height(26), style.Align(style.Center))
 	header.Children(func() {
@@ -136,30 +136,30 @@ func (a *app) envQuickLookGlobals(t *ui.Theme) {
 			a.varsOpen = true
 		}))
 	})
-	a.envQuickLookRows(t, "global", &s.globals)
+	a.envQuickLookRows("global", &s.globals)
 }
 
 // envQuickLookRows is the section's three-column grid: Variable, Initial
 // value and Current value, 26 points a row. The Current cell is the only
 // editable one; a secret row masks both values until its eye is pressed.
-func (a *app) envQuickLookRows(t *ui.Theme, key string, rows *[]variableRow) {
+func (a *app) envQuickLookRows(key string, rows *[]variableRow) {
 	ui.Show(observeValue(func() bool { return len(*rows) == 0 }), func() {
-		uikit.Hint(locales.NoVariables()).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)))
+		uikit.Hint(locales.NoVariables()).Style(style.Padding(uikit.SpaceXS, uikit.SpaceM))
 	}, func() {
 		ui.Row().Style(style.Height(26), style.Align(style.Center)).Children(func() {
-			envQuickLookColumn(t, 3, func() { uikit.Label(locales.VariableColumn()) })
-			envQuickLookColumn(t, 3, func() { uikit.Label(locales.InitialValue()) })
-			envQuickLookColumn(t, 4, func() { uikit.Label(locales.CurrentValue()) })
+			envQuickLookColumn(3, func() { uikit.Label(locales.VariableColumn()) })
+			envQuickLookColumn(3, func() { uikit.Label(locales.InitialValue()) })
+			envQuickLookColumn(4, func() { uikit.Label(locales.CurrentValue()) })
 		})
 		for i := range *rows {
 			r := &(*rows)[i]
 			secret := r.secret()
 			row := ui.Row().Key(key+"\x00"+r.Name).Style(style.Height(26), style.Align(style.Center))
 			row.Children(func() {
-				envQuickLookColumn(t, 3, func() {
+				envQuickLookColumn(3, func() {
 					uikit.Small(r.Name).Style(style.SingleLine(true), style.Ellipsis("…"), style.Margin(0, uikit.Scaled(3)))
 				})
-				envQuickLookColumn(t, 3, func() {
+				envQuickLookColumn(3, func() {
 					uikit.Small(derive(func() string {
 						if secret && !r.Revealed {
 							return strings.Repeat("•", 8)
@@ -167,7 +167,7 @@ func (a *app) envQuickLookRows(t *ui.Theme, key string, rows *[]variableRow) {
 						return r.Initial
 					}).Get).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"), style.Margin(0, uikit.Scaled(3)))
 				})
-				envQuickLookColumn(t, 4, func() {
+				envQuickLookColumn(4, func() {
 					ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center)).Children(func() {
 						value := bindField(&r.Current)
 						field := uikit.GridInput(value).Placeholder(locales.UseInitial()).Password(observeValue(func() bool { return secret && !r.Revealed }).Get)
@@ -201,8 +201,8 @@ func (a *app) envQuickLookRows(t *ui.Theme, key string, rows *[]variableRow) {
 
 // envQuickLookColumn is one grid cell: the columns grow in the same ratio on
 // the header and every row, so their text starts on one line.
-func envQuickLookColumn(t *ui.Theme, grow int, draw func()) {
-	ui.Box().Style(style.Basis(0), style.Grow(float32(grow)), style.MinWidth(0), style.Height(style.Fill), style.PaddingEnd(t.Space(uikit.SpaceS))).Children(draw)
+func envQuickLookColumn(grow int, draw func()) {
+	ui.Box().Style(style.Basis(0), style.Grow(float32(grow)), style.MinWidth(0), style.Height(style.Fill), style.PaddingEnd(uikit.SpaceS)).Children(draw)
 }
 
 // saveEnvQuickLook writes both sections as edited. Current values live in the

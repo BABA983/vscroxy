@@ -17,7 +17,7 @@ import (
 
 var collectionSteps = []string{"Scope", "Endpoints", "Variables", "Structure", "Examples", "Done"}
 
-func (a *app) collectionWizardModal(t *ui.Theme) {
+func (a *app) collectionWizardModal() {
 	c := ui.Current()
 	size := c.Size()
 	w := &a.collectionUI
@@ -32,12 +32,12 @@ func (a *app) collectionWizardModal(t *ui.Theme) {
 	uikit.Modal(open, locales.CreateCollection2(), func() {
 		cancel := act(func() { w.open = false })
 		uikit.DialogColumn(1080).OverlayShortcut(0, ui.KeyEscape, cancel).Style(s.Height(func() float32 { return min(620, size.Get().Height-100) }),
-			s.Gap(t.Space(uikit.SpaceL))).Children(func() {
+			s.Gap(uikit.SpaceL)).Children(func() {
 			uikit.DialogTitle(locales.CreateCollection2())
 			// The steps above stay; the one on carries the accent.
-			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Width(s.Fill)).Children(func() {
+			ui.Row().Style(s.Gap(uikit.SpaceM), s.Width(s.Fill)).Children(func() {
 				for i, label := range collectionSteps {
-					ui.Row().Key(label).Style(s.Grow(1), s.Gap(t.Space(uikit.SpaceM)), s.Height(36), s.Align(s.Center),
+					ui.Row().Key(label).Style(s.Grow(1), s.Gap(uikit.SpaceM), s.Height(36), s.Align(s.Center),
 						s.Dynamic(func() s.Attr {
 							if i == w.step {
 								return s.BorderColor(s.Palette.Accent)
@@ -78,24 +78,24 @@ func (a *app) collectionWizardModal(t *ui.Theme) {
 					})
 				}
 			})
-			body := ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceXL)), s.Align(s.Stretch))
+			body := ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Gap(uikit.SpaceXL), s.Align(s.Stretch))
 			body.Disabled(observeValue(func() bool { return w.building != nil }).Get)
 			body.Children(func() {
 				// A step's editor is made as the step changes; its fields
 				// are the draft's, so typing in one never remakes it.
 				ui.DynamicOn(observeField(&w.step).Get, func(step int) {
-					uikit.PaneScroll().Key("settings-"+strconv.Itoa(step)).Style(s.Basis(0), s.Grow(1), s.MinWidth(0), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
+					uikit.PaneScroll().Key("settings-"+strconv.Itoa(step)).Style(s.Basis(0), s.Grow(1), s.MinWidth(0), s.MinHeight(0), s.Gap(uikit.SpaceL)).Children(func() {
 						switch step {
 						case 0:
-							a.collectionScopeEditor(t)
+							a.collectionScopeEditor()
 						case 1:
-							a.collectionEndpointsEditor(t)
+							a.collectionEndpointsEditor()
 						case 2:
-							a.collectionVariablesEditor(t)
+							a.collectionVariablesEditor()
 						case 3:
-							a.collectionStructureEditor(t)
+							a.collectionStructureEditor()
 						case 4:
-							a.collectionExamplesEditor(t)
+							a.collectionExamplesEditor()
 						case 5:
 							uikit.DialogTitle(locales.ReadyToCreate())
 							n, examples := 0, 0
@@ -117,7 +117,7 @@ func (a *app) collectionWizardModal(t *ui.Theme) {
 							uikit.Hint(locales.RequestsAndExamplesMayContain())
 						}
 					})
-					a.collectionWizardPreview(t, step)
+					a.collectionWizardPreview(step)
 				})
 			})
 			ui.Show(observeValue(func() bool { return w.problem != "" }), func() {
@@ -158,18 +158,18 @@ func (a *app) collectionWizardModal(t *ui.Theme) {
 
 // collectionWizardPreview draws the right half of a step: the scope's hosts,
 // an endpoint's captured request, or the collection as it will be built.
-func (a *app) collectionWizardPreview(t *ui.Theme, step int) {
+func (a *app) collectionWizardPreview(step int) {
 	w := &a.collectionUI
 	ui.Column().Key("preview-"+strconv.Itoa(step)).Style(s.Basis(0), s.Grow(1.15), s.MinWidth(0), s.MinHeight(0),
-		s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceL)), s.Background(uikit.P.Window),
+		s.Padding(uikit.SpaceL), s.Gap(uikit.SpaceL), s.Background(uikit.P.Window),
 		s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(uikit.RadiusPanel)).Children(func() {
 		if step == 3 || step == 5 {
-			a.collectionWizardTree(t)
+			a.collectionWizardTree()
 			return
 		}
 		if step == 0 {
 			uikit.DialogTitle(locales.HostsInScope())
-			uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0), s.Gap(uikit.SpaceM)).Children(func() {
 				for _, h := range w.hosts {
 					uikit.Mono(h.origin).Style(s.SingleLine(true))
 				}
@@ -186,10 +186,10 @@ func (a *app) collectionWizardPreview(t *ui.Theme, step int) {
 			uikit.DialogTitle(g.method+" "+g.template).Style(s.Font(uikit.FontMono), s.SingleLine(true))
 			uikit.Meta(locales.OriginCapturedRequests(g.origin, len(g.flows))).Style(s.SingleLine(true))
 			if step == 4 {
-				uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0), s.Gap(uikit.SpaceM)).Children(func() {
 					for _, i := range g.flows {
 						f := w.flows[i]
-						ui.Row().Key(i).Style(s.Gap(t.Space(uikit.SpaceM)), s.Height(uikit.HeightControl)).Children(func() {
+						ui.Row().Key(i).Style(s.Gap(uikit.SpaceM), s.Height(uikit.HeightControl)).Children(func() {
 							uikit.Tip(uikit.Mono(cmp.Or(f.path, f.url)).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true)), f.url)
 							uikit.Mono(strconv.Itoa(f.status)).Style(s.TextColor(uikit.P.StatusColor(f.status)), s.Width(32))
 							uikit.Meta(fmt.Sprintf("%d ms", f.millis)).Style(s.Width(52))
@@ -235,7 +235,7 @@ func (w *collectionWizard) environmentLabel() string {
 	return w.environment
 }
 
-func (a *app) collectionScopeEditor(t *ui.Theme) {
+func (a *app) collectionScopeEditor() {
 	w := &a.collectionUI
 	uikit.DialogTitle(locales.ChooseScope())
 	uikit.Body(locales.CapturedRequestsCount(len(w.flows)))
@@ -249,7 +249,7 @@ func (a *app) collectionScopeEditor(t *ui.Theme) {
 	}).Get)
 }
 
-func (a *app) collectionEndpointsEditor(t *ui.Theme) {
+func (a *app) collectionEndpointsEditor() {
 	w := &a.collectionUI
 	chosenGroup := func() *collectionEndpoint {
 		if len(w.groups) == 0 {
@@ -260,7 +260,7 @@ func (a *app) collectionEndpointsEditor(t *ui.Theme) {
 	uikit.DialogTitle(locales.MergeEndpoints())
 	uikit.Hint(locales.SameMethodHostAndPath())
 	ui.For(collectionValues(func() []*collectionEndpoint { return w.groups }), func(g *collectionEndpoint) string { return g.id }, func(g *collectionEndpoint) {
-		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Height(uikit.HeightControl)).Children(func() {
+		ui.Row().Style(s.Gap(uikit.SpaceM), s.Height(uikit.HeightControl)).Children(func() {
 			uikit.Checkbox(bindField(&g.include), "").Label(locales.IncludeRequest(g.method, g.template))
 			active := derive(func() bool { return chosenGroup() == g }).Get
 			uikit.ToolbarButton(locales.EndpointNamed(g.method+" "+g.template), g.origin, active).
@@ -283,7 +283,7 @@ func (a *app) collectionEndpointsEditor(t *ui.Theme) {
 		uikit.Body(locales.PathTemplate())
 		uikit.Input(bindField(&g.template)).Style(s.Font(uikit.FontMono)).Label(locales.PathTemplate())
 		uikit.Hint(locales.UseIdForAWhole())
-		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Wrap(true)).Children(func() {
+		ui.Row().Style(s.Gap(uikit.SpaceM), s.Wrap(true)).Children(func() {
 			uikit.SecondaryButton(locales.Split()).Disabled(len(g.flows) < 2).OnClick(act(func() { w.split(w.active) }))
 			uikit.MenuSelect(locales.MergeWith(), func(m *ui.Menu) {
 				for i, other := range w.groups {
@@ -301,7 +301,7 @@ func (a *app) collectionEndpointsEditor(t *ui.Theme) {
 	})
 }
 
-func (a *app) collectionVariablesEditor(t *ui.Theme) {
+func (a *app) collectionVariablesEditor() {
 	w := &a.collectionUI
 	uikit.DialogTitle(locales.HostsEnvironment())
 	uikit.SelectLabels(bindField(&w.environment), append([]string{"New environment"}, a.envNames()...), optionLabel).Label(locales.TargetEnvironment())
@@ -311,7 +311,7 @@ func (a *app) collectionVariablesEditor(t *ui.Theme) {
 	ui.DynamicOn(observeValue(func() int { return len(w.hosts) }).Get, func(count int) {
 		for i := range w.hosts {
 			h := &w.hosts[i]
-			ui.Row().Key(h.origin).Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			ui.Row().Key(h.origin).Style(s.Gap(uikit.SpaceM)).Children(func() {
 				uikit.Input(bindField(&h.variable)).Style(s.Width(uikit.WidthPicker), s.Font(uikit.FontMono)).Label(locales.HostVariable(h.origin))
 				uikit.Tip(uikit.Mono(h.origin).Style(s.SingleLine(true), s.Grow(1), s.MinWidth(0)), h.origin)
 			})
@@ -324,7 +324,7 @@ func (a *app) collectionVariablesEditor(t *ui.Theme) {
 	// one never remakes the row.
 	for i := range w.credentials {
 		cred := &w.credentials[i]
-		ui.Column().Key(i).Style(s.Gap(t.Space(uikit.SpaceM)), s.Padding(0, 0, t.Space(uikit.SpaceM), 0)).Children(func() {
+		ui.Column().Key(i).Style(s.Gap(uikit.SpaceM), s.Padding(0, 0, uikit.SpaceM, 0)).Children(func() {
 			uikit.Body(locales.CredentialSummary(cred.header, cred.count))
 			uikit.Input(bindField(&cred.variable)).Style(s.Font(uikit.FontMono)).Label(locales.CredentialVariable(i + 1))
 			uikit.SelectLabels(bindField(&cred.storage), []string{credentialCurrent, credentialVault, credentialKeep}, optionLabel).Label(locales.StoreCredential(i + 1))
@@ -356,7 +356,7 @@ func (a *app) collectionVariablesEditor(t *ui.Theme) {
 	uikit.Hint(locales.SameNamedParametersShareAn())
 }
 
-func (a *app) collectionStructureEditor(t *ui.Theme) {
+func (a *app) collectionStructureEditor() {
 	w := &a.collectionUI
 	chosenGroup := func() *collectionEndpoint {
 		if len(w.groups) == 0 {
@@ -394,7 +394,7 @@ func (a *app) collectionStructureEditor(t *ui.Theme) {
 		uikit.Mono(g.method + " " + g.template).Style(s.SingleLine(true))
 		uikit.Input(bindField(&g.name)).Label(locales.RequestName())
 		uikit.Input(bindField(&g.folder)).Placeholder(locales.CollectionRoot()).Label(locales.RequestFolder())
-		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Row().Style(s.Gap(uikit.SpaceM)).Children(func() {
 			uikit.SecondaryButton(locales.MoveUp()).Disabled(w.active == 0).OnClick(act(func() {
 				i := w.active
 				w.groups[i-1], w.groups[i] = w.groups[i], w.groups[i-1]
@@ -409,7 +409,7 @@ func (a *app) collectionStructureEditor(t *ui.Theme) {
 	})
 }
 
-func (a *app) collectionExamplesEditor(t *ui.Theme) {
+func (a *app) collectionExamplesEditor() {
 	w := &a.collectionUI
 	uikit.DialogTitle(locales.ChooseExamples())
 	uikit.Hint(locales.DefaultLatestSuccessfulResponseAnd())
@@ -418,7 +418,7 @@ func (a *app) collectionExamplesEditor(t *ui.Theme) {
 			continue
 		}
 		index, g := index, g
-		ui.Column().Key(g.id).Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Column().Key(g.id).Style(s.Gap(uikit.SpaceM)).Children(func() {
 			uikit.ToolbarButton(locales.ExamplesFor(g.name), g.template, observeValue(func() bool { return w.active == index }).Get).
 				Style(s.Width(s.Fill)).Children(func() {
 				uikit.Mono(observeValue(func() string { return g.method + " " + g.template }).Get).Style(s.SingleLine(true))
@@ -443,7 +443,7 @@ func (a *app) collectionExamplesEditor(t *ui.Theme) {
 // collectionWizardTree draws the collection as it will be built, with the
 // endpoints grouped in their folders. A row dragged onto another folder or
 // endpoint moves it there.
-func (a *app) collectionWizardTree(t *ui.Theme) {
+func (a *app) collectionWizardTree() {
 	w := &a.collectionUI
 	// Dragging an endpoint between folders is what this tree is for: the
 	// move happens as the drop lands.
@@ -489,9 +489,9 @@ func (a *app) collectionWizardTree(t *ui.Theme) {
 				folders = append(folders, g.folder)
 			}
 		}
-		uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0), s.Gap(uikit.SpaceXS)).Children(func() {
 			for _, name := range folders {
-				heading := ui.Row().Key("folder-"+name).Style(s.Gap(t.Space(uikit.SpaceM)), s.Height(uikit.HeightControl), s.Align(s.Center))
+				heading := ui.Row().Key("folder-"+name).Style(s.Gap(uikit.SpaceM), s.Height(uikit.HeightControl), s.Align(s.Center))
 				hover := ui.NewSignal(false)
 				heading.Style(s.Dynamic(func() s.Attr {
 					if hover.Get() {

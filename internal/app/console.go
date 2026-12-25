@@ -153,7 +153,7 @@ func (a *app) visibleConsoleEntries() []consoleEntry {
 
 // consoleView is the Console tab's rows. Its level filter, Clear, Copy and
 // the panel's close live in the bottom panel's tab row.
-func (a *app) consoleView(t *ui.Theme) {
+func (a *app) consoleView() {
 	p := &a.requestConsole
 	ui.ScrollView().TrackScroll(bodyScrollState(&a.bottom.scroll[bottomConsole])).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Background(s.Palette.Background)).Children(func() {
 		// The rows are the log, filtered; an empty log says why it is empty.
@@ -163,13 +163,13 @@ func (a *app) consoleView(t *ui.Theme) {
 					return locales.ConsoleNoLevelEntries()
 				}
 				return locales.ConsoleEmpty()
-			}).Get).Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)))
+			}).Get).Style(s.Padding(uikit.SpaceM, uikit.SpaceL))
 		})
 		ui.For(collectionValues(func() []consoleEntry { return a.visibleConsoleEntries() }), func(e consoleEntry) int { return e.id }, func(entry consoleEntry) {
 			if entry.request {
-				a.consoleRequestRow(t, entry)
+				a.consoleRequestRow(entry)
 			} else {
-				consoleMessageRow(t, entry)
+				consoleMessageRow(entry)
 			}
 		})
 	})
@@ -182,10 +182,10 @@ func (a *app) consoleOpen(id int) bool {
 
 // consoleRequestRow is one sent request: its disclosure, method, URL, status
 // and duration on one line, and its headers and sizes when open.
-func (a *app) consoleRequestRow(t *ui.Theme, entry consoleEntry) {
+func (a *app) consoleRequestRow(entry consoleEntry) {
 	p := &a.requestConsole
-	row := ui.Row().Style(s.Width(s.Fill), s.MinHeight(uikit.HeightRow), s.Padding(0, t.Space(uikit.SpaceL)),
-		s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center), s.Hover(s.Background(uikit.WashHover)))
+	row := ui.Row().Style(s.Width(s.Fill), s.MinHeight(uikit.HeightRow), s.Padding(0, uikit.SpaceL),
+		s.Gap(uikit.SpaceS), s.Align(s.Center), s.Hover(s.Background(uikit.WashHover)))
 	toggle := func() {
 		if p.expanded == nil {
 			p.expanded = map[int]bool{}
@@ -205,7 +205,7 @@ func (a *app) consoleRequestRow(t *ui.Theme, entry consoleEntry) {
 		uikit.MethodLabel(entry.method).Style(s.Width(46), s.NoShrink(true))
 		uikit.Mono(entry.url).Style(s.FontSize(uikit.Scaled(uikit.TextData)), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 		status := strconv.Itoa(entry.status)
-		ink := consoleStatusColor(entry.status, t)
+		ink := consoleStatusColor(entry.status)
 		if entry.status == 0 {
 			status = locales.Failed()
 			ink = s.Palette.Danger
@@ -220,11 +220,11 @@ func (a *app) consoleRequestRow(t *ui.Theme, entry consoleEntry) {
 		})
 	})
 	ui.Show(derive(func() bool { return a.consoleOpen(entry.id) }), func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)),
-			s.PaddingStart(t.Space(uikit.SpaceL)+20+92+t.Space(uikit.SpaceS)*2), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-			consoleHeaderBlock(t, locales.ConsoleRequestHeaders(), entry.requestHeaders)
-			consoleHeaderBlock(t, locales.ConsoleResponseHeaders(), entry.responseHeaders)
-			ui.Row().Style(s.Gap(t.Space(uikit.SpaceL))).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(uikit.SpaceXS, uikit.SpaceL),
+			s.PaddingStart(uikit.SpaceL+20+92+uikit.SpaceS*2), s.Gap(uikit.SpaceXS)).Children(func() {
+			consoleHeaderBlock(locales.ConsoleRequestHeaders(), entry.requestHeaders)
+			consoleHeaderBlock(locales.ConsoleResponseHeaders(), entry.responseHeaders)
+			ui.Row().Style(s.Gap(uikit.SpaceL)).Children(func() {
 				uikit.Meta(locales.RequestSize() + " · " + humanBytes(entry.requestSize))
 				uikit.Meta(locales.ConsoleResponseSize() + " · " + humanBytes(entry.responseSize))
 			})
@@ -234,7 +234,7 @@ func (a *app) consoleRequestRow(t *ui.Theme, entry consoleEntry) {
 
 // consoleMessageRow is one script line: time, level icon, and the message,
 // which wraps rather than losing its end.
-func consoleMessageRow(t *ui.Theme, entry consoleEntry) {
+func consoleMessageRow(entry consoleEntry) {
 	ink := s.Palette.Text
 	var icon *ui.SVG
 	switch entry.kind {
@@ -243,8 +243,8 @@ func consoleMessageRow(t *ui.Theme, entry consoleEntry) {
 	case "error":
 		ink, icon = s.Palette.Danger, lucide.CircleAlert()
 	}
-	ui.Row().Style(s.Width(s.Fill), s.MinHeight(uikit.HeightRow), s.Padding(0, t.Space(uikit.SpaceL)),
-		s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Start)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.MinHeight(uikit.HeightRow), s.Padding(0, uikit.SpaceL),
+		s.Gap(uikit.SpaceS), s.Align(s.Start)).Children(func() {
 		// The request row's disclosure occupies this gutter, so every row's
 		// timestamp starts at the same x whether or not it expands.
 		ui.Box().Style(s.Width(uikit.HeightRowAction), s.Height(uikit.HeightRowAction), s.NoShrink(true))
@@ -265,8 +265,8 @@ func consoleStamp(at time.Time) {
 		s.Width(92), s.NoShrink(true), s.SingleLine(true))
 }
 
-func consoleHeaderBlock(t *ui.Theme, label, block string) {
-	ui.Row().Style(s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Start)).Children(func() {
+func consoleHeaderBlock(label, block string) {
+	ui.Row().Style(s.Gap(uikit.SpaceS), s.Align(s.Start)).Children(func() {
 		uikit.Meta(label).Style(s.Width(112), s.NoShrink(true), s.SingleLine(true))
 		if strings.TrimSpace(block) == "" {
 			uikit.Meta("—")
@@ -277,7 +277,7 @@ func consoleHeaderBlock(t *ui.Theme, label, block string) {
 	})
 }
 
-func consoleStatusColor(status int, t *ui.Theme) s.Color {
+func consoleStatusColor(status int) s.Color {
 	switch {
 	case status >= 200 && status < 300:
 		return s.Palette.Success

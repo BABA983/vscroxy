@@ -66,15 +66,15 @@ func heatPager(title string, page *ui.Signal[int], total int) {
 	uikit.CompactButton("›").Disabled(i == last).OnClick(func() { page.Set(i + 1) })
 }
 
-func (g failureGrid) view(t *ui.Theme, runs []trendRun, labels map[string]string, request, baseline *ui.Signal[string], hot *ui.Signal[int], current string) {
+func (g failureGrid) view(runs []trendRun, labels map[string]string, request, baseline *ui.Signal[string], hot *ui.Signal[int], current string) {
 	if len(g.rows) == 0 {
 		return
 	}
 	ui.DynamicOn(func() [2]int { return [2]int{g.rowPage.Get(), g.colPage.Get()} }, func(page [2]int) {
 		first, start := page[0]*heatPage, page[1]*heatPage
 		end := min(len(runs), start+heatPage)
-		ui.Column().Style(style.Gap(t.Space(uikit.SpaceS))).Children(func() {
-			ui.Row().Style(style.Align(style.Center), style.Wrap(true), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Column().Style(style.Gap(uikit.SpaceS)).Children(func() {
+			ui.Row().Style(style.Align(style.Center), style.Wrap(true), style.Gap(uikit.SpaceM)).Children(func() {
 				uikit.BodyStrong(locales.FailureHeatmap())
 				uikit.Meta(locales.HeatHint())
 				ui.Spacer()
@@ -84,7 +84,7 @@ func (g failureGrid) view(t *ui.Theme, runs []trendRun, labels map[string]string
 			// A cell's opacity is its value, the share of requests that failed,
 			// so it is written here and is not one of the kit's washes.
 			row := func(id string) {
-				ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+				ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceS)).Children(func() {
 					name := labels[id]
 					if id == "" {
 						name = locales.RequestName()

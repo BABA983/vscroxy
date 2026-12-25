@@ -47,7 +47,7 @@ func (a *app) openDocs(path string) {
 // requests under it: headers, body, auth with secrets hidden, examples and
 // copyable code samples. The same content exports as Markdown or a
 // self-contained HTML page.
-func (a *app) docsModal(t *ui.Theme) {
+func (a *app) docsModal() {
 	c := ui.Current()
 	open := bindField(&a.docsOpen)
 	size := c.Size()
@@ -67,7 +67,7 @@ func (a *app) docsModal(t *ui.Theme) {
 			uikit.DialogColumn(uikit.DialogLarge).Style(s.Height(func() float32 { return min(680, size.Get().Height-80) })).Children(func() {
 				uikit.DialogTitle(locales.DocumentationPath(path))
 				uikit.Meta(locales.ReadOnlyMarkdownFromThe())
-				ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceM), 0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
+				ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(uikit.SpaceM, 0, uikit.SpaceM, 0), s.Gap(uikit.SpaceL)).Children(func() {
 					if strings.TrimSpace(description) == "" {
 						uikit.Hint(locales.NoDescriptionYet(docsLevel(path)))
 					} else {
@@ -80,7 +80,7 @@ func (a *app) docsModal(t *ui.Theme) {
 						uikit.Hint(locales.NoRequestsAreSavedUnder())
 					}
 					for _, entry := range entries {
-						a.docsEntryView(t, entry)
+						a.docsEntryView(entry)
 					}
 				})
 				uikit.DialogFooter().Children(func() {
@@ -100,9 +100,9 @@ func (a *app) docsModal(t *ui.Theme) {
 }
 
 // docsEntryView is one request's entry in the documentation view.
-func (a *app) docsEntryView(t *ui.Theme, entry docsEntry) {
-	ui.Column().Style(s.Padding(t.Space(uikit.SpaceM), 0), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+func (a *app) docsEntryView(entry docsEntry) {
+	ui.Column().Style(s.Padding(uikit.SpaceM, 0), s.Gap(uikit.SpaceXS)).Children(func() {
+		ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 			uikit.MethodLabel(entry.Method).Style(s.MinWidth(38), s.NoShrink(true), s.Height(16))
 			uikit.Body(entry.Name).Style(s.FontWeight(s.Weight(500)), s.Grow(1))
 			if entry.Collection != "" {
@@ -117,7 +117,7 @@ func (a *app) docsEntryView(t *ui.Theme, entry docsEntry) {
 		if len(entry.Headers) > 0 {
 			uikit.Label(locales.Headers())
 			for _, header := range entry.Headers {
-				ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Start)).Children(func() {
+				ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Start)).Children(func() {
 					uikit.Mono(header.Name).Style(s.TextColor(s.Palette.TextMuted), s.MinWidth(uikit.WidthNarrow), s.NoShrink(true))
 					uikit.Mono(header.Value).Selectable().Style(s.Grow(1))
 				})
@@ -160,7 +160,7 @@ func (a *app) docsEntryView(t *ui.Theme, entry docsEntry) {
 				}
 				return i
 			}
-			ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Wrap(true)).Children(func() {
+			ui.Row().Style(s.Gap(uikit.SpaceXS), s.Wrap(true)).Children(func() {
 				for i, sample := range entry.Samples {
 					uikit.ToolbarButton(sample.Language, sample.Language, derive(func() bool { return chosen() == i }).Get).Children(func() {
 						uikit.Caption(sample.Language)

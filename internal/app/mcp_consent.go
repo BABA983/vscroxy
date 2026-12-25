@@ -306,7 +306,7 @@ func (a *app) approveMCPConsent() {
 	a.startMCP(d, plan)
 }
 
-func (a *app) mcpConsentModal(t *ui.Theme) {
+func (a *app) mcpConsentModal() {
 	s := &a.mcpConsent
 	open := bindField(&s.open)
 	// Escape, a press outside or Cancel leaves the question unanswered: its
@@ -359,7 +359,7 @@ func (a *app) mcpConsentModal(t *ui.Theme) {
 				names = []string{locales.McpNoVariables()}
 			}
 			uikit.DataBody(strings.Join(names, ", ")).Selectable()
-			ui.Spacer().Style(style.Height(t.Space(uikit.SpaceM)))
+			ui.Spacer().Style(style.Height(uikit.SpaceM))
 			uikit.DialogFooter().Children(func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
 				uikit.PrimaryButton(locales.StartServer()).OnClick(act(a.approveMCPConsent))

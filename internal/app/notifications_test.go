@@ -188,7 +188,7 @@ func notificationTester(t *testing.T, a *app, dark bool) *ui.Tester {
 		c.SetTheme(th)
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(th.Background)).Children(func() {
 			ui.Spacer()
-			a.footer(th)
+			a.footer()
 		})
 	}, 1200, 640)
 	setLocale(t, tt, "en-US")

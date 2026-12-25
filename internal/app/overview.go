@@ -325,7 +325,7 @@ func (a *app) openOverview() {
 	a.sidebarChoice = "overview"
 }
 
-func (a *app) overviewView(t *ui.Theme) {
+func (a *app) overviewView() {
 	selection := a.overviewState.bind()
 	// Don't replace the pointer target or move bucket boundaries mid-drag.
 	var displayed string
@@ -346,7 +346,7 @@ func (a *app) overviewView(t *ui.Theme) {
 					stats = a.liveOverview(w)
 				}
 				ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
-					ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.MinHeight(uikit.HeightControl), style.Align(style.Center), style.Wrap(true)).Children(func() {
+					ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceM), style.MinHeight(uikit.HeightControl), style.Align(style.Center), style.Wrap(true)).Children(func() {
 						uikit.Heading(locales.Overview()).Style(style.NoWrap(true))
 						scope := ui.NewSignal(int(a.overviewScope))
 						ui.Watch(scope.Get, func(v, _ int) {
@@ -373,10 +373,10 @@ func (a *app) overviewView(t *ui.Theme) {
 						if a.overviewScope == overviewChosen {
 							message = locales.SelectCapturedRequestsFirst()
 						}
-						uikit.Hint(message).Style(style.Padding(t.Space(uikit.SpaceXL)))
+						uikit.Hint(message).Style(style.Padding(uikit.SpaceXL))
 						return
 					}
-					overviewBody(t, all, stats, selection, a.overviewScopeLine(all.captures), func(row overviewRequest) {
+					overviewBody(all, stats, selection, a.overviewScopeLine(all.captures), func(row overviewRequest) {
 						a.inspectCapture(row.id)
 						// Live mounts a new table that initially follows the newest request.
 						c.Post(func() {
@@ -391,17 +391,17 @@ func (a *app) overviewView(t *ui.Theme) {
 		})
 }
 
-func overviewBody(t *ui.Theme, all, stats overviewStats, selection timelineSelection, scope string, inspect func(overviewRequest)) {
+func overviewBody(all, stats overviewStats, selection timelineSelection, scope string, inspect func(overviewRequest)) {
 	p := &uikit.P
 	if all.captures == 0 {
-		uikit.Hint(locales.OverviewEmpty()).Style(style.Padding(t.Space(uikit.SpaceXL)))
+		uikit.Hint(locales.OverviewEmpty()).Style(style.Padding(uikit.SpaceXL))
 		return
 	}
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(uikit.SpaceL), style.Gap(uikit.SpaceL)).Children(func() {
 		if !stats.window.from.IsZero() {
 			scope += "   /   " + stats.window.label() + " · " + locales.ExchangesCount(stats.captures)
 		}
-		ui.Row().Style(style.Align(style.Center), style.MinHeight(uikit.HeightControl), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Row().Style(style.Align(style.Center), style.MinHeight(uikit.HeightControl), style.Gap(uikit.SpaceM)).Children(func() {
 			uikit.Meta(scope).Style(style.FontFeatures("tnum"), style.MinWidth(0), style.SingleLine(true))
 			ui.Show(func() bool { return selection.box.Get().active || !stats.window.from.IsZero() }, func() {
 				uikit.CompactButton(locales.ClearFilters()).OnClick(selection.clearFilters)
@@ -409,9 +409,9 @@ func overviewBody(t *ui.Theme, all, stats overviewStats, selection timelineSelec
 		})
 		labels := []string{locales.Captures(), locales.ResponseBytesLabel(), locales.Errors(), locales.IncompleteBodiesLabel()}
 		values := []string{fmt.Sprint(stats.captures), fmt.Sprint(stats.resBytes), fmt.Sprint(stats.errors), fmt.Sprint(stats.incomplete)}
-		ui.Row().Style(style.Gap(t.Space(uikit.SpaceS)), style.Wrap(true)).Children(func() {
+		ui.Row().Style(style.Gap(uikit.SpaceS), style.Wrap(true)).Children(func() {
 			for i, label := range labels {
-				card := ui.Column().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceHair)), style.Grow(1), style.Basis(uikit.WidthPicker), style.Radius(uikit.RadiusControl))
+				card := ui.Column().Style(style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceHair), style.Grow(1), style.Basis(uikit.WidthPicker), style.Radius(uikit.RadiusControl))
 				if len(all.buckets) > 0 {
 					card.Focusable().Role(ui.RoleButton).Label(label+" · "+values[i]).OnClick(func() { selection.metric.Set(i) }).Style(
 						style.Cursor(style.CursorPointer), style.BorderWidth(0, 0, 2*uikit.HairlineWidth, 0), style.BorderColor(p.Border),
@@ -424,34 +424,34 @@ func overviewBody(t *ui.Theme, all, stats overviewStats, selection timelineSelec
 			}
 		})
 		pair := func(left, right func()) {
-			ui.Row().Style(style.Align(style.Stretch), style.Gap(t.Space(uikit.SpaceL)), style.Wrap(true)).Children(func() {
-				chartPanel(t).Children(left)
-				chartPanel(t).Children(right)
+			ui.Row().Style(style.Align(style.Stretch), style.Gap(uikit.SpaceL), style.Wrap(true)).Children(func() {
+				chartPanel().Children(left)
+				chartPanel().Children(right)
 			})
 		}
 		ui.DynamicOn(selection.metric.Get, func(metric int) {
-			overviewTraffic(t, all, selection, labels[metric], metric)
+			overviewTraffic(all, selection, labels[metric], metric)
 		})
 		if stats.captures == 0 {
 			uikit.Hint(locales.NoMatchingRequests())
 			return
 		}
 		if len(stats.points) > 0 {
-			captureScatter(t, stats.points, selection, inspect)
+			captureScatter(stats.points, selection, inspect)
 		}
-		overviewDiagnostics(t, stats, inspect)
+		overviewDiagnostics(stats, inspect)
 		pair(func() {
-			overviewStatuses(t, stats)
+			overviewStatuses(stats)
 		}, func() {
 			uikit.BodyStrong(locales.Bandwidth())
-			overviewBandwidth(t, stats)
+			overviewBandwidth(stats)
 		})
 		pair(func() {
 			uikit.BodyStrong(locales.TopDomains())
-			overviewBars(t, stats.domains, 8, true, true, p.Socket)
+			overviewBars(stats.domains, 8, true, true, p.Socket)
 		}, func() {
 			uikit.BodyStrong(locales.TopApps())
-			overviewBars(t, stats.apps, 8, false, false, p.Primary)
+			overviewBars(stats.apps, 8, false, false, p.Primary)
 		})
 	})
 }
@@ -460,7 +460,7 @@ func failureLabels() [5]string {
 	return [5]string{locales.OverviewConnection(), "HTTP 4xx", "HTTP 5xx", "gRPC", locales.IncompleteBodiesLabel()}
 }
 
-func overviewTraffic(t *ui.Theme, stats overviewStats, selection timelineSelection, label string, metric int) {
+func overviewTraffic(stats overviewStats, selection timelineSelection, label string, metric int) {
 	window := selection.window
 	p := &uikit.P
 	ink := p.Socket
@@ -471,8 +471,8 @@ func overviewTraffic(t *ui.Theme, stats overviewStats, selection timelineSelecti
 	for _, b := range stats.buckets {
 		peak = max(peak, b.value(metric))
 	}
-	ui.Column().Style(style.Gap(t.Space(uikit.SpaceS))).Children(func() {
-		ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	ui.Column().Style(style.Gap(uikit.SpaceS)).Children(func() {
+		ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceM)).Children(func() {
 			uikit.BodyStrong(locales.OverviewTraffic() + " · " + label)
 			if len(stats.buckets) > 0 {
 				uikit.Meta(stats.step.String())
@@ -498,7 +498,7 @@ func overviewTraffic(t *ui.Theme, stats overviewStats, selection timelineSelecti
 		}
 		xs[n+1], ys[0], ys[n+1] = 1, ys[1], ys[n]
 		var plot ui.Element
-		ui.Row().Style(style.Align(style.Stretch), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+		ui.Row().Style(style.Align(style.Stretch), style.Gap(uikit.SpaceS)).Children(func() {
 			if peak > 0 {
 				chartScale(fmt.Sprint(peak), fmt.Sprintf("%g", float64(peak)/2), "0")
 			}
@@ -577,7 +577,7 @@ func overviewTraffic(t *ui.Theme, stats overviewStats, selection timelineSelecti
 				}
 			}
 		})
-		ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceS)), style.Height(uikit.HeightControl)).Children(func() {
+		ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceS), style.Height(uikit.HeightControl)).Children(func() {
 			uikit.Meta(stats.start.Local().Format(format))
 			uikit.Small(func() string {
 				if i := hot.Get(); i >= 0 {
@@ -603,10 +603,10 @@ func overviewTraffic(t *ui.Theme, stats overviewStats, selection timelineSelecti
 	})
 }
 
-func overviewDiagnostics(t *ui.Theme, stats overviewStats, inspect func(overviewRequest)) {
-	ui.Row().Style(style.Align(style.Stretch), style.Gap(t.Space(uikit.SpaceL)), style.Wrap(true)).Children(func() {
+func overviewDiagnostics(stats overviewStats, inspect func(overviewRequest)) {
+	ui.Row().Style(style.Align(style.Stretch), style.Gap(uikit.SpaceL), style.Wrap(true)).Children(func() {
 		panel := func(title string, rows func()) {
-			chartPanel(t).Children(func() {
+			chartPanel().Children(func() {
 				uikit.BodyStrong(title)
 				rows()
 			})
@@ -616,7 +616,7 @@ func overviewDiagnostics(t *ui.Theme, stats overviewStats, inspect func(overview
 				uikit.Hint(locales.OverviewNoDurations())
 			}
 			for _, row := range stats.slowest {
-				ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceM)).Children(func() {
 					uikit.CompactButton(locales.InspectNumbered(row.id)).OnClick(act(func() { inspect(row) }))
 					uikit.Tip(uikit.Body(row.label).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.Ellipsis("…")), row.label)
 					uikit.BodyStrong(locales.Millis(row.millis)).Style(style.NoShrink(true), style.FontFeatures("tnum"))
@@ -632,7 +632,7 @@ func overviewDiagnostics(t *ui.Theme, stats overviewStats, inspect func(overview
 				if group.count == 0 {
 					continue
 				}
-				ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+				ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceL)).Children(func() {
 					uikit.Body(labels[i]).Style(style.Width(uikit.WidthNarrow))
 					ui.Row().Style(style.Grow(1), style.Height(uikit.DotSize), style.Radius(uikit.RadiusInner), style.Background(uikit.P.Muted), style.Overflow(style.Clip)).Children(func() {
 						ui.Box().Style(style.Height(style.Fill), style.Width(style.Percent(100*float32(group.count)/float32(stats.errors))), style.Background(uikit.P.Danger))
@@ -647,7 +647,7 @@ func overviewDiagnostics(t *ui.Theme, stats overviewStats, inspect func(overview
 
 // overviewBars lists the busiest rows with a share bar; zero counts draw
 // nothing, so a quiet session does not show empty tracks.
-func overviewBars(t *ui.Theme, rows []overviewCount, limit int, withBytes, byBytes bool, color style.Color) {
+func overviewBars(rows []overviewCount, limit int, withBytes, byBytes bool, color style.Color) {
 	if len(rows) == 0 {
 		uikit.Hint(locales.None())
 		return
@@ -660,14 +660,14 @@ func overviewBars(t *ui.Theme, rows []overviewCount, limit int, withBytes, byByt
 		}
 		total += int64(row.count)
 	}
-	ui.Column().Style(style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+	ui.Column().Style(style.Gap(uikit.SpaceS)).Children(func() {
 		for _, row := range rows[:min(limit, len(rows))] {
 			name := row.name
 			if name == "" {
 				name = locales.UnknownApp()
 			}
-			ui.Column().Style(style.Gap(t.Space(uikit.SpaceHair))).Children(func() {
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			ui.Column().Style(style.Gap(uikit.SpaceHair)).Children(func() {
+				ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 					uikit.Body(name).Style(style.SingleLine(true), style.Grow(1))
 					uikit.Meta(fmt.Sprint(row.count)).Style(style.FontFeatures("tnum"))
 					if withBytes {
@@ -696,7 +696,7 @@ func overviewBars(t *ui.Theme, rows []overviewCount, limit int, withBytes, byByt
 	})
 }
 
-func overviewStatuses(t *ui.Theme, stats overviewStats) {
+func overviewStatuses(stats overviewStats) {
 	p := &uikit.P
 	colors := [...]style.Color{p.MethodPatch, p.Success, p.Info, p.Warning, p.Danger, p.MutedForeground}
 	var parts []chartPart
@@ -710,11 +710,11 @@ func overviewStatuses(t *ui.Theme, stats overviewStats) {
 		}
 	}
 	uikit.BodyStrong(locales.StatusCodes())
-	distributionRing(t, locales.StatusCodes(), parts, uikit.WidthNarrow)
+	distributionRing(locales.StatusCodes(), parts, uikit.WidthNarrow)
 }
 
-func overviewBandwidth(t *ui.Theme, stats overviewStats) {
-	ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+func overviewBandwidth(stats overviewStats) {
+	ui.Column().Style(style.Gap(uikit.SpaceXS)).Children(func() {
 		uikit.Body(locales.RequestBytes(int(stats.reqBytes))).Style(style.FontFeatures("tnum"))
 		uikit.Body(locales.ResponseBytes(int(stats.resBytes))).Style(style.FontFeatures("tnum"))
 		uikit.Body(locales.TotalBytes(int(stats.reqBytes+stats.resBytes))).Style(style.FontFeatures("tnum"), style.FontWeight(500))

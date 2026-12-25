@@ -150,17 +150,15 @@ func (a *app) advanceGuide() {
 }
 
 func (a *app) setupGuide() {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	a.guideChecks()
 	inputs := derive(func() guideInputs { return a.guideInputs(false) })
 	ui.DynamicOn(inputs.Get, func(g guideInputs) {
 		done, current := g.done, g.current
-		ui.ScrollView().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(t.Space(uikit.Space3XL), t.Space(uikit.SpaceXL))).Children(func() {
-			ui.Column().Style(style.Width(520), style.MaxWidth(520), style.AlignSelf(style.Center), style.Gap(t.Space(uikit.SpaceL))).Label(locales.SetupGuide()).Children(func() {
-				a.guideRequestCard(t)
+		ui.ScrollView().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(uikit.Space3XL, uikit.SpaceXL)).Children(func() {
+			ui.Column().Style(style.Width(520), style.MaxWidth(520), style.AlignSelf(style.Center), style.Gap(uikit.SpaceL)).Label(locales.SetupGuide()).Children(func() {
+				a.guideRequestCard()
 				ui.Column().Style(style.Width(style.Fill), style.BorderWidth(1), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusPanel), style.Background(uikit.P.Background)).Children(func() {
-					ui.Row().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL))).Children(func() {
+					ui.Row().Style(style.Width(style.Fill), style.Padding(uikit.SpaceL, uikit.SpaceXL)).Children(func() {
 						uikit.BodyStrong(locales.CaptureThisComputersTraffic())
 					})
 					ui.Divider()
@@ -171,10 +169,10 @@ func (a *app) setupGuide() {
 						// Step 3 stays open while waiting for the first request, so
 						// more apps and domains can still be ticked.
 						open := i == current || i == 2 && current == 3
-						a.guideStep(t, i, step.title, step.summary, done[i], i == current, open)
+						a.guideStep(i, step.title, step.summary, done[i], i == current, open)
 					}
 					ui.Divider()
-					ui.Row().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					ui.Row().Style(style.Width(style.Fill), style.Padding(uikit.SpaceXS, uikit.SpaceM), style.Align(style.Center)).Children(func() {
 						if n := g.count; n > 0 {
 							uikit.Meta(locales.CapturedSoFar(n))
 						}
@@ -188,11 +186,11 @@ func (a *app) setupGuide() {
 }
 
 // Both paths open the editor without changing the computer's proxy or trust.
-func (a *app) guideRequestCard(t *ui.Theme) {
-	ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceS)), style.BorderWidth(1), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusPanel), style.Background(uikit.P.Background)).Children(func() {
+func (a *app) guideRequestCard() {
+	ui.Column().Style(style.Width(style.Fill), style.Padding(uikit.SpaceL, uikit.SpaceXL), style.Gap(uikit.SpaceS), style.BorderWidth(1), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusPanel), style.Background(uikit.P.Background)).Children(func() {
 		uikit.BodyStrong(locales.SendYourFirstRequest())
 		uikit.Hint(locales.OpenPlaygroundNoSetup())
-		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true)).Children(func() {
+		ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true)).Children(func() {
 			uikit.PrimaryButton(locales.NewRequest()).OnClick(act(a.openCompose))
 			uikit.SecondaryButton(locales.OpenPlayground()).OnClick(act(a.openPlayground))
 		})
@@ -202,7 +200,7 @@ func (a *app) guideRequestCard(t *ui.Theme) {
 // guideBanner is the guide once traffic exists: the current step, its main
 // action, the full list on demand, and Skip. Completion is advanceGuide's job,
 // so this function only draws.
-func (a *app) guideBanner(t *ui.Theme) {
+func (a *app) guideBanner() {
 	ui.Show(observeValue(func() bool { return a.guide && len(a.flows) > 0 }), func() {
 		a.guideChecks()
 		inputs := derive(func() guideInputs { return a.guideInputs(true) })
@@ -210,7 +208,7 @@ func (a *app) guideBanner(t *ui.Theme) {
 			done, current := g.done, g.current
 			steps := guideStepTexts()
 			ui.Column().Style(style.NoShrink(true), style.Width(style.Fill)).Children(func() {
-				ui.Row().Style(style.MinHeight(uikit.HeightControl), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Background(uikit.P.Accent)).Children(func() {
+				ui.Row().Style(style.MinHeight(uikit.HeightControl), style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center), style.Background(uikit.P.Accent)).Children(func() {
 					mark := ui.Row().Style(style.Width(20), style.Height(20), style.NoShrink(true), style.Radius(uikit.RadiusRound), style.Justify(style.Center), style.Align(style.Center), style.Background(uikit.P.Primary), style.TextColor(uikit.P.PrimaryForeground))
 					mark.Children(func() {
 						uikit.Caption(fmt.Sprint(current + 1)).Style(style.FontWeight(style.Weight(500)))
@@ -232,13 +230,13 @@ func (a *app) guideBanner(t *ui.Theme) {
 					// The bottom padding is scrollable content, so the last step can be
 					// scrolled clear of the viewport's edge and the table header below
 					// it instead of being cut in half there.
-					ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.MaxHeight(12*uikit.HeightControl), style.Padding(0, 0, t.Space(uikit.SpaceM), 0)).Label(locales.SetupGuide()).Children(func() {
+					ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.MaxHeight(12*uikit.HeightControl), style.Padding(0, 0, uikit.SpaceM, 0)).Label(locales.SetupGuide()).Children(func() {
 						for i, step := range steps {
 							if i > 0 {
 								ui.Divider()
 							}
 							open := i == current || i == 2 && current == 3
-							a.guideStep(t, i, step.title, step.summary, done[i], i == current, open)
+							a.guideStep(i, step.title, step.summary, done[i], i == current, open)
 						}
 					})
 				}
@@ -271,8 +269,8 @@ func (a *app) guidePrimary(step int) {
 
 // guideStep is one row of the checklist: its mark, title and summary, and
 // what it asks for while open.
-func (a *app) guideStep(t *ui.Theme, i int, title, summary string, done, current, open bool) {
-	row := ui.Row().Key(fmt.Sprintf("guide-step-%d", i)).Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceL)), style.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Align(style.Start))
+func (a *app) guideStep(i int, title, summary string, done, current, open bool) {
+	row := ui.Row().Key(fmt.Sprintf("guide-step-%d", i)).Style(style.Width(style.Fill), style.Gap(uikit.SpaceL), style.Padding(uikit.SpaceL, uikit.SpaceXL), style.Align(style.Start))
 	if current {
 		row.Style(style.Background(uikit.P.Accent))
 	}
@@ -294,21 +292,21 @@ func (a *app) guideStep(t *ui.Theme, i int, title, summary string, done, current
 				uikit.Caption(fmt.Sprint(i + 1))
 			})
 		}
-		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(uikit.SpaceXS)).Children(func() {
 			heading := uikit.Body(title).Style(style.TextColor(uikit.P.Foreground))
 			if current {
 				heading.Style(style.FontWeight(style.Weight(500)))
 			}
 			uikit.Meta(summary)
 			if open {
-				ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Padding(t.Space(uikit.SpaceXS), 0, 0, 0)).Children(func() {
+				ui.Column().Style(style.Width(style.Fill), style.Gap(uikit.SpaceM), style.Padding(uikit.SpaceXS, 0, 0, 0)).Children(func() {
 					switch i {
 					case 0:
-						a.guideCapture(t)
+						a.guideCapture()
 					case 1:
-						a.guideCertificate(t)
+						a.guideCertificate()
 					case 2:
-						a.guideDecrypt(t)
+						a.guideDecrypt()
 					case 3:
 						uikit.Meta(locales.RulesApplyToNewConnections())
 					}
@@ -318,10 +316,10 @@ func (a *app) guideStep(t *ui.Theme, i int, title, summary string, done, current
 	})
 }
 
-func (a *app) guideCapture(t *ui.Theme) {
+func (a *app) guideCapture() {
 	if a.srv == nil || !a.srv.Running() {
 		uikit.Callout(uikit.CalloutWarning, locales.CaptureIsStopped(), nil)
-		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Align(style.Center)).Children(func() {
 			// The step is called Start capturing, so its main action starts
 			// capture; Diagnostics stays available beside it.
 			a.guidePrimary(0)
@@ -331,12 +329,12 @@ func (a *app) guideCapture(t *ui.Theme) {
 		})
 		return
 	}
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+	ui.Row().Style(style.Gap(uikit.SpaceXS)).Children(func() {
 		uikit.Meta(locales.ListeningAt())
 		uikit.Meta(a.srv.Addr()).Style(style.Font(uikit.FontMono)).Selectable()
 	})
 	s := &a.systemProxy
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+	ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Align(style.Center)).Children(func() {
 		a.guidePrimary(0)
 		uikit.SecondaryButtonBusy(locales.TurnOnSystemProxy(), s.applying).Disabled(s.applying || s.checking).OnClick(act(func() {
 			a.setSystemProxy(true)
@@ -344,16 +342,16 @@ func (a *app) guideCapture(t *ui.Theme) {
 		uikit.LinkButton(locales.DiagnoseCapture()).OnClick(act(func() { a.openDiagnostics(nil, diagnoseMac) }))
 	})
 	if s.checked || s.applying {
-		status, color := a.systemProxyStatus(t)
+		status, color := a.systemProxyStatus()
 		uikit.Caption(status).Style(style.TextColor(color))
 	}
 }
 
-func (a *app) guideCertificate(t *ui.Theme) {
+func (a *app) guideCertificate() {
 	s := &a.certificate
-	status, color := a.certificateStatus(t)
-	ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-		ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+	status, color := a.certificateStatus()
+	ui.Column().Style(style.Width(style.Fill), style.Gap(uikit.SpaceXS)).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			uikit.BodyStrong(locales.ThisComputer()).Style(style.Grow(1))
 			a.guidePrimary(1)
 			// Until the check verifies trust, the Diagnostics page shows why
@@ -365,7 +363,7 @@ func (a *app) guideCertificate(t *ui.Theme) {
 			}
 		})
 		uikit.Caption(status).Style(style.TextColor(color))
-		a.guideCertificateRow(t, locales.Ios(), func() {
+		a.guideCertificateRow(locales.Ios(), func() {
 			simulator := uikit.LinkButton(locales.Simulator())
 			if runtime.GOOS != "darwin" {
 				simulator.Disabled(true)
@@ -380,19 +378,19 @@ func (a *app) guideCertificate(t *ui.Theme) {
 				a.openDevices()
 			}))
 		})
-		a.guideCertificateRow(t, locales.Android(), func() {
+		a.guideCertificateRow(locales.Android(), func() {
 			// The Android target lists every adb device, including the emulator,
 			// so one action covers both.
 			uikit.LinkButton(locales.DeviceOrEmulatorEllipsis()).OnClick(act(func() {
 				a.openClientSetupTarget(clientTargetAndroid)
 			}))
 		})
-		a.guideCertificateRow(t, locales.Firefox(), func() {
+		a.guideCertificateRow(locales.Firefox(), func() {
 			uikit.LinkButton(locales.SetUpEllipsis()).OnClick(act(func() {
 				a.openClientSetupTarget(clientTargetFirefox)
 			}))
 		})
-		ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Gap(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
 			uikit.Meta(locales.DeveloperTools())
 			for _, tool := range []struct{ label, runtime string }{
 				{locales.NodeJs(), "Node.js"},
@@ -416,8 +414,8 @@ func (a *app) guideCertificate(t *ui.Theme) {
 
 // guideCertificateRow is one certificate target in step 2: its name and the
 // one or two ways the existing setup flows install or trust the CA.
-func (a *app) guideCertificateRow(t *ui.Theme, name string, actions func()) {
-	ui.Row().Style(style.Width(style.Fill), style.MinHeight(uikit.HeightRow), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+func (a *app) guideCertificateRow(name string, actions func()) {
+	ui.Row().Style(style.Width(style.Fill), style.MinHeight(uikit.HeightRow), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 		uikit.Body(name).Style(style.Grow(1))
 		actions()
 	})
@@ -458,7 +456,7 @@ func (a *app) guideRules() (r guideRules) {
 
 // guideDecrypt lists the apps and domains seen so far, each a check box
 // that adds or removes its decryption rule at once.
-func (a *app) guideDecrypt(t *ui.Theme) {
+func (a *app) guideDecrypt() {
 	ui.DynamicOn(derive(a.guideRules).Get, func(r guideRules) {
 		if r.nApps == 0 && r.nHosts == 0 {
 			uikit.Meta(locales.AppsAndDomainsShowHere())

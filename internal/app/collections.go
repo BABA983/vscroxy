@@ -379,7 +379,7 @@ func (a *app) writeFolders(folders []request.Folder) error {
 
 // folderModal edits what a collection or folder gives its requests: the
 // auth they inherit, the scripts around theirs and the variables they read.
-func (a *app) folderModal(t *ui.Theme) {
+func (a *app) folderModal() {
 	c := ui.Current()
 	f := &a.folderUI
 	size := c.Size()
@@ -401,7 +401,7 @@ func (a *app) folderModal(t *ui.Theme) {
 			})
 			uikit.Meta(locales.RenamingMovesItsRequestsFolders())
 			uikit.Tabs(bindField(&f.tab), "", locales.Auth(), locales.Scripts(), locales.Variables(), locales.Description(), locales.RequestDefaults())
-			ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceM)).Children(func() {
 				// A tab holds its own fields, and the scripts one its own
 				// tab: the page is made anew as either changes, never while
 				// a field in it is typed in.
@@ -409,7 +409,7 @@ func (a *app) folderModal(t *ui.Theme) {
 				ui.DynamicOn(derive(key).Get, func(key [2]int) {
 					switch key[0] {
 					case 0:
-						uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+						uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceM)).Children(func() {
 							a.authFields(&f.draft.Auth, a.folderAuthTypes(f.draft.Path), f.draft.Path, &f.asapExpiryText)
 						})
 						uikit.Meta(locales.RequestsWhoseAuthIsInherit())
@@ -432,7 +432,7 @@ func (a *app) folderModal(t *ui.Theme) {
 						uikit.TextArea(bindField(&f.draft.Description), locales.Description()).Placeholder(locales.WhatTheseRequestsAreFor()).
 							Style(style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl), style.Grow(1), style.MinHeight(0))
 					case 4:
-						a.folderSettingsEditor(f, t)
+						a.folderSettingsEditor(f)
 					}
 				})
 			})

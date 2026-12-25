@@ -286,7 +286,7 @@ func TestNetworkModalEditsAndConfirmsDeletionAt960(t *testing.T) {
 	tt := newTester(t, func() {
 		c := ui.Current()
 		c.SetTheme(uikit.Theme(false))
-		a.networkModal(c.Theme())
+		a.networkModal()
 	}, 960, 600)
 	click := func(label string) {
 		t.Helper()
@@ -539,7 +539,7 @@ func TestNetworkSnapshots(t *testing.T) {
 			c := ui.Current()
 			c.SetTheme(uikit.Theme(dark))
 			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background))
-			a.networkModal(c.Theme())
+			a.networkModal()
 		}, 960, 600)
 		tt.SetScale(2)
 		for _, state := range []string{"preset", "invalid", "delete"} {

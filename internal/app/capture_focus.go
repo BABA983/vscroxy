@@ -177,7 +177,7 @@ func (a *app) promoteFocus() {
 	v.restoreScroll(view, from)
 }
 
-func (a *app) focusBar(t *ui.Theme, group *captureView) {
+func (a *app) focusBar(group *captureView) {
 	current := func() *captureView {
 		if a.views.split {
 			return group
@@ -185,7 +185,7 @@ func (a *app) focusBar(t *ui.Theme, group *captureView) {
 		return a.views.activeView()
 	}
 	ui.Show(derive(func() bool { v := current(); return v != nil && len(v.focus) > 0 }), func() {
-		ui.Row().Style(style.Height(uikit.HeightControl), style.Align(style.Center), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceS)), style.NoShrink(true)).Children(func() {
+		ui.Row().Style(style.Height(uikit.HeightControl), style.Align(style.Center), style.Padding(0, uikit.SpaceM), style.Gap(uikit.SpaceS), style.NoShrink(true)).Children(func() {
 			temporary := derive(func() bool { v := current(); return v != nil && len(v.focus) > v.fixedDepth })
 			ui.Show(temporary, func() {
 				uikit.RowIconButton(locales.FocusBack(), locales.FocusBack(), backIcon).OnClick(a.groupAction(group, a.popFocus))

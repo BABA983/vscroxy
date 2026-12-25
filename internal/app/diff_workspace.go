@@ -133,7 +133,7 @@ func sameDiffWorkspaceInputs(x, y diffWorkspaceInputs) bool {
 	return true
 }
 
-func (a *app) diffWorkspaceView(t *ui.Theme) {
+func (a *app) diffWorkspaceView() {
 	inputs := projection(a.diffWorkspaceInputs, sameDiffWorkspaceInputs)
 	ui.Dynamic(func() {
 		in := inputs.Get()
@@ -144,17 +144,17 @@ func (a *app) diffWorkspaceView(t *ui.Theme) {
 		workspace.OnShortcut(ui.Cmd, ui.KeyW, func() { a.closeTab(diffWorkspaceTabID(), false) })
 		workspace.Children(func() {
 			if len(flows) < 2 {
-				a.diffWorkspaceEmpty(t, flows, in.selected)
+				a.diffWorkspaceEmpty(flows, in.selected)
 				return
 			}
 			s := &a.analysis
 			s.poolLeft, s.poolRight = poolLabel(flows[in.left]), poolLabel(flows[in.right])
 			s.diffSide, s.diffSection, s.diffReady = in.side, in.section, true
 			ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.MinHeight(0)).Children(func() {
-				ui.Column().Style(style.Padding(0, t.Space(uikit.SpaceL)), style.Height(a.diffPoolTableHeight(len(flows)))).Children(func() {
-					a.diffPoolTable(t, flows)
+				ui.Column().Style(style.Padding(0, uikit.SpaceL), style.Height(a.diffPoolTableHeight(len(flows)))).Children(func() {
+					a.diffPoolTable(flows)
 				})
-				a.diffWorkspace(t, flows[in.left], flows[in.right])
+				a.diffWorkspace(flows[in.left], flows[in.right])
 			})
 		})
 	})
@@ -162,9 +162,9 @@ func (a *app) diffWorkspaceView(t *ui.Theme) {
 
 // diffWorkspaceEmpty is the two numbered steps from the capture table to a
 // comparison. The button is the shortcut for the rows already chosen.
-func (a *app) diffWorkspaceEmpty(t *ui.Theme, flows []flow, selected bool) {
+func (a *app) diffWorkspaceEmpty(flows []flow, selected bool) {
 	s := &a.analysis
-	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center), style.Padding(t.Space(uikit.Space2XL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center), style.Padding(uikit.Space2XL), style.Gap(uikit.SpaceM)).Children(func() {
 		ui.Icon(lucide.Diff()).Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.TextColor(style.Palette.TextMuted))
 		uikit.Heading(locales.Diff())
 		uikit.Body(locales.DiffEmptyStepOne())
@@ -207,11 +207,11 @@ func diffPoolColumns() []ui.TableColumn {
 // drawn here rather than as a ui.Table because the pane's 12-point inset and
 // the table's cell padding would otherwise put #, Part and Left side on three
 // different edges.
-func (a *app) diffPoolTable(t *ui.Theme, flows []flow) {
+func (a *app) diffPoolTable(flows []flow) {
 	cols := diffPoolColumns()
-	ui.Row().Style(style.Height(t.Space(8)), style.Width(style.Fill), style.Align(style.Center)).Children(func() {
+	ui.Row().Style(style.Height(uikit.HeightTabs), style.Width(style.Fill), style.Align(style.Center)).Children(func() {
 		for _, col := range cols {
-			a.diffPoolCell(t, col, func() {
+			a.diffPoolCell(col, func() {
 				uikit.Meta(col.Title).Style(style.FontWeight(style.Weight(uikit.WeightMedium)), style.SingleLine(true), style.TextColor(style.Palette.TextMuted))
 			})
 		}
@@ -220,7 +220,7 @@ func (a *app) diffPoolTable(t *ui.Theme, flows []flow) {
 	uikit.DataList(flows, func(f flow) int { return f.id }, func(f flow, r ui.ListRow) {
 		ui.Row().Style(style.Height(uikit.HeightRow), style.Width(style.Fill), style.Align(style.Center)).Children(func() {
 			for j, col := range cols {
-				a.diffPoolCell(t, col, func() { a.diffPoolCellValue(t, f, j) })
+				a.diffPoolCell(col, func() { a.diffPoolCellValue(f, j) })
 			}
 		})
 	}).Style(style.Grow(1), style.MinHeight(0))
@@ -228,7 +228,7 @@ func (a *app) diffPoolTable(t *ui.Theme, flows []flow) {
 
 // diffPoolCell places one cell on the row grid. A column without a width
 // takes the room the others leave.
-func (a *app) diffPoolCell(t *ui.Theme, col ui.TableColumn, build func()) {
+func (a *app) diffPoolCell(col ui.TableColumn, build func()) {
 	cell := ui.Row().Style(style.Align(style.Center), style.NoShrink(true))
 	if col.Width == 0 {
 		cell.Style(style.Grow(1), style.Shrink(1), style.MinWidth(0))
@@ -244,7 +244,7 @@ func (a *app) diffPoolCell(t *ui.Theme, col ui.TableColumn, build func()) {
 	cell.Children(build)
 }
 
-func (a *app) diffPoolCellValue(t *ui.Theme, f flow, col int) {
+func (a *app) diffPoolCellValue(f flow, col int) {
 	switch col {
 	case 0:
 		uikit.DataMeta(strconv.Itoa(f.id)).Style(style.TextColor(style.Palette.TextMuted))
@@ -311,10 +311,10 @@ func (a *app) diffPoolTableHeight(rows int) func() float32 {
 
 // diffWorkspace is the full-width editor: the part controls above, the two
 // sides' labels, and the same editor.DiffState the inspector uses.
-func (a *app) diffWorkspace(t *ui.Theme, left, right flow) {
+func (a *app) diffWorkspace(left, right flow) {
 	s := &a.analysis
 	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.MinHeight(0), style.Background(uikit.P.Background)).Children(func() {
-		ui.Row().Style(style.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+		ui.Row().Style(style.Padding(uikit.SpaceS, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
 			uikit.Label(locales.Part())
 			side := ui.NewSignal(s.diffSide)
 			ui.Watch(side.Get, func(v, _ int) {
@@ -351,7 +351,7 @@ func (a *app) diffWorkspace(t *ui.Theme, left, right flow) {
 				a.exportWorkspaceDiff(left, right)
 			})
 		})
-		ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+		ui.Row().Style(style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceL)).Children(func() {
 			for i, f := range []flow{left, right} {
 				side := locales.LeftSide()
 				if i == 1 {
@@ -361,8 +361,8 @@ func (a *app) diffWorkspace(t *ui.Theme, left, right flow) {
 					strconv.Itoa(f.status), strconv.Itoa(f.millis))).Style(style.FontFeatures("tnum"), style.SingleLine(true), style.Grow(1)), f.url)
 			}
 		})
-		syncWorkspaceDiff(a, t, left, right)
-		ui.Column().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
+		syncWorkspaceDiff(a, left, right)
+		ui.Column().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
 			uikit.DiffView(s.diffText).Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill))
 		})
 	})
@@ -370,7 +370,7 @@ func (a *app) diffWorkspace(t *ui.Theme, left, right flow) {
 
 // syncWorkspaceDiff builds the editor state only when the pair, part or view
 // changes, so scrolling and expanded separators survive incoming traffic.
-func syncWorkspaceDiff(a *app, t *ui.Theme, left, right flow) {
+func syncWorkspaceDiff(a *app, left, right flow) {
 	s := &a.analysis
 	part := s.diffWorkspacePart()
 	view := a.workspaceDiffView()

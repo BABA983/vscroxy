@@ -19,55 +19,15 @@ import (
 // Each exception names one statement in one function. Repeated rows may hit
 // it many times, but another statement or another plate is a new diagnostic.
 var knownSites = map[string]struct{ file, function, fragment string }{
-	"drop":        {"app/collection_drag.go", "queueTreeDrop", "t := ui.Current().Theme()"},
-	"report":      {"app/dialog_queue.go", "autoDialogCandidates", "a.importReportModal(ui.Current().Theme())"},
-	"event":       {"app/event_rows.go", "eventRow", "t := c.Theme()"},
-	"detail":      {"app/inspector.go", "detailWith", "t := c.Theme()"},
-	"tree":        {"app/request_navigation.go", "treeRow", "t := ui.Current().Theme()"},
-	"sidebar":     {"app/right_sidebar.go", "rightSidebarView", "t := c.Theme()"},
-	"toolbar":     {"app/workbench.go", "desktopContent", "a.captureToolbar(c.Theme(), width)"},
-	"guide":       {"app/workbench.go", "desktopContent", "a.guideBanner(c.Theme())"},
-	"certificate": {"app/workbench.go", "desktopContent", "a.certificateBanner(c.Theme())"},
-	"chips":       {"app/workbench.go", "protocolChipsWidth", "t := c.Theme()"},
-	"tabs":        {"gallery/components.go", "tabPlate", "uikit.Body(label).Style(style.Padding(0, c.Theme()"},
-	"empty":       {"gallery/components.go", "emptyPlate", "ui.Row().Style(style.Gap(c.Theme()"},
-	"editor":      {"ui/editor/mount.go", "track", "ed.changes.Get()"},
-	"deleted":     {"gallery/components.go", "toastPlate", `c.AddToast(ui.Toast{Title: "Request deleted"`},
-	"untrusted":   {"gallery/components.go", "toastPlate", `c.AddToast(ui.Toast{Title: "Certificate is not trusted"`},
-	"stopped":     {"gallery/components.go", "toastPlate", `c.AddToast(ui.Toast{Title: "The proxy stopped"`},
+	"editor":    {"ui/editor/mount.go", "track", "ed.changes.Get()"},
+	"deleted":   {"gallery/components.go", "toastPlate", `c.AddToast(ui.Toast{Title: "Request deleted"`},
+	"untrusted": {"gallery/components.go", "toastPlate", `c.AddToast(ui.Toast{Title: "Certificate is not trusted"`},
+	"stopped":   {"gallery/components.go", "toastPlate", `c.AddToast(ui.Toast{Title: "The proxy stopped"`},
 }
 
 func plateReads(id string) string {
-	const capture = "toolbar guide certificate chips"
-	const inspector = capture + " detail"
-	const library = "drop tree"
 	switch id {
-	case "tabs", "empty":
-		return id
-	case "capture-empty":
-		return capture
-	case "postman-import":
-		return inspector + " report"
-	case "sse-session", "editor-websocket":
-		return inspector + " event"
-	case "analysis-board", "api-endpoints", "capture-activity", "capture-empty-body", "capture-error", "capture-failed-status",
-		"capture-request-cookies", "capture-timing", "capture-traffic", "capture-tunnel", "client-setup", "collection-wizard", "command-palette",
-		"dialog-cookies", "dialog-cookies-clear", "dialog-cookies-edit", "dialog-cookies-empty", "dialog-cookies-undo",
-		"https-rules", "keyboard-shortcuts", "protobuf-inspector", "runs-results", "runs-running", "sidebar-collapsed", "variables-environment":
-		return inspector
-	case "editor-collections", "editor-http-auto-headers", "editor-http-auto-headers-open", "editor-http-checks-failed",
-		"editor-http-cookies", "editor-http-cookies-revealed", "editor-http-empty", "editor-http-empty-body",
-		"editor-http-headers", "editor-http-timing", "editor-http-tls-error", "editor-http-tls-error-narrow",
-		"editor-grpc", "editor-http-checks", "editor-http-status", "editor-http-status-narrow", "editor-http-status-network",
-		"editor-http-status-size", "editor-http-status-time", "mcp-catalog":
-		return library
-	case "editor-http-info", "editor-http-rename-narrow":
-		return library + " sidebar"
-	case "editor-mqtt", "editor-mqtt-connected", "editor-mqtt-narrow", "editor-mqtt-payload", "editor-socketio":
-		return library + " event"
-	case "editor-http-response", "tabs-few", "tabs-wide", "tabs-overflow":
-		return library + " editor"
-	case "editor-http-narrow":
+	case "editor-http-response", "editor-http-narrow", "tabs-few", "tabs-wide", "tabs-overflow":
 		return "editor"
 	}
 	return ""

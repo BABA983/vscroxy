@@ -636,7 +636,7 @@ func (a *app) previewRulesSnapshot() []capture.Rule {
 // rulesPage is every rule in one list, grouped by scenario in the order they
 // are tried, with the one being edited beside it. Testing a request numbers
 // the rules that act on it in the order they act, and fades the others.
-func (a *app) rulesPage(t *ui.Theme) {
+func (a *app) rulesPage() {
 	e := &a.ruleUI
 	if e.index >= len(a.rules) { // the rules were reloaded from disk
 		a.closeRule()
@@ -685,8 +685,8 @@ func (a *app) rulesPage(t *ui.Theme) {
 	// The editor stands beside the list, or over it where the list would be too
 	// narrow to read; its × goes back.
 	covered := derive(func() bool { return e.open && a.toolRoom() < ruleListMinWidth+ruleEditorWidth }).Get
-	ui.Column().Hidden(covered).Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(0, uikit.PanelPadding, uikit.PanelPadding, uikit.PanelPadding), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-		ui.Row().Style(style.Height(uikit.HeightPageRow), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+	ui.Column().Hidden(covered).Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(0, uikit.PanelPadding, uikit.PanelPadding, uikit.PanelPadding), style.Gap(uikit.SpaceM)).Children(func() {
+		ui.Row().Style(style.Height(uikit.HeightPageRow), style.Gap(uikit.SpaceM), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 			uikit.Heading(locales.Rules()).Style(style.Grow(1), style.SingleLine(true))
 			ui.DynamicOn(testVisible.Get, func(shown bool) {
 				label := locales.TestARequest()
@@ -763,7 +763,7 @@ func (a *app) rulesPage(t *ui.Theme) {
 				uikit.Meta(p.Reason)
 			})
 		})
-		ui.Show(derive(func() bool { return len(a.rules) >= manyRules || e.query != "" }).Get, func() { a.ruleSearch(t) })
+		ui.Show(derive(func() bool { return len(a.rules) >= manyRules || e.query != "" }).Get, func() { a.ruleSearch() })
 		a.ruleBulkBar()
 		ui.DynamicOn(derive(func() string {
 			switch {
@@ -787,7 +787,7 @@ func (a *app) rulesPage(t *ui.Theme) {
 					}))
 				})
 			default:
-				a.ruleList(t, preview, testing)
+				a.ruleList(preview, testing)
 			}
 		})
 	})
@@ -800,8 +800,8 @@ func (a *app) rulesPage(t *ui.Theme) {
 				return style.Of(style.Grow(1), style.BorderWidth(0))
 			}
 			return style.Of(style.Width(ruleEditorWidth+uikit.HairlineWidth), style.NoShrink(true), style.BorderWidth(0, 0, 0, uikit.HairlineWidth))
-		}), style.BorderColor(uikit.P.Border), style.MinWidth(0), style.MinHeight(0), style.Padding(0, uikit.PanelPadding, uikit.PanelPadding, uikit.PanelPadding), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
-			a.ruleDetail(t)
+		}), style.BorderColor(uikit.P.Border), style.MinWidth(0), style.MinHeight(0), style.Padding(0, uikit.PanelPadding, uikit.PanelPadding, uikit.PanelPadding), style.Gap(uikit.SpaceL)).Children(func() {
+			a.ruleDetail()
 		})
 	})
 	uikit.ConfirmDialog(bindField(&e.deleting), func() uikit.ConfirmOptions {
@@ -836,7 +836,7 @@ func (a *app) rulesPage(t *ui.Theme) {
 			}),
 		}
 	})
-	a.scenarioDialogs(t)
+	a.scenarioDialogs()
 	// The Tools window's menu takes the Save shortcut first.
 	ui.Shortcut(ui.Cmd, ui.KeyS, act(func() {
 		if e.open {
@@ -886,7 +886,7 @@ func (e *ruleEditor) detailKey() string {
 
 // ruleSearch filters the list by name, type or match URL. It is above the
 // list, so Ctrl/Cmd+F in this page reaches it without a global shortcut.
-func (a *app) ruleSearch(t *ui.Theme) {
+func (a *app) ruleSearch() {
 	e := &a.ruleUI
 	ui.Row().Children(func() {
 		field, input := uikit.SearchFieldInput(bindField(&e.query), locales.SearchRules(), locales.SearchRules())
@@ -1022,7 +1022,7 @@ func (a *app) ruleListRows() []ruleListRow {
 // ruleList is the rules with their check boxes, in the order they are tried.
 // A rule's row follows its box and the test request's preview without being
 // made again; a rule that changed is made anew.
-func (a *app) ruleList(t *ui.Theme, preview *ui.Memo[[]capture.RulePreview], testing *ui.Memo[bool]) {
+func (a *app) ruleList(preview *ui.Memo[[]capture.RulePreview], testing *ui.Memo[bool]) {
 	e := &a.ruleUI
 	stepAt := func(i int) int {
 		p := preview.Get()
@@ -1038,7 +1038,7 @@ func (a *app) ruleList(t *ui.Theme, preview *ui.Memo[[]capture.RulePreview], tes
 		return row.index
 	}, func(row ruleListRow, _ ui.ListRow) {
 		if row.index < 0 {
-			a.ruleGroupHeader(t, row.scenario)
+			a.ruleGroupHeader(row.scenario)
 			return
 		}
 		i := row.index
@@ -1050,13 +1050,13 @@ func (a *app) ruleList(t *ui.Theme, preview *ui.Memo[[]capture.RulePreview], tes
 		off := derive(func() bool {
 			return a.ruleDisabled(i) || r.Scenario != "" && !a.scenarioActive(r.Scenario)
 		})
-		indent := t.Space(uikit.SpaceM)
+		indent := uikit.SpaceM
 		if slices.ContainsFunc(a.rules, func(r capture.Rule) bool { return r.Scenario != "" }) {
 			indent += uikit.HeightRowAction
 		}
 		line := ui.Row().Label(locales.RuleIndexName(i+1, cmp.Or(r.Name, scope))).Style(
-			style.Height(uikit.HeightTabs), style.PaddingStart(indent), style.PaddingEnd(t.Space(uikit.SpaceM)),
-			style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl),
+			style.Height(uikit.HeightTabs), style.PaddingStart(indent), style.PaddingEnd(uikit.SpaceM),
+			style.Gap(uikit.SpaceM), style.Align(style.Center), style.Radius(uikit.RadiusControl),
 			style.Opacity(func() float32 {
 				if key := step.Get(); key.testing && key.step == 0 || !key.testing && off.Get() {
 					return 0.45
@@ -1069,7 +1069,7 @@ func (a *app) ruleList(t *ui.Theme, preview *ui.Memo[[]capture.RulePreview], tes
 			icon := ruleIcon(r)
 			uikit.Tip(uikit.Glyph(icon).Style(style.NoShrink(true)), ruleKindOf(r.Type).title())
 			uikit.Tip(uikit.DataBody(strings.TrimPrefix(scope, "https://")).Style(style.Width(0), style.Grow(2), style.MinWidth(0), style.SingleLine(true)), scope)
-			ui.Row().Style(style.Width(0), style.Grow(3), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(style.Width(0), style.Grow(3), style.MinWidth(0), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 				uikit.Tip(uikit.Body(effect).Style(style.SingleLine(true), style.MinWidth(0), style.Shrink(1)), effect)
 				if r.Name != "" {
 					uikit.Tip(uikit.Meta(r.Name).Style(style.SingleLine(true), style.MinWidth(0), style.Shrink(3)), r.Name)
@@ -1144,8 +1144,8 @@ func ordinal(n int) string {
 }
 
 // ruleSection is one question the rule editor asks, with its fields below.
-func ruleSection(t *ui.Theme, label string, fields func()) {
-	ui.Column().Style(style.Width(style.Fill), style.NoShrink(true), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+func ruleSection(label string, fields func()) {
+	ui.Column().Style(style.Width(style.Fill), style.NoShrink(true), style.Gap(uikit.SpaceS)).Children(func() {
 		uikit.Small(label).Style(style.TextColor(style.Palette.TextMuted))
 		fields()
 	})
@@ -1176,10 +1176,10 @@ func (a *app) optional(id string, draw func()) {
 
 // ruleDetail edits the chosen rule: which requests, what happens to them, and
 // proof that it does.
-func (a *app) ruleDetail(t *ui.Theme) {
+func (a *app) ruleDetail() {
 	e := &a.ruleUI
 	k := ruleKindOf(e.draft.Type)
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Height(uikit.HeightPageRow), style.NoShrink(true)).Children(func() {
+	ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center), style.Height(uikit.HeightPageRow), style.NoShrink(true)).Children(func() {
 		uikit.Glyph(k.icon).Style(style.TextColor(style.Palette.Text))
 		uikit.BodyStrong(k.title()).Style(style.Grow(1), style.SingleLine(true))
 		uikit.MoreMenu(locales.RuleActions(), func(m *ui.Menu) {
@@ -1207,32 +1207,32 @@ func (a *app) ruleDetail(t *ui.Theme) {
 		})
 		uikit.RowIconButton(locales.Close(), locales.Close(), closeIcon).OnClick(act(a.closeRule))
 	})
-	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXXL))).Children(func() {
+	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceXXL)).Children(func() {
 		if e.draft.Type == capture.RuleRewrite {
-			a.rewriteForm(t)
+			a.rewriteForm()
 		} else {
-			a.ruleRequests(t)
-			a.ruleEffectFields(t)
+			a.ruleRequests()
+			a.ruleEffectFields()
 		}
 		a.optional("color", func() {
-			ruleSection(t, locales.MarkColor(), func() {
+			ruleSection(locales.MarkColor(), func() {
 				uikit.Select(bindField(&e.color), append([]string{"None"}, capture.MarkColorNames...)).Label(locales.MarkColor()).Style(style.Width(style.Fill))
 			})
 		})
 		a.optional("name", func() {
-			ruleSection(t, locales.Name(), func() {
+			ruleSection(locales.Name(), func() {
 				uikit.Input(bindField(&e.draft.Name)).Label(locales.RuleName()).Style(style.Width(style.Fill))
 			})
 		})
 		if capture.ScenarioRule(e.draft.Type) {
-			ruleSection(t, locales.Scenario(), func() { a.ruleScenarioField() })
+			ruleSection(locales.Scenario(), func() { a.ruleScenarioField() })
 		}
-		a.ruleRecent(t)
+		a.ruleRecent()
 	})
 	ui.Show(observeValue(func() bool { return e.problem != "" }).Get, func() {
 		uikit.ErrorText(observeField(&e.problem).Get).Style(style.MaxLines(3), style.NoShrink(true))
 	})
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Justify(style.End), style.NoShrink(true)).Children(func() {
+	ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center), style.Justify(style.End), style.NoShrink(true)).Children(func() {
 		uikit.SecondaryButton(locales.Cancel()).OnClick(act(a.closeRule))
 		uikit.TipKeys(uikit.PrimaryButton(locales.Save()).Label(locales.SaveRule()), locales.SaveRule(), saveKeys()...).OnClick(act(func() { a.saveRule() }))
 	})
@@ -1240,9 +1240,9 @@ func (a *app) ruleDetail(t *ui.Theme) {
 
 // ruleRequests is which requests the draft acts on: a URL, and the conditions
 // that were added.
-func (a *app) ruleRequests(t *ui.Theme) {
+func (a *app) ruleRequests() {
 	e := &a.ruleUI
-	ruleSection(t, locales.RuleRequests(), func() {
+	ruleSection(locales.RuleRequests(), func() {
 		modes := []string{rules.URLContains, rules.URLWildcard, rules.URLRegex}
 		mode := ui.NewSignal(max(slices.Index(modes, e.draft.MatchMode), 0))
 		in := uikit.Input(bindField(&e.draft.Match))
@@ -1259,7 +1259,7 @@ func (a *app) ruleRequests(t *ui.Theme) {
 		})
 		input := func(id, label string, value *string) {
 			a.optional(id, func() {
-				ruleSection(t, label, func() {
+				ruleSection(label, func() {
 					uikit.Input(bindField(value)).Placeholder(locales.Any()).Label(map[string]string{"method": locales.MatchMethod(), "apps": locales.MatchApps(), "operation": locales.MatchGraphqlOperation()}[id]).
 						Style(style.Width(style.Fill), style.Font(uikit.FontMono))
 				})
@@ -1268,7 +1268,7 @@ func (a *app) ruleRequests(t *ui.Theme) {
 		input("method", locales.Method(), &e.draft.Method)
 		input("apps", locales.Apps(), &e.apps)
 		input("operation", locales.GraphqlOperation(), &e.draft.Operation)
-		a.optional("headers", func() { a.ruleHeaderConditions(t) })
+		a.optional("headers", func() { a.ruleHeaderConditions() })
 		a.addField(locales.RewriteIf(), [][2]string{
 			{"method", locales.Method()}, {"apps", locales.Apps()}, {"headers", locales.RequestHeadersLabel()},
 			{"operation", locales.GraphqlOperation()}, {"mode", locales.UrlMatch()},
@@ -1277,17 +1277,17 @@ func (a *app) ruleRequests(t *ui.Theme) {
 }
 
 // ruleEffectFields is what the draft does, in the fields its kind needs.
-func (a *app) ruleEffectFields(t *ui.Theme) {
+func (a *app) ruleEffectFields() {
 	e := &a.ruleUI
 	mono := style.Of(style.Font(uikit.FontMono), style.Width(style.Fill))
 	switch e.draft.Type {
 	case capture.RuleMapRemote:
-		ruleSection(t, locales.RuleForwardTo(), func() {
+		ruleSection(locales.RuleForwardTo(), func() {
 			in := uikit.Input(bindField(&e.forward))
 			in.Placeholder(locales.ForwardHint()).Label(locales.TargetBaseUrl()).Style(mono)
 			in.OnSubmit(act(a.saveRule))
 			a.optional("path", func() {
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
+				ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
 					uikit.Input(bindField(&e.draft.PathFrom)).Placeholder("/v1/").Label(locales.RewritePathFrom()).Style(style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(0))
 					uikit.Meta("→")
 					uikit.Input(bindField(&e.draft.PathTo)).Placeholder("/api/v1/").Label(locales.RewritePathTo()).Style(style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(0))
@@ -1296,9 +1296,9 @@ func (a *app) ruleEffectFields(t *ui.Theme) {
 			uikit.Tip(uikit.Checkbox(bindField(&e.draft.KeepHost), locales.RuleKeepHost()), locales.ForwardKeepHostTip())
 		})
 	case capture.RuleMapLocal:
-		a.ruleFileFields(t, mono)
+		a.ruleFileFields(mono)
 	case capture.RuleBlock:
-		ruleSection(t, locales.Action(), func() {
+		ruleSection(locales.Action(), func() {
 			choice := bindField(&e.draft.Block)
 			names := []string{locales.Refuse(), locales.DropConnection(), locales.Hide(), locales.BlockAndHide()}
 			help := []string{locales.BlockHelpRefuse(), locales.BlockHelpDrop(), locales.BlockHelpHide(), locales.BlockHelpRefuseHide()}
@@ -1307,9 +1307,9 @@ func (a *app) ruleEffectFields(t *ui.Theme) {
 			uikit.Meta(func() string { return help[at(choice.Get())] })
 		})
 	case capture.RuleScript, capture.RuleCodeMock:
-		ruleSection(t, locales.Script(), func() {
+		ruleSection(locales.Script(), func() {
 			a.ruleTypeChoice([]capture.RuleType{capture.RuleScript, capture.RuleCodeMock}, locales.ScriptHandles(), locales.ScriptAnswers())
-			a.ruleScriptField(t)
+			a.ruleScriptField()
 			help := locales.OnrequestOnresponseEditHttpOnmessage()
 			if e.draft.Type == capture.RuleCodeMock {
 				help = locales.OnmockReadsPmRequestAnd()
@@ -1317,7 +1317,7 @@ func (a *app) ruleEffectFields(t *ui.Theme) {
 			uikit.Meta(help)
 		})
 	case capture.RuleNetwork:
-		ruleSection(t, locales.Conditions(), func() {
+		ruleSection(locales.Conditions(), func() {
 			presets := a.networkPresets()
 			names := make([]string, 0, len(presets))
 			for _, p := range presets {
@@ -1336,7 +1336,7 @@ func (a *app) ruleEffectFields(t *ui.Theme) {
 				}
 			}))
 			for _, field := range e.network.inputs() {
-				ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				ui.Row().Style(style.Width(style.Fill), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 					uikit.Body(field.label).Style(style.Grow(1), style.SingleLine(true))
 					uikit.Input(bindField(field.value)).Label(field.label).Style(style.Width(uikit.WidthNarrow))
 				})
@@ -1344,7 +1344,7 @@ func (a *app) ruleEffectFields(t *ui.Theme) {
 			uikit.Meta(locales.FirstMatchingNetworkRuleReplaces())
 		})
 	default:
-		ruleSection(t, locales.Pauses(), func() {
+		ruleSection(locales.Pauses(), func() {
 			a.ruleTypeChoice([]capture.RuleType{capture.RuleBreak, capture.RuleBreakResponse, capture.RuleBreakMessage}, locales.Request(), locales.Response(), "WebSocket")
 			if e.draft.Type == capture.RuleBreakMessage {
 				labels := []string{locales.DirectionBoth(), locales.DirectionIn(), locales.DirectionOut()}
@@ -1373,21 +1373,21 @@ func (a *app) ruleTypeChoice(types []capture.RuleType, labels ...string) {
 
 // ruleFileFields is the file or folder a Map Local rule answers from, and
 // the text of a file.
-func (a *app) ruleFileFields(t *ui.Theme, mono style.Attr) {
+func (a *app) ruleFileFields(mono style.Attr) {
 	e := &a.ruleUI
 	a.loadRuleBody()
-	ruleSection(t, locales.ResponseFrom(), func() {
+	ruleSection(locales.ResponseFrom(), func() {
 		in := uikit.Input(bindField(&e.draft.Target))
 		in.Placeholder(locales.AFileOrAFolder()).Label(locales.ResponseFile()).Style(mono).OnChange(act(func() { a.loadRuleBody() }))
 		uikit.Tip(in.Element, observeField(&e.draft.Target).Get)
-		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
 			uikit.SecondaryButton(locales.File2()).OnClick(act(func() { a.browseRuleFile(false) }))
 			uikit.SecondaryButton(locales.Folder()).OnClick(act(func() { a.browseRuleFile(true) }))
 		})
 	})
 	ui.DynamicOn(derive(func() string { return fmt.Sprintf("%s/%t", e.bodyFor, e.bodyDir) }).Get, func(string) {
 		if e.bodyDir {
-			ruleSection(t, locales.StripPath(), func() {
+			ruleSection(locales.StripPath(), func() {
 				uikit.Input(bindField(&e.draft.PathFrom)).Placeholder("/api").Label(locales.StripPathPrefix()).Style(mono)
 				uikit.Meta(locales.ApiUsers42JsonReads())
 				fallback := ui.NewSignal(!e.draft.NoFallback)
@@ -1395,7 +1395,7 @@ func (a *app) ruleFileFields(t *ui.Theme, mono style.Attr) {
 			})
 			return
 		}
-		ruleSection(t, locales.Body(), func() {
+		ruleSection(locales.Body(), func() {
 			if e.body == nil {
 				uikit.Hint(observeField(&e.bodyNote).Get)
 				return
@@ -1412,18 +1412,18 @@ func (a *app) ruleFileFields(t *ui.Theme, mono style.Attr) {
 			uikit.Meta(derive(func() string { return cmp.Or(e.bodyNote, locales.SaveRuleWritesItTo()) }).Get)
 		})
 	})
-	ruleSection(t, locales.PlaceStatus(), func() {
+	ruleSection(locales.PlaceStatus(), func() {
 		uikit.NumberField(bindField(&e.status), bindField(&e.statusValue), 200, 599, 1, "", locales.ResponseStatus(), "", nil)
 	})
 	a.optional("headers-out", func() {
-		ruleSection(t, locales.ResponseHeaders(), func() {
+		ruleSection(locales.ResponseHeaders(), func() {
 			uikit.TextArea(bindField(&e.headers), locales.ResponseHeaders()).Placeholder("Content-Type: application/json").
 				Style(mono, style.Height(76), style.Radius(uikit.RadiusControl))
 			uikit.Meta(locales.ConnectionHeadersAreRemovedThe())
 		})
 	})
 	a.optional("delay", func() {
-		ruleSection(t, locales.DelayMs(), func() {
+		ruleSection(locales.DelayMs(), func() {
 			uikit.Input(bindField(&e.delay)).Placeholder("0").Label(locales.DelayMs()).Style(mono)
 		})
 	})
@@ -1461,7 +1461,7 @@ func (a *app) ruleScenarioField() {
 const recentHits = 3
 
 // ruleRecent shows that the saved rule acts: how often, and on what.
-func (a *app) ruleRecent(t *ui.Theme) {
+func (a *app) ruleRecent() {
 	e := &a.ruleUI
 	if a.srv == nil || e.index < 0 || e.index >= len(a.rules) {
 		return
@@ -1472,9 +1472,9 @@ func (a *app) ruleRecent(t *ui.Theme) {
 		if hits == 0 {
 			return
 		}
-		ruleSection(t, locales.RuleRecent(hits), func() {
+		ruleSection(locales.RuleRecent(hits), func() {
 			for _, f := range a.recentFlows(i) {
-				ui.Row().Style(style.Height(uikit.HeightRow), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				ui.Row().Style(style.Height(uikit.HeightRow), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 					uikit.MethodLabel(f.method)
 					uikit.Tip(uikit.DataBody(f.path).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true)), f.url)
 					uikit.DataMeta(strconv.Itoa(f.status)).Style(style.NoShrink(true))
@@ -1631,9 +1631,9 @@ func networkEffect(n *capture.Throttle) string {
 }
 
 // ruleScriptField chooses the script a Script rule runs.
-func (a *app) ruleScriptField(t *ui.Theme) {
+func (a *app) ruleScriptField() {
 	e := &a.ruleUI
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
+	ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
 		current := strings.TrimSuffix(e.draft.Target, ".js")
 		label := cmp.Or(current, locales.ChooseAScript())
 		if current != "" && !slices.Contains(a.scripts.names, current) {
@@ -1663,13 +1663,13 @@ func (a *app) ruleScriptField(t *ui.Theme) {
 }
 
 // ruleHeaderConditions edits the request headers the draft needs.
-func (a *app) ruleHeaderConditions(t *ui.Theme) {
+func (a *app) ruleHeaderConditions() {
 	e := &a.ruleUI
 	ui.DynamicOn(observeValue(func() int { return len(e.draft.When) }).Get, func(int) {
-		ui.Column().Style(style.Gap(t.Space(uikit.SpaceM)), style.Width(style.Fill)).Children(func() {
+		ui.Column().Style(style.Gap(uikit.SpaceM), style.Width(style.Fill)).Children(func() {
 			for i := range e.draft.When {
 				h := &e.draft.When[i]
-				ui.Row().Key(fmt.Sprint("when", i)).Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
+				ui.Row().Key(fmt.Sprint("when", i)).Style(style.Gap(uikit.SpaceM), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
 					uikit.Input(bindField(&h.Name)).Placeholder(locales.Name()).Label(locales.HeaderName(i+1)).Style(style.Font(uikit.FontMono), style.Width(0), style.Grow(1), style.MinWidth(0))
 					op := bindField(&h.Op)
 					uikit.SelectLabels(op, rules.HeaderOps, optionLabel).Label(locales.HeaderComparison(i + 1)).Style(style.Width(100))

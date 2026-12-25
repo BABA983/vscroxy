@@ -286,9 +286,9 @@ func (a *app) openCurlImport() {
 	a.openImportSource(importCommands)
 }
 
-func (a *app) curlImportPanel(t *ui.Theme, d *importDrafts) {
+func (a *app) curlImportPanel(d *importDrafts) {
 	problem := ui.NewSignal("")
-	uikit.PaneScroll().Style(style.MinHeight(0), style.Grow(1), style.Shrink(1), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	uikit.PaneScroll().Style(style.MinHeight(0), style.Grow(1), style.Shrink(1), style.Gap(uikit.SpaceM)).Children(func() {
 		uikit.Hint(locales.PasteOneCurlCommandBash())
 		uikit.FormRow(locales.CurlCommand(), "", problem.Get, func() {
 			uikit.TextArea(d.curl, locales.CurlCommand()).Placeholder("curl 'https://api.example.com/projects'").
@@ -317,7 +317,7 @@ func (a *app) curlImportPanel(t *ui.Theme, d *importDrafts) {
 			return n
 		}
 		if len(requests) > 0 {
-			ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+			ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceS)).Children(func() {
 				uikit.BodyStrong(func() string { return locales.RequestsSelected(count()) })
 				ui.Spacer()
 				if len(requests) > 1 {
@@ -334,7 +334,7 @@ func (a *app) curlImportPanel(t *ui.Theme, d *importDrafts) {
 				for _, w := range warnings {
 					uikit.Small(w).Style(style.TextColor(style.Palette.Warning))
 				}
-				uikit.DataListIndexed(len(requests), func(i int) { pasteRequestRow(t, requests[i], selected[i]) }).Style(style.Width(style.Fill))
+				uikit.DataListIndexed(len(requests), func(i int) { pasteRequestRow(requests[i], selected[i]) }).Style(style.Width(style.Fill))
 			})
 		}
 		uikit.DialogFooter().Children(func() {

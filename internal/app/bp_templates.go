@@ -138,7 +138,7 @@ func (a *app) applyBreakTemplate(t bpTemplate) {
 
 // breakTemplates is the dialog's line of template controls. With nothing
 // saved for this phase it is one quiet button.
-func (a *app) breakTemplates(t *ui.Theme, valid bool) {
+func (a *app) breakTemplates(valid bool) {
 	phase := phaseLabel(a.bp.Phase)
 	// The templates of this phase, as the menu shows them: the list is read
 	// as the menu opens, so one saved while the dialog shows is there.
@@ -151,7 +151,7 @@ func (a *app) breakTemplates(t *ui.Theme, valid bool) {
 		}
 		return list
 	}
-	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 		// Naming a template is the one state with a text field, so the row is
 		// made anew as it starts and ends, never while the reader types.
 		ui.DynamicOn(observeField(&a.bpSaving).Get, func(saving bool) {

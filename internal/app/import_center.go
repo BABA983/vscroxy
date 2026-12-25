@@ -38,7 +38,7 @@ type importDrafts struct {
 	selected              []*ui.Signal[bool]
 }
 
-func (a *app) importCenterModal(t *ui.Theme) {
+func (a *app) importCenterModal() {
 	open := bindField(&a.importOpen)
 	uikit.Modal(open, locales.ImportCenter(), func() {
 		d := &importDrafts{
@@ -65,18 +65,18 @@ func (a *app) importCenterModal(t *ui.Theme) {
 						if d.trees[source] == nil || d.trees[source].plan != p {
 							d.trees[source] = newTransferTree(p)
 						}
-						a.importPreview(t, d, preview, d.trees[source])
+						a.importPreview(d, preview, d.trees[source])
 						return
 					}
 					switch source {
 					case importLocal:
-						a.localImportPanel(t, d, preview)
+						a.localImportPanel(d, preview)
 					case importCommands:
-						a.curlImportPanel(t, d)
+						a.curlImportPanel(d)
 					case importCollectionText:
 						pasteCollectionPanel(d, tab, preview)
 					case importRemote:
-						a.urlImportPanel(t, d, preview)
+						a.urlImportPanel(d, preview)
 					}
 				})
 			})
@@ -84,7 +84,7 @@ func (a *app) importCenterModal(t *ui.Theme) {
 	})
 }
 
-func (a *app) localImportPanel(t *ui.Theme, d *importDrafts, preview *ui.Signal[*importPlan]) {
+func (a *app) localImportPanel(d *importDrafts, preview *ui.Signal[*importPlan]) {
 	busy, problem := ui.NewSignal(false), ui.NewSignal("")
 	password := ui.NewSignal("")
 	locked := ui.NewSignal(false)
@@ -96,10 +96,10 @@ func (a *app) localImportPanel(t *ui.Theme, d *importDrafts, preview *ui.Signal[
 	}
 	load := a.previewLoader(locales.ImportLocal(), busy, problem, preview, locked)
 	row := func(folder bool, icon *ui.SVG, title, detail, button string) {
-		ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(t.Space(uikit.SpaceXL)),
+		ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceXL), style.Padding(uikit.SpaceXL),
 			style.Radius(uikit.RadiusCard), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Border)).Children(func() {
 			ui.Icon(icon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(uikit.P.MutedForeground))
-			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(uikit.SpaceS)).Children(func() {
 				uikit.BodyStrong(title)
 				uikit.Hint(detail)
 				ui.DynamicOn(d.local.Get, func(item *localImport) {
@@ -117,7 +117,7 @@ func (a *app) localImportPanel(t *ui.Theme, d *importDrafts, preview *ui.Signal[
 			})
 		})
 	}
-	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
+	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceXL)).Children(func() {
 		uikit.Hint(locales.ImportLocalHint())
 		row(false, lucide.FileUp(), locales.ImportFileTitle(), locales.ImportFileDetail(), locales.ChooseFile())
 		ui.Show(needsPassword, func() {

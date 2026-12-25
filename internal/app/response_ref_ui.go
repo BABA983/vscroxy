@@ -43,7 +43,7 @@ func (a *app) responseRefSourceName(flowID int, w *tokenLinkPreview) string {
 // The analysis, a plan and its application arrive while the dialog stays
 // open, so the part it shows is keyed on the stage and the texts follow the
 // model; the analysis itself is fixed once it is shown.
-func (a *app) responseRefsView(t *ui.Theme, w *tokenLinkPreview) {
+func (a *app) responseRefsView(w *tokenLinkPreview) {
 	uikit.Body(locales.ResponseReferenceSuggestions()).Style(s.FontWeight(uikit.WeightMedium))
 	uikit.Hint(locales.ResponseReferencePreviewHint())
 	ui.Show(observeValue(func() bool { return w.refError != "" }).Get, func() {
@@ -69,7 +69,7 @@ func (a *app) responseRefsView(t *ui.Theme, w *tokenLinkPreview) {
 		case responseRefsEmpty:
 			uikit.Body(locales.NoResponseReferencesFound())
 		default:
-			a.responseRefSuggestions(t, w)
+			a.responseRefSuggestions(w)
 		}
 	})
 }
@@ -105,11 +105,11 @@ func (a *app) responseRefPlanView(w *tokenLinkPreview) {
 
 // responseRefSuggestions offers each masked response value the analysis found,
 // one card each, and previews the changes it would make.
-func (a *app) responseRefSuggestions(t *ui.Theme, w *tokenLinkPreview) {
+func (a *app) responseRefSuggestions(w *tokenLinkPreview) {
 	for i, suggestion := range w.refAnalysis.Suggestions {
 		name := a.responseRefSourceName(suggestion.Source, w)
 		ui.Column().Key("ref-"+strconv.Itoa(i)).Style(
-			s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)),
+			s.Padding(uikit.SpaceL), s.Gap(uikit.SpaceM),
 			s.BorderWidth(1), s.BorderColor(uikit.P.Border), s.Radius(uikit.RadiusPanel),
 		).Children(func() {
 			uikit.Body(locales.ResponseReferenceSourceLabel(suggestion.Source, len(suggestion.Consumers))).Style(s.FontWeight(uikit.WeightMedium))

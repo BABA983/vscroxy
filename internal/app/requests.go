@@ -874,7 +874,7 @@ func (a *app) commitRequestRename() {
 // requestTitle draws the breadcrumb's request name: read-only until clicked,
 // then the inline editor. The collection prefix is not part of the name and
 // stays put while the name changes.
-func (a *app) requestTitle(t *ui.Theme, d *requestDocument) {
+func (a *app) requestTitle(d *requestDocument) {
 	ui.Show(observeValue(func() bool { return a.titleEdit.id == d.id }).Get, func() {
 		name := bindField(&a.titleEdit.name)
 		// Bare: the inline rename is the breadcrumb itself, at row height and with a focused field's edge, not the kit's field face.
@@ -898,10 +898,10 @@ func (a *app) requestTitle(t *ui.Theme, d *requestDocument) {
 				a.commitRequestRename()
 			}
 		}))
-		input.Style(style.Height(uikit.HeightControl), style.Grow(1), style.MinWidth(0), style.FontSize(uikit.Scaled(uikit.TextBody)), style.Padding(0, t.Space(uikit.SpaceS)), style.Radius(uikit.RadiusControl), style.Background(uikit.P.Background), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Ring), style.Focused(style.BorderColor(uikit.P.Ring)))
+		input.Style(style.Height(uikit.HeightControl), style.Grow(1), style.MinWidth(0), style.FontSize(uikit.Scaled(uikit.TextBody)), style.Padding(0, uikit.SpaceS), style.Radius(uikit.RadiusControl), style.Background(uikit.P.Background), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Ring), style.Focused(style.BorderColor(uikit.P.Ring)))
 	}, func() {
 		button := uikit.ToolbarButton(locales.RenameRequest(), locales.RenameRequest(), false).
-			Style(style.Height(uikit.HeightControl), style.Padding(0, t.Space(uikit.SpaceXS)), style.Grow(1), style.MinWidth(0), style.Justify(style.Start))
+			Style(style.Height(uikit.HeightControl), style.Padding(0, uikit.SpaceXS), style.Grow(1), style.MinWidth(0), style.Justify(style.Start))
 		// The document tab's dot and the sidebar's Unsaved group already say a
 		// draft differs; the breadcrumb names the request alone. The name is the
 		// row's one flexible part: a long one ends in an ellipsis and makes room
@@ -925,8 +925,8 @@ func (a *app) requestTitle(t *ui.Theme, d *requestDocument) {
 // it in the sidebar: every segment is a link to its folder, the chevrons tell
 // them apart, so the segments, chevrons and name share one line and one
 // centre rather than a small line sitting beside a large one.
-func (a *app) collectionBreadcrumb(t *ui.Theme, path string) {
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center), style.Shrink(1), style.MinWidth(0)).Children(func() {
+func (a *app) collectionBreadcrumb(path string) {
+	ui.Row().Style(style.Gap(uikit.SpaceXS), style.Align(style.Center), style.Shrink(1), style.MinWidth(0)).Children(func() {
 		chevron := func() {
 			ui.Icon(lucide.ChevronRight()).Style(style.Width(12), style.Height(12), style.NoShrink(true), style.TextColor(style.Palette.TextMuted))
 		}
@@ -951,7 +951,7 @@ func (a *app) collectionBreadcrumb(t *ui.Theme, path string) {
 // collection, then its name, which edits in place — with its actions. The
 // environment it sends in is at the document strip's end. Other open requests
 // are in the sidebar: saved ones in their collection, new ones under Unsaved.
-func (a *app) documentHeader(t *ui.Theme) {
+func (a *app) documentHeader() {
 	// The header follows the open document: another one is another crumb and
 	// another name field.
 	ui.DynamicOn(derive(func() int {
@@ -963,16 +963,16 @@ func (a *app) documentHeader(t *ui.Theme) {
 		d := a.requestDocument
 		// The page's first row: its icons lie on the lines the tab above and
 		// the address below start and end on.
-		ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, uikit.PageIconInset), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center), style.Background(uikit.P.Background)).Children(func() {
+		ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, uikit.PageIconInset), style.Gap(uikit.SpaceXS), style.Align(style.Center), style.Background(uikit.P.Background)).Children(func() {
 			if d != nil {
 				uikit.RowIconButton(locales.RevealInSidebar(), locales.RevealInSidebar(), lucide.LocateFixed()).OnClick(act(func() { a.revealDocumentInSidebar(d) }))
 				// While the name is renamed in place, the collection prefix gives
 				// its room to the field: a 220-point request column is not wide
 				// enough for both, and the field is what the reader is editing.
 				if d.composeCollection != "" && a.titleEdit.id != d.id {
-					a.collectionBreadcrumb(t, d.composeCollection)
+					a.collectionBreadcrumb(d.composeCollection)
 				}
-				a.requestTitle(t, d)
+				a.requestTitle(d)
 				ui.Show(derive(func() bool {
 					d.observeURL().Get()
 					return d.protocol == "" && !a.isWebSocket(d)
@@ -1001,7 +1001,7 @@ func (a *app) documentHeader(t *ui.Theme) {
 				})
 				// The tab's own × closes the request; the header does not repeat it.
 				// The actions keep their size while the name gives up its room.
-				a.requestDocumentActions(t, d).Style(style.NoShrink(true))
+				a.requestDocumentActions(d).Style(style.NoShrink(true))
 			}
 		})
 	})
@@ -1009,7 +1009,7 @@ func (a *app) documentHeader(t *ui.Theme) {
 
 // composeView is the debugging screen: the request as it will be sent on top,
 // what came back below, and the provenance of both always visible.
-func (a *app) composeView(t *ui.Theme) {
+func (a *app) composeView() {
 	ui.DynamicOn(derive(func() int {
 		if a.requestDocument == nil {
 			return 0
@@ -1019,7 +1019,7 @@ func (a *app) composeView(t *ui.Theme) {
 		d := a.requestDocument
 		if d == nil {
 			uikit.EmptyState(locales.OpenASavedRequestOr(), locales.KeepDraftsVariablesAndResponses(), func() {
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Justify(style.Center), style.Align(style.Center)).Children(func() {
+				ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Justify(style.Center), style.Align(style.Center)).Children(func() {
 					uikit.PrimaryButton(locales.CreateRequest()).OnClick(act(func() { a.openCompose() }))
 					uikit.SecondaryButton(locales.PasteCurl()).OnClick(act(func() { a.openCurlImport() }))
 					uikit.SecondaryButton(locales.OpenPlayground()).OnClick(act(func() { a.openPlayground() }))
@@ -1027,17 +1027,17 @@ func (a *app) composeView(t *ui.Theme) {
 			})
 			return
 		}
-		a.composeDocument(t, d)
+		a.composeDocument(d)
 	})
 }
 
 // composeDocument is one request's debugging screen: its bar, its variables
 // line, and the editor over the response.
-func (a *app) composeDocument(t *ui.Theme, d *requestDocument) {
+func (a *app) composeDocument(d *requestDocument) {
 	c := ui.Current()
 	ui.Column().Key(d.id).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
-		a.requestBar(t, d, nil)
-		a.requestVariablesPanel(t, d)
+		a.requestBar(d, nil)
+		a.requestVariablesPanel(d)
 		if d.requestPercent == 0 {
 			d.requestPercent = a.draftShare()
 		}
@@ -1065,22 +1065,22 @@ func (a *app) composeDocument(t *ui.Theme, d *requestDocument) {
 		if d.source != nil {
 			source = *d.source
 		}
-		request := func() { a.requestEditor(t, d, source, &d.composeTab) }
+		request := func() { a.requestEditor(d, source, &d.composeTab) }
 		response := func() {
 			// The split is made once: the run the reader picks in the
 			// history must remake the pane it reads, not the one the first
 			// build chose.
 			ui.DynamicOn(derive(func() historyCursor { return a.historyCursor(d) }).Get, func(cursor historyCursor) {
 				if r := a.experiments.record(cursor.pick); r != nil {
-					a.historyResponse(t, d, r, cursor)
+					a.historyResponse(d, r, cursor)
 					return
 				}
-				a.requestResponse(t, d)
+				a.requestResponse(d)
 			})
 		}
 		area := func() {
 			if d.comparing {
-				ui.Column().Style(style.Grow(1)).Children(func() { a.requestResponse(t, d) })
+				ui.Column().Style(style.Grow(1)).Children(func() { a.requestResponse(d) })
 				return
 			}
 			// The same rule as the inspector's panes: side by side while there is
@@ -1236,7 +1236,7 @@ func (d *requestDocument) responseShown() {
 
 // headerWarnModal asks before the Key: Value block puts every credential on
 // the screen: the table masks them one by one, the block cannot.
-func (a *app) headerWarnModal(t *ui.Theme) {
+func (a *app) headerWarnModal() {
 	// The prompt belongs to the document on screen: a view runs once, so it
 	// is made again as the document changes rather than only while open.
 	ui.DynamicOn(observeValue(func() *requestDocument { return a.requestDocument }).Get, func(d *requestDocument) {
@@ -1263,7 +1263,7 @@ func (a *app) headerWarnModal(t *ui.Theme) {
 
 // requestRenameModal edits the document's name and collection, so neither
 // needs a permanent input on the breadcrumb.
-func (a *app) requestRenameModal(t *ui.Theme) {
+func (a *app) requestRenameModal() {
 	title := func() string {
 		if a.saveAfterRename {
 			return locales.SaveToCollection()
@@ -1308,12 +1308,12 @@ func (a *app) requestRenameModal(t *ui.Theme) {
 				}
 			}
 			uikit.Input(name).Placeholder(locales.UntitledRequest()).Label(locales.Name()).
-				Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl))
+				Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Padding(0, uikit.SpaceM), style.Radius(uikit.RadiusControl))
 			if a.saveAfterRename && d.source != nil {
 				ui.Autocomplete(collection, paths).Placeholder(locales.Collection()).Label(locales.Collection()).Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.FontSize(uikit.Scaled(uikit.TextBody)))
 			} else {
 				uikit.Input(collection).Placeholder(locales.Collection()).Label(locales.Collection()).
-					Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl))
+					Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Padding(0, uikit.SpaceM), style.Radius(uikit.RadiusControl))
 				uikit.Meta(locales.TheCollectionGroupsSavedRequests())
 			}
 			if status != "" {
@@ -1343,8 +1343,8 @@ func (a *app) requestRenameModal(t *ui.Theme) {
 }
 
 // requestDocumentActions never scrolls away with a long document tab strip.
-func (a *app) requestDocumentActions(t *ui.Theme, d *requestDocument) ui.Element {
-	return ui.Row().Key(d.id).Style(style.NoShrink(true), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
+func (a *app) requestDocumentActions(d *requestDocument) ui.Element {
+	return ui.Row().Key(d.id).Style(style.NoShrink(true), style.Gap(uikit.SpaceXS), style.Align(style.Center)).Children(func() {
 		// Keep the URL field stationary as the first edit hides the templates.
 		start := ui.NewSignal(a.composeStartAvailable(d))
 		d.startAvailable = start
@@ -1354,7 +1354,7 @@ func (a *app) requestDocumentActions(t *ui.Theme, d *requestDocument) ui.Element
 			}
 		})
 		ui.Show(start.Get, func() {
-			a.startFromMenu(t, d)
+			a.startFromMenu(d)
 		})
 		if d.sourceAPI != "" {
 			source := uikit.ToolbarButton(locales.SourceApi(), locales.OpenTheApiThisRequest(), false).Children(func() {
@@ -1410,7 +1410,7 @@ func (a *app) documentActions(d *requestDocument) []action {
 	}
 }
 
-func (a *app) requestVariablesPanel(t *ui.Theme, d *requestDocument) {
+func (a *app) requestVariablesPanel(d *requestDocument) {
 	variables := a.observeDocumentVariables(d)
 	missing := ui.NewMemo(func() int {
 		n := 0
@@ -1426,7 +1426,7 @@ func (a *app) requestVariablesPanel(t *ui.Theme, d *requestDocument) {
 	// this line repeats only the one fact worth interrupting for. When every
 	// name resolves it takes no room at all.
 	ui.Show(func() bool { return missing.Get() > 0 }, func() {
-		ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, uikit.SpaceL), style.Align(style.Center)).Children(func() {
 			chip := uikit.CompactButton(func() string { return locales.VariablesUnresolved(missing.Get()) }).Label(locales.RequestVariables()).
 				Style(style.TextColor(style.Palette.Warning))
 			chip.OnClick(act(func() { a.showRightSidebarVariables() }))
@@ -1449,16 +1449,14 @@ func (a *app) showRightSidebarRuns() {
 }
 
 func (a *app) variableRows(rows []request.ResolvedVariable, reveal *bool, target func(request.ResolvedVariable) *variableTarget) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	shown := bindField(reveal)
 	uikit.Checkbox(shown, locales.RevealPlaintextValues())
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(uikit.SpaceM)).Children(func() {
 		ui.Show(observeValue(func() bool { return len(rows) == 0 }).Get, func() {
 			uikit.Meta(locales.NoReferencedVariablesInThis())
 		})
 		for _, row := range rows {
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
 				uikit.DataMeta(row.Name).Style(style.Width(uikit.WidthPicker))
 				value := derive(func() string {
 					if row.Missing {
@@ -1698,9 +1696,9 @@ func (a *app) pasteCurlIntoDraft(d *requestDocument) {
 // startFromMenu offers the shapes a new request usually starts with, and the
 // clipboard's cURL command. It is drawn only while composeStartAvailable says
 // the draft is untouched.
-func (a *app) startFromMenu(t *ui.Theme, d *requestDocument) {
+func (a *app) startFromMenu(d *requestDocument) {
 	b := uikit.ToolbarButton(locales.StartFrom(), locales.StartFrom(), false).
-		Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceXS)), style.Gap(t.Space(uikit.SpaceHair)), style.NoShrink(true))
+		Style(style.Height(uikit.HeightRow), style.Padding(0, uikit.SpaceXS), style.Gap(uikit.SpaceHair), style.NoShrink(true))
 	b.Children(func() {
 		uikit.Body(locales.StartFrom()).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
 		ui.Icon(chevronIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.TextMuted))
@@ -1724,8 +1722,8 @@ func (a *app) startFromMenu(t *ui.Theme, d *requestDocument) {
 }
 
 // requestBar is the method, URL and Send; more adds what follows Send.
-func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func()) ui.Element {
-	return ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, uikit.PanelPadding), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+func (a *app) requestBar(d *requestDocument, more func()) ui.Element {
+	return ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, uikit.PanelPadding), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 		send := d.observeSend()
 		urlText := d.observeURL()
 		// Connections still publish their progress through their protocol UIs.
@@ -1743,17 +1741,17 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func()) ui.Elemen
 		field.Disabled(func() bool { return connection.Get().waiting })
 		uikit.FieldFace(field).Children(func() {
 			if a.page.capture() {
-				uikit.MethodLabel(d.observeMethod().Get).Style(style.Padding(0, t.Space(uikit.SpaceM)), style.MaxWidth(uikit.WidthNumber), style.NoShrink(true))
+				uikit.MethodLabel(d.observeMethod().Get).Style(style.Padding(0, uikit.SpaceM), style.MaxWidth(uikit.WidthNumber), style.NoShrink(true))
 			} else {
 				// The target is a protocol's menu or the method's field: the
 				// shape follows the document, not a binding.
 				ui.DynamicOn(func() string { return connection.Get().protocol }, func(string) {
-					a.requestTargetControl(t, d)
+					a.requestTargetControl(d)
 				})
 			}
 			ui.Box().Style(style.Width(uikit.HairlineWidth), style.Height(uikit.HeightBadge), style.Background(uikit.EdgeField))
 			ui.Show(observeValue(func() bool { return d.protocol == "MCP" && d.mcpConfig.Transport == request.MCPTransportStdio }).Get, func() {
-				ui.Row().Style(style.Grow(1), style.Height(uikit.HeightRow), style.Align(style.Center), style.Padding(0, t.Space(uikit.SpaceM))).Children(func() {
+				ui.Row().Style(style.Grow(1), style.Height(uikit.HeightRow), style.Align(style.Center), style.Padding(0, uikit.SpaceM)).Children(func() {
 					uikit.Meta(locales.StdioCommand(cmp.Or(d.mcpConfig.Command, locales.LocalCommand()))).Style(style.Font(uikit.FontMono), style.SingleLine(true))
 				})
 			}, func() {
@@ -1792,7 +1790,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func()) ui.Elemen
 				a.fieldMarks(func(r func() []ui.TextRange) { input.TextRanges(r) }, input.Element,
 					urlText.Get, observeField(&d.composeCollection).Get, false)
 				input.Style(style.Grow(1), style.MinWidth(0), style.Height(uikit.HeightRow), style.Font(uikit.FontMono)).Label(locales.Url())
-				uikit.TextInset(input.Element, t.Space(uikit.SpaceM))
+				uikit.TextInset(input.Element, uikit.SpaceM)
 				start, end := input.TextSelection()
 				a.urlPasteSelection = [2]int{start, end}
 				caret := [2]int{start, end}
@@ -1821,7 +1819,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func()) ui.Elemen
 				input.DrawOver(func(p *ui.Painter, r ui.Rect) {
 					// The right band TextInset keeps clear for the caret, which
 					// this overlay owns now.
-					if band := t.Space(uikit.SpaceM); band > 0 {
+					if band := uikit.SpaceM; band > 0 {
 						p.Fill(ui.Rect{X: r.X + r.W - band, Y: r.Y, W: band, H: r.H}, uikit.P.Background, 0)
 					}
 					// Paint chips only at rest. The same native input always owns
@@ -1832,7 +1830,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func()) ui.Elemen
 					// Cover only the text room: the input runs to the
 					// field's right edge, and a fill over its whole box
 					// painted out that side of the field's border.
-					r.X, r.W = r.X+t.Space(uikit.SpaceM), max(0, r.W-2*t.Space(uikit.SpaceM))
+					r.X, r.W = r.X+uikit.SpaceM, max(0, r.W-2*uikit.SpaceM)
 					p.Fill(r, uikit.P.Background, 0)
 					p.Clip(r, 0, func() {
 						set := a.variableHintSet(d.composeCollection)
@@ -1844,7 +1842,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func()) ui.Elemen
 							// elides the end of the path.
 							text = urlEllipsized(d.composeURL, r.W)
 						}
-						spans := urlSpans(text, p.Theme(), marks)
+						spans := urlSpans(text, marks)
 						st := style.Of(style.Font(uikit.FontMono), style.FontSize(uikit.TextBody))
 						// One unbounded line, clipped by the room: a width
 						// here would wrap a long URL onto a second line
@@ -1874,7 +1872,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func()) ui.Elemen
 				if connected {
 					dot = style.Palette.Success
 				}
-				ui.Row().Style(style.NoShrink(true), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+				ui.Row().Style(style.NoShrink(true), style.Gap(uikit.SpaceS), style.Align(style.Center)).Children(func() {
 					ui.Box().Style(style.Width(7), style.Height(7), style.Radius(uikit.RadiusRound), style.Background(dot), style.NoShrink(true))
 					uikit.Small(state).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
 				})
@@ -2000,19 +1998,19 @@ func (a *app) switchProtocol(d *requestDocument, protocol string) {
 // shows its method there; a document that speaks another protocol shows that
 // protocol. The protocols sit at the foot of the method's list, so no
 // protocol is out of reach from the method.
-func (a *app) requestTargetControl(t *ui.Theme, d *requestDocument) {
+func (a *app) requestTargetControl(d *requestDocument) {
 	if d.protocol != "" {
-		a.requestProtocolButton(t, d)
+		a.requestProtocolButton(d)
 		return
 	}
-	a.requestMethodCombo(t, d)
+	a.requestMethodCombo(d)
 }
 
 // requestTargetButton is requestProtocolButton's button: a word, its chevron,
 // and the menu that changes it.
-func requestTargetButton(t *ui.Theme, name, tip, word string, ink style.Color, menu func(*ui.Menu)) ui.Element {
+func requestTargetButton(name, tip, word string, ink style.Color, menu func(*ui.Menu)) ui.Element {
 	b := uikit.ToolbarButton(name, tip, false).
-		Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceXS)), style.Gap(t.Space(uikit.SpaceHair)), style.NoShrink(true))
+		Style(style.Height(uikit.HeightRow), style.Padding(0, uikit.SpaceXS), style.Gap(uikit.SpaceHair), style.NoShrink(true))
 	b.Children(func() {
 		uikit.BodyStrong(word).Style(style.TextColor(ink), style.SingleLine(true))
 		ui.Icon(chevronIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.TextMuted))
@@ -2052,7 +2050,7 @@ func methodChoices(filter string, custom []string) []methodChoice {
 // applies what is there, remembering a method the built-ins lack. Escape puts
 // back the method from before the edit. The field follows the shown
 // method's width between GET's and the longest built-in's.
-func (a *app) requestMethodCombo(t *ui.Theme, d *requestDocument) ui.Element {
+func (a *app) requestMethodCombo(d *requestDocument) ui.Element {
 	ui.Watch(d.observeMethod().Get, func(value, _ string) {
 		if value != d.composeMethod {
 			d.setMethod(value)
@@ -2118,7 +2116,7 @@ func (a *app) requestMethodCombo(t *ui.Theme, d *requestDocument) ui.Element {
 			d.methodPicked = false
 		}
 	})
-	a.methodPopup(t, d, cb, method)
+	a.methodPopup(d, cb, method)
 	// The field is as wide as the method it shows (GET at the floor, the
 	// longest built-in at the cap; wider typed methods scroll inside):
 	// a fixed OPTIONS-wide field left a long empty run after POST.
@@ -2128,7 +2126,7 @@ func (a *app) requestMethodCombo(t *ui.Theme, d *requestDocument) ui.Element {
 			m = "GET"
 		}
 
-		pads := 2*t.Space(uikit.SpaceS) + t.Space(uikit.SpaceHair) + uikit.IconInline
+		pads := 2*uikit.SpaceS + uikit.SpaceHair + uikit.IconInline
 		floor := paneTextWidth("GET", uikit.TextBody, uikit.WeightMedium) + pads
 		capWidth := paneTextWidth("OPTIONS", uikit.TextBody, uikit.WeightMedium) + pads
 		return min(max(paneTextWidth(m, uikit.TextBody, uikit.WeightMedium)+pads, floor), capWidth)
@@ -2150,15 +2148,15 @@ func (a *app) requestMethodCombo(t *ui.Theme, d *requestDocument) ui.Element {
 		// Bare: the method and the URL share one field face, and the method's
 		// colour follows the method rather than a fixed ink.
 		in.FocusRing(false).Style(style.Width(width), style.MinWidth(0), style.Height(uikit.HeightRow),
-			style.PaddingStart(t.Space(uikit.SpaceS)),
-			style.PaddingEnd(t.Space(uikit.SpaceS)+uikit.IconInline+t.Space(uikit.SpaceHair)),
+			style.PaddingStart(uikit.SpaceS),
+			style.PaddingEnd(uikit.SpaceS+uikit.IconInline+uikit.SpaceHair),
 			style.FontWeight(uikit.WeightMedium),
 			style.TextColor(func() style.Color { return uikit.P.MethodColor(method.Get()) }),
 			style.BorderWidth(0), style.Radius(uikit.RadiusControl))
 		// The chevron opens the list itself: a press through it does not
 		// reach the field's click in the real renderer, however much
 		// PassThrough promises in the tester.
-		ui.Icon(chevronIcon).Style(style.Position(style.Absolute), style.Right(t.Space(uikit.SpaceS)), style.Top((uikit.HeightRow-uikit.IconInline)/2),
+		ui.Icon(chevronIcon).Style(style.Position(style.Absolute), style.Right(uikit.SpaceS), style.Top((uikit.HeightRow-uikit.IconInline)/2),
 			style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.TextMuted)).
 			OnClick(act(func() {
 				in.Focus()
@@ -2175,7 +2173,7 @@ const methodPopupMaxHeight = 400
 // typed before, a hint for a new one, and the protocols at the foot. Typing
 // filters the methods and leaves the hint, so a new method is always a keystroke
 // and Enter away.
-func (a *app) methodPopup(t *ui.Theme, d *requestDocument, cb *ui.ComboboxParts, method *ui.Signal[string]) {
+func (a *app) methodPopup(d *requestDocument, cb *ui.ComboboxParts, method *ui.Signal[string]) {
 	uikit.ComboboxPopup(cb, func(panel ui.Element) {
 		// Opening the list is the start of an edit: Escape puts back what
 		// the field showed before it, even if nothing was typed.
@@ -2190,13 +2188,13 @@ func (a *app) methodPopup(t *ui.Theme, d *requestDocument, cb *ui.ComboboxParts,
 		// scroll inside it, as the quick pick bounds its list, instead
 		// of an ever-taller list under the field.
 		ui.ScrollView().Style(style.Width(style.Fill), style.MaxHeight(methodPopupMaxHeight)).ScrollbarStyle(uikit.SmallScrollbar).Children(func() {
-			ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceXS), 0)).Children(func() {
+			ui.Column().Style(style.Width(style.Fill), style.Padding(uikit.SpaceXS, 0)).Children(func() {
 				ui.For(collectionValues(func() []methodChoice { return methodChoices(cb.Filter(), a.customMethods) }),
 					func(choice methodChoice) string { return choice.name },
 					func(choice methodChoice) {
 						row := cb.Item(choice.name).Label(choice.name).Group().Style(
-							style.Height(uikit.MenuRowHeight), style.Padding(0, t.Space(uikit.SpaceM)),
-							style.Gap(t.Space(uikit.SpaceS)), style.Radius(uikit.RadiusInner), style.Align(style.Center),
+							style.Height(uikit.MenuRowHeight), style.Padding(0, uikit.SpaceM),
+							style.Gap(uikit.SpaceS), style.Radius(uikit.RadiusInner), style.Align(style.Center),
 							style.Checked(style.Background(uikit.P.Accent)),
 							style.Hover(style.Background(uikit.P.MutedHover)))
 						row.Children(func() {
@@ -2216,9 +2214,9 @@ func (a *app) methodPopup(t *ui.Theme, d *requestDocument, cb *ui.ComboboxParts,
 				// would be a line under nothing.
 				ui.Show(derive(func() bool { return len(methodChoices(cb.Filter(), a.customMethods)) > 0 }).Get, func() {
 					ui.Box().Style(style.Width(style.Fill), style.Height(uikit.HairlineWidth),
-						style.Margin(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS)), style.Background(style.Palette.Border))
+						style.Margin(uikit.SpaceXS, uikit.SpaceS), style.Background(style.Palette.Border))
 				})
-				ui.Row().Style(style.Height(uikit.MenuRowHeight), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				ui.Row().Style(style.Height(uikit.MenuRowHeight), style.Padding(0, uikit.SpaceM), style.Align(style.Center)).Children(func() {
 					uikit.Hint(locales.TypeANewMethod()).Style(style.SingleLine(true))
 				})
 				// The protocols stay in the method list, the bar's only dropdown: a
@@ -2226,8 +2224,8 @@ func (a *app) methodPopup(t *ui.Theme, d *requestDocument, cb *ui.ComboboxParts,
 				// menu's did.
 				ui.Show(derive(func() bool { return !cb.Filtering() }).Get, func() {
 					ui.Box().Style(style.Width(style.Fill), style.Height(uikit.HairlineWidth),
-						style.Margin(t.Space(uikit.SpaceS), t.Space(uikit.SpaceS)), style.Background(style.Palette.Border))
-					ui.Row().Style(style.Height(uikit.MenuRowHeight), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+						style.Margin(uikit.SpaceS, uikit.SpaceS), style.Background(style.Palette.Border))
+					ui.Row().Style(style.Height(uikit.MenuRowHeight), style.Padding(0, uikit.SpaceM), style.Align(style.Center)).Children(func() {
 						uikit.Meta(locales.Protocol())
 					})
 					for _, protocol := range requestProtocols {
@@ -2236,7 +2234,7 @@ func (a *app) methodPopup(t *ui.Theme, d *requestDocument, cb *ui.ComboboxParts,
 						}
 						choice := protocol
 						row := cb.Item(choice).Label(choice).Style(
-							style.Height(uikit.MenuRowHeight), style.Padding(0, t.Space(uikit.SpaceM)),
+							style.Height(uikit.MenuRowHeight), style.Padding(0, uikit.SpaceM),
 							style.Radius(uikit.RadiusInner), style.Align(style.Center),
 							style.Checked(style.Background(uikit.P.Accent)),
 							style.Hover(style.Background(uikit.P.MutedHover)))
@@ -2285,8 +2283,8 @@ func (a *app) applyMethodValue(d *requestDocument, cb *ui.ComboboxParts, value s
 
 // requestProtocolButton is the button a document that is not HTTP shows: it
 // names the protocol it speaks, and its menu switches it, HTTP included.
-func (a *app) requestProtocolButton(t *ui.Theme, d *requestDocument) {
-	b := requestTargetButton(t, locales.RequestProtocol(), locales.RequestProtocol(), d.protocol, style.Palette.Text, func(m *ui.Menu) {
+func (a *app) requestProtocolButton(d *requestDocument) {
+	b := requestTargetButton(locales.RequestProtocol(), locales.RequestProtocol(), d.protocol, style.Palette.Text, func(m *ui.Menu) {
 		for _, protocol := range requestProtocols {
 			m.Item(protocol).Radio(d.protocol == protocol).OnClick(act(func() { a.switchProtocol(d, protocol) }))
 		}
@@ -2387,7 +2385,7 @@ func ellipsisSuffix(raw string, width float32, measure func(string) float32) str
 }
 
 // urlSpans styles references, never expands them or reads their secret values.
-func urlSpans(raw string, t *ui.Theme, marks []variableMark) []ui.Span {
+func urlSpans(raw string, marks []variableMark) []ui.Span {
 	plain := func(text string) ui.Span {
 		return ui.Span{Text: text, Style: style.Of(style.Font(uikit.FontMono), style.FontSize(uikit.TextBody), style.TextColor(style.Palette.Text))}
 	}
@@ -2434,22 +2432,22 @@ type bodyToolsKey struct {
 // scripts, each a tab of the same document.
 // requestEditor edits the request's parts; original, when set, reads the
 // captured request it came from in its own tab.
-func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *int) {
+func (a *app) requestEditor(d *requestDocument, f flow, selected *int) {
 	c := ui.Current()
 	if d.protocol == "Socket.IO" {
-		a.socketIOEditor(t, d)
+		a.socketIOEditor(d)
 		return
 	}
 	if d.protocol == "MQTT" {
-		a.mqttEditor(t, d)
+		a.mqttEditor(d)
 		return
 	}
 	if d.protocol == "gRPC" {
-		a.grpcEditor(t, d)
+		a.grpcEditor(d)
 		return
 	}
 	if d.protocol == "MCP" {
-		a.mcpEditor(t, d)
+		a.mcpEditor(d)
 		return
 	}
 	if *selected == composeTabOriginal && !a.edited(f.id) {
@@ -2480,19 +2478,19 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 		radiosWidth := float32(0)
 		for i, kind := range bodyTypes {
 			if i > 0 {
-				radiosWidth += t.Space(uikit.SpaceS)
+				radiosWidth += uikit.SpaceS
 			}
-			radiosWidth += uikit.IconInline + t.Space(uikit.SpaceS) + paneTextWidth(optionLabel(kind), uikit.TextSmall, 400)
+			radiosWidth += uikit.IconInline + uikit.SpaceS + paneTextWidth(optionLabel(kind), uikit.TextSmall, 400)
 		}
 		// The row also holds Raw's view select and Format. Radios that fit
 		// but leave those two clipped are not a fit: the whole row must fit.
-		toolsWidth := t.Space(uikit.SpaceM) + paneTextWidth(locales.Format(), uikit.TextMeta, 400) +
-			uikit.IconInline + t.Space(uikit.SpaceXS) + 2*t.Space(uikit.SpaceM)
+		toolsWidth := uikit.SpaceM + paneTextWidth(locales.Format(), uikit.TextMeta, 400) +
+			uikit.IconInline + uikit.SpaceXS + 2*uikit.SpaceM
 		if d.bodyMode == "Raw" {
-			toolsWidth += 2*t.Space(uikit.SpaceM) + paneTextWidth(locales.ReadBodyAs()+": "+shown, uikit.TextBody, 400) + 2*t.Space(uikit.SpaceS)
-			toolsWidth += t.Space(uikit.SpaceM) + paneTextWidth(draftBodyFormat(d), uikit.TextBody, 400) + 2*t.Space(uikit.SpaceM)
+			toolsWidth += 2*uikit.SpaceM + paneTextWidth(locales.ReadBodyAs()+": "+shown, uikit.TextBody, 400) + 2*uikit.SpaceS
+			toolsWidth += uikit.SpaceM + paneTextWidth(draftBodyFormat(d), uikit.TextBody, 400) + 2*uikit.SpaceM
 		}
-		radiosFit := width <= 0 || radiosWidth+toolsWidth <= width-2*t.Space(uikit.SpaceL)
+		radiosFit := width <= 0 || radiosWidth+toolsWidth <= width-2*uikit.SpaceL
 		typeRow := func() {
 			if !radiosFit {
 				// A narrow pane gives the modes one borderless select, like
@@ -2514,7 +2512,7 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 				for _, kind := range bodyTypes {
 					uikit.CompactRadio(mode, kind, optionLabel(kind))
 				}
-			}).Style(style.Gap(t.Space(uikit.SpaceS))).Label(locales.RequestBodyType()).Style(style.NoShrink(true))
+			}).Style(style.Gap(uikit.SpaceS)).Label(locales.RequestBodyType()).Style(style.NoShrink(true))
 		}
 		// Reading the bytes is a view of the same draft: the formats a
 		// capture's readers used to offer, without leaving the Body tab.
@@ -2601,11 +2599,11 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 		ui.DynamicOn(observeValue(func() bodyToolsKey { return bodyToolsKey{mode: d.bodyMode, graphqlTab: d.graphqlTab} }).Get, func(key bodyToolsKey) {
 			mode := key.mode
 			// A select brings its own inset; a radio's mark is on the line itself.
-			start := t.Space(uikit.SpaceXS)
+			start := uikit.SpaceXS
 			if radiosFit {
 				start = uikit.PanelPadding
 			}
-			ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightTabs), style.NoShrink(true), style.Padding(0, t.Space(uikit.SpaceXS), 0, start), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightTabs), style.NoShrink(true), style.Padding(0, uikit.SpaceXS, 0, start), style.Gap(uikit.SpaceXS), style.Align(style.Center)).Children(func() {
 				typeRow()
 				if mode != "None" {
 					bodyFormat()
@@ -2686,7 +2684,7 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 				if state.index == composeTabPreview {
 					items = slices.Insert(slices.Clone(items), 4, paneView{composeTabPreview, locales.RequestPreview(), "", false})
 				}
-				a.requestPaneHeader(t, selected, d, items, paneTools{format: -1, width: width})
+				a.requestPaneHeader(selected, d, items, paneTools{format: -1, width: width})
 			})
 			// The pane follows the tab and the protocol: a protocol swaps
 			// the whole editor for its own.
@@ -2700,34 +2698,34 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 				// does, rather than a side padding away from the divider.
 				if tab == composeTabSettings {
 					ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
-						a.requestSettingsEditor(d, t)
+						a.requestSettingsEditor(d)
 					})
 					return
 				}
-				ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceM)).Children(func() {
 					switch tab {
 					case composeTabParams:
-						a.paramsEditor(d, t)
+						a.paramsEditor(d)
 					case composeTabPreview:
-						a.requestPreview(t, d)
+						a.requestPreview(d)
 					case composeTabHeaders:
-						a.headerEditor(d, t)
+						a.headerEditor(d)
 					case composeTabAuth:
-						a.authEditor(d, t)
+						a.authEditor(d)
 					case composeTabBody:
 						if state.webSocket {
-							a.webSocketMessagesEditor(d, t)
+							a.webSocketMessagesEditor(d)
 						} else {
-							a.requestBodyEditor(d, t)
+							a.requestBodyEditor(d)
 						}
 					case composeTabScripts:
-						a.requestScriptsEditor(d, t)
+						a.requestScriptsEditor(d)
 					case composeTabChecks:
-						a.checksEditor(d, t)
+						a.checksEditor(d)
 					case composeTabExamples:
-						a.examplesEditor(d, t)
+						a.examplesEditor(d)
 					case composeTabDocs:
-						a.requestDocsEditor(d, t)
+						a.requestDocsEditor(d)
 					case composeTabOriginal:
 						a.headersSide(f, 1, nil, false)
 					case composeTabCookies:
@@ -2744,21 +2742,21 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 // requestResponse is what came back: the result first, then the body with
 // its own format, headers, cookies and timing, tied to the send that produced
 // it.
-func (a *app) requestResponse(t *ui.Theme, d *requestDocument) {
+func (a *app) requestResponse(d *requestDocument) {
 	if d.protocol == "Socket.IO" {
-		a.socketIOResponse(t, d)
+		a.socketIOResponse(d)
 		return
 	}
 	if d.protocol == "MQTT" {
-		a.mqttResponse(t, d)
+		a.mqttResponse(d)
 		return
 	}
 	if d.protocol == "gRPC" {
-		a.grpcResponse(t, d)
+		a.grpcResponse(d)
 		return
 	}
 	if d.protocol == "MCP" {
-		a.mcpResponse(t, d)
+		a.mcpResponse(d)
 		return
 	}
 	pane := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Ref(&a.editorRespPane)
@@ -2777,7 +2775,7 @@ func (a *app) requestResponse(t *ui.Theme, d *requestDocument) {
 			if d.responseTab != resViewInsights {
 				d.headerJump = insightJump{}
 			}
-			a.requestResponsePane(t, d, measured())
+			a.requestResponsePane(d, measured())
 		})
 	})
 }
@@ -2809,7 +2807,7 @@ func responsePaneKeyOf(send requestSendState, view responseViewKey, width int) r
 // requestResponsePane is what came back: the result first, then the body with
 // its own format, headers, cookies and timing, tied to the send that produced
 // it.
-func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32) {
+func (a *app) requestResponsePane(d *requestDocument, width float32) {
 	outcome, detail := d.sendOutcome, d.composeResult
 	if r := a.experiments.record(d.experimentID); r != nil && r.RunKey == d.sentRun && r.Outcome == "Network error" {
 		outcome, detail = r.Outcome, r.Summary
@@ -2818,7 +2816,7 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 		d.observeURL().Get()
 		return a.showsResponseCheckHint(d)
 	}).Get, func() {
-		a.responseCheckHint(t, d, width)
+		a.responseCheckHint(d, width)
 	})
 	// Nothing came back yet, so the row says nothing about a response:
 	// the pane's tabs already name what it would show.
@@ -2891,7 +2889,7 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 		saveResponse = a.saveResponseActions(d, outcome)
 	}
 	tab := d.responseTab
-	a.responsePaneHeader(t, &d.responseTab, sum,
+	a.responsePaneHeader(&d.responseTab, sum,
 		a.responseViews(&d.responseTab, d.response != nil,
 			d.response != nil || len(d.composeReplies) > 0 || len(d.console) > 0),
 		paneTools{format: -1, width: width, draw: drawHistory, view: view, body: body, saveResponse: saveResponse,
@@ -2907,12 +2905,12 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 		if !d.sentAt.IsZero() {
 			run += " · " + d.sentAt.Local().Format("15:04:05")
 		}
-		uikit.Tip(uikit.Meta(run).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))),
+		uikit.Tip(uikit.Meta(run).Style(style.Padding(uikit.SpaceXS, uikit.SpaceL)),
 			locales.RetainedResultFromThisExperiment())
 	}
 	if !d.composeWaiting && outcome == "Checks failed" && sum.checksFailed {
 		if d.responseTab == resViewTests {
-			uikit.Caption(locales.RunnerFailureChecks()).Style(style.TextColor(style.Palette.Danger), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
+			uikit.Caption(locales.RunnerFailureChecks()).Style(style.TextColor(style.Palette.Danger), style.Padding(uikit.SpaceXS, uikit.SpaceL))
 		} else {
 			uikit.LinkButton(locales.RunnerFailureChecks()).Style(style.TextColor(style.Palette.Danger), style.AlignSelf(style.Start)).OnClick(act(func() {
 				d.comparing, d.responseTab, d.checksFilter = false, resViewTests, checksFailed
@@ -2929,13 +2927,13 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 			label = locales.CancelledStatus()
 		}
 		if next, run := d.httpNextStep(); outcome == "HTTP error response" && run != nil {
-			ui.Row().Style(style.Width(style.Fill), style.Padding(0, t.Space(uikit.SpaceL)), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			ui.Row().Style(style.Width(style.Fill), style.Padding(0, uikit.SpaceL), style.Align(style.Center), style.Gap(uikit.SpaceM)).Children(func() {
 				meaning := statusMeaning(d.response.Status)
 				uikit.Tip(uikit.Caption(meaning).Style(style.TextColor(style.Palette.Warning), style.SingleLine(true), style.Shrink(1), style.MinWidth(0), style.Ellipsis("…")), meaning)
 				uikit.LinkButton(next).OnClick(act(run))
 			})
 		} else {
-			uikit.Caption(label).Style(style.TextColor(style.Palette.Warning), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
+			uikit.Caption(label).Style(style.TextColor(style.Palette.Warning), style.Padding(uikit.SpaceXS, uikit.SpaceL))
 		}
 	}
 	// One row says how the response relates to the draft: the last
@@ -2943,7 +2941,7 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 	// are short marks at the right, each with the whole sentence in its
 	// tip. Three stacked lines spent the body's room on provenance.
 	if d.sentSet && d.sent.Method != "" {
-		ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			label := derive(func() string {
 				return locales.LastSend() + " · " + d.sent.Method + " " + draftTarget(d.sent.URL, d.observeURL().Get())
 			}).Get
@@ -2979,9 +2977,9 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 			}
 		})
 		if d.lastAttemptOpen {
-			ui.Column().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Background(uikit.P.Window)).Children(func() {
+			ui.Column().Style(style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Background(uikit.P.Window)).Children(func() {
 				uikit.Meta(locales.LastAttempt(d.sentAt.Local().Format("15:04:05"), d.sent.Method))
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Start)).Children(func() {
+				ui.Row().Style(style.Gap(uikit.SpaceXS), style.Align(style.Start)).Children(func() {
 					uikit.Body(d.sent.Method + " " + d.sent.URL).Label(locales.LastSentDraftUrl()).Selectable().Style(style.Shrink(1))
 					a.unicodeMarker("last-sent-url", d.sent.URL, false)
 				})
@@ -2993,25 +2991,25 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 		}
 	}
 	if outcome == "Cancelled" && (d.response != nil || len(d.composeReplies) > 0 || d.responseTab == resViewConsole) {
-		ui.Column().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() { a.cancelledResult(t, d) })
+		ui.Column().Style(style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceM)).Children(func() { a.cancelledResult(d) })
 	} else if outcome == "Network error" && d.response != nil || outcome == request.StagePostResponseScript || outcome == "Timed out" && d.response != nil {
-		a.sendFailureLine(t, d, outcome, detail)
+		a.sendFailureLine(d, outcome, detail)
 	}
 	if d.response == nil && len(d.composeReplies) == 0 && len(d.console) == 0 {
 		// Nothing has come back yet: the empty state says what to do, and
 		// the tabs wait for something to read.
-		a.responseBody(t, d, width)
+		a.responseBody(d, width)
 		return
 	}
 	if d.comparing {
-		a.responseBody(t, d, width)
-		a.responseProvenance(t, d)
+		a.responseBody(d, width)
+		a.responseProvenance(d)
 		return
 	}
-	a.responseBody(t, d, width)
+	a.responseBody(d, width)
 }
 
-func (a *app) cancelledResult(t *ui.Theme, d *requestDocument) {
+func (a *app) cancelledResult(d *requestDocument) {
 	uikit.Body(locales.WaitingCancelledTheServerMay()).Style(style.TextColor(style.Palette.Text))
 	ui.Collapsible("Technical details", bindField(&d.sendDetails), func() {
 		uikit.Meta(d.composeResult).Selectable().Style(style.Width(style.Fill))
@@ -3038,7 +3036,7 @@ func (a *app) sendFailureOf(d *requestDocument) *sendFailure {
 // sendFailurePanel answers a send that never got a response: what could not be
 // reached, the certificate exception when that is the cause, and the Console
 // for the exchange in full.
-func (a *app) sendFailurePanel(t *ui.Theme, d *requestDocument) {
+func (a *app) sendFailurePanel(d *requestDocument) {
 	f := a.sendFailureOf(d)
 	if f == nil {
 		uikit.Body(d.sendOutcome).Style(style.TextColor(style.Palette.Warning))
@@ -3053,12 +3051,12 @@ func (a *app) sendFailurePanel(t *ui.Theme, d *requestDocument) {
 	if !transport && strings.TrimSpace(d.composeResult) != "" {
 		text = d.composeResult
 	}
-	ui.Column().Style(style.MaxWidth(560), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	ui.Column().Style(style.MaxWidth(560), style.Width(style.Fill), style.Gap(uikit.SpaceM)).Children(func() {
 		if !transport && d.sendOutcome != "" {
 			uikit.Body(d.sendOutcome).Style(style.TextColor(style.Palette.Warning))
 		}
 		uikit.Tip(uikit.Callout(uikit.CalloutDanger, text, nil), f.raw).Style(style.Width(style.Fill))
-		ui.Row().Style(style.Wrap(true), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Wrap(true), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			switchable := func() bool { return f.tls() && f.host != "" }
 			ui.Show(derive(func() bool { return switchable() && !a.inspectionConfig().AllowsUntrusted(f.host) }), func() {
 				uikit.SecondaryButton(locales.AllowUntrustedCertificateFor(f.host)).OnClick(act(func() { a.allowUntrustedHost(f.host) }))
@@ -3078,7 +3076,7 @@ func (a *app) sendFailurePanel(t *ui.Theme, d *requestDocument) {
 // sendFailureLine is the same explanation where a response arrived but the
 // send still did not finish, as a failed post-response script does. The
 // response stays below it, so this is one line rather than a card.
-func (a *app) sendFailureLine(t *ui.Theme, d *requestDocument, outcome, detail string) {
+func (a *app) sendFailureLine(d *requestDocument, outcome, detail string) {
 	f := a.sendFailureOf(d)
 	text, tip := cmp.Or(detail, outcome), strings.TrimSpace(outcome+": "+detail)
 	if f != nil && f.kind != sendErrorOther {
@@ -3089,7 +3087,7 @@ func (a *app) sendFailureLine(t *ui.Theme, d *requestDocument, outcome, detail s
 	}
 	uikit.Tip(uikit.Callout(uikit.CalloutDanger, text, func() {
 		a.sendFailureActions(d, f)
-	}), tip).Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Style(style.Width(style.Fill))
+	}), tip).Style(style.Padding(uikit.SpaceM, uikit.SpaceL)).Style(style.Width(style.Fill))
 }
 
 // sendFailureActions are the actions every failed send offers: the Console
@@ -3145,28 +3143,28 @@ func (d *requestDocument) httpNextStep() (string, func()) {
 
 // responseProvenance says when the response arrived and whether the capture it
 // came from was rewritten by sending it again.
-func (a *app) responseProvenance(t *ui.Theme, d *requestDocument) {
+func (a *app) responseProvenance(d *requestDocument) {
 	if d.response == nil || d.sentSet && !d.comparing {
 		return
 	}
 	provenance := locales.ResponseFromTime(d.response.At.Local().Format("15:04:05"))
-	uikit.Tip(uikit.Meta(provenance).Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))),
+	uikit.Tip(uikit.Meta(provenance).Style(style.Padding(uikit.SpaceM, uikit.SpaceL)),
 		locales.RedirectsCookiesAndProxyRules())
 }
 
 // responseBody shows the chosen view of the last response.
-func (a *app) responseBody(t *ui.Theme, d *requestDocument, width float32) {
+func (a *app) responseBody(d *requestDocument, width float32) {
 	if d.responseTab == resViewConsole {
 		runConsole(d.console)
 		return
 	}
 	if d.response == nil && len(d.composeReplies) == 0 {
 		if !d.composeWaiting && d.sendOutcome == "" {
-			a.responseNextSteps(t, d)
+			a.responseNextSteps(d)
 			return
 		}
 		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
-			ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center), style.Padding(t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center), style.Padding(uikit.SpaceXL), style.Gap(uikit.SpaceXS)).Children(func() {
 				if d.composeWaiting {
 					uikit.Spinner(locales.WaitingForRequestResult())
 					if !d.sentAt.IsZero() {
@@ -3187,9 +3185,9 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument, width float32) {
 						uikit.Hint(locales.WaitingForResponseNoRequest())
 					}
 				} else if d.sendOutcome == "Cancelled" {
-					a.cancelledResult(t, d)
+					a.cancelledResult(d)
 				} else {
-					a.sendFailurePanel(t, d)
+					a.sendFailurePanel(d)
 				}
 				if d.composeWaiting || d.sendOutcome == "Timed out" {
 					uikit.Meta(locales.CancellingDoesNotUndoServer())
@@ -3199,7 +3197,7 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument, width float32) {
 		return
 	}
 	if d.comparing {
-		a.responseCompare(t, d)
+		a.responseCompare(d)
 		return
 	}
 	switch d.responseTab {
@@ -3215,7 +3213,7 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument, width float32) {
 			body = d.response.ResponseBody
 		}
 		if d.responseBodyMissing() {
-			emptyBodyHint(t)
+			emptyBodyHint()
 			return
 		}
 		if r := d.response; r != nil && d.responseBinary() && !d.responseStructured() && !d.responseAutoPreview() &&
@@ -3261,21 +3259,21 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument, width float32) {
 		}
 	case resViewContract:
 		if d.response == nil {
-			uikit.Hint(locales.NoResponseYet()).Style(style.Padding(t.Space(uikit.SpaceL)))
+			uikit.Hint(locales.NoResponseYet()).Style(style.Padding(uikit.SpaceL))
 			return
 		}
-		a.contractView(t, fmt.Sprintf("send:%d:%s:%d", d.response.ID, d.response.URL, d.response.Status), a.captureExchange(d.response))
+		a.contractView(fmt.Sprintf("send:%d:%s:%d", d.response.ID, d.response.URL, d.response.Status), a.captureExchange(d.response))
 	case resViewInsights:
-		a.responseInsights(t, d.response, width, d.headerJump)
+		a.responseInsights(d.response, width, d.headerJump)
 	case resViewHeaders:
 		if d.response == nil {
-			uikit.Hint(locales.NoResponseYet()).Style(style.Padding(t.Space(uikit.SpaceL)))
+			uikit.Hint(locales.NoResponseYet()).Style(style.Padding(uikit.SpaceL))
 			return
 		}
 		headers := d.response.ResponseHeader
 		query := ui.NewSignal(d.headerSearch)
 		d.headerSearch = ""
-		links := responseLinks(t, d.response, func(target insightJump) {
+		links := responseLinks(d.response, func(target insightJump) {
 			d.headerSearch = query.Peek()
 			d.headerJump = target
 			d.headerJump.back = func() { d.responseTab = resViewHeaders }
@@ -3286,7 +3284,7 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument, width float32) {
 			return matchingHeaders(headers, query.Get(), reveal.Get())
 		}
 		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-			ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 				uikit.SearchField(query, locales.SearchResponseHeaders(), locales.SearchResponseHeaders()).Style(style.Grow(1), style.MinWidth(0))
 				uikit.Meta(func() string { return locales.ResponseHeadersCount(headerLineCount(matches())) }).Style(style.FontFeatures("tnum"))
 				uikit.RowIconButton(locales.ProtocolInsights(), locales.ProtocolInsights(), layersIcon).OnClick(act(func() { d.responseTab = resViewInsights }))
@@ -3308,7 +3306,7 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument, width float32) {
 					if query.Get() == "" {
 						note = locales.NoHeadersRecorded()
 					}
-					uikit.Hint(note).Style(style.Padding(t.Space(uikit.SpaceL)))
+					uikit.Hint(note).Style(style.Padding(uikit.SpaceL))
 					return
 				}
 				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
@@ -3317,15 +3315,15 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument, width float32) {
 			})
 		})
 	case resViewCookies:
-		a.responseCookies(t, d)
+		a.responseCookies(d)
 	case resViewTiming:
-		ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceM)).Children(func() {
 			if d.response == nil {
 				uikit.Hint(locales.NoResponseYet())
 				return
 			}
 			index := a.sentFlowIndex(d)
-			ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceM)).Children(func() {
 				total := locales.ClientElapsedTime(responseDuration(d.response.Millis))
 				if index < 0 {
 					total = locales.TotalMsBytes(d.response.Millis, humanBytes(d.response.Bytes))
@@ -3344,25 +3342,25 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument, width float32) {
 			})
 			if index < 0 {
 				uikit.Meta(locales.ThisSendSWireCapture())
-				uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-					serverTiming(t, d.response.ResponseHeader, d.response.ResponseTrailer)
+				uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceXS)).Children(func() {
+					serverTiming(d.response.ResponseHeader, d.response.ResponseTrailer)
 				})
 			} else {
 				a.timingView(a.flows[index])
 			}
 		})
 	case resViewTests:
-		a.checksView(t, d)
+		a.checksView(d)
 	}
 }
 
-func (a *app) responseNextSteps(t *ui.Theme, d *requestDocument) {
-	viewport := ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Align(style.Center), style.Padding(t.Space(uikit.SpaceM)))
+func (a *app) responseNextSteps(d *requestDocument) {
+	viewport := ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Align(style.Center), style.Padding(uikit.SpaceM))
 	size := viewport.Size()
 	viewport.Children(func() {
-		ui.Column().Style(style.MinHeight(func() float32 { return max(0, size.Get().Height-2*t.Space(uikit.SpaceM)) }),
-			style.Width(style.Fill), style.MaxWidth(uikit.WidthWide+2*t.Space(uikit.SpaceM)), style.Justify(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-			ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceM), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))).Children(func() {
+		ui.Column().Style(style.MinHeight(func() float32 { return max(0, size.Get().Height-2*uikit.SpaceM) }),
+			style.Width(style.Fill), style.MaxWidth(uikit.WidthWide+2*uikit.SpaceM), style.Justify(style.Center), style.Gap(uikit.SpaceXS)).Children(func() {
+			ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceM), style.Padding(0, uikit.SpaceM, uikit.SpaceXS, uikit.SpaceM)).Children(func() {
 				uikit.BodyStrong(locales.RequestActions())
 				ui.Box().Style(style.Grow(1), style.Height(uikit.HairlineWidth), style.Background(style.Palette.Border))
 			})
@@ -3402,10 +3400,10 @@ func (a *app) showsResponseCheckHint(d *requestDocument) bool {
 
 // responseCheckHint is the one next step after such a send: add a status check
 // for the response, keep it as an example, or dismiss the line.
-func (a *app) responseCheckHint(t *ui.Theme, d *requestDocument, width float32) {
+func (a *app) responseCheckHint(d *requestDocument, width float32) {
 	// The row takes the pane's measured width: inside a Show, a Fill width
 	// has no parent width to fill and would lay the line out at nothing.
-	ui.Row().Style(style.Width(width), style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+	ui.Row().Style(style.Width(width), style.Height(uikit.HeightRow), style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceS), style.Align(style.Center)).Children(func() {
 		uikit.Body(locales.AddCheckForResponse()).Style(style.TextColor(style.Palette.TextMuted), style.Grow(1), style.MinWidth(0), style.SingleLine(true))
 		uikit.LinkButton(locales.AddCheck()).OnClick(act(func() {
 			d.composeTab = composeTabChecks
@@ -3448,7 +3446,7 @@ func (d *requestDocument) checkCounts() (passed, failed, skipped int) {
 	return passed, failed, skipped
 }
 
-func (a *app) checksView(t *ui.Theme, d *requestDocument) {
+func (a *app) checksView(d *requestDocument) {
 	passed, failed, skipped := d.checkCounts()
 	labels := []string{
 		locales.AllChecks(len(d.composeTests)),
@@ -3463,14 +3461,14 @@ func (a *app) checksView(t *ui.Theme, d *requestDocument) {
 	}
 	filter := bindField(&d.checksFilter)
 	query := ui.NewSignal("")
-	ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+	ui.Row().Style(style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
 		uikit.SearchField(query, locales.SearchCheckResults(), locales.SearchCheckResults()).Style(style.Grow(1), style.Basis(uikit.WidthNarrow), style.MinWidth(0))
 		uikit.LinkButton(locales.EditChecks()).OnClick(act(func() { d.composeTab = composeTabChecks }))
 		uikit.LinkButton(locales.PostResponseScript()).OnClick(act(func() {
 			d.composeTab, d.scriptTab = composeTabScripts, 1
 		}))
 	})
-	ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+	ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 		uikit.TabStrip(func() { uikit.Tabs(filter, "", labels...) }).Style(style.Grow(1), style.Height(style.Fill))
 		if failed > 0 {
 			uikit.Tip(uikit.CompactButton(locales.SendAgain()).Style(style.Height(uikit.HeightControl)), locales.RerunFailedChecksTip()).
@@ -3479,7 +3477,7 @@ func (a *app) checksView(t *ui.Theme, d *requestDocument) {
 	})
 	ui.Dynamic(func() {
 		kind, q := filter.Get(), strings.ToLower(strings.TrimSpace(query.Get()))
-		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceM)).Children(func() {
 			if len(d.composeTests) == 0 {
 				uikit.Hint(locales.NoAssertionsAddResponseChecks())
 				return
@@ -3541,8 +3539,6 @@ func (a *app) rerunFailedChecks() {
 // testResultRow is one assertion: its mark and name, and why a failed one
 // failed beneath. A failed assertion with a diff offers the comparison.
 func testResultRow(result request.TestResult, showDiff func(request.TestResult)) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	mark, color := "✓", style.Palette.Success
 	switch {
 	case result.Skipped:
@@ -3554,8 +3550,8 @@ func testResultRow(result request.TestResult, showDiff func(request.TestResult))
 	if result.Skipped {
 		name = locales.SkippedNamed(name)
 	}
-	ui.Column().Style(style.Gap(t.Space(uikit.SpaceHair))).Children(func() {
-		ui.Row().Style(style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+	ui.Column().Style(style.Gap(uikit.SpaceHair)).Children(func() {
+		ui.Row().Style(style.Gap(uikit.SpaceS), style.Align(style.Center)).Children(func() {
 			uikit.Body(name).Style(style.TextColor(color)).Style(style.Grow(1)).Style(style.MinWidth(0))
 			if !result.Pass && result.HasDiff && showDiff != nil {
 				uikit.LinkButton(locales.ShowDiff()).OnClick(act(func() { showDiff(result) }))
@@ -3574,18 +3570,16 @@ func testResultRow(result request.TestResult, showDiff func(request.TestResult))
 				}
 			}
 			uikit.Meta(locales.ExpectedReceived(oneLine(result.Expected), oneLine(actual))).
-				Style(style.Padding(0, 0, 0, t.Space(uikit.SpaceL)), style.SingleLine(true))
+				Style(style.Padding(0, 0, 0, uikit.SpaceL), style.SingleLine(true))
 		}
 		if result.Error != "" {
-			uikit.Meta(result.Error).Style(style.Padding(0, 0, 0, t.Space(uikit.SpaceL))).Selectable()
+			uikit.Meta(result.Error).Style(style.Padding(0, 0, 0, uikit.SpaceL)).Selectable()
 		}
 	})
 }
 
 func runConsole(entries []request.ConsoleMessage) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceM)).Children(func() {
 		if len(entries) == 0 {
 			uikit.Hint(locales.NoOutputCallConsoleLog())
 		}
@@ -3601,9 +3595,9 @@ func runConsole(entries []request.ConsoleMessage) {
 
 // responseCompare fills the response area with the last send beside the
 // capture it came from, and puts the response tabs back when it closes.
-func (a *app) responseCompare(t *ui.Theme, d *requestDocument) {
-	ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-		back := uikit.ToolbarButton(locales.BackToResponse(), locales.BackToTheResponse(), false).Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+func (a *app) responseCompare(d *requestDocument) {
+	ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
+		back := uikit.ToolbarButton(locales.BackToResponse(), locales.BackToTheResponse(), false).Style(style.Gap(uikit.SpaceXS)).Children(func() {
 			ui.Icon(backIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
 			uikit.Caption(locales.BackToResponse())
 		})
@@ -3611,7 +3605,7 @@ func (a *app) responseCompare(t *ui.Theme, d *requestDocument) {
 		uikit.Meta(locales.ComparingWithTheSourceCapture())
 	})
 	if d.source == nil || d.response == nil {
-		uikit.Hint(locales.TheSourceCaptureIsNo()).Style(style.Padding(t.Space(uikit.SpaceL)))
+		uikit.Hint(locales.TheSourceCaptureIsNo()).Style(style.Padding(uikit.SpaceL))
 		return
 	}
 	r := d.response
@@ -3624,14 +3618,14 @@ func (a *app) responseCompare(t *ui.Theme, d *requestDocument) {
 	if r.ResponseBodySize > len(r.ResponseBody) {
 		right.resError = locales.PreviewLimitedTo8Mib2()
 	}
-	uikit.Meta(locales.LastSendClientRequestAnd()).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
+	uikit.Meta(locales.LastSendClientRequestAnd()).Style(style.Padding(uikit.SpaceXS, uikit.SpaceL))
 	d.comparison.compare(*d.source, right, [2]string{locales.CaptureNumber(d.sourceFlow), locales.LastSent()}, &a.diffSplit, nil, nil)
 }
 
 // responseCookies lists what the response asked the client to store.
-func (a *app) responseCookies(t *ui.Theme, d *requestDocument) {
+func (a *app) responseCookies(d *requestDocument) {
 	if d.response == nil {
-		uikit.Hint(locales.NoResponseYet()).Style(style.Padding(t.Space(uikit.SpaceL)))
+		uikit.Hint(locales.NoResponseYet()).Style(style.Padding(uikit.SpaceL))
 		return
 	}
 	a.cookieView(d.response.ResponseHeader, true, &d.cookieReveal, nil, a.editorPaneWidthAt(a.editorRespPane, 100-d.requestPercent))
@@ -3673,7 +3667,6 @@ func (d *requestDocument) responseAutoPreview() bool {
 // responsePreview shows an image response as a picture, or says why this body
 // has no preview and offers the text and hex views.
 func (a *app) responsePreview(d *requestDocument, body string) {
-	c := ui.Current()
 	r := d.response
 	if r == nil {
 		return
@@ -3701,11 +3694,11 @@ func (a *app) responsePreview(d *requestDocument, body string) {
 			func() { d.responseView = responseFormatIndex("Hex") })
 		return
 	}
-	uikit.Hint(locales.NoPreviewFor(cmp.Or(ct, "this body"))).Style(style.Padding(ui.Untrack(c.Theme).Space(uikit.SpaceXL)))
-	uikit.SecondaryButton(locales.ShowAsText()).Style(style.Margin(0, ui.Untrack(c.Theme).Space(uikit.SpaceL))).OnClick(act(func() {
+	uikit.Hint(locales.NoPreviewFor(cmp.Or(ct, "this body"))).Style(style.Padding(uikit.SpaceXL))
+	uikit.SecondaryButton(locales.ShowAsText()).Style(style.Margin(0, uikit.SpaceL)).OnClick(act(func() {
 		d.responseView = responseFormatIndex("Pretty")
 	}))
-	uikit.SecondaryButton(locales.ShowAsHex()).Style(style.Margin(0, ui.Untrack(c.Theme).Space(uikit.SpaceL))).OnClick(act(func() {
+	uikit.SecondaryButton(locales.ShowAsHex()).Style(style.Margin(0, uikit.SpaceL)).OnClick(act(func() {
 		d.responseView = responseFormatIndex("Hex")
 	}))
 }
@@ -3734,19 +3727,18 @@ func (d *requestDocument) responseBinary() bool {
 // responseHex fills the response body with a hex dump, with the binary summary
 // above it so the reader knows what the bytes are and can save them.
 func (a *app) responseHex(d *requestDocument, body string) {
-	c := ui.Current()
 	if r := d.response; r != nil && d.responseBinary() {
 		a.responseBinaryHeader(d, body)
 	}
 	rows := hexRows(body, "")
 	if len(rows) == 0 {
-		uikit.Hint(locales.EmptyBody()).Style(style.Padding(ui.Untrack(c.Theme).Space(uikit.SpaceL)))
+		uikit.Hint(locales.EmptyBody()).Style(style.Padding(uikit.SpaceL))
 		return
 	}
 	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
 		for _, i := range rows {
 			uikit.DataMeta(hexLine(body, i)).Style(style.TextColor(style.Palette.Text),
-				style.Padding(ui.Untrack(c.Theme).Space(uikit.SpaceXS), ui.Untrack(c.Theme).Space(uikit.SpaceL)), style.SingleLine(true))
+				style.Padding(uikit.SpaceXS, uikit.SpaceL), style.SingleLine(true))
 		}
 	})
 }
@@ -3754,20 +3746,19 @@ func (a *app) responseHex(d *requestDocument, body string) {
 // responseBase64 fills the response body with its exact bytes as Base64,
 // available for text and binary bodies alike.
 func (a *app) responseBase64(d *requestDocument, body string) {
-	c := ui.Current()
 	if r := d.response; r != nil && d.responseBinary() {
 		a.responseBinaryHeader(d, body)
 	}
 	text := base64Text(&d.responseB64, body)
 	rows := base64Rows(text)
 	if rows == 0 {
-		uikit.Hint(locales.EmptyBody()).Style(style.Padding(ui.Untrack(c.Theme).Space(uikit.SpaceL)))
+		uikit.Hint(locales.EmptyBody()).Style(style.Padding(uikit.SpaceL))
 		return
 	}
 	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
 		for i := range rows {
 			uikit.DataMeta(base64Line(text, i)).Style(style.TextColor(style.Palette.Text),
-				style.Padding(ui.Untrack(c.Theme).Space(uikit.SpaceXS), ui.Untrack(c.Theme).Space(uikit.SpaceL)), style.SingleLine(true))
+				style.Padding(uikit.SpaceXS, uikit.SpaceL), style.SingleLine(true))
 		}
 	})
 }
@@ -3776,15 +3767,13 @@ func (a *app) responseBase64(d *requestDocument, body string) {
 // encoding that was not undone when that is why, and the exact bytes' save
 // action.
 func (a *app) responseBinaryHeader(d *requestDocument, body string) {
-	c := ui.Current()
 	r := d.response
 	if r == nil {
 		return
 	}
-	t := ui.Untrack(c.Theme)
 	size := max(r.ResponseBodySize, len(body))
 	contentType := cmp.Or(r.ResponseHeader.Get("Content-Type"), locales.BinaryBodyUnknownContentType())
-	ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM)), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL), t.Space(uikit.SpaceS))).Children(func() {
+	ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceM), style.Padding(uikit.SpaceXS, uikit.SpaceL, uikit.SpaceS)).Children(func() {
 		uikit.Meta(locales.BinaryBodySummary(size, contentType)).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Shrink(1))
 		ui.Spacer()
 		uikit.CompactButton(locales.SaveBody()).OnClick(act(func() { a.saveResponseBody(*r) }))
@@ -3792,7 +3781,7 @@ func (a *app) responseBinaryHeader(d *requestDocument, body string) {
 	if r.ResponseBodyBinary {
 		if encoding := r.ResponseHeader.Get("Content-Encoding"); encoding != "" {
 			uikit.Hint(locales.BinaryBodyEncodingUndecoded(encoding)).
-				Style(style.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceS)))
+				Style(style.Padding(0, uikit.SpaceL, uikit.SpaceS))
 		}
 	}
 }

@@ -342,7 +342,7 @@ func (n valueNote) changed() bool { return n.was != "" || n.added }
 
 // before draws the replaced value, struck out, ahead of the current one. text
 // draws values the way the current one is drawn.
-func (n valueNote) before(t *ui.Theme, text func(string) ui.Element) {
+func (n valueNote) before(text func(string) ui.Element) {
 	p := &uikit.P
 	if n.added {
 		uikit.Tip(uikit.Glyph(addedIcon).Style(style.TextColor(p.DiffAdded), style.NoShrink(true)).Label(locales.ValueAdded()), locales.ValueAdded())
@@ -353,20 +353,20 @@ func (n valueNote) before(t *ui.Theme, text func(string) ui.Element) {
 }
 
 // after draws what new messages get, behind the current value.
-func (n valueNote) after(t *ui.Theme, text func(string) ui.Element) {
+func (n valueNote) after(text func(string) ui.Element) {
 	if n.next != "" {
-		n.arrow(t, text).Style(style.MinWidth(0), style.Shrink(1), style.Ellipsis("…"))
+		n.arrow(text).Style(style.MinWidth(0), style.Shrink(1), style.Ellipsis("…"))
 		uikit.Tip(uikit.Glyph(pendingIcon).Style(style.NoShrink(true)).Label(locales.ValuePending()), locales.ValuePending())
 	}
 }
 
-func (n valueNote) arrow(t *ui.Theme, text func(string) ui.Element) ui.Element {
+func (n valueNote) arrow(text func(string) ui.Element) ui.Element {
 	return uikit.Tip(text("→ "+n.next).Style(style.TextColor(uikit.P.DiffAdded), style.SingleLine(true)),
 		locales.ValuePending()+" · "+n.next)
 }
 
 // changedFill is the face of a value a rule put there.
-func changedFill(t *ui.Theme) style.Color { return uikit.WashStatus(uikit.P.DiffAdded) }
+func changedFill() style.Color { return uikit.WashStatus(uikit.P.DiffAdded) }
 
 // valueNotes says beside each changed field what the server or client sent,
 // and what new messages will get when a rule saved since then changes it.
@@ -456,7 +456,6 @@ func ruleNode(root *jsonc.Node, path string) *jsonc.Node {
 // markBodyValues shows valueNotes in the body as a diff does: the line as it
 // was sent above a changed one, and the line new messages get below.
 func (a *app) markBodyValues(view *editor.State, root *jsonc.Node, text string, f flow, request bool) {
-	t := ui.Untrack(ui.Current().Theme)
 	read := bodyValues(text)
 	var shown map[string]valueNote
 	sync := func() {
@@ -492,7 +491,7 @@ func (a *app) markBodyValues(view *editor.State, root *jsonc.Node, text string, 
 				return view.Buffer.Line(first.Line)[:first.Col] + value + view.Buffer.Line(last.Line)[last.Col:]
 			}
 			if note.changed() {
-				lines = append(lines, editor.LineBackground{First: first.Line, Last: last.Line, Color: changedFill(t)})
+				lines = append(lines, editor.LineBackground{First: first.Line, Last: last.Line, Color: changedFill()})
 				blocks = append(blocks, valueLine(first.Line, true, line(note.was), locales.ValueOriginal(), nil, uikit.P.DiffRemoved, true))
 			}
 			if note.next != "" {
@@ -512,14 +511,13 @@ func (a *app) markBodyValues(view *editor.State, root *jsonc.Node, text string, 
 // none.
 func valueLine(line int, above bool, text, label string, icon *ui.SVG, ink style.Color, struck bool) editor.Block {
 	return editor.Block{Line: line, Above: above, Label: label + " " + strings.TrimSpace(text), Content: func(e ui.Element, _ editor.Block) {
-		t := ui.Untrack(ui.Current().Theme)
 		// The editor lays a block out inside the text's margins, but fills a
 		// line's background across them: reach as far, and let it clip.
 		e.Draw(func(p *ui.Painter, r ui.Rect) {
-			pad := 2 * t.Space(uikit.SpaceXL)
-			p.Fill(ui.Rect{X: r.X - t.Space(uikit.SpaceXS), Y: r.Y, W: r.W + pad, H: r.H}, uikit.WashStatus(ink), 0)
+			pad := 2 * uikit.SpaceXL
+			p.Fill(ui.Rect{X: r.X - uikit.SpaceXS, Y: r.Y, W: r.W + pad, H: r.H}, uikit.WashStatus(ink), 0)
 		})
-		e.Style(style.Direction(style.Horizontal), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM)), style.PaddingEnd(t.Space(uikit.SpaceM))).Children(func() {
+		e.Style(style.Direction(style.Horizontal), style.Align(style.Center), style.Gap(uikit.SpaceM), style.PaddingEnd(uikit.SpaceM)).Children(func() {
 			ui.Row().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 				// The indent stands apart so it is not struck out, in spaces
 				// that keep their width at the end of a line.
@@ -786,7 +784,7 @@ func (a *app) openFullRewrite() error {
 	return nil
 }
 
-func (a *app) valueEditPopover(t *ui.Theme) {
+func (a *app) valueEditPopover() {
 	open := bindField(&a.valueEdit.open)
 	ui.Show(open.Get, func() {
 		ui.Overlay(func() {
@@ -794,7 +792,7 @@ func (a *app) valueEditPopover(t *ui.Theme) {
 			anchor := ui.Box().PassThrough(true).Style(style.Position(style.Absolute),
 				style.Left(v.at.X), style.Top(v.at.Y), style.Width(v.at.W), style.Height(v.at.H))
 			ui.PopoverBase(anchor, open, func(panel ui.Element) {
-				uikit.PopoverPanel(panel).Label(locales.ValueEdit()).Style(style.Width(uikit.WidthWide), style.Padding(uikit.PopoverPadding), style.Gap(t.Space(uikit.SpaceM)))
+				uikit.PopoverPanel(panel).Label(locales.ValueEdit()).Style(style.Width(uikit.WidthWide), style.Padding(uikit.PopoverPadding), style.Gap(uikit.SpaceM))
 				problem := ui.NewSignal("")
 				try := func(fn func() error) func() {
 					return act(func() {
@@ -817,7 +815,7 @@ func (a *app) valueEditPopover(t *ui.Theme) {
 				in.AutoFocus()
 				in.SetTextSelection(0, len([]rune(v.text)))
 				if common := commonValues[v.path]; len(common) > 0 {
-					ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+					ui.Row().Style(style.Gap(uikit.SpaceXS)).Children(func() {
 						for _, text := range common {
 							uikit.CompactButton(text).OnClick(func() {
 								v.text = text
@@ -947,7 +945,7 @@ func (a *app) saveJSONEdit() error {
 	return nil
 }
 
-func (a *app) jsonEditModal(t *ui.Theme) {
+func (a *app) jsonEditModal() {
 	open := bindField(&a.jsonEdit.open)
 	uikit.Modal(open, locales.JsonEditTitle(), func() {
 		e := &a.jsonEdit

@@ -16,11 +16,11 @@ import (
 // renameModal is VS Code's rename box followed by its bulk-edit preview. The
 // preview is built from a snapshot of the library: unchecking a row is enough
 // to leave that byte alone when Apply runs.
-func (a *app) renameModal(t *ui.Theme) {
+func (a *app) renameModal() {
 	s := &a.variableRename
 	uikit.Modal(bindField(&s.open), locales.RenameVariable(), func() {
 		ui.Show(observeField(&s.preview).Get, func() {
-			a.bulkPreviewDialog(t, &s.bulkPreviewState, locales.RenameVariable(),
+			a.bulkPreviewDialog(&s.bulkPreviewState, locales.RenameVariable(),
 				locales.RenameVariableIn(s.target.Name, s.target.Scope.label()),
 				func() {
 					uikit.Hint(locales.VariableScopeExplanation())
@@ -61,7 +61,7 @@ func (a *app) renameModal(t *ui.Theme) {
 
 // referencesModal is the References view: one group per request or scope,
 // one group per field within it, with the matching line shown in place.
-func (a *app) referencesModal(t *ui.Theme) {
+func (a *app) referencesModal() {
 	c := ui.Current()
 	s := &a.variableRefs
 	height := c.Size()
@@ -99,7 +99,7 @@ func (a *app) referencesModal(t *ui.Theme) {
 							uikit.Meta(field).Style(style.SingleLine(true))
 						})
 					}
-					a.variableReferenceRow(t, i, m)
+					a.variableReferenceRow(i, m)
 				}
 			})
 			uikit.DialogFooter().Children(func() {
@@ -109,9 +109,9 @@ func (a *app) referencesModal(t *ui.Theme) {
 	})
 }
 
-func (a *app) variableReferenceRow(t *ui.Theme, i int, m variableMatch) {
+func (a *app) variableReferenceRow(i int, m variableMatch) {
 	open := func() { a.openVariableMatch(m) }
-	row := ui.Row().Key(fmt.Sprintf("variable-reference-%d", i)).Style(style.Height(uikit.HeightRow), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center),
+	row := ui.Row().Key(fmt.Sprintf("variable-reference-%d", i)).Style(style.Height(uikit.HeightRow), style.Width(style.Fill), style.Gap(uikit.SpaceM), style.Padding(0, uikit.SpaceM), style.Align(style.Center),
 		style.Hover(style.Background(uikit.WashHover)),
 		style.When(observeValue(func() bool { return i == a.variableRefs.current }).Get, style.Background(uikit.WashChosen), style.Hover(style.Background(uikit.WashChosen)))).Role(ui.RoleButton)
 	row.OnClick(act(open))

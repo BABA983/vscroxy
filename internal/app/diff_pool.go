@@ -61,11 +61,9 @@ func poolLabel(f flow) string {
 // diffPool compares any two captures kept in the pool. The pool survives
 // table selections and row changes until a new pool is started.
 func (a *app) diffPool(selected []flow) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	s := &a.analysis
 	pool := collectionValues(func() []flow { return a.poolFlows() })
-	ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+	ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
 		uikit.Meta(derive(func() string { return locales.DiffPoolCount(len(pool())) }).Get).Style(style.Grow(1))
 		uikit.SecondaryButton(locales.OpenInDiff()).OnClick(act(func() { a.openDiffTabPool() }))
 		uikit.Tip(uikit.SecondaryButton(locales.AddToDiffPool()).Disabled(derive(func() bool { return len(pool()) == diffPoolLimit }).Get), locales.DiffPoolLimit(diffPoolLimit)).
@@ -75,12 +73,12 @@ func (a *app) diffPool(selected []flow) {
 		}))
 	})
 	ui.Show(derive(func() bool { return len(pool()) < 2 }), func() {
-		uikit.Hint(locales.DiffPoolNeedsTwo()).Style(style.Padding(t.Space(uikit.SpaceXL)))
+		uikit.Hint(locales.DiffPoolNeedsTwo()).Style(style.Padding(uikit.SpaceXL))
 	}, func() {
-		ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+		ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
 			ui.For(pool, func(f flow) int { return f.id }, func(f flow) {
 				label := poolLabel(f)
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
+				ui.Row().Style(style.Gap(uikit.SpaceXS), style.Align(style.Center)).Children(func() {
 					uikit.Caption(label).Style(style.TextColor(uikit.P.MutedForeground))
 					uikit.RowIconButton(locales.RemoveFromPool(), locales.RemoveFromPool(), closeIcon).OnClick(act(func() {
 						s.pool = slices.DeleteFunc(s.pool, func(id int) bool { return id == f.id })
@@ -128,12 +126,12 @@ func (a *app) diffPool(selected []flow) {
 			return sig
 		}
 		left, right := side(&s.poolLeft, 0), side(&s.poolRight, 1)
-		ui.Column().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		ui.Column().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceXS)).Children(func() {
 			for _, row := range []struct {
 				label string
 				value *ui.Signal[string]
 			}{{locales.LeftSide(), left}, {locales.RightSide(), right}} {
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 					uikit.Meta(row.label).Style(style.Width(70))
 					uikit.SelectLabels(row.value, labels, optionLabel).Label(row.label).Style(style.Grow(1))
 				})

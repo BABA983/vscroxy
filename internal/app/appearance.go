@@ -140,7 +140,7 @@ func (a *app) settingsClosed() {
 
 // settingsPage is the Settings tab: the search field above the categories
 // and their content, as VS Code's settings editor.
-func (a *app) settingsPage(t *ui.Theme) {
+func (a *app) settingsPage() {
 	// Window keys, as the tab is front wherever the focus is: Find goes to
 	// the settings search, not the traffic search, and Close closes the tab.
 	// Window keys, as the tab is front wherever the focus is: Find goes to
@@ -149,7 +149,7 @@ func (a *app) settingsPage(t *ui.Theme) {
 	ui.Shortcut(ui.Cmd, ui.KeyF, act(func() { a.settingsFocusSearch++ }))
 	ui.Shortcut(ui.Cmd, ui.KeyW, act(a.closeSettings))
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Background(uikit.P.Background)).Label(locales.Settings()).Children(func() {
-		a.settingsContent(t, observeValue(func() bool { return !a.windowBehind }).Get, nil, true)
+		a.settingsContent(observeValue(func() bool { return !a.windowBehind }).Get, nil, true)
 	})
 	a.systemProxy.shown = !a.toolsOpen && a.settingsTab == 1
 }
@@ -211,7 +211,7 @@ func (a *app) settingsShape(query string) settingsShape {
 // front; search says whether the search bar is drawn here, as in the dialog,
 // or in the window's title bar. The editors it opens own their values and
 // persistence.
-func (a *app) settingsContent(t *ui.Theme, active func() bool, footer func(), search bool) {
+func (a *app) settingsContent(active func() bool, footer func(), search bool) {
 	// The window's Escape while a query shows clears it wherever the focus
 	// is on the Settings tab; with no query it is left to the rest.
 	ui.Shortcut(0, ui.KeyEscape, act(func() {
@@ -224,15 +224,15 @@ func (a *app) settingsContent(t *ui.Theme, active func() bool, footer func(), se
 		onModelChange(func() { query.Set(a.settingsQuery) })
 		ui.Watch(query.Get, func(value, _ string) { a.settingsQuery = value })
 		if search {
-			a.settingsSearchBar(t, query)
+			a.settingsSearchBar(query)
 		}
 		// The search results, a tool and a category are three shapes of one
 		// surface: the shape is made anew as the choice changes, while the
 		// search field above it keeps the focus.
 		ui.DynamicOn(derive(func() settingsShape { return a.settingsShape(query.Get()) }).Get, func(shape settingsShape) {
 			if shape.search {
-				ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Padding(0, t.Space(uikit.Space2XL))).Children(func() {
-					a.settingsSearchResults(t, query)
+				ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Padding(0, uikit.Space2XL)).Children(func() {
+					a.settingsSearchResults(query)
 				})
 				return
 			}
@@ -241,7 +241,7 @@ func (a *app) settingsContent(t *ui.Theme, active func() bool, footer func(), se
 					// Two groups in one list: what the app is set to, then the
 					// debugging tools that change traffic, as VS Code keeps its
 					// settings and its editors behind one gear.
-					uikit.Label(locales.Settings()).Style(s.Padding(t.Space(uikit.SpaceXS), uikit.PanelPadding))
+					uikit.Label(locales.Settings()).Style(s.Padding(uikit.SpaceXS, uikit.PanelPadding))
 					for _, item := range []struct {
 						id    string
 						icon  *ui.SVG
@@ -258,7 +258,7 @@ func (a *app) settingsContent(t *ui.Theme, active func() bool, footer func(), se
 					} {
 						uikit.SidebarItem(item.id, item.icon, item.label, observeValue(func() bool { return a.settingsChoice == item.id }).Get, active).Label(locales.SettingsCategory(item.label))
 					}
-					uikit.Label(locales.Tools()).Style(s.Padding(t.Space(uikit.SpaceL), uikit.PanelPadding, t.Space(uikit.SpaceXS), uikit.PanelPadding))
+					uikit.Label(locales.Tools()).Style(s.Padding(uikit.SpaceL, uikit.PanelPadding, uikit.SpaceXS, uikit.PanelPadding))
 					for _, page := range toolPages() {
 						uikit.SidebarItem(page.id, page.icon, page.label, observeValue(func() bool {
 							return a.settingsChoice == page.id || page.id == "rules" && a.settingsChoice == "scripts"
@@ -270,7 +270,7 @@ func (a *app) settingsContent(t *ui.Theme, active func() bool, footer func(), se
 					// on its own: no page scroll or padding around it.
 					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0)).Children(func() {
 						ui.Row().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Stretch)).Children(func() {
-							a.toolsPageContent(t, ui.Untrack(active))
+							a.toolsPageContent(ui.Untrack(active))
 						})
 						if footer != nil {
 							footer()
@@ -279,14 +279,14 @@ func (a *app) settingsContent(t *ui.Theme, active func() bool, footer func(), se
 					return
 				}
 				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0)).Children(func() {
-					bottom := t.Space(uikit.Space2XL)
+					bottom := uikit.Space2XL
 					if shape.tab == certificateSettingsTab {
 						// The certificates footer is fixed under the scroll: leave
 						// its height as content padding so the last client card can
 						// scroll clear of it.
 						bottom += 64
 					}
-					ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Padding(t.Space(uikit.SpaceXL), t.Space(uikit.Space2XL), bottom, t.Space(uikit.Space2XL))).Children(func() {
+					ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Padding(uikit.SpaceXL, uikit.Space2XL, bottom, uikit.Space2XL)).Children(func() {
 						// Leaving the system proxy panel ends its visit, so
 						// coming back reads the OS again as it did when every
 						// frame asked.
@@ -295,25 +295,25 @@ func (a *app) settingsContent(t *ui.Theme, active func() bool, footer func(), se
 						}
 						switch shape.tab {
 						case 0:
-							a.generalSettings(t)
+							a.generalSettings()
 						case 1:
-							a.proxySettings(t)
+							a.proxySettings()
 						case 2:
-							a.httpsSettings(t)
+							a.httpsSettings()
 						case 3:
-							a.appearanceSettings(t)
+							a.appearanceSettings()
 						case 4:
-							a.captureSettings(t)
+							a.captureSettings()
 						case 5:
-							a.deviceSettings(t)
+							a.deviceSettings()
 						case 6:
-							a.certificateSettings(t)
+							a.certificateSettings()
 						case 7:
-							a.agentsSettings(t)
+							a.agentsSettings()
 						}
 					})
 					if shape.tab == certificateSettingsTab {
-						a.certificateFooter(t)
+						a.certificateFooter()
 					}
 					// The dialog's actions belong to the page, not to the dialog:
 					// the categories run to the window's bottom edge beside them.

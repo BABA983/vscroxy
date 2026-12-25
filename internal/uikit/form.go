@@ -30,7 +30,5 @@ func FormRow[D, E ui.StringValue](label string, description D, errText E, contro
 // boxes. The groups of a page belong in one ui.Form, so their labels share a
 // column.
 func FormGroup(legend string, rows func()) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	return ui.Fieldset(legend, rows).Style(s.Margin(0), s.Padding(0, 0, t.Space(SpaceXL), 0), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 0, 1, 0))
+	return ui.Fieldset(legend, rows).Style(s.Margin(0), s.Padding(0, 0, SpaceXL, 0), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 0, 1, 0))
 }

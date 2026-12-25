@@ -81,7 +81,7 @@ type wsListEvent struct {
 	query string
 }
 
-func (a *app) socketModal(t *ui.Theme) {
+func (a *app) socketModal() {
 	c := ui.Current()
 	s := &a.socket
 	size := c.Size()
@@ -165,7 +165,7 @@ func (a *app) socketModal(t *ui.Theme) {
 				ui.Show(observeValue(func() bool { return s.problem != "" }).Get, func() {
 					uikit.Callout(uikit.CalloutDanger, observeField(&s.problem).Get, nil)
 				})
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 					uikit.Tip(uikit.SecondaryButton(locales.SendSavedMessages()).Disabled(derive(func() bool {
 						return state() != "Connected" || len(s.saved) == 0 || s.sendingAll || s.sending
 					}).Get), locales.SavedMessagesHelp()).OnClick(act(func() {
@@ -206,7 +206,7 @@ func (a *app) socketModal(t *ui.Theme) {
 				}).Get,
 
 					func() {
-						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+						ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
 							uikit.SelectLabels(bindField(&s.encoding), []string{"Text", "Hex", "Base64"}, optionLabel).Label(locales.WebsocketMessageEncoding()).Style(style.Width(110))
 							uikit.Input(bindField(&s.message)).Placeholder(locales.TextHexBytesOrPadded()).Label(locales.WebsocketMessage()).
 								Style(style.Grow(1), style.MinWidth(0), style.Font(uikit.FontMono))
@@ -251,7 +251,7 @@ func (a *app) socketModal(t *ui.Theme) {
 							_, events, _ := snapshot()
 							return wsStats(events)
 						}).Get, func(stats streamStats) { streamChart(stats, false) })
-						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true)).Children(func() {
+						ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true)).Children(func() {
 							uikit.Input(bindField(&s.query)).Placeholder(locales.SearchRetainedPayloadsAndEvents()).Label(locales.SearchSessionMessages()).
 								Style(style.Grow(1), style.MinWidth(uikit.WidthField))
 							uikit.SelectLabels(bindField(&s.direction), directions, optionLabel).Label(locales.SessionDirection()).Style(style.Width(100))
@@ -282,10 +282,10 @@ func (a *app) socketModal(t *ui.Theme) {
 								}
 								return out
 							})
-							ui.Row().Style(uikit.FillHeight(fillListHeight), style.Gap(t.Space(uikit.SpaceXL)), style.Align(style.Stretch)).Children(func() {
+							ui.Row().Style(uikit.FillHeight(fillListHeight), style.Gap(uikit.SpaceXL), style.Align(style.Stretch)).Children(func() {
 								ui.Box().Style(style.Width(280), style.MinWidth(0), style.Shrink(1), style.MinHeight(0)).Children(func() {
 									ui.Show(derive(func() bool { return len(shown()) == 0 }).Get, func() {
-										uikit.Hint(locales.NoMatchingWebSocketMessages()).Style(style.Padding(t.Space(uikit.SpaceM)))
+										uikit.Hint(locales.NoMatchingWebSocketMessages()).Style(style.Padding(uikit.SpaceM))
 									}, func() {
 										choice := following(func() int { return s.picked }, func(seq int) {
 											s.picked = seq

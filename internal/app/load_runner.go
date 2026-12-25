@@ -235,7 +235,7 @@ func loadRunnerReason(reason string) string {
 	}
 }
 
-func (a *app) loadRunnerModal(t *ui.Theme) {
+func (a *app) loadRunnerModal() {
 	c := ui.Current()
 	r := &a.loadRunner
 	open := bindField(&r.open)
@@ -250,12 +250,12 @@ func (a *app) loadRunnerModal(t *ui.Theme) {
 		ui.Column().Style(
 			s.Width(func() float32 { return min(820, size.Get().Width-100) }),
 			s.Height(func() float32 { return min(570, size.Get().Height-100) }),
-			s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			s.Gap(uikit.SpaceM)).Children(func() {
 			uikit.DialogTitle(locales.CollectionLoadTest())
 			uikit.Meta(locales.FixedConcurrentUsersClosedModel())
-			uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
-				ui.Row().Style(s.Gap(t.Space(uikit.SpaceL))).Children(func() {
-					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0), s.Gap(uikit.SpaceL)).Children(func() {
+				ui.Row().Style(s.Gap(uikit.SpaceL)).Children(func() {
+					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(uikit.SpaceXS)).Children(func() {
 						uikit.Label(locales.SavedCollection())
 						names := runnableCollections(a.requests)
 						if len(names) == 0 {
@@ -263,29 +263,29 @@ func (a *app) loadRunnerModal(t *ui.Theme) {
 						}
 						uikit.Select(collection, names).Label(locales.LoadCollection()).Style(s.Width(s.Fill)).Disabled(busy)
 					})
-					ui.Column().Style(s.Width(220), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+					ui.Column().Style(s.Width(220), s.Gap(uikit.SpaceXS)).Children(func() {
 						uikit.Label(locales.Environment())
 						names := append([]string{""}, a.envNames()...)
 						uikit.Select(environment, names).Label(locales.LoadEnvironment()).Style(s.Width(s.Fill)).Disabled(busy)
 					})
 				})
-				ui.Row().Style(s.Gap(t.Space(uikit.SpaceL)), s.Align(s.End)).Children(func() {
-					ui.Column().Style(s.Width(110), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+				ui.Row().Style(s.Gap(uikit.SpaceL), s.Align(s.End)).Children(func() {
+					ui.Column().Style(s.Width(110), s.Gap(uikit.SpaceXS)).Children(func() {
 						uikit.Label(locales.Users164())
 						uikit.Input(users).Label(locales.LoadUsers()).Style(s.Width(s.Fill)).Disabled(busy)
 					})
-					ui.Column().Style(s.Width(uikit.WidthField), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+					ui.Column().Style(s.Width(uikit.WidthField), s.Gap(uikit.SpaceXS)).Children(func() {
 						uikit.Label(locales.Duration1s10m())
 						uikit.Input(duration).Label(locales.LoadDuration()).Style(s.Width(s.Fill)).Disabled(busy)
 					})
 					uikit.Checkbox(stopOnFailure, locales.StopOnFailure()).Disabled(busy)
 				})
 				uikit.Meta(locales.Budget30SPerExecution())
-				ui.Column().Style(s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(uikit.RadiusControl)).Children(func() {
+				ui.Column().Style(s.Padding(uikit.SpaceL), s.Gap(uikit.SpaceM), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(uikit.RadiusControl)).Children(func() {
 					uikit.Label(locales.VolatileAggregatesExecutionTimeIn())
 					ui.DynamicOn(observeValue(func() runner.LoadMetrics { return r.report.Total }).Get, func(m runner.LoadMetrics) {
-						loadMetricRow(t, [][2]string{{"Completed", fmt.Sprint(m.Completed)}, {"Failed", fmt.Sprint(m.Failed)}, {"Skipped", fmt.Sprint(m.Skipped)}, {"Interrupted", fmt.Sprint(m.Interrupted)}, {"Executions/s", fmt.Sprintf("%.1f", m.RequestsPerSec)}})
-						loadMetricRow(t, [][2]string{{"Mean ms", fmt.Sprintf("%.2f", m.MeanMillis)}, {"P50 ms", fmt.Sprintf("%.2f", m.P50Millis)}, {"P95 ms", fmt.Sprintf("%.2f", m.P95Millis)}, {"P99 ms", fmt.Sprintf("%.2f", m.P99Millis)}, {"Max ms", fmt.Sprintf("%.2f", m.MaxMillis)}})
+						loadMetricRow([][2]string{{"Completed", fmt.Sprint(m.Completed)}, {"Failed", fmt.Sprint(m.Failed)}, {"Skipped", fmt.Sprint(m.Skipped)}, {"Interrupted", fmt.Sprint(m.Interrupted)}, {"Executions/s", fmt.Sprintf("%.1f", m.RequestsPerSec)}})
+						loadMetricRow([][2]string{{"Mean ms", fmt.Sprintf("%.2f", m.MeanMillis)}, {"P50 ms", fmt.Sprintf("%.2f", m.P50Millis)}, {"P95 ms", fmt.Sprintf("%.2f", m.P95Millis)}, {"P99 ms", fmt.Sprintf("%.2f", m.P99Millis)}, {"Max ms", fmt.Sprintf("%.2f", m.MaxMillis)}})
 					})
 				})
 				uikit.Prose(locales.RealRequestsMayHaveSide())
@@ -293,7 +293,7 @@ func (a *app) loadRunnerModal(t *ui.Theme) {
 			})
 			status := derive(func() string { return cmp.Or(r.status, locales.ReadyClosingKeepsLoad()) }).Get
 			uikit.Tip(uikit.Body(status).Style(s.TextColor(s.Palette.Text), s.SingleLine(true)), status)
-			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 				uikit.Meta(locales.CloseKeepsRunningQuitCancels()).Style(s.Grow(1))
 				uikit.SecondaryButton(locales.Close()).OnClick(func() { open.Set(false) })
 				uikit.SecondaryButton(locales.Stop()).Disabled(observeValue(func() bool { return !r.running || r.stopping }).Get).OnClick(act(a.stopLoadRunner))
@@ -305,10 +305,10 @@ func (a *app) loadRunnerModal(t *ui.Theme) {
 	})
 }
 
-func loadMetricRow(t *ui.Theme, metrics [][2]string) {
-	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+func loadMetricRow(metrics [][2]string) {
+	ui.Row().Style(s.Gap(uikit.SpaceM)).Children(func() {
 		for _, metric := range metrics {
-			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(uikit.SpaceXS)).Children(func() {
 				uikit.Meta(metric[0])
 				uikit.Heading(metric[1]).Style(s.FontFeatures("tnum"), s.SingleLine(true))
 			})

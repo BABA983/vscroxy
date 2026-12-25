@@ -407,7 +407,7 @@ func TestHARReviewFreezesHTTPRangesAndRechecksConsent(t *testing.T) {
 	tt := newTester(t, func() {
 		c := ui.Current()
 		c.SetTheme(uikit.Theme(false))
-		a.exportModal(c.Theme())
+		a.exportModal()
 	}, 960, 600)
 	click := func(label string) {
 		t.Helper()
@@ -488,7 +488,7 @@ func TestExportReviewOwnsCopyAndRequiresFreshConsent(t *testing.T) {
 	tt := newTester(t, func() {
 		c := ui.Current()
 		c.SetTheme(uikit.Theme(false))
-		a.exportModal(c.Theme())
+		a.exportModal()
 	}, 960, 600)
 	if err := tt.Click("I understand the scope and will review the exported file before sharing"); err != nil {
 		t.Fatal(err)

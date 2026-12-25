@@ -39,10 +39,8 @@ const activityMinBarWidth = 6
 // as they change; selected is the range, which the plot writes. changed runs
 // after pointer, keyboard and Clear edits.
 func ActivityStrip[L ui.StringValue](buckets func() []ActivityBucket, selected *ui.Signal[ActivityRange], latest L, compact bool, changed func()) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	last := String(latest)
-	strip := ui.Row().Style(s.Height(HeightTabs), s.NoShrink(true), s.Align(s.Center), s.Gap(t.Space(SpaceS)), s.Grow(1)).Label(locales.ActivityStrip())
+	strip := ui.Row().Style(s.Height(HeightTabs), s.NoShrink(true), s.Align(s.Center), s.Gap(SpaceS), s.Grow(1)).Label(locales.ActivityStrip())
 	strip.Children(func() {
 		plot := ui.Box().Key("plot").Style(s.Height(activityPlotHeight), s.Grow(1), s.MinWidth(activityPlotMinWidth)).Focusable().Role(ui.RoleGroup).Label(locales.ActivityTimeRange()).
 			Description(locales.ActivityDragHelp())

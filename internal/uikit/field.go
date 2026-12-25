@@ -52,13 +52,11 @@ var quietBorder = style.Of(
 // step, clamped to lo and hi, as MyGo's number input does without its
 // buttons. It is the protocol editors' number control.
 func NumberField(text *ui.Signal[string], value *ui.Signal[float64], lo, hi, step float64, unit, label, tip string, changed func()) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	invalid := func() bool { return numberInvalid(text.Get(), lo, hi) }
 	// The unit is the field's muted suffix, inside the same face: a settings
 	// column then sizes the whole control, not the text box plus whatever
 	// word follows it.
-	row := ui.Row().Style(style.Height(HeightControl), style.Align(style.Center), style.Gap(t.Space(SpaceXS)), style.Padding(0, Scaled(ControlPaddingX)))
+	row := ui.Row().Style(style.Height(HeightControl), style.Align(style.Center), style.Gap(SpaceXS), style.Padding(0, Scaled(ControlPaddingX)))
 	var in *ui.TextInputElement
 	row.Children(func() {
 		in = ui.TextInput(text)
@@ -168,10 +166,8 @@ func InputControl(value *ui.Signal[string]) *ui.TextInputElement {
 // text clear of the cell's dividers, so the table can outline the whole cell
 // on focus instead of drawing a box around the input.
 func GridInput(value *ui.Signal[string]) *ui.TextInputElement {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	in := ui.TextInputBase(value)
-	in.FocusRing(false).Style(style.Width(style.Fill), style.MinWidth(0), style.Height(HeightGridRow), style.FontSize(Scaled(TextSmall)), style.Padding(0, t.Space(GridCellPadding)), style.Overflow(style.Clip))
+	in.FocusRing(false).Style(style.Width(style.Fill), style.MinWidth(0), style.Height(HeightGridRow), style.FontSize(Scaled(TextSmall)), style.Padding(0, GridCellPadding), style.Overflow(style.Clip))
 	return in
 }
 
@@ -208,13 +204,11 @@ func coverBand(p *ui.Painter, r ui.Rect, band float32) {
 // face's, so callers add no face of their own. options is a slice, or a function, signal or memo of
 // one.
 func Combobox[V ui.ListValue[string]](value *ui.Signal[string], options V) *ui.TextInputElement {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	e := ui.Combobox(value, options)
 	// The arrow sits ControlPaddingX inside the end, and the text stops
 	// ControlPaddingX short of it, as an Input's stops at its inset: the
 	// border on that side is the room of both.
-	pad, arrow := Scaled(ControlPaddingX), t.Space(SpaceCompact)
+	pad, arrow := Scaled(ControlPaddingX), SpaceCompact
 	e.Style(style.Height(HeightControl), style.FontSize(Scaled(TextBody)),
 		style.Padding(0, 0, 0, pad), style.BorderWidth(0, pad+arrow+pad, 0, 0), quietBorder)
 	fieldFace(e.Element, false, func(p *ui.Painter, r ui.Rect) {
@@ -272,9 +266,7 @@ func PaneSearchFieldInput(value *ui.Signal[string], label, placeholder string) (
 }
 
 func searchField(value *ui.Signal[string], label, placeholder string, height float32) (ui.Element, ui.Element) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	field := ui.Row().Style(style.Height(height), style.Align(style.Center), style.Gap(t.Space(SpaceXS)), style.Padding(0, t.Space(SpaceM)))
+	field := ui.Row().Style(style.Height(height), style.Align(style.Center), style.Gap(SpaceXS), style.Padding(0, SpaceM))
 	var in ui.Element
 	field.Children(func() {
 		ui.Icon(searchIcon).Style(style.Width(IconInline), style.Height(IconInline), style.TextColor(style.Palette.TextMuted))
@@ -374,8 +366,6 @@ func Select[V ui.ListValue[string]](selected *ui.Signal[string], options V) ui.E
 // shares this trigger and popup, so they read alike. options is a slice, or a
 // function, signal or memo of one.
 func SelectLabels[V ui.ListValue[string]](selected *ui.Signal[string], options V, label func(string) string) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	sel := ui.SelectBase(selected)
 	trigger := selectTrigger(sel.Trigger, false).Style(style.Justify(style.SpaceBetween), style.TextColor(style.Palette.Text))
 	trigger.Children(func() {
@@ -385,14 +375,14 @@ func SelectLabels[V ui.ListValue[string]](selected *ui.Signal[string], options V
 	sel.Popup(func(panel ui.Element) {
 		// MyGo's popover helper attaches a Select panel flush to its
 		// trigger. Select and Menu poppers keep sideOffset 4.
-		panel.Style(style.Margin(t.Space(SpaceXS), 0, 0, 0), style.Padding(t.Space(SpaceXS)))
+		panel.Style(style.Margin(SpaceXS, 0, 0, 0), style.Padding(SpaceXS))
 		popoverFace(panel)
 		ui.For(options, func(option string) string { return option }, func(option string) {
 			// Menu item: one 7% wash while highlighted, the chosen option
 			// marked with a check in the same ink.
 			name := label(option)
-			item := sel.Item(option).Style(style.Direction(style.Horizontal), style.Height(MenuRowHeight), style.Padding(0, t.Space(SpaceM)),
-				style.Radius(RadiusInner), style.Align(style.Center), style.Gap(t.Space(SpaceS)),
+			item := sel.Item(option).Style(style.Direction(style.Horizontal), style.Height(MenuRowHeight), style.Padding(0, SpaceM),
+				style.Radius(RadiusInner), style.Align(style.Center), style.Gap(SpaceS),
 				style.Focused(style.Background(P.Accent), style.TextColor(style.Palette.Text)))
 			item.Children(func() {
 				ui.Text(name).Style(style.FontSize(Scaled(TextSmall)), style.SingleLine(true), style.Grow(1), style.MinWidth(0))
@@ -411,12 +401,10 @@ func SelectLabels[V ui.ListValue[string]](selected *ui.Signal[string], options V
 // draws its glyph (nil for none), and first is the grouped option's
 // value. The trigger shows the chosen option's icon and label.
 func SelectTyped[V ui.ListValue[string]](selected *ui.Signal[string], options V, header, first string, label func(string) string, icon func(string) *ui.SVG) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	sel := ui.SelectBase(selected)
 	trigger := selectTrigger(sel.Trigger, false).Style(style.Justify(style.SpaceBetween), style.TextColor(style.Palette.Text))
 	trigger.Children(func() {
-		ui.Row().Style(style.Gap(t.Space(SpaceS)), style.Align(style.Center), style.MinWidth(0)).Children(func() {
+		ui.Row().Style(style.Gap(SpaceS), style.Align(style.Center), style.MinWidth(0)).Children(func() {
 			ui.DynamicOn(ui.NewMemo(func() string { return selected.Get() }).Get, func(value string) {
 				if ic := icon(value); ic != nil {
 					ui.Icon(ic).Style(style.Width(IconInline), style.Height(IconInline), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
@@ -427,17 +415,17 @@ func SelectTyped[V ui.ListValue[string]](selected *ui.Signal[string], options V,
 		chevron()
 	})
 	sel.Popup(func(panel ui.Element) {
-		panel.Style(style.Margin(t.Space(SpaceXS), 0, 0, 0), style.Padding(t.Space(SpaceXS)))
+		panel.Style(style.Margin(SpaceXS, 0, 0, 0), style.Padding(SpaceXS))
 		popoverFace(panel)
 		if header != "" {
-			ui.Row().Style(style.Height(HeightRow), style.Padding(0, t.Space(SpaceM)), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(style.Height(HeightRow), style.Padding(0, SpaceM), style.Align(style.Center)).Children(func() {
 				ui.Text(header).Style(style.FontSize(Scaled(TextSmall)), style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
 			})
 		}
 		ui.For(options, func(option string) string { return option }, func(option string) {
 			name := label(option)
-			item := sel.Item(option).Style(style.Direction(style.Horizontal), style.Height(MenuRowHeight), style.Padding(0, t.Space(SpaceM)),
-				style.Radius(RadiusInner), style.Align(style.Center), style.Gap(t.Space(SpaceS)),
+			item := sel.Item(option).Style(style.Direction(style.Horizontal), style.Height(MenuRowHeight), style.Padding(0, SpaceM),
+				style.Radius(RadiusInner), style.Align(style.Center), style.Gap(SpaceS),
 				style.Focused(style.Background(P.Accent), style.TextColor(style.Palette.Text)))
 			item.Children(func() {
 				if ic := icon(option); ic != nil {
@@ -450,7 +438,7 @@ func SelectTyped[V ui.ListValue[string]](selected *ui.Signal[string], options V,
 			})
 			if header != "" && option == first {
 				ui.Box().Style(style.Width(style.Fill), style.Height(HairlineWidth),
-					style.Margin(t.Space(SpaceXS), t.Space(SpaceS)), style.Background(style.Palette.Border))
+					style.Margin(SpaceXS, SpaceS), style.Background(style.Palette.Border))
 			}
 		})
 	})
@@ -469,9 +457,7 @@ func selectTrigger(b ui.Element, _ bool) ui.Element {
 
 // chevron draws the arrow of a control that opens something below it.
 func chevron() {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	ui.Box().Style(style.Width(t.Space(SpaceCompact)), style.Height(t.Space(SpaceCompact)), style.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
+	ui.Box().Style(style.Width(SpaceCompact), style.Height(SpaceCompact), style.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
 		drawChevron(p, r)
 	})
 }

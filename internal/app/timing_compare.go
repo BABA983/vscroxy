@@ -15,7 +15,7 @@ import (
 	"github.com/egoist/mygo/ui/chart"
 )
 
-func serverTiming(t *ui.Theme, headers, trailers http.Header) {
+func serverTiming(headers, trailers http.Header) {
 	metrics, limited := inspect.ServerTiming(headers, trailers)
 	if len(metrics) == 0 {
 		return
@@ -28,7 +28,7 @@ func serverTiming(t *ui.Theme, headers, trailers http.Header) {
 	uikit.BodyStrong(locales.TimingServer())
 	uikit.Meta(locales.TimingServerNote())
 	for _, m := range metrics {
-		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(uikit.SpaceM)).Children(func() {
 			uikit.Small(m.Name).Style(s.Width(timingTabLabelWidth), s.SingleLine(true))
 			ui.Box().Style(s.Grow(1), s.Height(uikit.DotSize)).Draw(func(p *ui.Painter, r ui.Rect) {
 				if m.Duration > 0 {
@@ -141,7 +141,7 @@ func timingMedian(history []timingSample, name string) time.Duration {
 	return inspect.Median(values)
 }
 
-func timingComparison(t *ui.Theme, flows []flow, f flow) {
+func timingComparison(flows []flow, f flow) {
 	history := timingHistory(flows, f)
 	if len(history) < 3 {
 		if comparableTrace(&f) {
@@ -153,7 +153,7 @@ func timingComparison(t *ui.Theme, flows []flow, f flow) {
 	selected := ui.NewSignal("")
 	var chartPanel ui.Element
 	ui.Divider()
-	timingDiagnosis(t, samples, func(name string) {
+	timingDiagnosis(samples, func(name string) {
 		selected.Set(name)
 		chartPanel.ScrollIntoView(ui.ScrollIntoViewOptions{NearestContainer: true})
 	})
@@ -173,7 +173,7 @@ func timingComparison(t *ui.Theme, flows []flow, f flow) {
 				delta, ink = "−"+uikit.FormatTiming(median-now, true), s.Palette.Success
 			}
 		}
-		line := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceXS)), s.Padding(0, t.Space(uikit.SpaceXS)))
+		line := ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(uikit.SpaceXS), s.Padding(0, uikit.SpaceXS))
 		if now >= 0 {
 			line.Style(s.MinHeight(uikit.HeightRow), s.Radius(uikit.RadiusControl), s.Cursor(s.CursorPointer), s.Hover(s.Background(uikit.WashHover))).OnClick(func() { selected.Set(name) })
 			ui.Effect(func() {
@@ -219,15 +219,15 @@ func timingComparison(t *ui.Theme, flows []flow, f flow) {
 			row(phase.Name, timingPhaseName(phase.Name), time.Duration(phase.DurationNS), median)
 		}
 	}
-	chartPanel = ui.Box().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceXS)), s.NoShrink(true))
+	chartPanel = ui.Box().Style(s.Width(s.Fill), s.Gap(uikit.SpaceXS), s.NoShrink(true))
 	chartPanel.Children(func() {
 		ui.DynamicOn(selected.Get, func(name string) {
-			timingTrend(t, samples, name, timingMedian(history, name))
+			timingTrend(samples, name, timingMedian(history, name))
 		})
 	})
 }
 
-func timingTrend(t *ui.Theme, samples []timingSample, name string, median time.Duration) {
+func timingTrend(samples []timingSample, name string, median time.Duration) {
 	label := locales.Total()
 	if name != "" {
 		label = timingPhaseName(name)
@@ -247,7 +247,7 @@ func timingTrend(t *ui.Theme, samples []timingSample, name string, median time.D
 		ys[i] /= scale
 	}
 	hot := ui.NewSignal(n - 1)
-	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceS)), s.Wrap(true)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(uikit.SpaceS), s.Wrap(true)).Children(func() {
 		uikit.BodyStrong(locales.TimingTrend() + " · " + label)
 		ui.Spacer()
 		ui.DynamicOn(hot.Get, func(i int) {
@@ -316,7 +316,7 @@ func timingTrend(t *ui.Theme, samples []timingSample, name string, median time.D
 			})
 		}
 	})
-	ui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(uikit.SpaceS)).Children(func() {
 		uikit.Meta(locales.TimingMedian() + "  " + uikit.FormatTiming(median, true))
 		ui.Spacer()
 		uikit.Meta(locales.ReportPeak() + "  " + uikit.FormatTiming(peak, true))

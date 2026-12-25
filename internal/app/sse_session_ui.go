@@ -42,7 +42,7 @@ func (a *app) openSSE() {
 	s.open = true
 }
 
-func (a *app) sseModal(t *ui.Theme) {
+func (a *app) sseModal() {
 	c := ui.Current()
 	s := &a.sse
 	size := c.Size()
@@ -89,7 +89,7 @@ func (a *app) sseModal(t *ui.Theme) {
 	uikit.Modal(open, locales.SseSessionTitle(), func() {
 		uikit.DialogColumn(uikit.DialogLarge).
 			Style(style.Height(func() float32 { return size.Get().Height - 100 })).Children(func() {
-			ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(uikit.SpaceM)).Children(func() {
 				uikit.DialogTitle(locales.SseSessionTitle())
 				ui.DynamicOn(derive(state).Get, func(st string) {
 					uikit.StatusPill(stateLabel(st), stateInk(st))
@@ -100,13 +100,13 @@ func (a *app) sseModal(t *ui.Theme) {
 			// The connection form is fixed above the stream: its URL, headers
 			// and search stay in reach while the event list and payload take
 			// the room the window has.
-			ui.Column().Style(style.NoShrink(true), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			ui.Column().Style(style.NoShrink(true), style.Gap(uikit.SpaceM)).Children(func() {
 				// The intro is prose: it takes the dialog's width and wraps
 				// there, so a long sentence never widens the panel.
 				ui.Row().Style(style.Width(style.Fill)).Children(func() {
 					uikit.Hint(locales.GetEventStreamsThroughThe()).Style(style.Grow(1), style.MinWidth(0))
 				})
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
 					uikit.Input(bindField(&s.url)).Placeholder("https://api.example.com/events").Label(locales.SseUrl()).
 						Style(style.Grow(1), style.MinWidth(0), style.Font(uikit.FontMono)).
 						Disabled(derive(func() bool { _, f, _, _ := snapshot(); return !f }).Get)
@@ -136,7 +136,7 @@ func (a *app) sseModal(t *ui.Theme) {
 				ui.Show(observeValue(func() bool { return s.problem != "" }).Get, func() {
 					uikit.Callout(uikit.CalloutDanger, observeField(&s.problem).Get, nil)
 				})
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
 					uikit.Input(bindField(&s.query)).Placeholder(locales.SearchTypeIdPayloadAnd()).Label(locales.SearchSseEvents()).
 						Style(style.Grow(1), style.MinWidth(0))
 					uikit.Tip(uikit.Meta(derive(func() string {
@@ -154,7 +154,7 @@ func (a *app) sseModal(t *ui.Theme) {
 				_, _, events, _ := snapshot()
 				return sseStats(events)
 			}).Get, func(stats streamStats) { streamChart(stats, true) })
-			ui.Row().Style(style.Grow(1), style.MinHeight(84), style.Gap(t.Space(uikit.SpaceXL)), style.Align(style.Stretch)).Children(func() {
+			ui.Row().Style(style.Grow(1), style.MinHeight(84), style.Gap(uikit.SpaceXL), style.Align(style.Stretch)).Children(func() {
 				shown := collectionValues(func() []sseListEvent {
 					_, _, events, _ := snapshot()
 					matches, _ := filterSSESessionEvents(a, s, events, s.query)
@@ -164,7 +164,7 @@ func (a *app) sseModal(t *ui.Theme) {
 					}
 					return out
 				})
-				uikit.Panel().Style(style.Width(280), style.MinWidth(0), style.Shrink(1), style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM))).Children(func() {
+				uikit.Panel().Style(style.Width(280), style.MinWidth(0), style.Shrink(1), style.Grow(1), style.MinHeight(0), style.Padding(uikit.SpaceM)).Children(func() {
 					ui.Show(derive(func() bool { return len(shown()) == 0 }).Get, func() {
 						uikit.Hint(locales.NoMatchingEventsYet())
 					}, func() {
@@ -196,8 +196,8 @@ func (a *app) sseModal(t *ui.Theme) {
 						list.Select(choice).RowLabel(func(e sseListEvent) string { return locales.SseEventLabel(e.seq) })
 					})
 				})
-				uikit.Panel().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM))).Children(func() {
-					ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				uikit.Panel().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(uikit.SpaceM)).Children(func() {
+					ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Gap(uikit.SpaceM)).Children(func() {
 						// The pane is remade when the picked event leaves the
 						// retained tail too, so its reader goes with it rather
 						// than keeping a payload the session dropped.
@@ -218,7 +218,7 @@ func (a *app) sseModal(t *ui.Theme) {
 								text := e.detail
 								if e.detail == "" {
 									text = e.data
-									ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+									ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(uikit.SpaceM)).Children(func() {
 										uikit.Meta(locales.TypeAndID(clamp(e.eventType, 80), clamp(e.id, 80))).Style(style.Grow(1), style.MinWidth(0))
 										uikit.IconButton(locales.CopyEventId(), locales.CopyEventId(), copyIcon).OnClick(func() {
 											ui.Current().WriteClipboard(e.id)

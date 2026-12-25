@@ -21,7 +21,7 @@ import (
 // and Postman draw theirs: the sidebar switch at its start, the search in the
 // middle, and at its end the screen's layout and the gear. Live state
 // (the proxy, the tools that are on, notifications) is the footer's.
-func (a *app) shell(t *ui.Theme) {
+func (a *app) shell() {
 	c := ui.Current()
 	bar := c.TitleBar()
 	// The bar is the shell's own surface. On macOS the window's root is clear
@@ -30,15 +30,15 @@ func (a *app) shell(t *ui.Theme) {
 	ui.Row().Style(style.Height(func() float32 { return max(bar.Get().Height, uikit.HeightBar) }), style.Background(uikit.P.Window), style.Align(style.Center)).DragWindow().Children(func() {
 		// The two ends share the room left by the search equally, so the
 		// search sits on the window's center line, not between the groups.
-		a.barLeading(t)
-		a.commandButton(t)
+		a.barLeading()
+		a.commandButton()
 		end := func() float32 {
 			if right := bar.Get().Right; right > 0 {
-				return right + t.Space(uikit.SpaceM)
+				return right + uikit.SpaceM
 			}
-			return t.Space(uikit.SpaceL)
+			return uikit.SpaceL
 		}
-		ui.Row().Style(style.Grow(1), style.Basis(0), style.Justify(style.End), style.Gap(t.Space(uikit.SpaceHair)), style.Align(style.Center), style.PaddingEnd(end)).Children(func() {
+		ui.Row().Style(style.Grow(1), style.Basis(0), style.Justify(style.End), style.Gap(uikit.SpaceHair), style.Align(style.Center), style.PaddingEnd(end)).Children(func() {
 			// The layout switches pair across the bar: the sidebar's at the
 			// start, the request workspace's third column and the screen's
 			// split here, as VS Code keeps them.
@@ -56,16 +56,16 @@ func (a *app) shell(t *ui.Theme) {
 // barLeading is the title bar's start: the sidebar switch, past any window
 // controls on the left. It sits beside the window's controls, where macOS apps
 // keep it, rather than at the far end of the bar with the tools.
-func (a *app) barLeading(t *ui.Theme) {
+func (a *app) barLeading() {
 	c := ui.Current()
 	bar := c.TitleBar()
 	start := func() float32 {
 		if left := bar.Get().Left; left > 0 {
-			return left + t.Space(uikit.SpaceM)
+			return left + uikit.SpaceM
 		}
-		return t.Space(uikit.SpaceL)
+		return uikit.SpaceL
 	}
-	ui.Row().Style(style.Grow(1), style.Basis(0), style.Height(func() float32 { return max(bar.Get().Height, uikit.HeightBar) }), style.PaddingStart(start), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).
+	ui.Row().Style(style.Grow(1), style.Basis(0), style.Height(func() float32 { return max(bar.Get().Height, uikit.HeightBar) }), style.PaddingStart(start), style.Gap(uikit.SpaceXS), style.Align(style.Center)).
 		DragWindow().Children(func() {
 		a.sidebarToggle()
 	})
@@ -74,10 +74,10 @@ func (a *app) barLeading(t *ui.Theme) {
 // commandButton is the title bar's way to every command, request and flow:
 // a field-shaped button in the middle of the bar, as Postman's search is,
 // that opens the palette. It gives way before the tools do.
-func (a *app) commandButton(t *ui.Theme) {
+func (a *app) commandButton() {
 	p := &uikit.P
 	b := uikit.ChipButton(locales.Commands2(), locales.SearchEveryActionCtrlCmd()).
-		Style(style.Width(320), style.Shrink(1), style.MinWidth(t.Space(uikit.SpaceXXL)*3), style.Gap(t.Space(uikit.SpaceS)),
+		Style(style.Width(320), style.Shrink(1), style.MinWidth(uikit.SpaceXXL*3), style.Gap(uikit.SpaceS),
 			style.Background(p.Background), style.Shadow(style.BoxShadow{Spread: uikit.HairlineWidth, Color: p.Border, Inset: true}),
 			style.Hover(style.Background(p.MutedHover)))
 	b.Children(func() {
@@ -180,7 +180,7 @@ func (a *app) layoutToggle() {
 // device access are details a reader asks for, so they wait in a hover card
 // instead of taking the footer's width. Listening is never presented as proof
 // of HTTPS inspection, and a stopped proxy has no green dot to mistake for one.
-func (a *app) proxyIndicator(t *ui.Theme) {
+func (a *app) proxyIndicator() {
 	// The lamp follows capture as it starts, stops and pauses: its word, dot
 	// and menu are made anew as that state changes, never on a tick.
 	state := func() string {
@@ -193,12 +193,12 @@ func (a *app) proxyIndicator(t *ui.Theme) {
 		return "stopped"
 	}
 	ui.DynamicOn(derive(state).Get, func(state string) {
-		a.proxyIndicatorNow(t, state)
+		a.proxyIndicatorNow(state)
 	})
 }
 
 // proxyIndicatorNow draws the lamp in one of its states.
-func (a *app) proxyIndicatorNow(t *ui.Theme, stateName string) {
+func (a *app) proxyIndicatorNow(stateName string) {
 	pal := &uikit.P
 	running := stateName != "stopped"
 	// Red is a signal, not a resting state: a stopped capture keeps a muted
@@ -230,8 +230,8 @@ func (a *app) proxyIndicatorNow(t *ui.Theme, stateName string) {
 			OnClick(func() { a.runAction("capture.recording") })
 	}
 	b := uikit.ToolbarButton(locales.ProxyStatus(), "", false).
-		Style(style.Height(uikit.HeightControlSmall), style.Padding(0, t.Space(uikit.SpaceCompact)),
-			style.Gap(t.Space(uikit.SpaceS)), style.Radius(uikit.RadiusInner), style.FontSize(uikit.Scaled(uikit.TextSmall)),
+		Style(style.Height(uikit.HeightControlSmall), style.Padding(0, uikit.SpaceCompact),
+			style.Gap(uikit.SpaceS), style.Radius(uikit.RadiusInner), style.FontSize(uikit.Scaled(uikit.TextSmall)),
 			style.TextColor(style.Palette.TextMuted))
 	card := uikit.HoverCard{Title: state, Meta: locales.ProxyTipOff()}
 	if running {
@@ -266,7 +266,7 @@ func (a *app) proxyIndicatorNow(t *ui.Theme, stateName string) {
 				items = append(items, pick(global, "capture.recording"))
 			}
 		}
-		proxy, _ := a.systemProxyStatus(t)
+		proxy, _ := a.systemProxyStatus()
 		https := locales.CaptureHttpsUnseen()
 		if a.decryptedHTTPS() {
 			https = locales.CaptureHttpsSeen()
@@ -367,30 +367,30 @@ func (a *app) networkTools() []action {
 // are on -- and at its end what the current screen counts, with the
 // notifications. Commands on one screen's list live in that screen's
 // toolbar, not here.
-func (a *app) footer(t *ui.Theme) {
+func (a *app) footer() {
 	p := &uikit.P
 	// The footer has no window controls, so both ends keep SpaceL whatever
 	// the title bar reports: its first item shares the sidebar's column and
 	// its last stays clear of the window edge.
-	ui.Row().Style(style.Height(uikit.HeightFooter), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Background(p.Window)).Children(func() {
-		ui.Row().Style(style.NoShrink(true), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
-			a.proxyIndicator(t)
+	ui.Row().Style(style.Height(uikit.HeightFooter), style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center), style.Background(p.Window)).Children(func() {
+		ui.Row().Style(style.NoShrink(true), style.Gap(uikit.SpaceXS), style.Align(style.Center)).Children(func() {
+			a.proxyIndicator()
 		})
 		// The tools that are on follow the window, not one screen: a
 		// breakpoint or a throttle is on everywhere.
-		a.footerTools(t)
+		a.footerTools()
 		tab := a.bottomPanel().tab
 		uikit.FooterButton(locales.Console(), locales.ToggleConsoleTip(), func() bool { return tab.Get() == bottomConsole }).
 			OnClick(a.toggleConsole)
 		ui.Spacer()
 		// A Window progress task takes its place in the status bar, before
 		// the counts, so its Cancel stays reachable.
-		a.progressStatus(t)
+		a.progressStatus()
 		ui.Show(observeValue(func() bool { return len(a.flows) > 0 }).Get, func() {
 			traffic := uikit.Small(derive(a.footerTrafficText).Get).Style(style.TextColor(style.Palette.TextMuted), style.FontFeatures("tnum"), style.SingleLine(true))
 			uikit.Tip(traffic, derive(a.footerTrafficTip).Get)
 		})
-		ui.Row().Style(style.Shrink(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Shrink(1), style.MinWidth(0), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			ui.Show(derive(func() bool { return a.footerCountsText() != "" }).Get, func() {
 				counts := uikit.Small(derive(a.footerCountsText).Get).Style(style.TextColor(style.Palette.TextMuted), style.FontFeatures("tnum"), style.SingleLine(true))
 				uikit.Tip(counts, derive(a.footerCountsTip).Get)
@@ -404,7 +404,7 @@ func (a *app) footer(t *ui.Theme) {
 					Style(style.FontFeatures("tnum"), style.TextColor(style.Palette.Warning), style.SingleLine(true))
 			})
 		})
-		a.notificationButton(t)
+		a.notificationButton()
 	})
 }
 
@@ -651,9 +651,9 @@ func (a *app) footerChips() []footerChip {
 		hosts.open = func() { a.profiles.menuOpen = !a.profiles.menuOpen }
 		hosts.panel = func(anchor ui.Element) {
 			ui.PopoverBase(anchor, bindField(&a.profiles.menuOpen), func(panel ui.Element) {
-				uikit.PopoverPanel(panel).Style(style.Width(320), style.Padding(ui.Untrack(ui.Current().Theme).Space(uikit.SpaceM)), style.Gap(ui.Untrack(ui.Current().Theme).Space(uikit.SpaceXS)),
-					style.Margin(ui.Untrack(ui.Current().Theme).Space(uikit.SpaceS), 0, 0, 0))
-				a.hostsMenu(ui.Untrack(ui.Current().Theme))
+				uikit.PopoverPanel(panel).Style(style.Width(320), style.Padding(uikit.SpaceM), style.Gap(uikit.SpaceXS),
+					style.Margin(uikit.SpaceS, 0, 0, 0))
+				a.hostsMenu()
 			})
 		}
 		chips = append(chips, hosts)
@@ -675,7 +675,7 @@ func (a *app) footerChips() []footerChip {
 // footerTools draws the tools that are on at the footer's end. A chip that
 // does not fit folds into a count, which opens the same chips as a menu: the
 // bar never scrolls sideways or hides what is on behind a fade.
-func (a *app) footerTools(t *ui.Theme) {
+func (a *app) footerTools() {
 	// The tools that are on change as the reader turns them on and off; the
 	// strip is made anew when the set does, never on a clock tick.
 	key := derive(func() string {
@@ -693,18 +693,18 @@ func (a *app) footerTools(t *ui.Theme) {
 	})
 
 	ui.DynamicOn(key.Get, func(string) {
-		a.footerToolsNow(t)
+		a.footerToolsNow()
 	})
 }
 
 // footerToolsNow draws the chips footerTools found in the room it has.
-func (a *app) footerToolsNow(t *ui.Theme) {
+func (a *app) footerToolsNow() {
 	chips := a.footerChips()
 	if len(chips) == 0 {
 		return
 	}
-	gap := t.Space(uikit.SpaceXS)
-	room := a.footerRoom(t)
+	gap := uikit.SpaceXS
+	room := a.footerRoom()
 	used, show := float32(0), len(chips)
 	for i, chip := range chips {
 		used += footerChipWidth(chip)
@@ -725,7 +725,7 @@ func (a *app) footerToolsNow(t *ui.Theme) {
 	}
 	ui.Row().Style(style.NoShrink(true), style.Gap(gap), style.Align(style.Center)).Children(func() {
 		for _, chip := range chips[:show] {
-			footerChipRow(t, chip)
+			footerChipRow(chip)
 		}
 		if rest := chips[show:]; len(rest) > 0 {
 			b := uikit.FooterButton(footerMoreLabel(len(rest)), locales.HiddenTools(), false)
@@ -744,8 +744,8 @@ func (a *app) footerToolsNow(t *ui.Theme) {
 
 // footerRoom is how much of the footer's end the tools may take: the window
 // less its padding, the actions at the start and the counts in the middle.
-func (a *app) footerRoom(t *ui.Theme) float32 {
-	padding, gap := 2*t.Space(uikit.SpaceL), t.Space(uikit.SpaceM)
+func (a *app) footerRoom() float32 {
+	padding, gap := 2*uikit.SpaceL, uikit.SpaceM
 	room := a.windowWidth - padding - 4*gap
 	room -= paneTextWidth(a.footerCountsText(), uikit.TextSmall, 400)
 	// The proxy state and its pause switch at the start, the notifications
@@ -757,14 +757,12 @@ func (a *app) footerRoom(t *ui.Theme) float32 {
 // footerChipWidth is how wide one tool chip is: its icon, its label, the
 // button that turns it off and the chip's own padding.
 func footerChipWidth(chip footerChip) float32 {
-	c := ui.Current()
-	return 2*ui.Untrack(c.Theme).Space(uikit.SpaceS) + uikit.IconInline + ui.Untrack(c.Theme).Space(uikit.SpaceXS) + paneTextWidth(chip.label, uikit.TextSmall, 400) + 20
+	return 2*uikit.SpaceS + uikit.IconInline + uikit.SpaceXS + paneTextWidth(chip.label, uikit.TextSmall, 400) + 20
 }
 
 // footerMoreWidth is how wide the count of folded tools is.
 func footerMoreWidth(n int) float32 {
-	c := ui.Current()
-	return paneTextWidth(footerMoreLabel(n), uikit.TextSmall, 400) + 2*ui.Untrack(c.Theme).Space(uikit.SpaceM)
+	return paneTextWidth(footerMoreLabel(n), uikit.TextSmall, 400) + 2*uikit.SpaceM
 }
 
 func footerMoreLabel(n int) string { return fmt.Sprintf("+%d", n) }
@@ -772,7 +770,7 @@ func footerMoreLabel(n int) string { return fmt.Sprintf("+%d", n) }
 // footerChipRow draws one tool that is on: its label opens the editor that
 // changes it, and the close button turns it off. The bar stays quiet until the
 // pointer reaches the chip.
-func footerChipRow(t *ui.Theme, chip footerChip) {
+func footerChipRow(chip footerChip) {
 	p := &uikit.P
 	ink := style.Palette.TextMuted
 	if chip.danger {
@@ -787,7 +785,7 @@ func footerChipRow(t *ui.Theme, chip footerChip) {
 		}
 		label := uikit.ToolbarButton(open, chip.tip, false, chip.keys...).
 			Style(style.Height(uikit.HeightControlSmall),
-				style.PaddingStart(t.Space(uikit.SpaceS)), style.PaddingEnd(t.Space(uikit.SpaceHair)), style.FontSize(uikit.Scaled(uikit.TextSmall))).
+				style.PaddingStart(uikit.SpaceS), style.PaddingEnd(uikit.SpaceHair), style.FontSize(uikit.Scaled(uikit.TextSmall))).
 			Children(func() {
 				ui.Icon(chip.icon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
 				uikit.Small(chip.label).Style(style.MaxWidth(260), style.SingleLine(true))

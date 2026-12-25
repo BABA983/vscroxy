@@ -18,7 +18,7 @@ func (a *app) trustListCard(title string, paths func() []string, empty string) u
 				ui.For(collectionValues(paths), func(dir string) string { return dir }, func(dir string) {
 					// One row per decision; a long path wraps instead of pushing
 					// the revoke action out of the panel.
-					ui.Row().Style(s.Width(s.Fill), s.Gap(uikit.Scaled(uikit.SpaceM)), s.Wrap(true), s.Align(s.Center)).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Gap(uikit.SpaceM), s.Wrap(true), s.Align(s.Center)).Children(func() {
 						uikit.Mono(dir).Selectable().Style(s.Grow(1), s.MinWidth(0))
 						uikit.CompactButton(locales.RevokeTrust()).OnClick(act(func() { a.revokeTrust(dir) }))
 					})
@@ -31,7 +31,7 @@ func (a *app) trustListCard(title string, paths func() []string, empty string) u
 // workspaceTrustModal is the list the Settings card and the palette command
 // open. Revoking an answer leaves the project undecided; its next script run
 // asks again.
-func (a *app) workspaceTrustModal(t *ui.Theme) {
+func (a *app) workspaceTrustModal() {
 	c := ui.Current()
 	height := c.Size()
 	uikit.Modal(bindField(&a.trustManageOpen), locales.WorkspaceTrust(), func() {
@@ -42,7 +42,7 @@ func (a *app) workspaceTrustModal(t *ui.Theme) {
 		uikit.DialogColumn(uikit.SettingsWidth).Style(s.Height(func() float32 { return min(panel, height.Get().Height-80) })).Children(func() {
 			uikit.DialogTitle(locales.WorkspaceTrust())
 			uikit.Hint(locales.WorkspaceTrustHint())
-			uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0), s.Gap(uikit.SpaceM)).Children(func() {
 				a.trustListCard(locales.TrustedProjects(), func() []string {
 					trusted, _ := a.trustLists()
 					return trusted

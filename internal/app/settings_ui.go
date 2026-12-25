@@ -122,7 +122,7 @@ func restartPendingWhen(pending func() bool) {
 	})
 }
 
-func (a *app) generalSettings(t *ui.Theme) {
+func (a *app) generalSettings() {
 	uikit.SettingsCardPage(locales.General(), locales.RulesConfigurationFilesAndHelp(), func() {
 		uikit.SettingsCard(locales.Language(), func() {
 			a.languageSettings()
@@ -163,8 +163,8 @@ func (a *app) generalSettings(t *ui.Theme) {
 		})
 		uikit.SettingsCard(locales.Collections(), func() {
 			a.settingBlock("general.projectFolder", locales.ProjectFolder(), func() ui.Element {
-				return ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+				return ui.Column().Style(style.Gap(uikit.SpaceXS)).Children(func() {
+					ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Align(style.Center)).Children(func() {
 						field := uikit.Input(bindField(&a.projectInput)).Placeholder(locales.Automatic())
 						// Leaving the field or pressing Enter applies what it holds,
 						// as Save used to; a value that is already applied is left
@@ -194,7 +194,7 @@ func (a *app) generalSettings(t *ui.Theme) {
 				})
 			}, locales.ReadRulesScriptsHostProfiles())
 			settingsCardRow(locales.BackUpAndShare(), func() ui.Element {
-				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				return ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
 					uikit.SecondaryButton(locales.Export()).OnClick(act(a.chooseConfigExport))
 					uikit.SecondaryButton(locales.ImportText()).OnClick(act(a.chooseConfigImport))
 				})
@@ -204,7 +204,7 @@ func (a *app) generalSettings(t *ui.Theme) {
 			a.settingBlock("general.trustedLinkHosts", locales.TrustedLinkHosts(), func() ui.Element {
 				hosts := slices.Clone(a.trustedLinkHosts)
 				slices.Sort(hosts)
-				return ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+				return ui.Column().Style(style.Gap(uikit.SpaceXS)).Children(func() {
 					if len(hosts) == 0 {
 						uikit.Hint(locales.NoTrustedLinkHosts())
 					}
@@ -224,12 +224,12 @@ func (a *app) generalSettings(t *ui.Theme) {
 				on := following(func() bool { return a.openAtLogin }, a.setOpenAtLogin)
 				return uikit.SettingsSwitch(on, locales.OpenVscroxyAtLogin())
 			}, locales.OpenVscroxyAtLoginHint())
-			a.cliSettingsRow(t)
+			a.cliSettingsRow()
 		})
 		uikit.SettingsCard(locales.Notifications(), func() {
 			a.settingBlock("general.dismissedNotices", locales.DismissedNotices(), func() ui.Element {
 				ids := slices.Clone(a.dismissedNotices)
-				return ui.Row().Style(style.Width(style.Fill), style.Wrap(true), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+				return ui.Row().Style(style.Width(style.Fill), style.Wrap(true), style.Align(style.Center), style.Gap(uikit.SpaceS)).Children(func() {
 					if len(ids) == 0 {
 						uikit.Hint(locales.NoDismissedNotices())
 					} else {
@@ -266,12 +266,12 @@ func (a *app) generalSettings(t *ui.Theme) {
 		})
 		uikit.SettingsCard(locales.AboutVscroxy(), func() {
 			settingsCardRow(locales.Version(), func() ui.Element {
-				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				return ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 					uikit.Meta(version.String())
 					uikit.SecondaryButton(locales.AboutVscroxy()).OnClick(act(a.openAbout))
 				})
 			}, locales.AboutLicenseLine())
-			a.dataFolderRow(t)
+			a.dataFolderRow()
 		})
 	})
 }
@@ -295,7 +295,7 @@ func (a *app) setOpenAtLogin(on bool) {
 
 // dataFolderRow shows the root every private file resolves against. The flag
 // and the environment are read at launch, so the path is read-only here.
-func (a *app) dataFolderRow(t *ui.Theme) ui.Element {
+func (a *app) dataFolderRow() ui.Element {
 	return settingsCardRow(locales.DataFolder(), func() ui.Element {
 		if a.dataDir == "" {
 			return uikit.Body(locales.Unknown()).Style(style.TextColor(style.Palette.Warning))
@@ -304,7 +304,7 @@ func (a *app) dataFolderRow(t *ui.Theme) ui.Element {
 	}, locales.DataFolderHint())
 }
 
-func (a *app) appearanceSettings(t *ui.Theme) {
+func (a *app) appearanceSettings() {
 	uikit.SettingsCardPage(locales.Appearance(), locales.HowVscroxyLooks(), func() {
 		uikit.SettingsCard(locales.Theme(), func() {
 			a.settingRow("appearance.theme", locales.Appearance(), func() ui.Element {
@@ -325,14 +325,14 @@ func (a *app) appearanceSettings(t *ui.Theme) {
 	})
 }
 
-func (a *app) proxySettings(t *ui.Theme) {
+func (a *app) proxySettings() {
 	uikit.SettingsCardPage(locales.Proxy(), locales.WhereVscroxyListensAndWhere(), func() {
 		uikit.SettingsCard(locales.Listener(), func() {
 			settingsCardRow(locales.Address(), func() ui.Element {
 				// The card outlives the proxy: the address it listens on, or
 				// the reason it has none, follows the listener each tick.
 				running := derive(func() bool { return a.srv != nil && a.srv.Running() }).Get
-				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				return ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
 					ui.Show(running, func() {
 						uikit.Mono(derive(func() string {
 							if a.srv != nil && a.srv.Running() {
@@ -346,8 +346,8 @@ func (a *app) proxySettings(t *ui.Theme) {
 				})
 			}, "")
 			a.settingBlock("proxy.port", locales.Port(), func() ui.Element {
-				return ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+				return ui.Column().Style(style.Gap(uikit.SpaceXS)).Children(func() {
+					ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Align(style.Center)).Children(func() {
 						uikit.Input(bindField(&a.proxyPortInput)).Placeholder(locales.Automatic()).Label(locales.ProxyPort()).
 							Style(style.Width(100)).Invalid(observeValue(func() bool { return a.proxyPortProblem != "" }).Get)
 						uikit.SecondaryButton(locales.SaveForNextLaunch()).OnClick(act(a.saveProxyPort))
@@ -359,18 +359,18 @@ func (a *app) proxySettings(t *ui.Theme) {
 				})
 			}, locales.BlankIsAutomaticPrefers7890())
 		})
-		a.systemProxySettings(t)
-		a.upstreamSettingsGroup(t)
-		a.socksSettings(t)
-		a.reverseProxySettings(t)
+		a.systemProxySettings()
+		a.upstreamSettingsGroup()
+		a.socksSettings()
+		a.reverseProxySettings()
 	})
 }
 
-func (a *app) captureSettings(t *ui.Theme) {
+func (a *app) captureSettings() {
 	// list is a field of a host or app list: its editor and how many it has.
 	list := func(label string, text func() string, count func(int) string, about string, open *bool) ui.Element {
 		return settingsCardRow(label, func() ui.Element {
-			return ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
+			return ui.Row().Style(style.Gap(uikit.SpaceL), style.Align(style.Center)).Children(func() {
 				uikit.SecondaryButton(label + "…").OnClick(act(func() { *open = true }))
 				uikit.Hint(derive(func() string {
 					if n := len(splitHosts(text())); n > 0 {
@@ -505,7 +505,7 @@ func (a *app) applyAllow() {
 	}
 }
 
-func (a *app) deviceSettings(t *ui.Theme) {
+func (a *app) deviceSettings() {
 	uikit.SettingsCardPage(locales.Devices(), locales.SendTrafficFromOtherDevices(), func() {
 		uikit.SettingsCard(locales.Access(), func() {
 			settingsCardRow(locales.OtherDevices(), func() ui.Element {

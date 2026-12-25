@@ -175,16 +175,15 @@ func TestDesignColorsMatchTheKit(t *testing.T) {
 }
 
 func TestDesignSizesMatchTheKit(t *testing.T) {
-	const grid = SpaceGrid
-	want := map[string]map[string]float64{
+	want := map[string]map[string]float32{
 		"type-sizes": {
 			"segment-fill": TextMeta - 1, "method-tag": MethodTagSize, "meta": TextMeta, "data": TextData, "small": TextSmall,
 			"body": TextBody, "palette-row": CommandPaletteRowSize, "title": TextTitle, "display": TextDisplay,
 		},
 		"line-heights": {"body": LineBody, "prose": LineProse, "title": LineTitle, "display": LineDisplay},
 		"space": {
-			"hair": SpaceHair * grid, "xs": SpaceXS * grid, "s": SpaceS * grid, "m": SpaceM * grid, "compact": SpaceCompact * grid,
-			"l": SpaceL * grid, "xl": SpaceXL * grid, "xxl": SpaceXXL * grid, "xl-2": Space2XL * grid, "xl-3": Space3XL * grid,
+			"hair": SpaceHair, "xs": SpaceXS, "s": SpaceS, "m": SpaceM, "compact": SpaceCompact,
+			"l": SpaceL, "xl": SpaceXL, "xxl": SpaceXXL, "xl-2": Space2XL, "xl-3": Space3XL,
 		},
 		"insets": {
 			"control": ControlPaddingX, "control-small": ControlPaddingXSmall, "panel": PanelPadding, "page-icon": PageIconInset, "popover": PopoverPadding,
@@ -208,9 +207,9 @@ func TestDesignSizesMatchTheKit(t *testing.T) {
 			"card": RadiusCard, "dialog": RadiusDialog, "round": RadiusRound,
 		},
 		"strokes": {
-			"hairline": HairlineWidth, "focus": float64(Theme(false).FocusRingWidth), "row-marker": rowMarkerWidth, "split": DividerWidth,
+			"hairline": HairlineWidth, "focus": Theme(false).FocusRingWidth, "row-marker": rowMarkerWidth, "split": DividerWidth,
 		},
-		"icons": {"mark": IconMark, "inline": IconInline, "large": IconLarge, "chevron": SpaceCompact * grid, "dot": DotSize},
+		"icons": {"mark": IconMark, "inline": IconInline, "large": IconLarge, "chevron": SpaceCompact, "dot": DotSize},
 	}
 	// What the drawings hold that no constant of the kit states.
 	drawnOnly := map[string]string{
@@ -241,7 +240,7 @@ func TestDesignSizesMatchTheKit(t *testing.T) {
 			got, err := strconv.ParseFloat(strings.TrimSuffix(raw, "px"), 64)
 			if err != nil {
 				t.Errorf("%s.%s: %v", group, name, err)
-			} else if math.Abs(got-size) > 0.0001 {
+			} else if math.Abs(got-float64(size)) > 0.0001 {
 				t.Errorf("%s.%s = %v, the kit uses %v", group, name, got, size)
 			}
 		}

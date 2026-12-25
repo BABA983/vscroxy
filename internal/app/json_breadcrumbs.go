@@ -124,7 +124,6 @@ func (a *app) jsonPathTrack(crumbs *jsonBreadcrumbs, key string, view *editor.St
 // path itself is tracked whether or not the bar draws, so the body menu and
 // Copy JSONPath keep working at the caret.
 func (a *app) jsonPathBar(crumbs *jsonBreadcrumbs, key string, view *editor.State, focus func(), provided jsonCrumbSource) {
-	c := ui.Current()
 	// The path follows the caret and the text; the bar is made again only
 	// when what it shows changes: the path, or the text its jumps point into.
 	var path jsonc.BreadcrumbPath
@@ -142,14 +141,13 @@ func (a *app) jsonPathBar(crumbs *jsonBreadcrumbs, key string, view *editor.Stat
 	// body first parses as JSON must not move the editor among its siblings
 	// and take the keyboard focus away from it.
 	bar := ui.Box().Key("json-path-bar")
-	t := ui.Untrack(c.Theme)
 	bar.Children(func() {
 		ui.DynamicOn(shown.Get, func(k barKey) {
 			if !k.show {
 				return
 			}
-			ui.Row().Label(locales.JsonBreadcrumbBar()).Role(ui.RoleNavigation).Style(s.Align(s.Center), s.Gap(t.Space(uikit.SpaceS)), s.Width(s.Fill), s.MinHeight(uikit.HeightControlSmall),
-				s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceS))).Children(func() {
+			ui.Row().Label(locales.JsonBreadcrumbBar()).Role(ui.RoleNavigation).Style(s.Align(s.Center), s.Gap(uikit.SpaceS), s.Width(s.Fill), s.MinHeight(uikit.HeightControlSmall),
+				s.Padding(0, uikit.SpaceL, uikit.SpaceS)).Children(func() {
 				for i, crumb := range path.Segments {
 					if i > 0 {
 						ui.Text("›").Style(s.TextColor(s.Palette.TextMuted), s.NoShrink(true))

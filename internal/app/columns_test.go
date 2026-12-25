@@ -213,7 +213,7 @@ func TestCaptureTableKeepsPathBesideCombinedMarks(t *testing.T) {
 	}
 	a.recount()
 	a.applyFilter()
-	tt := newTester(t, func() { a.trafficTableAt(ui.Current().Theme(), 420, nil) }, 420, 200)
+	tt := newTester(t, func() { a.trafficTableAt(420, nil) }, 420, 200)
 	tt.Frame()
 	step(tt)
 	path, ok := tt.Find(f.host + f.path)

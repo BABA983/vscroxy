@@ -421,7 +421,7 @@ type cliInstallOutcome struct {
 // when installed, or the Install button, and Uninstall beside it. A link the
 // deb or rpm owns says so and has no buttons; a package without the helper
 // says so and keeps Install disabled.
-func (a *app) cliSettingsRow(t *ui.Theme) {
+func (a *app) cliSettingsRow() {
 	s := a.cliToolState()
 	hint := locales.CommandLineToolHint()
 	if runtime.GOOS == "linux" {
@@ -432,7 +432,7 @@ func (a *app) cliSettingsRow(t *ui.Theme) {
 	}
 	present := observeValue(func() bool { return s.installed != "" })
 	settingsCardBlock(locales.CommandLineTool(), func() ui.Element {
-		return ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		return ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			// The path follows installing and removing the link.
 			uikit.Meta(derive(func() string {
 				installed := s.installed

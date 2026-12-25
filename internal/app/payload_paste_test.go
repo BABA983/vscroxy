@@ -189,7 +189,7 @@ func TestSavedMessagePasteKeepsLineEndings(t *testing.T) {
 			} else {
 				label = locales.GrpcMessagePayload()
 				d.grpcConfig.Messages = []string{"{}"}
-				view = func() { a.grpcSavedMessages(ui.Current().Theme(), d, d.grpcState()) }
+				view = func() { a.grpcSavedMessages(d, d.grpcState()) }
 				payload = func() string { return d.value().GRPC.Messages[0] }
 			}
 			tt := newTester(t, view, 1280, 800)

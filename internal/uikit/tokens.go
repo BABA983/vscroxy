@@ -7,15 +7,13 @@ import (
 	"math"
 
 	"github.com/egoist/mygo/style"
-	"github.com/egoist/mygo/ui"
 )
 
 // Shared metrics. Container geometry stays with each screen; these describe
 // controls, not a new layout for the shell or inspector.
 //
-// Units: heights, insets, widths and radii are points the kit fixes. Spacing
-// is the one exception: the Space names are multiples of the theme's grid,
-// read through t.Space, so a local theme can tighten a dense table.
+// Units: every number here is in points, spacing too, so a screen writes
+// Gap(SpaceM) and needs no theme to lay itself out.
 const (
 	// Sizes follow the text scale: 11/12/13/16/20 at the usual
 	// font size, with two weights (400 and 500). Monospace is only for wire
@@ -37,28 +35,32 @@ const (
 	LineTitle   = 24.0 / 16.0
 	LineDisplay = 28.0 / 20.0
 
-	// SpaceGrid is the default theme's grid in points, which every Space name
-	// multiplies. A local theme may tighten it, as a dense table does.
-	SpaceGrid = 4
+	// spaceGrid is the theme's spacing unit, which MyGo's own controls are
+	// laid out on. Screens use the names below.
+	spaceGrid = 4
 
-	// Spacing names, as multiples of the grid (4 points under the default
-	// theme). Screens use these names, never a bare number, so a gap means
-	// the same thing in every pane.
-	SpaceHair    = 0.5 // 2: a hairline between two marks
-	SpaceXS      = 1   // 4: an icon and its label, tabs in a row
-	SpaceS       = 1.5 // 6: inside a control, between a title and its meta
-	SpaceM       = 2   // 8: controls in one row
-	SpaceCompact = 2.5 // 10: a tip's and a toast's inner gap
-	SpaceL       = 3   // 12: a panel's padding and the gap inside a group
-	SpaceXL      = 4   // 16: between groups
-	SpaceXXL     = 5   // 20: a large group's gap
-	Space2XL     = 6   // 24: between sections
-	Space3XL     = 8   // 32: between the parts of a page
+	// Spacing names. Screens use these names, never a bare number, so a gap
+	// means the same thing in every pane. They are float32, as the style
+	// attributes take, so a local that adds two of them is one too.
+	SpaceHair    float32 = 2  // a hairline between two marks
+	SpaceXS      float32 = 4  // an icon and its label, tabs in a row
+	SpaceS       float32 = 6  // inside a control, between a title and its meta
+	SpaceM       float32 = 8  // controls in one row
+	SpaceCompact float32 = 10 // a tip's and a toast's inner gap
+	SpaceL       float32 = 12 // a panel's padding and the gap inside a group
+	SpaceXL      float32 = 16 // between groups
+	SpaceXXL     float32 = 20 // a large group's gap
+	Space2XL     float32 = 24 // between sections
+	Space3XL     float32 = 32 // between the parts of a page
 
 	// GridCellPadding is the room a key/value grid cell's content keeps from
 	// the dividers on each side. A screen that measures a column's content
 	// adds twice it to know the column's width.
 	GridCellPadding = SpaceM
+
+	// ScrollGutter is the width a standard scroll bar runs in. An area whose
+	// content would sit under the bar keeps this much at its end.
+	ScrollGutter = SpaceL
 
 	// Bar heights, as in Proxyman and Xcode: the title bar, a pane header or
 	// filter bar, and the one-row strip that holds a sidebar heading or the
@@ -120,8 +122,8 @@ const (
 	// A settings card row's padding: the horizontal inset controls and the
 	// card's edge share, and the vertical room that keeps a two-line title
 	// and description off the row's top and bottom edges.
-	CardPaddingX    = SpaceXL * SpaceGrid // 16
-	CardRowPaddingY = SpaceL * SpaceGrid  // 12
+	CardPaddingX    = SpaceXL
+	CardRowPaddingY = SpaceL
 	// Corners stay concentric: something nested in a padded container takes
 	// the container's radius less the padding, which is RadiusInner. The
 	// workspace stops at RadiusPanel. What floats takes one of three steps:
@@ -235,12 +237,6 @@ func (sh Shadow) Attr(extra ...style.BoxShadow) style.Attr {
 			Color: style.LightDark(layer.light, layer.dark)})
 	}
 	return style.Shadow(layers)
-}
-
-// Apply styles e with Attr. The colors follow the window's theme as it
-// paints, so dark is no longer read.
-func (sh Shadow) Apply(e ui.Element, dark bool) ui.Element {
-	return e.Style(sh.Attr())
 }
 
 // TextScale follows the desktop's text size, as the theme's own font size does:

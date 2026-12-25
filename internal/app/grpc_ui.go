@@ -264,7 +264,7 @@ func (a *app) grpcActions(d *requestDocument, editing bool) []action {
 	}
 }
 
-func (a *app) grpcEditor(t *ui.Theme, d *requestDocument) {
+func (a *app) grpcEditor(d *requestDocument) {
 	g := d.grpcState()
 	if !g.loaded {
 		g.loaded = true
@@ -280,7 +280,7 @@ func (a *app) grpcEditor(t *ui.Theme, d *requestDocument) {
 			locales.Message(), locales.Metadata(), locales.Auth(), locales.Schema2(), locales.Checks(), locales.Examples(),
 		}, width)
 		uikit.FillScroll(ui.ScrollView(), 0, func() {
-			ui.Column().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
+			ui.Column().Style(style.Padding(uikit.SpaceM, uikit.SpaceL)).Children(func() {
 				ui.Form(func() {
 					uikit.FormGroup(locales.Call(), func() {
 						uikit.FormRow(locales.Method(), "", "", func() {
@@ -331,15 +331,15 @@ func (a *app) grpcEditor(t *ui.Theme, d *requestDocument) {
 			})
 			ui.Show(observeValue(func() bool { return g.problem != "" }), func() {
 				uikit.ErrorText(derive(func() string { return d.grpcState().problem }).Get).
-					Style(style.Padding(0, t.Space(uikit.SpaceL)), style.MaxHeight(55))
+					Style(style.Padding(0, uikit.SpaceL), style.MaxHeight(55))
 			})
 			ui.Show(observeValue(func() bool { return g.loading != nil }), func() {
-				ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				ui.Row().Style(style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceM)).Children(func() {
 					uikit.Meta(locales.LoadingSchema()).Style(style.Grow(1))
 					a.actionButton("request.grpc-cancel-discovery", locales.CancelDiscovery())
 				})
 			})
-			ui.Column().Style(style.Grow(1), style.Shrink(0), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			ui.Column().Style(style.Grow(1), style.Shrink(0), style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceM)).Children(func() {
 				ui.DynamicOn(tab.Get, func(tab int) {
 					switch tab {
 					case 0:
@@ -347,22 +347,22 @@ func (a *app) grpcEditor(t *ui.Theme, d *requestDocument) {
 						// changes while the editor stays, so it is a binding, not
 						// a read made once when the tab was made.
 						ui.Show(observeField(&d.composeWaiting).Get, func() {
-							ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+							ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
 								ui.Spacer().Style(style.Grow(1))
 								a.actionButton("request.grpc-send-message", locales.SendMessage())
 								a.actionButton("request.grpc-finish", locales.FinishSending())
 							})
 						})
 						if method, err := g.schema.method(d.grpcConfig.Method); err == nil && method.IsStreamingClient() {
-							a.grpcSavedMessages(t, d, g)
+							a.grpcSavedMessages(d, g)
 						}
 						ui.Column().Style(uikit.FillHeight(fillTextHeight), style.Width(style.Fill)).Children(func() { jsonPayloadEditor(d.bodyTextField().editor(locales.GrpcRequestJson(), "json")) })
 					case 1:
-						ui.Column().Style(style.Width(style.Fill), uikit.FillHeight(fillListHeight)).Disabled(waiting).Children(func() { a.headerEditor(d, t) })
+						ui.Column().Style(style.Width(style.Fill), uikit.FillHeight(fillListHeight)).Disabled(waiting).Children(func() { a.headerEditor(d) })
 					case 2:
-						ui.Column().Style(style.Width(style.Fill), uikit.FillHeight(fillListHeight)).Disabled(waiting).Children(func() { a.authEditor(d, t) })
+						ui.Column().Style(style.Width(style.Fill), uikit.FillHeight(fillListHeight)).Disabled(waiting).Children(func() { a.authEditor(d) })
 					case 3:
-						ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Disabled(waiting).Children(func() {
+						ui.Column().Style(style.Gap(uikit.SpaceM)).Disabled(waiting).Children(func() {
 							uikit.Meta(locales.ImportProtoDescriptorSetOr())
 							ui.Form(func() {
 								uikit.FormGroup(locales.Schema2(), func() {
@@ -376,7 +376,7 @@ func (a *app) grpcEditor(t *ui.Theme, d *requestDocument) {
 									})
 								})
 							})
-							ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+							ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
 								a.actionButton("request.grpc-import", locales.ImportSchema())
 								a.actionButton("request.grpc-reflect", locales.ReflectServices())
 							})
@@ -395,9 +395,9 @@ func (a *app) grpcEditor(t *ui.Theme, d *requestDocument) {
 								})
 						})
 					case 4:
-						ui.Column().Style(style.Width(style.Fill), uikit.FillHeight(fillListHeight)).Disabled(waiting).Children(func() { a.checksEditor(d, t) })
+						ui.Column().Style(style.Width(style.Fill), uikit.FillHeight(fillListHeight)).Disabled(waiting).Children(func() { a.checksEditor(d) })
 					case 5:
-						ui.Column().Style(style.Width(style.Fill), uikit.FillHeight(fillListHeight)).Disabled(waiting).Children(func() { a.examplesEditor(d, t) })
+						ui.Column().Style(style.Width(style.Fill), uikit.FillHeight(fillListHeight)).Disabled(waiting).Children(func() { a.examplesEditor(d) })
 					}
 				})
 			})
@@ -408,14 +408,12 @@ func (a *app) grpcEditor(t *ui.Theme, d *requestDocument) {
 // grpcTabRow is the editor's tab row: the tabs while they fit the pane, and
 // a picker naming the chosen one when they do not.
 func grpcTabRow(selected *ui.Signal[int], prefix string, labels []string, width float32) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	fit := width <= 0 || paneTabsWidth(labels, nil, nil, true)+2*t.Space(uikit.SpaceL) <= width
-	start := t.Space(uikit.SpaceS)
+	fit := width <= 0 || paneTabsWidth(labels, nil, nil, true)+2*uikit.SpaceL <= width
+	start := uikit.SpaceS
 	if !fit {
-		start = t.Space(uikit.SpaceXS)
+		start = uikit.SpaceXS
 	}
-	ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, uikit.PanelPadding, 0, start), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+	ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, uikit.PanelPadding, 0, start), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 		if fit {
 			uikit.Tabs(selected, prefix, labels...).Style(style.Grow(1))
 			return
@@ -477,12 +475,12 @@ func grpcMetadataText(md metadata.MD) string {
 	return b.String()
 }
 
-func (a *app) grpcResponse(t *ui.Theme, d *requestDocument) {
+func (a *app) grpcResponse(d *requestDocument) {
 	c := ui.Current()
 	g := d.grpcState()
 	tab := bindField(&g.responseTab)
 	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-		ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, uikit.PanelPadding, 0, t.Space(uikit.SpaceS)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Height(uikit.HeightPageRow), style.NoShrink(true), style.Padding(0, uikit.PanelPadding, 0, uikit.SpaceS), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			// The tabs scroll rather than clip when the pane is narrow: the
 			// response pane's own row does the same.
 			uikit.TabStrip(func() {
@@ -510,8 +508,8 @@ func (a *app) grpcResponse(t *ui.Theme, d *requestDocument) {
 				g := d.grpcState()
 				s := g.session.snapshot()
 				if g.responseTab != 0 {
-					ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceL))).Children(func() {
-						ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(uikit.SpaceL)).Children(func() {
+						ui.Column().Style(style.Width(style.Fill), style.Gap(uikit.SpaceM)).Children(func() {
 							if g.responseTab == 1 {
 								uikit.Hint(locales.RpcMetadata())
 								uikit.DataBody(locales.GrpcMetadataSections(grpcMetadataText(s.header), grpcMetadataText(s.trailer)))
@@ -530,18 +528,18 @@ func (a *app) grpcResponse(t *ui.Theme, d *requestDocument) {
 				}
 				ui.Show(derive(func() bool { return d.grpcState().session.snapshot().problem != "" }), func() {
 					uikit.ErrorText(derive(func() string { return d.grpcState().session.snapshot().problem }).Get).
-						Style(style.MaxHeight(55), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
+						Style(style.MaxHeight(55), style.Padding(uikit.SpaceXS, uikit.SpaceL))
 				})
-				uikit.Meta("JSON · " + locales.RetainedPreviewMethods(len(s.events), s.evicted)).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
+				uikit.Meta("JSON · " + locales.RetainedPreviewMethods(len(s.events), s.evicted)).Style(style.Padding(uikit.SpaceXS, uikit.SpaceL))
 				events := collectionValues(func() []grpcEvent { return d.grpcState().session.snapshot().events })
 				sel := g.eventSelection()
 				uikit.Split(bindField(&g.split), func() {
 					uikit.DataList(events, func(e grpcEvent) int { return e.seq }, func(e grpcEvent, r ui.ListRow) {
-						uikit.Caption(locales.GrpcEventLine(e.seq, e.at.Format("15:04:05.000"), e.direction, e.size)).Style(style.TextColor(style.Palette.Text), style.Padding(t.Space(uikit.SpaceM)), style.SingleLine(true))
+						uikit.Caption(locales.GrpcEventLine(e.seq, e.at.Format("15:04:05.000"), e.direction, e.size)).Style(style.TextColor(style.Palette.Text), style.Padding(uikit.SpaceM), style.SingleLine(true))
 					}).Select(sel).Style(style.Grow(1))
 				}, func() {
 					if len(s.events) == 0 {
-						uikit.Hint(locales.WaitingForMessages()).Style(style.Padding(t.Space(uikit.SpaceL)))
+						uikit.Hint(locales.WaitingForMessages()).Style(style.Padding(uikit.SpaceL))
 						return
 					}
 					// The list maps a selected key it no longer has to -1: the event
@@ -556,7 +554,7 @@ func (a *app) grpcResponse(t *ui.Theme, d *requestDocument) {
 						g.reader = &editor.State{Buffer: editor.NewBuffer(text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.GrpcMessagePayload()}
 					}
 					ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-						ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))).Children(func() {
+						ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceM)).Children(func() {
 							uikit.Meta(locales.ProtobufJSONDirection(e.direction)).Style(style.Grow(1))
 							uikit.SecondaryButton(locales.CopyShownMessage()).OnClick(func() {
 								c.Clipboard().SetText(g.reader.Buffer.String())
@@ -566,7 +564,7 @@ func (a *app) grpcResponse(t *ui.Theme, d *requestDocument) {
 							// The cap describes the payload above its editor; Copy and
 							// the editor keep only the bytes that arrived.
 							uikit.Meta(strings.TrimSpace(locales.RetainedOfBytes(len(e.text), e.size))).
-								Style(style.Padding(0, t.Space(uikit.SpaceM)), style.SingleLine(true))
+								Style(style.Padding(0, uikit.SpaceM), style.SingleLine(true))
 						}
 						requestCodeEditor(g.reader)
 					})
@@ -686,10 +684,10 @@ func grpcSessionFromExecution(got request.Execution) *grpcSession {
 // request messages, in order: Runner and the CLI replay them, and a session
 // can save what it actually sent. The list is stored with the request, so it
 // travels through Git and exports like the body.
-func (a *app) grpcSavedMessages(t *ui.Theme, d *requestDocument, g *grpcDocument) {
+func (a *app) grpcSavedMessages(d *requestDocument, g *grpcDocument) {
 	sent := g.session.sentMessages()
 	uikit.Meta(locales.GrpcSavedMessagesHelp())
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+	ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Align(style.Center)).Children(func() {
 		uikit.SecondaryButton(locales.AddCurrentMessage()).OnClick(act(func() {
 			d.grpcConfig.Messages = append(d.grpcConfig.Messages, d.composeBody)
 		}))
@@ -703,7 +701,7 @@ func (a *app) grpcSavedMessages(t *ui.Theme, d *requestDocument, g *grpcDocument
 		uikit.Meta(derive(func() string { return locales.SavedMessagesCount(len(d.grpcConfig.Messages)) }).Get)
 	})
 	_ = sent
-	ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.MinHeight(0), style.MaxHeight(140), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+	ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(style.MinHeight(0), style.MaxHeight(140), style.Gap(uikit.SpaceXS)).Children(func() {
 		messages := collectionValues(func() []int {
 			indices := make([]int, len(d.grpcConfig.Messages))
 			for i := range indices {
@@ -724,9 +722,9 @@ func (a *app) grpcSavedMessages(t *ui.Theme, d *requestDocument, g *grpcDocument
 					message.Set(v)
 				}
 			})
-			row := ui.Row().Key(i).Style(style.Align(style.Start), style.Gap(t.Space(uikit.SpaceM)))
+			row := ui.Row().Key(i).Style(style.Align(style.Start), style.Gap(uikit.SpaceM))
 			row.Children(func() {
-				uikit.Caption(strconv.Itoa(i+1)).Style(style.TextColor(style.Palette.TextMuted), style.Width(t.Space(uikit.SpaceL)), style.Padding(t.Space(uikit.SpaceM), 0))
+				uikit.Caption(strconv.Itoa(i+1)).Style(style.TextColor(style.Palette.TextMuted), style.Width(uikit.SpaceL), style.Padding(uikit.SpaceM, 0))
 				area := payloadArea(message, locales.GrpcMessagePayload()).Placeholder("{}")
 				area.Style(style.Height(48), style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(0))
 				label := locales.RemoveMessage(i + 1)

@@ -438,13 +438,13 @@ func (a *app) clearUpstream() {
 }
 
 // upstreamSettingsGroup is the Settings → Proxy → Upstream section.
-func (a *app) upstreamSettingsGroup(t *ui.Theme) {
+func (a *app) upstreamSettingsGroup() {
 	u := &a.upstreamUI
 	u.load(a)
 	uikit.SettingsCard(locales.Upstream2(), func() {
 		ui.Show(observeValue(func() bool { return a.upstreamProblem != "" }).Get, func() {
 			settingsCardBlock("", func() ui.Element {
-				return ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+				return ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 					// Loading is in progress, not a failure, so it is not styled as one.
 					ui.DynamicOn(observeField(&a.upstreamLoading).Get, func(loading bool) {
 						kind := uikit.CalloutDanger
@@ -489,10 +489,10 @@ func (a *app) upstreamSettingsGroup(t *ui.Theme) {
 			return in
 		}, locales.ALocalPacFileOrFindProxyForUrlEx())
 		a.settingBlock("proxy.upstream.credentials", locales.Credentials(), func() ui.Element {
-			return ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			return ui.Column().Style(s.Gap(uikit.SpaceXS)).Children(func() {
 				ui.DynamicOn(observeValue(func() int { return len(u.credentials) }).Get, func(n int) {
 					for i := range n {
-						a.upstreamCredentialRow(u, i, t)
+						a.upstreamCredentialRow(u, i)
 						ui.Divider()
 					}
 					uikit.Hint(locales.NtlmProxyHint())
@@ -504,7 +504,7 @@ func (a *app) upstreamSettingsGroup(t *ui.Theme) {
 			})
 		}, locales.UsernameAndPasswordForOne())
 		settingsCardBlock("", func() ui.Element {
-			return ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+			return ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 				uikit.PrimaryButtonBusy(locales.SaveUpstream(), observeField(&u.saving).Get).OnClick(act(a.saveUpstream))
 				ui.Show(observeField(&u.dirty).Get, func() {
 					uikit.SecondaryButton(locales.DiscardChanges()).Disabled(observeField(&u.saving).Get).OnClick(act(func() {
@@ -518,9 +518,9 @@ func (a *app) upstreamSettingsGroup(t *ui.Theme) {
 }
 
 // upstreamCredentialRow edits one upstream proxy's credentials.
-func (a *app) upstreamCredentialRow(u *upstreamEditor, i int, t *ui.Theme) {
+func (a *app) upstreamCredentialRow(u *upstreamEditor, i int) {
 	row := &u.credentials[i]
-	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End), s.Wrap(true)).Children(func() {
+	ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.End), s.Wrap(true)).Children(func() {
 		proxy := uikit.Input(bindField(&row.Proxy)).Placeholder("http://proxy.example:8080").Label(locales.ProxyAddress()).
 			Style(s.Width(uikit.WidthFieldWide), s.MinWidth(uikit.WidthField))
 		proxy.OnChange(act(func() { u.dirty = true }))
@@ -554,7 +554,7 @@ func (a *app) upstreamCredentialRow(u *upstreamEditor, i int, t *ui.Theme) {
 		}))
 	})
 	ui.Show(observeValue(func() bool { return row.Clear || row.Saved }).Get, func() {
-		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 			ui.DynamicOn(observeField(&row.Clear).Get, func(clear bool) {
 				switch {
 				case clear:

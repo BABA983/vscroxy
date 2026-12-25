@@ -60,7 +60,7 @@ func sslRuleTabLabel(tab int) string {
 	}
 }
 
-func (a *app) sslRulesDialog(t *ui.Theme, draft *capture.SSLConfig) {
+func (a *app) sslRulesDialog(draft *capture.SSLConfig) {
 	s := &a.sslRules
 	uikit.Modal(bindField(&a.sslOpen), locales.HttpsDecryption(), func() {
 		// The draft belongs to the dialog's opening: the caller may install the
@@ -76,7 +76,7 @@ func (a *app) sslRulesDialog(t *ui.Theme, draft *capture.SSLConfig) {
 		// a fixed height left an empty band above the footer.
 		uikit.DialogColumn(uikit.SettingsWidth).Children(func() {
 			uikit.DialogTitle(locales.HttpsDecryption())
-			uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+			uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceL)).Children(func() {
 				uikit.SettingsCard("", func() {
 					uikit.SettingsCardRow(locales.DecryptEveryDomain(), locales.DecryptEveryNewHttpsConnection(), func() {
 						uikit.Switch(bindField(&draft.All))
@@ -85,15 +85,15 @@ func (a *app) sslRulesDialog(t *ui.Theme, draft *capture.SSLConfig) {
 				uikit.SettingsCard(locales.DecryptionDomains(), func() {
 					// One child, so the card draws no line inside the editor.
 					ui.Column().Style(style.Width(style.Fill)).Children(func() {
-						s.sslRuleTabs(t)
-						s.sslRuleSearch(t)
+						s.sslRuleTabs()
+						s.sslRuleSearch()
 						ui.Show(observeField(&s.adding).Get, func() {
-							s.sslRuleAdd(t)
+							s.sslRuleAdd()
 						})
-						s.sslRuleList(t)
+						s.sslRuleList()
 					})
 				})
-				a.sslLocalApps(t, draft)
+				a.sslLocalApps(draft)
 			})
 			uikit.DialogFooter().Children(func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { a.sslOpen = false }))
@@ -113,7 +113,7 @@ func (a *app) sslRulesDialog(t *ui.Theme, draft *capture.SSLConfig) {
 	})
 }
 
-func (s *sslRulesEditor) sslRuleTabs(t *ui.Theme) {
+func (s *sslRulesEditor) sslRuleTabs() {
 	labels := []string{
 		fmt.Sprintf("%s %d", locales.DecryptDomainsTab(), len(s.lists[0])),
 		fmt.Sprintf("%s %d", locales.NeverDecrypt(), len(s.lists[1])),
@@ -121,7 +121,7 @@ func (s *sslRulesEditor) sslRuleTabs(t *ui.Theme) {
 	}
 	// The card's rows keep its 16-point side inset, as the Decrypt every
 	// domain card above them does, so both cards' contents start on one line.
-	ui.Row().Style(style.Padding(uikit.CardRowPaddingY, uikit.CardPaddingX, t.Space(uikit.SpaceS), uikit.CardPaddingX)).Children(func() {
+	ui.Row().Style(style.Padding(uikit.CardRowPaddingY, uikit.CardPaddingX, uikit.SpaceS, uikit.CardPaddingX)).Children(func() {
 		tab := following(func() int { return s.tab }, func(v int) {
 			s.tab = v
 			s.adding, s.addText, s.addError, s.focusAdd = false, "", "", false
@@ -130,8 +130,8 @@ func (s *sslRulesEditor) sslRuleTabs(t *ui.Theme) {
 	})
 }
 
-func (s *sslRulesEditor) sslRuleSearch(t *ui.Theme) {
-	ui.Row().Style(style.Padding(0, uikit.CardPaddingX, t.Space(uikit.SpaceS), uikit.CardPaddingX), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+func (s *sslRulesEditor) sslRuleSearch() {
+	ui.Row().Style(style.Padding(0, uikit.CardPaddingX, uikit.SpaceS, uikit.CardPaddingX), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 		field, input := uikit.SearchFieldInput(bindField(&s.query), locales.SearchDomains(), locales.SearchDomains())
 		field.Style(style.Grow(1), style.MinWidth(0))
 		ui.Watch(observeField(&s.focusSearch).Get, func(v, prev uint64) {
@@ -159,9 +159,9 @@ func (s *sslRulesEditor) sslRuleSearch(t *ui.Theme) {
 	})
 }
 
-func (s *sslRulesEditor) sslRuleAdd(t *ui.Theme) {
-	ui.Row().Style(style.Padding(0, uikit.CardPaddingX, t.Space(uikit.SpaceS), uikit.CardPaddingX), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Start)).Children(func() {
-		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+func (s *sslRulesEditor) sslRuleAdd() {
+	ui.Row().Style(style.Padding(0, uikit.CardPaddingX, uikit.SpaceS, uikit.CardPaddingX), style.Gap(uikit.SpaceM), style.Align(style.Start)).Children(func() {
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(uikit.SpaceXS)).Children(func() {
 			in := uikit.InputState(bindField(&s.addText), observeValue(func() bool { return s.addError != "" }).Get).
 				Placeholder(locales.DomainExample())
 			ui.Watch(observeField(&s.focusAdd).Get, func(v, _ bool) {
@@ -225,10 +225,10 @@ func validSSLPattern(pattern string) bool {
 	return err == nil
 }
 
-func (s *sslRulesEditor) sslRuleList(t *ui.Theme) {
+func (s *sslRulesEditor) sslRuleList() {
 	visible := collectionValues(func() []string { return s.visible() })
 	ui.Show(derive(func() bool { return len(visible()) == 0 }).Get, func() {
-		ui.Column().Style(style.Height(sslRuleListHeight), style.Justify(style.Center), style.Align(style.Center), style.Padding(t.Space(uikit.SpaceL))).Children(func() {
+		ui.Column().Style(style.Height(sslRuleListHeight), style.Justify(style.Center), style.Align(style.Center), style.Padding(uikit.SpaceL)).Children(func() {
 			ui.Column().Style(style.MaxWidth(440)).Children(func() {
 				if s.query != "" {
 					uikit.Hint(locales.NoDomainsMatch(s.query))
@@ -242,7 +242,7 @@ func (s *sslRulesEditor) sslRuleList(t *ui.Theme) {
 			s.selected[s.tab] = pattern
 		})
 		list := uikit.DataList(visible, func(pattern string) string { return pattern }, func(pattern string, row ui.ListRow) {
-			ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, uikit.CardPaddingX), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, uikit.CardPaddingX), style.Gap(uikit.SpaceS), style.Align(style.Center)).Children(func() {
 				uikit.Body(pattern).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
 				remove := uikit.RowIconButton(locales.RemoveDomain(pattern), locales.RemoveDomain(pattern), closeIcon)
 				remove.Style(style.Opacity(0), style.GroupHover(style.Opacity(1)), style.GroupFocusWithin(style.Opacity(1)))
@@ -298,13 +298,13 @@ func (a *app) commitSSLAdd() bool {
 
 // sslLocalApps keeps the existing local-executable list in the dialog. It is
 // independent of the domain lists; Save writes the bytes it already carries.
-func (a *app) sslLocalApps(t *ui.Theme, draft *capture.SSLConfig) {
+func (a *app) sslLocalApps(draft *capture.SSLConfig) {
 	uikit.SettingsCard(locales.LocalApps(), func() {
 		// The way in stays above the rows: a list tall enough to fill the
 		// dialog must not push it below the footer. It is one card row, its
 		// state on the left and the action on the right, with the card's own
 		// inset, so an empty card does not leave its words against the edge.
-		ui.Row().Style(style.Width(style.Fill), style.MinHeight(uikit.SettingsRowHeight), style.Padding(t.Space(uikit.SpaceM), uikit.CardPaddingX), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.MinHeight(uikit.SettingsRowHeight), style.Padding(uikit.SpaceM, uikit.CardPaddingX), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			ui.Show(observeValue(func() bool { return len(draft.Apps) == 0 }).Get, func() {
 				uikit.Hint(locales.NoAppRulesEnabled()).Style(style.Grow(1), style.MinWidth(0))
 			}, func() {
@@ -325,7 +325,7 @@ func (a *app) sslLocalApps(t *ui.Theme, draft *capture.SSLConfig) {
 					if row.Index() == len(draft.Apps)-1 {
 						rule = 0
 					}
-					ui.Row().Style(style.Height(uikit.SettingsRowHeight), style.Padding(t.Space(uikit.SpaceXS), uikit.CardPaddingX), style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center), style.BorderColor(style.Palette.Border), style.BorderWidth(0, 0, rule, 0)).Children(func() {
+					ui.Row().Style(style.Height(uikit.SettingsRowHeight), style.Padding(uikit.SpaceXS, uikit.CardPaddingX), style.Gap(uikit.SpaceL), style.Align(style.Center), style.BorderColor(style.Palette.Border), style.BorderWidth(0, 0, rule, 0)).Children(func() {
 						ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(0)).Children(func() {
 							uikit.Body(app.Name).Style(style.SingleLine(true))
 							uikit.Tip(uikit.Meta(app.Path).Style(style.SingleLine(true)), app.Path)

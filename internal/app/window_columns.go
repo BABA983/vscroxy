@@ -81,7 +81,7 @@ func leadingShell(left float32) float32 {
 	if left > 0 {
 		return left + columnGutter
 	}
-	return uikit.SpaceM * uikit.SpaceGrid
+	return uikit.SpaceM
 }
 
 // sideColumn is a side column while the window is open. Its width follows the

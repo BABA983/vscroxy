@@ -144,7 +144,7 @@ func Theme(dark bool) *ui.Theme {
 	// A tip appears about 120ms after the pointer settles; MyGo's warm
 	// window, within which the next tip shows at once, follows that delay.
 	t.TooltipDelay = 120 * time.Millisecond
-	t.Font, t.FontSize, t.Radius, t.Spacing = FontUI, Scaled(TextBody), RadiusControl, SpaceGrid
+	t.Font, t.FontSize, t.Radius, t.Spacing = FontUI, Scaled(TextBody), RadiusControl, spaceGrid
 	// Selection is the low-alpha wash for rows; Accent stays the ink that
 	// fills the primary button. Writing the wash into Accent here would make
 	// a resting primary button faint while its hover and press were solid.
@@ -165,7 +165,7 @@ func Theme(dark bool) *ui.Theme {
 	// A text area draws its own, in Theme.Scrollbar.
 	t.Scrollbar = p.MutedForeground.Alpha(0.4)
 	t.ScrollbarStyle = ui.ScrollbarStyle{
-		TrackWidth: 12, ThumbWidth: 6, Radius: 3, MinLength: 24,
+		TrackWidth: ScrollGutter, ThumbWidth: 6, Radius: 3, MinLength: 24,
 		Thumb:  t.Scrollbar,
 		Hover:  p.MutedForeground.Alpha(0.7),
 		Active: p.Foreground.Alpha(0.6),

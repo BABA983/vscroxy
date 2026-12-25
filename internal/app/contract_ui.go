@@ -147,14 +147,14 @@ func readBodyFile(path string) []byte {
 }
 
 // contractView shows one exchange's drift against every saved contract.
-func (a *app) contractView(t *ui.Theme, key string, ex openapi.Exchange) {
+func (a *app) contractView(key string, ex openapi.Exchange) {
 	if !slices.ContainsFunc(a.apis, func(d *apiDocument) bool { return d.saved != nil }) {
-		uikit.Hint(locales.ContractNoSpecs()).Style(s.Padding(t.Space(uikit.SpaceL)))
+		uikit.Hint(locales.ContractNoSpecs()).Style(s.Padding(uikit.SpaceL))
 		return
 	}
 	result := a.contractCheck(key, ex)
-	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
-		ui.Column().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(uikit.SpaceM, uikit.SpaceL)).Children(func() {
+		ui.Column().Style(s.Gap(uikit.SpaceM)).Children(func() {
 			if result.Checked > 0 {
 				uikit.Meta(locales.ContractChecked(result.Checked))
 			}

@@ -244,7 +244,7 @@ func (a *app) replanAPISync(d *apiDocument) {
 }
 
 // apiSyncModal shows the reviewed diff and applies it only on Apply.
-func (a *app) apiSyncModal(t *ui.Theme, d *apiDocument) {
+func (a *app) apiSyncModal(d *apiDocument) {
 	s := &d.sync
 	open := bindField(&s.open)
 	direction := bindField(&s.direction)

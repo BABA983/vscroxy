@@ -187,7 +187,7 @@ func (a *app) reportImport(title string, warnings []string, review ...string) {
 	a.dialogs.arrive(dialogImportReport)
 }
 
-func (a *app) importReportModal(t *ui.Theme) {
+func (a *app) importReportModal() {
 	r := &a.importReport
 	// The report is a snapshot taken when the import ends; the dialog lists
 	// it each time it opens.
@@ -195,11 +195,11 @@ func (a *app) importReportModal(t *ui.Theme) {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(locales.ImportReview())
 			uikit.Hint(r.title)
-			uikit.PaneScroll().Style(s.MinHeight(0), s.Shrink(1), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.PaneScroll().Style(s.MinHeight(0), s.Shrink(1), s.Gap(uikit.SpaceM)).Children(func() {
 				uikit.Hint(r.intro)
 				for _, line := range r.lines {
 					// The bullet hangs: a wrapped line starts under the text, not the dot.
-					ui.Row().Style(s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Start)).Children(func() {
+					ui.Row().Style(s.Gap(uikit.SpaceS), s.Align(s.Start)).Children(func() {
 						uikit.Body("•")
 						uikit.Body(line).Selectable().Style(s.Grow(1), s.MinWidth(0))
 					})

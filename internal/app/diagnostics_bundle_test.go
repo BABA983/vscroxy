@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/certs"
-	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/internal/upstream"
 	"github.com/baba983/vscroxy/internal/version"
 )
@@ -63,7 +62,7 @@ func TestDiagnosticsBundleLeavesOutRequestContentsAndSecrets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	data, err := a.buildDiagnosticsBundle(uikit.Theme(false), target)
+	data, err := a.buildDiagnosticsBundle(target)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +95,7 @@ func TestDiagnosticsBundleLeavesOutRequestContentsAndSecrets(t *testing.T) {
 		t.Fatalf("diagnostics = %q", contents["diagnostics.txt"])
 	}
 	a.diagnostics.demoRunning, a.flows[0].live = true, true
-	report := string(a.diagnosticsReport(uikit.Theme(false), target))
+	report := string(a.diagnosticsReport(target))
 	if !strings.Contains(report, "#1 · GET · 200") || strings.Contains(report, "/projects") || strings.Contains(report, "query-secret") {
 		t.Fatal("live traffic report must retain method and status without request content")
 	}

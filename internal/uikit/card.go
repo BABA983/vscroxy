@@ -36,10 +36,8 @@ type PropertyRowOptions struct {
 // the link's tip. A row too narrow to leave its title WidthField beside the
 // control puts the control under the title instead.
 func PropertyRow(o PropertyRowOptions) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	width := cmp.Or(o.ControlWidth, WidthField)
-	gap := t.Space(SpaceXL)
+	gap := SpaceXL
 	row := ui.Row().Style(s.Width(s.Fill), s.Gap(gap), s.Align(s.Start))
 	size := row.Size()
 	// Only the styles follow the width, so a control keeps its focus and its
@@ -53,9 +51,9 @@ func PropertyRow(o PropertyRowOptions) ui.Element {
 			return s.Attr{}
 		})
 	}
-	row.Style(stacked(s.Direction(s.Vertical), s.Gap(t.Space(SpaceS))))
+	row.Style(stacked(s.Direction(s.Vertical), s.Gap(SpaceS)))
 	row.Children(func() {
-		head := ui.Column().Style(s.Basis(0), s.Grow(1), s.MinWidth(0), s.Gap(t.Space(SpaceXS)), stacked(s.Basis(s.Auto), s.Grow(0), s.Width(s.Fill)))
+		head := ui.Column().Style(s.Basis(0), s.Grow(1), s.MinWidth(0), s.Gap(SpaceXS), stacked(s.Basis(s.Auto), s.Grow(0), s.Width(s.Fill)))
 		head.Children(func() {
 			Small(o.Title).Style(s.FontWeight(s.Weight(WeightMedium)))
 			if o.Description != "" {
@@ -66,7 +64,7 @@ func PropertyRow(o PropertyRowOptions) ui.Element {
 		// field is no taller than the others. Its tip names the scope the
 		// value returns to.
 		line := Scaled(TextMeta) * LineMeta
-		actions := ui.Row().Style(s.NoShrink(true), s.Align(s.Center), s.Gap(t.Space(SpaceM)), stacked(s.Width(s.Fill), s.Reverse(true)))
+		actions := ui.Row().Style(s.NoShrink(true), s.Align(s.Center), s.Gap(SpaceM), stacked(s.Width(s.Fill), s.Reverse(true)))
 		actions.Children(func() {
 			if o.Overridden != nil && o.OnReset != nil {
 				ui.Show(o.Overridden, func() {
@@ -95,9 +93,7 @@ func PropertyRow(o PropertyRowOptions) ui.Element {
 // description on the left and its control on the right. The card draws the
 // line between two rows; a row draws none of its own.
 func SettingsCard(legend string, rows func()) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	return ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceM))).Children(func() {
+	return ui.Column().Style(s.Width(s.Fill), s.Gap(SpaceM)).Children(func() {
 		if legend != "" {
 			Label(legend)
 		}
@@ -121,9 +117,9 @@ type SettingsCardRowOptions struct {
 // marker shows on the card's own edge, out of the row's layout: every row
 // keeps the same inset whether or not its setting is modified, so titles in
 // one card line up.
-func (o SettingsCardRowOptions) marker(t *ui.Theme) {
+func (o SettingsCardRowOptions) marker() {
 	ui.Show(o.Modified, func() {
-		ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(t.Space(SpaceS)), s.Bottom(t.Space(SpaceS)), s.Width(3), s.Radius(RadiusRound), s.Background(P.Info))
+		ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(SpaceS), s.Bottom(SpaceS), s.Width(3), s.Radius(RadiusRound), s.Background(P.Info))
 	})
 }
 
@@ -147,19 +143,17 @@ func (o SettingsCardRowOptions) head(title, description string) ui.Element {
 // description one small muted line, and the control stays at the trailing
 // edge, vertically centered.
 func SettingsCardRow(title, description string, control func(), options ...SettingsCardRowOptions) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	o := cardRowOptions(options)
 	// The reset menu belongs to its control, so the two sit closer than a
 	// control does to its title.
-	gap := t.Space(SpaceXL)
+	gap := SpaceXL
 	if o.ResetMenu != nil {
-		gap = t.Space(SpaceM)
+		gap = SpaceM
 	}
 	row := ui.Row().Style(s.Width(s.Fill), s.MinHeight(SettingsRowHeight), s.Padding(CardRowPaddingY, CardPaddingX), s.Gap(gap), s.Align(s.Center))
 	row.Children(func() {
 		if o.ResetMenu != nil {
-			o.marker(t)
+			o.marker()
 		}
 		o.head(title, description).Style(s.Grow(1), s.MinWidth(0))
 		if o.ResetMenu != nil {
@@ -181,15 +175,13 @@ func SettingsCardRow(title, description string, control func(), options ...Setti
 // details. The title and one description line sit above the content, and the
 // block keeps the card's full width.
 func SettingsCardBlock(title, description string, content func(), options ...SettingsCardRowOptions) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	o := cardRowOptions(options)
-	block := ui.Column().Style(s.Width(s.Fill), s.Padding(CardRowPaddingY, CardPaddingX), s.Gap(t.Space(SpaceM)))
+	block := ui.Column().Style(s.Width(s.Fill), s.Padding(CardRowPaddingY, CardPaddingX), s.Gap(SpaceM))
 	block.Children(func() {
 		switch {
 		case o.ResetMenu != nil:
-			o.marker(t)
-			ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceM))).Children(func() {
+			o.marker()
+			ui.Row().Style(s.Width(s.Fill), s.Gap(SpaceM)).Children(func() {
 				o.head(title, description).Style(s.Grow(1), s.MinWidth(0))
 				// The menu's slot keeps its room, so the content under it
 				// does not move as the setting is changed or reset.

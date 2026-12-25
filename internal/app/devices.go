@@ -194,7 +194,7 @@ func (a *app) deviceAskWaiting() bool {
 
 // deviceAskModal asks about one unknown device. Dismissing the dialog denies,
 // as does the timeout in askDevice.
-func (a *app) deviceAskModal(t *ui.Theme) {
+func (a *app) deviceAskModal() {
 	// A new request makes a new question; the one it replaces is answered.
 	ui.DynamicOn(derive(func() *deviceAskRequest {
 		a.deviceAskMu.Lock()
@@ -238,7 +238,7 @@ func (a *app) deviceAskModal(t *ui.Theme) {
 	})
 }
 
-func (a *app) devicesModal(t *ui.Theme) {
+func (a *app) devicesModal() {
 	c := ui.Current()
 	d := &a.deviceUI
 	open := bindField(&d.open)
@@ -260,8 +260,8 @@ func (a *app) devicesModal(t *ui.Theme) {
 				})
 			})
 			uikit.Hint(locales.SameWiFiLanOnly())
-			ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.Space2XL)), s.Align(s.Stretch)).Children(func() {
-				ui.ScrollView().Style(s.Basis(s.Percent(44)), s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceL)), s.PaddingEnd(t.Space(uikit.SpaceM))).Children(func() {
+			ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Gap(uikit.Space2XL), s.Align(s.Stretch)).Children(func() {
+				ui.ScrollView().Style(s.Basis(s.Percent(44)), s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Gap(uikit.SpaceL), s.PaddingEnd(uikit.SpaceM)).Children(func() {
 					ui.Show(connected, func() {
 						uikit.Hint(locales.ProxyAddress())
 						uikit.Heading(d.gateway.Addr()).Style(s.Font(uikit.FontMono))
@@ -311,9 +311,9 @@ func (a *app) devicesModal(t *ui.Theme) {
 						uikit.Meta(locales.AskUnknownDeviceHint())
 					})
 				})
-				ui.Column().Style(s.Basis(s.Percent(56)), s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
+				ui.Column().Style(s.Basis(s.Percent(56)), s.Grow(1), s.MinWidth(0), s.Gap(uikit.SpaceL)).Children(func() {
 					uikit.Tabs(bindField(&d.platform), "Device platform", locales.Ios(), locales.Android())
-					ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceM)), s.Padding(0, t.Space(uikit.SpaceM), 0, 0)).Children(func() {
+					ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(uikit.SpaceM), s.Padding(0, uikit.SpaceM, 0, 0)).Children(func() {
 						ui.DynamicOn(platform.Get, func(platform int) {
 							switch platform {
 							case 0:

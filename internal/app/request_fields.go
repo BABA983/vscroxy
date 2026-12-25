@@ -56,7 +56,7 @@ func numberText(text *string, value float64) {
 // pathEditor edits the values of the URL's :name path segments. The names come
 // from the URL, so there are no rows to add or remove; a blank value is sent as
 // {{name}}.
-func (a *app) pathEditor(d *requestDocument, t *ui.Theme) {
+func (a *app) pathEditor(d *requestDocument) {
 	// The names come from the URL; a name added or removed makes the rows
 	// anew, while a value typed into one is bound.
 	urlText := d.observeURL()
@@ -66,17 +66,17 @@ func (a *app) pathEditor(d *requestDocument, t *ui.Theme) {
 			return
 		}
 		noun := locales.Parameter()
-		ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Column().Style(style.Gap(uikit.SpaceM)).Children(func() {
 			uikit.Label(locales.PathParameters())
 			for i := range d.pathRows {
 				r := &d.pathRows[i]
-				ui.Row().Key(fmt.Sprintf("path-row-%d", i)).Style(style.Height(uikit.HeightRow), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-					ui.Row().Style(style.Width(uikit.WidthNarrow), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
+				ui.Row().Key(fmt.Sprintf("path-row-%d", i)).Style(style.Height(uikit.HeightRow), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
+					ui.Row().Style(style.Width(uikit.WidthNarrow), style.Gap(uikit.SpaceXS), style.Align(style.Center)).Children(func() {
 						uikit.DataBody(":"+r.Name).Style(style.SingleLine(true), style.Shrink(1))
 						a.unicodeMarker(fmt.Sprintf("path-name-hint-%d", i), r.Name, false)
 					})
 					ui.Box().Style(style.Basis(0), style.Grow(1), style.MinWidth(0), style.Height(style.Fill)).Children(func() {
-						ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+						ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(uikit.SpaceXS)).Children(func() {
 							a.variableGridInput(fmt.Sprintf("path-value-%d", i), &r.Value, locales.Value(), locales.ValueOfRow(noun, i+1), d.composeCollection, false, true).Style(style.Grow(1), style.MinWidth(0))
 							a.unicodeMarker(fmt.Sprintf("path-value-hint-%d", i), r.Value, false)
 						})
@@ -151,8 +151,8 @@ func (d *requestDocument) commitQueryRows(encode bool) {
 	d.setURL(base)
 }
 
-func (a *app) paramsEditor(d *requestDocument, t *ui.Theme) {
-	a.pathEditor(d, t)
+func (a *app) paramsEditor(d *requestDocument) {
+	a.pathEditor(d)
 	if d.querySource != d.composeURL {
 		d.syncQueryRows()
 	}
@@ -404,7 +404,6 @@ func fieldsKey(opts fieldsOptions, noun, part string, row int) string {
 // parts all survive saving. Only Send/export reads a selected file. The table
 // itself is the kit's grid: its trailing empty row adds a row when typed into.
 func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, noun string) bool {
-	t := ui.Untrack(ui.Current().Theme)
 	edit := opts.onChange
 	if edit == nil {
 		edit = func() {}
@@ -412,7 +411,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 	auto := len(opts.generated)
 	// A grid cell's minimum describes its content; each editable titled
 	// column also keeps GridCellPadding at both sides.
-	cellInset := 2 * t.Space(uikit.GridCellPadding)
+	cellInset := 2 * uikit.GridCellPadding
 	keyGrow, valueGrow, keyMin, valueMin := float32(1), float32(2), float32(uikit.WidthNarrow), float32(uikit.WidthPicker)
 	contentTypeMin := float32(uikit.WidthPicker)
 	if opts.header {
@@ -426,9 +425,9 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 	// delete action. Keep their room inside the column minimum, so a wide
 	// value can never squeeze them into its text. A table with no masked or
 	// file row spends the second action's room on the Description column.
-	valueMin += uikit.HeightRowAction + t.Space(uikit.SpaceXS)
+	valueMin += uikit.HeightRowAction + uikit.SpaceXS
 	if opts.file || opts.fileRoom || opts.secret && slices.ContainsFunc(*rows, func(r request.Field) bool { return sensitiveHeader(r.Name) }) {
-		valueMin += uikit.HeightRowAction + t.Space(uikit.SpaceXS)
+		valueMin += uikit.HeightRowAction + uikit.SpaceXS
 	}
 	window := ui.Current().Size()
 	// The table's own width decides whether the Description column fits, and
@@ -451,7 +450,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 			tableWidth = tableSize.Get().Width
 		}
 		if tableWidth == 0 {
-			tableWidth = paneSize.Get().Width - 2*t.Space(uikit.SpaceL)
+			tableWidth = paneSize.Get().Width - 2*uikit.SpaceL
 		}
 		grid := gridLayout{contentType: contentTypes != nil && contentTypes.Get()}
 		if tableWidth <= 0 {
@@ -517,11 +516,11 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 					Title: locales.Key(), Grow: keyGrow, MinWidth: keyMin,
 					Cell: func(row int, _ ui.Element, cell ui.Element) {
 						if row < auto {
-							a.generatedHeaderKey(t, opts, row)
+							a.generatedHeaderKey(opts, row)
 							return
 						}
 						r := &(*rows)[row-auto]
-						ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+						ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(uikit.SpaceXS)).Children(func() {
 							keyName := fieldsKey(opts, noun, "key", row-auto+1)
 							var headers []headerCompletion
 							if opts.header {
@@ -534,14 +533,14 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 									el.Ref(f)
 								}
 							}
-							field := uikit.TruncatedCell(in, sig.Get, false, t.Space(uikit.GridCellPadding), style.Palette.Background)
-							cellBorder(t, cell, field, false, false)
+							field := uikit.TruncatedCell(in, sig.Get, false, uikit.GridCellPadding, style.Palette.Background)
+							cellBorder(cell, field, false, false)
 							if opts.header {
 								ui.DynamicOn(func() [2]string {
 									return [2]string{sig.Get(), values[row-auto].Get()}
 								}, func(pair [2]string) {
 									if headerDoc(pair[0]) != "" {
-										info := ui.Icon(lucide.Info()).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.MarginEnd(t.Space(uikit.SpaceS)), style.TextColor(style.Palette.TextMuted))
+										info := ui.Icon(lucide.Info()).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.MarginEnd(uikit.SpaceS), style.TextColor(style.Palette.TextMuted))
 										headerContext{request: true}.tip(info, pair[0], pair[1])
 									}
 								})
@@ -557,7 +556,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 					Title: locales.Value(), Grow: valueGrow, MinWidth: valueMin,
 					Cell: func(row int, line, cell ui.Element) {
 						if row < auto {
-							a.generatedHeaderValue(t, opts, row)
+							a.generatedHeaderValue(opts, row)
 							return
 						}
 						r := &(*rows)[row-auto]
@@ -571,7 +570,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 						masked := func() bool { return secret && !revealed.Get() }
 						hovered := ui.NewSignal(false)
 						line.OnHover(hovered.Set)
-						ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+						ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(uikit.SpaceXS)).Children(func() {
 							valueKey := fieldsKey(opts, noun, "value", row-auto+1)
 							var headers []headerCompletion
 							if opts.header {
@@ -599,8 +598,8 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 							}))
 							// A long value reads in full on hover, without the click
 							// that would move the keyboard into it.
-							value := uikit.TruncatedCell(in, sig.Get, derive(masked).Get, t.Space(uikit.GridCellPadding), fill)
-							cellBorder(t, cell, value, false, false)
+							value := uikit.TruncatedCell(in, sig.Get, derive(masked).Get, uikit.GridCellPadding, fill)
+							cellBorder(cell, value, false, false)
 							if opts.header {
 								a.editHeaderMenu(value, r)
 							}
@@ -670,7 +669,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 							return
 						}
 						r := &(*rows)[row-auto]
-						ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+						ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(uikit.SpaceXS)).Children(func() {
 							key := fieldsKey(opts, noun, "content-type", row-auto+1)
 							sig := inputText(&r.ContentType)
 							in, el := a.gridField(sig, key, &r.ContentType, locales.Auto(), locales.ContentTypeOfRow(noun, row-auto+1), opts.collection, false, opts.onChange)
@@ -679,8 +678,8 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 									el.Ref(f)
 								}
 							}
-							field := uikit.TruncatedCell(in, sig.Get, false, t.Space(uikit.GridCellPadding), style.Palette.Background)
-							cellBorder(t, cell, field, false, false)
+							field := uikit.TruncatedCell(in, sig.Get, false, uikit.GridCellPadding, style.Palette.Background)
+							cellBorder(cell, field, false, false)
 							a.unicodeMarker(fmt.Sprintf("%s-content-type-hint-%d", noun, row-auto+1), r.ContentType, false)
 						})
 					},
@@ -696,7 +695,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 							return
 						}
 						r := &(*rows)[row-auto]
-						ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+						ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(uikit.SpaceXS)).Children(func() {
 							key := fieldsKey(opts, noun, "description", row-auto+1)
 							sig := inputText(&r.Description)
 							in, el := a.gridField(sig, key, &r.Description, locales.Description(), locales.DescriptionOfRow(noun, row-auto+1), opts.collection, false, opts.onChange)
@@ -705,8 +704,8 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 									el.Ref(f)
 								}
 							}
-							field := uikit.TruncatedCell(in, sig.Get, false, t.Space(uikit.GridCellPadding), style.Palette.Background)
-							cellBorder(t, cell, field, false, false)
+							field := uikit.TruncatedCell(in, sig.Get, false, uikit.GridCellPadding, style.Palette.Background)
+							cellBorder(cell, field, false, false)
 							a.unicodeMarker(fmt.Sprintf("%s-description-hint-%d", noun, row-auto+1), r.Description, false)
 						})
 					},
@@ -793,7 +792,7 @@ func (a *app) gridField(sig *ui.Signal[string], key string, value *string, place
 // lands on the table's own lines instead of around an inset field. A revealed
 // credential is the one cell that says so with a tint; at rest a cell is only
 // its text.
-func cellBorder(t *ui.Theme, cell, field ui.Element, masked, revealed bool) {
+func cellBorder(cell, field ui.Element, masked, revealed bool) {
 	if revealed {
 		field.Style(style.Background(uikit.WashNote(style.Palette.Accent)))
 	}
@@ -978,8 +977,6 @@ func autoHeaderHelp(source request.GeneratedHeaderSource) string {
 // autoHeadersChip opens or closes the generated rows. It is 22 high with six
 // points of side padding, meta type and a 12-point eye.
 func (a *app) autoHeadersChip(expanded bool, count func() int) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	label, icon := func() string { return locales.HiddenHeaders(count()) }, lucide.EyeOff()
 	if expanded {
 		label, icon = func() string { return locales.HideAutoGeneratedHeaders() }, lucide.Eye()
@@ -988,7 +985,7 @@ func (a *app) autoHeadersChip(expanded bool, count func() int) ui.Element {
 	b := uikit.Tip(ui.ButtonBase().Label(label), locales.AutoGeneratedHeaders())
 	// The chip's inset hangs into the pane's padding, so its eye lines up
 	// with the table's edge below it rather than six points inside it.
-	b.Style(style.Height(uikit.HeightControlSmall), style.Padding(0, t.Space(uikit.SpaceS)), style.MarginStart(-t.Space(uikit.SpaceS)), style.Gap(t.Space(uikit.SpaceXS)),
+	b.Style(style.Height(uikit.HeightControlSmall), style.Padding(0, uikit.SpaceS), style.MarginStart(-uikit.SpaceS), style.Gap(uikit.SpaceXS),
 		style.Radius(uikit.RadiusControl), style.Align(style.Center), style.FontSize(uikit.Scaled(uikit.TextMeta)), style.TextColor(style.Palette.TextMuted),
 		style.Hover(style.Background(uikit.P.MutedHover), style.TextColor(style.Palette.Text)))
 	b.Children(func() {
@@ -1001,11 +998,11 @@ func (a *app) autoHeadersChip(expanded bool, count func() int) ui.Element {
 
 // generatedHeaderKey draws a generated row's name and its info button. The
 // row has no switch; its context menu turns it into an editable header.
-func (a *app) generatedHeaderKey(t *ui.Theme, opts fieldsOptions, row int) {
+func (a *app) generatedHeaderKey(opts fieldsOptions, row int) {
 	header := opts.generated[row]
 	// The same face and inset as an editable cell, so a generated name
 	// lines up with the user's names below it.
-	line := ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(0, t.Space(uikit.GridCellPadding), 0, t.Space(uikit.GridCellPadding)), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+	line := ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(0, uikit.GridCellPadding, 0, uikit.GridCellPadding), style.Align(style.Center), style.Gap(uikit.SpaceXS)).Children(func() {
 		key := uikit.Body(header.Name).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Shrink(1))
 		headerContext{request: true}.tip(key, header.Name, header.Value)
 		info := ui.Icon(lucide.Info()).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.TextMuted)).
@@ -1017,13 +1014,13 @@ func (a *app) generatedHeaderKey(t *ui.Theme, opts fieldsOptions, row int) {
 
 // generatedHeaderValue draws a generated row's value read-only. A value the
 // send calculates says so instead of pretending to know it.
-func (a *app) generatedHeaderValue(t *ui.Theme, opts fieldsOptions, row int) {
+func (a *app) generatedHeaderValue(opts fieldsOptions, row int) {
 	header := opts.generated[row]
 	value := header.Value
 	if header.Source == request.GeneratedContentLength {
 		value = locales.CalculatedWhenRequestIsSent()
 	}
-	line := ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(0, t.Space(uikit.GridCellPadding), 0, t.Space(uikit.GridCellPadding)), style.Align(style.Center)).Children(func() {
+	line := ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(0, uikit.GridCellPadding, 0, uikit.GridCellPadding), style.Align(style.Center)).Children(func() {
 		text := uikit.Body(value).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Grow(1), style.MinWidth(0))
 		if value != "" {
 			uikit.Tip(text, value)
@@ -1044,7 +1041,7 @@ func generatedHeaderMenu(opts fieldsOptions, element ui.Element, name string) {
 
 // headerEditor edits headers as rows, so order, duplicates, empty values and
 // disabled rows all survive. Bulk edit shows the Key: Value block for pasting.
-func (a *app) headerEditor(d *requestDocument, t *ui.Theme) {
+func (a *app) headerEditor(d *requestDocument) {
 	ui.DynamicOn(observeField(&d.headerBulk).Get, func(bulk bool) {
 		if bulk {
 			ui.Row().Style(style.Height(uikit.HeightControl), style.Align(style.Center)).Children(func() {
@@ -1123,7 +1120,7 @@ func (a *app) headerEditor(d *requestDocument, t *ui.Theme) {
 					return
 				}
 				options.override = func(name string) { a.overrideGeneratedHeader(d, name) }
-				ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceM)).Children(func() {
 					ui.Row().Style(style.Height(uikit.HeightControlSmall), style.Align(style.Center)).Children(func() {
 						a.autoHeadersChip(a.showAutoHeaders, func() int { return len(preview.Get()) })
 						ui.Spacer()
@@ -1259,17 +1256,17 @@ func (a *app) resolvedAuthType(auth request.Auth, collection string) string {
 
 // authEditor edits the request's own authorization, or shows the one it
 // inherits from its collection or folder read-only.
-func (a *app) authEditor(d *requestDocument, t *ui.Theme) {
+func (a *app) authEditor(d *requestDocument) {
 	kind := d.bindAuthType()
-	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceL)).Children(func() {
 		columns := func() ui.Element {
 			if a.editorPaneWidthAt(a.editorReqPane, draftPercent) < 460 {
-				return ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceL)))
+				return ui.Column().Style(style.Width(style.Fill), style.Gap(uikit.SpaceL))
 			}
-			return ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Start))
+			return ui.Row().Style(style.Width(style.Fill), style.Gap(uikit.SpaceM), style.Align(style.Start))
 		}()
 		columns.Children(func() {
-			ui.Column().Style(style.Width(uikit.WidthFieldWide), style.NoShrink(true), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			ui.Column().Style(style.Width(uikit.WidthFieldWide), style.NoShrink(true), style.Gap(uikit.SpaceM)).Children(func() {
 				ui.Row().Style(style.Width(style.Fill), style.Align(style.Center)).Children(func() {
 					uikit.Label(locales.AuthType())
 					ui.Spacer()
@@ -1292,7 +1289,7 @@ func (a *app) authEditor(d *requestDocument, t *ui.Theme) {
 					uikit.Hint(locales.PreferVariablesOrVaultName())
 				})
 			})
-			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(uikit.SpaceM)).Children(func() {
 				// A parent edit can change the read-only fields without changing
 				// the type. Track the library revision, never credential values.
 				ui.DynamicOn(derive(func() string {
@@ -1330,7 +1327,6 @@ func (a *app) authEditor(d *requestDocument, t *ui.Theme) {
 // authFields edits one Auth in a Form: its type, then the fields that type
 // uses. The request tab puts the type beside the fields instead.
 func (a *app) authFields(auth *request.Auth, types []string, collection string, asapExpiryText *string, focus ...func(string) *ui.Element) {
-	t := ui.Untrack(ui.Current().Theme)
 	if auth.Type != request.AuthInherit {
 		uikit.Meta(locales.PreferVariablesOrVaultName())
 	}
@@ -1340,7 +1336,7 @@ func (a *app) authFields(auth *request.Auth, types []string, collection string, 
 			a.authTypeSelect(bindField(&auth.Type), parent, types).Style(style.Width(uikit.WidthWide))
 		})
 		a.authFieldRows(auth, collection, asapExpiryText, focus...)
-	}).Style(style.Gap(t.Space(uikit.SpaceL)))
+	}).Style(style.Gap(uikit.SpaceL))
 }
 
 // authFieldRows draws the fields the chosen type uses, inside a Form so their
@@ -1682,13 +1678,13 @@ func (d *requestDocument) bodyEditorKey() string {
 	return fmt.Sprintf("%s:%d:%d:%s:%t", d.bodyMode, d.bodyRead, d.graphqlTab, d.graphql.Transport, subscription)
 }
 
-func (a *app) requestBodyEditor(d *requestDocument, t *ui.Theme) {
+func (a *app) requestBodyEditor(d *requestDocument) {
 	ui.DynamicOn(observeValue(d.bodyEditorKey).Get, func(string) {
-		a.requestBodyEditorBody(d, t)
+		a.requestBodyEditorBody(d)
 	})
 }
 
-func (a *app) requestBodyEditorBody(d *requestDocument, t *ui.Theme) {
+func (a *app) requestBodyEditorBody(d *requestDocument) {
 	if d.bodyMode == "None" {
 		ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
 			uikit.Hint(locales.ThisRequestDoesNotHaveABody())
@@ -1721,7 +1717,7 @@ func (a *app) requestBodyEditorBody(d *requestDocument, t *ui.Theme) {
 			if transport != "" {
 				label = transport
 			}
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 				uikit.Meta(locales.GraphqlTransport()).Style(style.Grow(1))
 				transportChoice := ui.NewSignal(label)
 				settingWatch(transportChoice, func(v string) {
@@ -1774,7 +1770,7 @@ func (a *app) requestBodyEditorBody(d *requestDocument, t *ui.Theme) {
 		}
 	} else if d.bodyMode == "Binary" {
 		uikit.Meta(locales.BinaryFileUpTo16())
-		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Align(style.Center)).Children(func() {
 			a.placeholderInput("body-file", &d.bodyFile, locales.LocalPathOrUploadPath(), locales.BinaryBodyFile(), d.composeCollection, true).
 				Style(style.Grow(1), style.MinWidth(uikit.WidthNarrow))
 			uikit.IconButton(locales.ChooseBinaryBodyFile(), locales.ChooseBinaryBodyFile(), lucide.FolderOpen()).OnClick(act(func() {
@@ -1803,7 +1799,7 @@ func (a *app) requestBodyEditorBody(d *requestDocument, t *ui.Theme) {
 		if d.bodyMode == "Multipart" {
 			opts.caption = locales.FormData()
 			opts.captionEnd = func() {
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
+				ui.Row().Style(style.Gap(uikit.SpaceXS), style.Align(style.Center)).Children(func() {
 					attach := uikit.ToolbarButton(locales.AttachFile(), locales.AddAFilePartOnly(), false).Children(func() {
 						ui.Icon(fileInputIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
 						uikit.Body(locales.AttachFile())
@@ -1839,9 +1835,9 @@ func (a *app) requestBodyEditorBody(d *requestDocument, t *ui.Theme) {
 
 // webSocketMessagesEditor is the Body tab of a ws/wss request: the messages the
 // saved request sends, in order, and the reply window after each one.
-func (a *app) webSocketMessagesEditor(d *requestDocument, t *ui.Theme) {
+func (a *app) webSocketMessagesEditor(d *requestDocument) {
 	ui.Column().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
-		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Align(style.Center)).Children(func() {
 			uikit.Meta(locales.WebSocketMessagesHelp()).Style(style.Grow(1), style.MinWidth(uikit.WidthFieldWide))
 			numberText(&d.wsWaitText, d.wsWait)
 			text, value := bindField(&d.wsWaitText), bindField(&d.wsWait)
@@ -1853,13 +1849,13 @@ func (a *app) webSocketMessagesEditor(d *requestDocument, t *ui.Theme) {
 		// A message row holds the fields the reader types in; only adding or
 		// removing one makes the list anew.
 		ui.DynamicOn(observeValue(func() int { return len(d.wsMessages) }).Get, func(int) {
-			uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceM)).Children(func() {
 				for i := range d.wsMessages {
 					message := &d.wsMessages[i]
-					row := ui.Row().Key(i).Style(style.Align(style.Start), style.Gap(t.Space(uikit.SpaceM)))
+					row := ui.Row().Key(i).Style(style.Align(style.Start), style.Gap(uikit.SpaceM))
 					row.Children(func() {
 						uikit.Caption(strconv.Itoa(i+1)).
-							Style(style.TextColor(style.Palette.TextMuted), style.Width(t.Space(uikit.SpaceL)), style.Padding(t.Space(uikit.SpaceM), 0))
+							Style(style.TextColor(style.Palette.TextMuted), style.Width(uikit.SpaceL), style.Padding(uikit.SpaceM, 0))
 						if message.Encoding == "" {
 							message.Encoding = "Text"
 						}
@@ -2023,10 +2019,10 @@ func (a *app) draftBodyView(d *requestDocument) {
 }
 
 // Keep the full pane width for code when a response is beside the request.
-func (a *app) requestScriptsEditor(d *requestDocument, t *ui.Theme) {
+func (a *app) requestScriptsEditor(d *requestDocument) {
 	phase := bindField(&d.scriptTab)
 	pre, post := d.scriptText(false).observe(), d.scriptText(true).observe()
-	ui.Row().Style(style.Height(uikit.HeightControl), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+	ui.Row().Style(style.Height(uikit.HeightControl), style.Align(style.Center), style.Gap(uikit.SpaceS)).Children(func() {
 		uikit.TabStrip(func() {
 			ui.DynamicOn(func() [2]bool {
 				return [2]bool{strings.TrimSpace(pre.Get()) != "", strings.TrimSpace(post.Get()) != ""}

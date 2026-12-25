@@ -331,7 +331,7 @@ func TestSelectPopupInsetsItsOptions(t *testing.T) {
 	if !ok {
 		t.Fatalf("the popup did not open; texts=%q", tt.Texts())
 	}
-	want := theme.Space(SpaceXS) + theme.Space(SpaceM)
+	want := SpaceXS + SpaceM
 	if inset := option.X - trigger.Bounds.X; inset < want-1 || inset > want+1 {
 		t.Fatalf("option text starts %.1f from the popup's edge, want about %.1f", inset, want)
 	}

@@ -90,7 +90,7 @@ func failureChange(now, before reportMetrics) (string, style.Color) {
 	}
 }
 
-func (r *collectionRunner) reportTrends(t *ui.Theme) {
+func (r *collectionRunner) reportTrends() {
 	current, err := strconv.Atoi(r.viewKey)
 	if err != nil || current < 0 || current >= len(r.history) {
 		uikit.EmptyState(locales.NoResultsYet(), locales.RunTheSelectedRequestsTo(), nil)
@@ -140,13 +140,13 @@ func (r *collectionRunner) reportTrends(t *ui.Theme) {
 		}
 	}
 	grid := newFailureGrid(r.history, columns, requests[1:], current)
-	ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceM)).Children(func() {
 		uikit.BodyStrong(locales.Request())
 		uikit.SelectLabels(request, requests, func(id string) string { return labels[id] }).Label(locales.Request()).Style(style.Grow(1), style.Basis(0), style.MinWidth(0))
 		uikit.BodyStrong(locales.ReportBaseline())
 		uikit.SelectLabels(baseline, choices, r.runLabel).Label(locales.ReportBaseline()).Style(style.Grow(2), style.Basis(0), style.MinWidth(0))
 	})
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceL)).Children(func() {
 		ui.DynamicOn(request.Get, func(id string) {
 			var runs []trendRun
 			var peak int64
@@ -176,7 +176,7 @@ func (r *collectionRunner) reportTrends(t *ui.Theme) {
 						baseLatency = run.latency
 					}
 				}
-				ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceM)).Children(func() {
 					if id != "" {
 						label, ink := failureChange(now, before)
 						uikit.Badge(label, ink)
@@ -191,13 +191,13 @@ func (r *collectionRunner) reportTrends(t *ui.Theme) {
 						uikit.Small(locales.ReportDifferentPlan()).Style(style.TextColor(style.Palette.Warning))
 					}
 				})
-				percentileComparison(t, currentLatency, baseLatency)
+				percentileComparison(currentLatency, baseLatency)
 				hot := ui.NewSignal(-1)
 				rate := locales.ReportPassRate()
 				if id != "" {
 					rate = locales.ReportFailureRatio()
 				}
-				ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true)).Children(func() {
+				ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceM), style.Wrap(true)).Children(func() {
 					uikit.Segmented(metric, locales.LatencyBand(), rate, locales.ReportAverage()).Label(locales.ReportMetric())
 					ui.Spacer()
 					uikit.Meta(locales.ReportPickPoint())
@@ -205,15 +205,15 @@ func (r *collectionRunner) reportTrends(t *ui.Theme) {
 				ui.DynamicOn(metric.Get, func(view int) {
 					switch {
 					case view == 0:
-						latencyBand(t, runs, r.viewKey, baseline, hot)
+						latencyBand(runs, r.viewKey, baseline, hot)
 					case view == 2:
-						reportChart(t, runs, r.viewKey, baseline, hot, locales.ReportAverage(), uikit.P.Socket, peak, func(m reportMetrics) (float64, string) {
+						reportChart(runs, r.viewKey, baseline, hot, locales.ReportAverage(), uikit.P.Socket, peak, func(m reportMetrics) (float64, string) {
 							return float64(m.average) / float64(max(1, peak)), m.averageText()
 						})
 					case id == "":
-						reportChart(t, runs, r.viewKey, baseline, hot, rate, style.Palette.Success, -1, func(m reportMetrics) (float64, string) { return m.rate / 100, m.rateText() })
+						reportChart(runs, r.viewKey, baseline, hot, rate, style.Palette.Success, -1, func(m reportMetrics) (float64, string) { return m.rate / 100, m.rateText() })
 					default:
-						reportChart(t, runs, r.viewKey, baseline, hot, rate, style.Palette.Danger, -1, func(m reportMetrics) (float64, string) {
+						reportChart(runs, r.viewKey, baseline, hot, rate, style.Palette.Danger, -1, func(m reportMetrics) (float64, string) {
 							if m.rate < 0 {
 								return -1, "—"
 							}
@@ -221,17 +221,17 @@ func (r *collectionRunner) reportTrends(t *ui.Theme) {
 						})
 					}
 				})
-				grid.view(t, runs, labels, request, baseline, hot, r.viewKey)
-				ui.Column().Style(style.Gap(0)).Children(func() { compareReports(t, now, before, id != "") })
+				grid.view(runs, labels, request, baseline, hot, r.viewKey)
+				ui.Column().Style(style.Gap(0)).Children(func() { compareReports(now, before, id != "") })
 			})
 		})
 	})
 }
 
-func percentileComparison(t *ui.Theme, now, before [3]int64) {
-	ui.Column().Style(style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+func percentileComparison(now, before [3]int64) {
+	ui.Column().Style(style.Gap(uikit.SpaceS)).Children(func() {
 		uikit.Meta(locales.PercentileComparison())
-		ui.Row().Style(style.Gap(t.Space(uikit.SpaceXL)), style.Wrap(true)).Children(func() {
+		ui.Row().Style(style.Gap(uikit.SpaceXL), style.Wrap(true)).Children(func() {
 			for i, label := range []string{"P50", "P95", "P99"} {
 				n, b := now[i], before[i]
 				ink, delta := uikit.P.MutedForeground, "—"
@@ -243,7 +243,7 @@ func percentileComparison(t *ui.Theme, now, before [3]int64) {
 						ink = style.Palette.Success
 					}
 				}
-				ui.Column().Style(style.Grow(1), style.Basis(uikit.WidthPicker), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+				ui.Column().Style(style.Grow(1), style.Basis(uikit.WidthPicker), style.Gap(uikit.SpaceXS)).Children(func() {
 					ui.Row().Style(style.Align(style.Center)).Children(func() {
 						uikit.BodyStrong(label)
 						ui.Spacer()
@@ -291,7 +291,7 @@ func failedStatuses(items []runner.Attempt) string {
 	return cmp.Or(strings.Join(parts, ", "), "—")
 }
 
-func reportChart(t *ui.Theme, runs []trendRun, current string, baseline *ui.Signal[string], hot *ui.Signal[int], title string, ink style.Color, peakMillis int64, metric func(reportMetrics) (float64, string)) {
+func reportChart(runs []trendRun, current string, baseline *ui.Signal[string], hot *ui.Signal[int], title string, ink style.Color, peakMillis int64, metric func(reportMetrics) (float64, string)) {
 	base := baseline.Peek()
 	xs, ys := make([]float32, len(runs)), make([]float32, len(runs))
 	values := make([]string, len(runs))
@@ -307,7 +307,7 @@ func reportChart(t *ui.Theme, runs []trendRun, current string, baseline *ui.Sign
 			ys[i] = float32(math.NaN())
 		}
 	}
-	chartPanel(t).Style(style.Basis(style.Auto), style.Grow(0)).Children(func() {
+	chartPanel().Style(style.Basis(style.Auto), style.Grow(0)).Children(func() {
 		ui.Row().Style(style.Align(style.Center)).Children(func() {
 			uikit.BodyStrong(title)
 			ui.Spacer()
@@ -318,7 +318,7 @@ func reportChart(t *ui.Theme, runs []trendRun, current string, baseline *ui.Sign
 				return locales.Current() + " · " + values[selected]
 			}).Style(style.TextColor(ink), style.FontFeatures("tnum"))
 		})
-		ui.Row().Style(style.Align(style.Stretch), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+		ui.Row().Style(style.Align(style.Stretch), style.Gap(uikit.SpaceS)).Children(func() {
 			if peakMillis < 0 {
 				chartScale("100%", "50%", "0%")
 			} else if peakMillis > 0 {
@@ -326,7 +326,7 @@ func reportChart(t *ui.Theme, runs []trendRun, current string, baseline *ui.Sign
 			}
 			trendPlot(runs, current, baseline, hot, xs, [][]float32{ys}, []style.Color{ink})
 		})
-		trendLabels(t, runs, current, base, values, ink)
+		trendLabels(runs, current, base, values, ink)
 	})
 }
 
@@ -393,7 +393,7 @@ func trendPlot(runs []trendRun, current string, baseline *ui.Signal[string], hot
 	})
 }
 
-func latencyBand(t *ui.Theme, runs []trendRun, current string, baseline *ui.Signal[string], hot *ui.Signal[int]) {
+func latencyBand(runs []trendRun, current string, baseline *ui.Signal[string], hot *ui.Signal[int]) {
 	var peak int64
 	var selected int
 	for i, run := range runs {
@@ -416,8 +416,8 @@ func latencyBand(t *ui.Theme, runs []trendRun, current string, baseline *ui.Sign
 			ys[j] = append(ys[j], y)
 		}
 	}
-	ui.Column().Style(style.Gap(t.Space(uikit.SpaceS)), style.Padding(t.Space(uikit.SpaceL)), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusPanel)).Children(func() {
-		ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceL)), style.Wrap(true)).Children(func() {
+	ui.Column().Style(style.Gap(uikit.SpaceS), style.Padding(uikit.SpaceL), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusPanel)).Children(func() {
+		ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceL), style.Wrap(true)).Children(func() {
 			uikit.BodyStrong(locales.LatencyBand())
 			uikit.Meta(func() string {
 				if i := hot.Get(); i >= 0 {
@@ -440,7 +440,7 @@ func latencyBand(t *ui.Theme, runs []trendRun, current string, baseline *ui.Sign
 				}).Style(style.TextColor(inks[j]), style.FontFeatures("tnum"), style.MinWidth(uikit.WidthNumber))
 			}
 		})
-		ui.Row().Style(style.Align(style.Stretch), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+		ui.Row().Style(style.Align(style.Stretch), style.Gap(uikit.SpaceS)).Children(func() {
 			if peak > 0 {
 				chartScale(reportTime(peak), fmt.Sprintf("%g ms", float64(peak)/2), "0")
 			}
@@ -456,7 +456,7 @@ func latencyBand(t *ui.Theme, runs []trendRun, current string, baseline *ui.Sign
 	})
 }
 
-func trendLabels(t *ui.Theme, runs []trendRun, current, base string, values []string, ink style.Color) {
+func trendLabels(runs []trendRun, current, base string, values []string, ink style.Color) {
 	ui.Row().Children(func() {
 		if len(runs) > 4 {
 			uikit.Tip(uikit.Meta(runs[0].stamp), runs[0].label)
@@ -480,7 +480,7 @@ func trendLabels(t *ui.Theme, runs []trendRun, current, base string, values []st
 			case base:
 				stamp = locales.Baseline()
 			}
-			col := ui.Column().Style(style.Grow(1), style.Basis(0), style.MinWidth(0), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS)))
+			col := ui.Column().Style(style.Grow(1), style.Basis(0), style.MinWidth(0), style.Align(style.Center), style.Gap(uikit.SpaceXS))
 			uikit.Tip(col, run.label+" · "+text)
 			col.Children(func() {
 				uikit.Caption(text).Style(style.TextColor(ink), style.SingleLine(true))
@@ -490,7 +490,7 @@ func trendLabels(t *ui.Theme, runs []trendRun, current, base string, values []st
 	})
 }
 
-func compareReports(t *ui.Theme, now, before reportMetrics, single bool) {
+func compareReports(now, before reportMetrics, single bool) {
 	row := func(label, base, value, delta string, improvement float64) {
 		ink := style.Palette.TextMuted
 		if improvement > 0 {
@@ -498,7 +498,7 @@ func compareReports(t *ui.Theme, now, before reportMetrics, single bool) {
 		} else if improvement < 0 {
 			ink = style.Palette.Danger
 		}
-		ui.Row().Style(style.Height(uikit.HeightTabs), style.Align(style.Center), style.Padding(0, t.Space(uikit.SpaceL)), style.BorderWidth(0, 0, uikit.HairlineWidth, 0), style.BorderColor(uikit.P.Border)).Children(func() {
+		ui.Row().Style(style.Height(uikit.HeightTabs), style.Align(style.Center), style.Padding(0, uikit.SpaceL), style.BorderWidth(0, 0, uikit.HairlineWidth, 0), style.BorderColor(uikit.P.Border)).Children(func() {
 			for i, text := range []string{label, base, value, delta} {
 				cell := uikit.Body(text).Style(style.Grow(1), style.Basis(0), style.FontFeatures("tnum"))
 				if i == 3 {

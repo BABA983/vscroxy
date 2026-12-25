@@ -68,7 +68,6 @@ const total = () => 42;`
 				buf := editor.NewBuffer(scene.text)
 				view := &editor.State{Buffer: buf, ReadOnly: true, SoftWrap: true, Label: "Body"}
 				target := outlineTarget{key: "screenshot:" + scene.name, kind: scene.kind}
-				theme := uikit.Theme(dark)
 				var panel *outlinePanel
 				tt := newTester(t, func() {
 					panel = a.outlineLoad(view, target)
@@ -79,7 +78,7 @@ const total = () => 42;`
 								view.Font, view.Theme = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}, uikit.EditorTheme()
 								editor.View(view).Style(s.Width(780), s.Height(560))
 							})
-							ui.Box().Style(s.Width(360), s.Height(560)).Children(func() { a.outlineSection(panel, view, theme) })
+							ui.Box().Style(s.Width(360), s.Height(560)).Children(func() { a.outlineSection(panel, view) })
 						})
 					})
 				}, 1180, 620)

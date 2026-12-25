@@ -100,15 +100,14 @@ func latencyCounts(sorted []int64) [len(latencyCuts) + 1]int {
 	return counts
 }
 
-func reportPerformance(t *ui.Theme, items []runner.Attempt) {
+func reportPerformance(items []runner.Attempt) {
 	all, ranking, reasons := analyzePerformance(items)
 	if len(all.samples) == 0 {
 		uikit.EmptyState(locales.NoResultsYet(), locales.ReportSampleHint(), nil)
 		return
 	}
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
-		reportStats(t,
-			reportStat{locales.ReportSamples(), strconv.Itoa(len(all.samples)), ""},
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceL)).Children(func() {
+		reportStats(reportStat{locales.ReportSamples(), strconv.Itoa(len(all.samples)), ""},
 			reportStat{"P50", reportTime(all.percentile(50)), ""},
 			reportStat{"P95", reportTime(all.percentile(95)), ""},
 			reportStat{"P99", reportTime(all.percentile(99)), ""},
@@ -116,14 +115,14 @@ func reportPerformance(t *ui.Theme, items []runner.Attempt) {
 		)
 		uikit.Meta(locales.ReportSampleHint())
 		bar := func(fraction float32, ink style.Color) {
-			ui.Row().Style(style.Grow(1), style.Basis(0), style.Height(t.Space(uikit.SpaceS)), style.Background(uikit.P.Muted), style.Radius(uikit.RadiusInner), style.Overflow(style.Clip)).Children(func() {
+			ui.Row().Style(style.Grow(1), style.Basis(0), style.Height(uikit.SpaceS), style.Background(uikit.P.Muted), style.Radius(uikit.RadiusInner), style.Overflow(style.Clip)).Children(func() {
 				ui.Box().Style(style.Height(style.Fill), style.Width(style.Percent(100*fraction)), style.Background(ink))
 			})
 		}
 		counts := latencyCounts(all.samples)
 		peak := slices.Max(counts[:])
 		uikit.BodyStrong(locales.ReportLatencyDistribution() + " · ms")
-		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
 			var start int64
 			for i, count := range counts {
 				label := fmt.Sprintf("≥%d", start)
@@ -131,7 +130,7 @@ func reportPerformance(t *ui.Theme, items []runner.Attempt) {
 					label = fmt.Sprintf("%d–%d", start, latencyCuts[i]-1)
 					start = latencyCuts[i]
 				}
-				ui.Column().Style(style.Grow(1), style.Basis(0), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+				ui.Column().Style(style.Grow(1), style.Basis(0), style.Align(style.Center), style.Gap(uikit.SpaceS)).Children(func() {
 					uikit.Small(strconv.Itoa(count))
 					ui.Column().Style(style.Width(style.Fill), style.Height(2*uikit.HeightRow), style.Justify(style.End), style.Background(uikit.P.Muted), style.Radius(uikit.RadiusInner), style.Overflow(style.Clip)).Children(func() {
 						ui.Box().Style(style.Width(style.Fill), style.Height(style.Percent(100*float32(count)/float32(peak))), style.Background(uikit.P.Socket))
@@ -140,11 +139,11 @@ func reportPerformance(t *ui.Theme, items []runner.Attempt) {
 				})
 			}
 		})
-		ui.Row().Style(style.Wrap(true), style.Align(style.Start), style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
+		ui.Row().Style(style.Wrap(true), style.Align(style.Start), style.Gap(uikit.SpaceXL)).Children(func() {
 			ui.Column().Style(style.Grow(3), style.Basis(5*uikit.CardKeyWidth+uikit.WidthWide), style.MinWidth(0), style.Gap(0)).Children(func() {
-				uikit.BodyStrong(locales.ReportRanking()).Style(style.Margin(0, 0, t.Space(uikit.SpaceM), 0))
+				uikit.BodyStrong(locales.ReportRanking()).Style(style.Margin(0, 0, uikit.SpaceM, 0))
 				for i := -1; i < len(ranking); i++ {
-					ui.Row().Style(style.Height(uikit.HeightTabs), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceL)), style.BorderColor(uikit.P.Border), style.BorderWidth(0, 0, uikit.HairlineWidth, 0)).Children(func() {
+					ui.Row().Style(style.Height(uikit.HeightTabs), style.Align(style.Center), style.Gap(uikit.SpaceL), style.BorderColor(uikit.P.Border), style.BorderWidth(0, 0, uikit.HairlineWidth, 0)).Children(func() {
 						cells := []string{locales.ReportSamples(), "P50", "P95", "P99", locales.Failed()}
 						if i < 0 {
 							uikit.Meta(locales.RequestName()).Style(style.Grow(1))
@@ -160,7 +159,7 @@ func reportPerformance(t *ui.Theme, items []runner.Attempt) {
 					})
 				}
 			})
-			ui.Column().Style(style.Grow(1), style.Basis(uikit.WidthWide), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+			ui.Column().Style(style.Grow(1), style.Basis(uikit.WidthWide), style.MinWidth(0), style.Gap(uikit.SpaceL)).Children(func() {
 				uikit.BodyStrong(locales.ReportReasons())
 				if all.failed == 0 {
 					uikit.Hint(locales.ReportNoFailures())
@@ -169,7 +168,7 @@ func reportPerformance(t *ui.Theme, items []runner.Attempt) {
 				slices.SortStableFunc(labels, func(a, b string) int { return reasons[b] - reasons[a] })
 				for _, label := range labels {
 					share := float32(reasons[label]) / float32(all.failed)
-					ui.Column().Style(style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+					ui.Column().Style(style.Gap(uikit.SpaceS)).Children(func() {
 						ui.Row().Children(func() {
 							uikit.Body(label).Style(style.Grow(1))
 							uikit.Meta(fmt.Sprintf("%d · %.1f%%", reasons[label], 100*share))

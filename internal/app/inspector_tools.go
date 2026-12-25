@@ -116,13 +116,12 @@ func (a *app) decoderModal() {
 	c := ui.Current()
 	u := &a.decoder
 	open := bindField(&u.open)
-	t := ui.Untrack(c.Theme)
 	size := c.Size()
 	uikit.Modal(open, locales.DecodeText2(), func() {
 		state := ui.NewSignal(uint64(0))
 		uikit.DialogColumn(uikit.DialogMedium).Style(s.Height(func() float32 { return min(530, size.Get().Height-70) })).Children(func() {
 			uikit.DialogTitle(locales.DecodeText2())
-			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 				uikit.SelectLabels(bindField(&u.kind), []string{"Base64", "Base64 image", "JWT", "JSON", "XML", "Key-value", "URL component", "URL query", "Unix seconds", "Unix milliseconds"}, optionLabel).Label(locales.Decoder()).Style(s.Width(185))
 				uikit.Meta(locales.LocalPreviewDoesNotChange()).Style(s.Grow(1))
 			})
@@ -194,10 +193,9 @@ func (a *app) decoderModal() {
 
 // decodedFields shows key-value pairs as a table instead of one text blob.
 func decodedFields(fields []inspect.FormField) {
-	t := ui.Untrack(ui.Current().Theme)
-	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(uikit.SpaceM), s.Gap(uikit.SpaceXS)).Children(func() {
 		for _, field := range fields {
-			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 				uikit.Caption(field.Key).Style(s.Width(uikit.WidthFieldWide), s.TextColor(uikit.P.MutedForeground))
 				uikit.Caption(field.Value).Style(s.Grow(1))
 			})
@@ -208,9 +206,8 @@ func decodedFields(fields []inspect.FormField) {
 // decodedImage shows a Base64 picture at the dialog's width, never larger
 // than its source.
 func decodedImage(bitmap *ui.Bitmap, mediaType string) {
-	t := ui.Untrack(ui.Current().Theme)
 	width, height := bitmap.Size()
-	ui.Column().Style(s.Grow(1), s.Align(s.Center), s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	ui.Column().Style(s.Grow(1), s.Align(s.Center), s.Padding(uikit.SpaceL), s.Gap(uikit.SpaceM)).Children(func() {
 		ui.Image(func() ui.ImageSource { return bitmap }).Style(s.MaxWidth(s.Percent(100)), s.MaxHeight(320))
 		uikit.Meta(fmt.Sprintf("%s · %d×%d", mediaType, width, height))
 	})
@@ -238,8 +235,6 @@ func parseResponseCookies(headers http.Header) ([]*http.Cookie, int) {
 // value, response cookies their attributes too. Values stay masked until the
 // reader reveals them, as dots alone.
 func (a *app) cookieView(headers http.Header, response bool, reveal *bool, save func(), width float32) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	var cookies []*http.Cookie
 	invalid := 0
 	if response {
@@ -271,7 +266,7 @@ func (a *app) cookieView(headers http.Header, response bool, reveal *bool, save 
 		if !response {
 			count = locales.CookieCount(len(cookies))
 		}
-		ui.Row().Style(s.Height(uikit.HeightControl), s.Width(s.Fill), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Ref(&a.cookieBar).Children(func() {
+		ui.Row().Style(s.Height(uikit.HeightControl), s.Width(s.Fill), s.Padding(0, uikit.SpaceL), s.Gap(uikit.SpaceM), s.Align(s.Center)).Ref(&a.cookieBar).Children(func() {
 			uikit.Small(count).Style(s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 
 			// Bare: a link has no chip face; the row's 8-point gap is its only chrome.
@@ -316,15 +311,15 @@ func (a *app) cookieView(headers http.Header, response bool, reveal *bool, save 
 			}
 		})
 		if invalid > 0 {
-			uikit.Caption(locales.InvalidCookies(invalid)).Style(s.TextColor(s.Palette.Warning), s.Padding(0, t.Space(uikit.SpaceL)))
+			uikit.Caption(locales.InvalidCookies(invalid)).Style(s.TextColor(s.Palette.Warning), s.Padding(0, uikit.SpaceL))
 		}
 		if len(cookies) == 0 {
-			uikit.Hint(locales.NoCookiesRecordedOnThis()).Style(s.Padding(t.Space(uikit.SpaceL)))
+			uikit.Hint(locales.NoCookiesRecordedOnThis()).Style(s.Padding(uikit.SpaceL))
 			return
 		}
 		// The table scrolls under the pane's thin bar, which takes its own
 		// gutter; a column fits only inside what is left.
-		width = max(0, width-2*t.Space(uikit.SpaceL)-t.ScrollbarStyle.TrackWidth)
+		width = max(0, width-2*uikit.SpaceL-uikit.ScrollGutter)
 		// Name and Value always fit. Postman's other columns join them as
 		// the pane has room, ending with SameSite: a narrow split pane is
 		// still readable rather than a row cut off at the edge.
@@ -413,7 +408,7 @@ func (a *app) cookieView(headers http.Header, response bool, reveal *bool, save 
 			uikit.KeyValueTable(uikit.KeyValueTableOptions{
 				Key: "cookies-" + strconv.FormatBool(response), Rows: func() int { return len(cookies) },
 				Columns: columns,
-			}).Style(s.Padding(0, t.Space(uikit.SpaceL)))
+			}).Style(s.Padding(0, uikit.SpaceL))
 		})
 	})
 }

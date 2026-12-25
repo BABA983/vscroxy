@@ -239,29 +239,27 @@ func (a *app) outlinePane(p *outlinePanel, view *editor.State, draw func()) {
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(draw)
 			// The collapsed outline keeps a way back in without taking a
 			// column from the editor: the same icon and tip as the section.
-			t := ui.Untrack(ui.Current().Theme)
 			// It sits in the breadcrumb row, left of Copy path. The editor's
 			// find bar and scrollbar both start below that row.
 			ui.Box().Style(s.Position(s.Absolute), s.Top(-uikit.Scaled(uikit.HeightControl)),
-				s.Right(t.Space(uikit.SpaceM)+uikit.Scaled(uikit.WidthNumber))).Children(func() {
+				s.Right(uikit.SpaceM+uikit.Scaled(uikit.WidthNumber))).Children(func() {
 				uikit.IconButton(locales.Outline(), locales.ToggleOutline(), lucide.List()).OnClick(act(func() {
 					p.expandedNarrow = true
 				}))
 			})
 		}, func() {
 			ui.Show(func() bool { return mode.Get().open }, func() {
-				t := ui.Untrack(ui.Current().Theme)
 				uikit.SplitPercent(bindField(&p.split), draw, func() {
-					a.outlineSection(p, view, t)
+					a.outlineSection(p, view)
 				}).Reset(73).Style(s.Width(s.Fill))
 			}, draw)
 		})
 	})
 }
 
-func (a *app) outlineSection(p *outlinePanel, view *editor.State, t *ui.Theme) {
+func (a *app) outlineSection(p *outlinePanel, view *editor.State) {
 	ui.Column().Style(s.MinWidth(0), s.Width(s.Fill), s.Height(s.Fill), s.Background(uikit.P.Window)).Children(func() {
-		ui.Row().Style(s.Height(uikit.HeightControl), s.Padding(0, t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Height(uikit.HeightControl), s.Padding(0, uikit.SpaceM), s.Gap(uikit.SpaceXS), s.Align(s.Center)).Children(func() {
 			ui.Icon(lucide.List()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 			uikit.BodyStrong(locales.Outline()).Style(s.Shrink(0))
 			ui.Box().Style(s.Grow(1))
@@ -269,7 +267,7 @@ func (a *app) outlineSection(p *outlinePanel, view *editor.State, t *ui.Theme) {
 				a.outline.open = false
 			}))
 		})
-		ui.Row().Style(s.Padding(0, t.Space(uikit.SpaceM), t.Space(uikit.SpaceXS))).Children(func() {
+		ui.Row().Style(s.Padding(0, uikit.SpaceM, uikit.SpaceXS)).Children(func() {
 			uikit.Input(bindField(&p.query)).Placeholder(locales.FilterOutline()).
 				Ref(&p.input).Label(locales.FilterOutline()).Style(s.Height(uikit.HeightRow), s.Grow(1), s.MinWidth(0))
 		})
@@ -283,11 +281,11 @@ func (a *app) outlineSection(p *outlinePanel, view *editor.State, t *ui.Theme) {
 			func(version string) {
 				loaded := a.outlineLoad(view, outlineTarget{key: p.key, kind: p.kind, crumbs: p.crumbs, crumb: p.crumb, focus: p.focus})
 				if loaded.tooLarge {
-					uikit.Hint(locales.OutlineTooLarge()).Style(s.Padding(t.Space(uikit.SpaceM)))
+					uikit.Hint(locales.OutlineTooLarge()).Style(s.Padding(uikit.SpaceM))
 					return
 				}
 				if len(loaded.roots) == 0 {
-					uikit.Hint(locales.NoOutlineSymbols()).Style(s.Padding(t.Space(uikit.SpaceM)))
+					uikit.Hint(locales.NoOutlineSymbols()).Style(s.Padding(uikit.SpaceM))
 					return
 				}
 				p.refreshFilter(a, view)
@@ -326,8 +324,8 @@ func (a *app) outlineSection(p *outlinePanel, view *editor.State, t *ui.Theme) {
 						if sym == nil {
 							return
 						}
-						row := ui.Row().Label(sym.label).Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center), s.Width(s.Fill),
-							s.Padding(0, t.Space(uikit.SpaceS)), s.MinHeight(uikit.HeightRow), s.Overflow(s.Clip))
+						row := ui.Row().Label(sym.label).Style(s.Gap(uikit.SpaceXS), s.Align(s.Center), s.Width(s.Fill),
+							s.Padding(0, uikit.SpaceS), s.MinHeight(uikit.HeightRow), s.Overflow(s.Clip))
 						row.Children(func() {
 							ui.Icon(outlineIconSVG(p.kind, sym)).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline),
 								s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
@@ -346,11 +344,11 @@ func (a *app) outlineSection(p *outlinePanel, view *editor.State, t *ui.Theme) {
 							}
 							// A label that shrinks to its minimum still ends inside the
 							// row's padding, not against the section's edge.
-							ui.Box().Style(s.Width(t.Space(uikit.SpaceS)), s.NoShrink(true))
+							ui.Box().Style(s.Width(uikit.SpaceS), s.NoShrink(true))
 						})
 					})
 					if p.compact {
-						tree.Indent(t.Space(uikit.SpaceL))
+						tree.Indent(uikit.SpaceL)
 					}
 					tree.Expanded(p.expanded).Select(selected)
 				})

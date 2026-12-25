@@ -55,9 +55,7 @@ func markRing(row ui.Element, filled func() bool) s.Attr {
 // Checkbox toggles checked with a label; a click on the box or the label
 // checks it, as does Space while it has the focus.
 func Checkbox(checked *ui.Signal[bool], label string) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	row := ui.CheckboxBase(checked).Label(label).Style(s.Gap(t.Space(SpaceM)), s.Align(s.Center))
+	row := ui.CheckboxBase(checked).Label(label).Style(s.Gap(SpaceM), s.Align(s.Center))
 	row.Children(func() {
 		box := ui.Box().Style(s.Width(IconLarge), s.Height(IconLarge), s.Radius(RadiusInner), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
 			s.BorderWidth(HairlineWidth), s.BorderColor(P.Primary), s.When(checked.Get, s.Background(P.Primary)), markRing(row, checked.Get))
@@ -77,9 +75,7 @@ func Checkbox(checked *ui.Signal[bool], label string) ui.Element {
 // an ink check when on, rather than the filled Primary box of a form choice.
 // The label stays body text beside the box.
 func OutlineCheckbox(checked *ui.Signal[bool], label string) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	row := ui.CheckboxBase(checked).Label(label).Style(s.Gap(t.Space(SpaceM)), s.Align(s.Center))
+	row := ui.CheckboxBase(checked).Label(label).Style(s.Gap(SpaceM), s.Align(s.Center))
 	row.Children(func() {
 		box := ui.Box().Style(s.Width(IconLarge), s.Height(IconLarge), s.Radius(RadiusInner), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
 			s.BorderWidth(HairlineWidth), s.BorderColor(EdgeStatus(P.MutedForeground)), s.When(checked.Get, s.Background(P.Muted)), markRing(row, func() bool { return false }))
@@ -98,9 +94,7 @@ func OutlineCheckbox(checked *ui.Signal[bool], label string) ui.Element {
 // CompactRadio is Radio at the table's density: a 14-point mark and the small
 // text role, for a row of choices that must fit beside other tools.
 func CompactRadio[T comparable](selected *ui.Signal[T], value T, label string) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	row := ui.RadioBase(selected, value).Label(label).Style(s.Gap(t.Space(SpaceS)), s.Align(s.Center))
+	row := ui.RadioBase(selected, value).Label(label).Style(s.Gap(SpaceS), s.Align(s.Center))
 	row.Children(func() {
 		radioMark(row, selected, value, IconInline)
 		if label != "" {
@@ -113,9 +107,7 @@ func CompactRadio[T comparable](selected *ui.Signal[T], value T, label string) u
 // Radio selects value into selected with a label; a click selects it, as
 // does Space while it has the focus. Build the choices in a RadioGroup.
 func Radio[T comparable](selected *ui.Signal[T], value T, label string) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	row := ui.RadioBase(selected, value).Label(label).Style(s.Gap(t.Space(SpaceM)), s.Align(s.Center))
+	row := ui.RadioBase(selected, value).Label(label).Style(s.Gap(SpaceM), s.Align(s.Center))
 	row.Children(func() {
 		radioMark(row, selected, value, IconLarge)
 		if label != "" {
@@ -141,8 +133,7 @@ func radioMark[T comparable](row ui.Element, selected *ui.Signal[T], value T, si
 // RadioGroup holds radio buttons as one stop of Tab, laid out in a column with
 // the kit's gap between them. Make it a row with Row for a short choice.
 func RadioGroup(fn func()) ui.Element {
-	c := ui.Current()
 	// The choices sit on one line, as they did before MyGo 1.0 made a
 	// group's default direction vertical.
-	return ui.RadioGroup(fn).Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(ui.Untrack(c.Theme).Space(SpaceS)))
+	return ui.RadioGroup(fn).Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(SpaceS))
 }

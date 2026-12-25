@@ -101,7 +101,7 @@ func TestTransferInsights(t *testing.T) {
 			tt := newTester(t, func() {
 				c := ui.Current()
 				c.SetTheme(uikit.Theme(false))
-				new(app).responseInsights(c.Theme(), &r, 480, insightJump{})
+				new(app).responseInsights(&r, 480, insightJump{})
 			}, 480, 440)
 			if err := tt.Click(locales.TransferTitle()); err != nil {
 				t.Fatal(err)
@@ -132,7 +132,7 @@ func TestResponseInsightsUseFinalExchange(t *testing.T) {
 	tt := newTester(t, func() {
 		c := ui.Current()
 		c.SetTheme(uikit.Theme(false))
-		new(app).responseInsights(c.Theme(), &capture.Flow{Method: "POST", URL: steps[0].URL, Status: 200, ResponseHeader: res, Redirects: steps}, 520, insightJump{})
+		new(app).responseInsights(&capture.Flow{Method: "POST", URL: steps[0].URL, Status: 200, ResponseHeader: res, Redirects: steps}, 520, insightJump{})
 	}, 520, 550)
 	var texts []string
 	for _, button := range []string{locales.Redirects(), locales.CookieScopeTitle()} {
@@ -198,7 +198,7 @@ func TestInsightNavigationKeepsLayerAndFiltersEvidence(t *testing.T) {
 	tt := newTester(t, func() {
 		c := ui.Current()
 		c.SetTheme(uikit.Theme(true))
-		new(app).responseInsights(c.Theme(), &r, 340, insightJump{})
+		new(app).responseInsights(&r, 340, insightJump{})
 	}, 340, 590)
 	for _, step := range []struct{ click, want, absent string }{
 		{locales.CacheLayerIndex("2"), "miss · " + locales.CacheForwarded(), locales.FieldHit()},
@@ -234,7 +234,7 @@ func TestRedirectDeclaration(t *testing.T) {
 	tt := newTester(t, func() {
 		c := ui.Current()
 		c.SetTheme(uikit.Theme(false))
-		new(app).responseInsights(c.Theme(), &capture.Flow{Method: "PUT", URL: base.String(), Status: 307, ResponseHeader: http.Header{"Location": {"../catalog"}}}, 380, insightJump{})
+		new(app).responseInsights(&capture.Flow{Method: "PUT", URL: base.String(), Status: 307, ResponseHeader: http.Header{"Location": {"../catalog"}}}, 380, insightJump{})
 	}, 380, 300)
 	if err := tt.Click(locales.Redirects()); err != nil {
 		t.Fatal(err)

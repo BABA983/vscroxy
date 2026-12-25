@@ -65,7 +65,7 @@ func (a *app) historyRecords(d *requestDocument) []experimentRecord {
 // rightSidebarRuns lists what a saved request has produced: the retained runs
 // it was sent as, newest first, with the status and source filters above them.
 // Choosing a run shows it read-only in place of the response.
-func (a *app) rightSidebarRuns(t *ui.Theme) {
+func (a *app) rightSidebarRuns() {
 	d := a.requestDocument
 	if d == nil {
 		return
@@ -79,7 +79,7 @@ func (a *app) rightSidebarRuns(t *ui.Theme) {
 	}),
 
 		func() {
-			ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(uikit.SpaceS)).Children(func() {
 				status, source := bindField(&d.historyStatus), bindField(&d.historySource)
 				historyFilters(status, source)
 			})
@@ -138,7 +138,7 @@ func (a *app) rightSidebarRuns(t *ui.Theme) {
 // rightSidebarExamples lists the examples saved with a request. Choosing one
 // opens it in the request's Examples tab, where it can be edited, mocked or
 // sent.
-func (a *app) rightSidebarExamples(t *ui.Theme) {
+func (a *app) rightSidebarExamples() {
 	d := a.requestDocument
 	if d == nil {
 		return
@@ -232,10 +232,10 @@ func (r experimentRecord) historyRequestText() string {
 
 // historyResponse shows a retained run where the response goes, read-only,
 // until the reader goes back to the latest response or sends again.
-func (a *app) historyResponse(t *ui.Theme, d *requestDocument, r *experimentRecord, c historyCursor) {
+func (a *app) historyResponse(d *requestDocument, r *experimentRecord, c historyCursor) {
 	showRequest := ui.NewSignal(false)
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center), s.BorderWidth(0), s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border)).Children(func() {
+		ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, uikit.SpaceM), s.Gap(uikit.SpaceM), s.Align(s.Center), s.BorderWidth(0), s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border)).Children(func() {
 			c.buttons(d)
 			uikit.Body(locales.RunNumber(r.ID, runTime(r.At))).Style(s.FontWeight(500), s.FontFeatures("tnum"), s.SingleLine(true), s.MinWidth(0), s.Grow(1))
 			uikit.Meta(locales.ReadOnly())
@@ -246,7 +246,7 @@ func (a *app) historyResponse(t *ui.Theme, d *requestDocument, r *experimentReco
 				a.openRecord(*r)
 			}))
 		})
-		ui.Row().Style(s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
+		ui.Row().Style(s.Padding(uikit.SpaceXS, uikit.SpaceL), s.Gap(uikit.SpaceS)).Children(func() {
 			uikit.Tip(uikit.CompactButton(locales.ShowLatestResponse()), locales.BackToThisRequestS()).OnClick(act(func() {
 				d.selectRun(0)
 			}))
@@ -258,7 +258,7 @@ func (a *app) historyResponse(t *ui.Theme, d *requestDocument, r *experimentReco
 			ui.Spacer()
 			bodyToolButton(locales.FindInText(), locales.FindInText(), searchIcon, false, false, func() { d.historyReader.Run(editor.Find) })
 		})
-		ui.Row().Style(s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Padding(uikit.SpaceXS, uikit.SpaceL), s.Gap(uikit.SpaceS), s.Align(s.Center)).Children(func() {
 			uikit.CompactButton(func() string {
 				if showRequest.Get() {
 					return locales.Response()

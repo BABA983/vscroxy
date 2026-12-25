@@ -24,7 +24,7 @@ func TestCORSResponseModes(t *testing.T) {
 	tt := newTester(t, func() {
 		c := ui.Current()
 		c.SetTheme(uikit.Theme(false))
-		new(app).responseInsights(c.Theme(), &capture.Flow{Method: "GET", URL: target, Status: 403, RequestHeader: req, ResponseHeader: res}, 540, insightJump{})
+		new(app).responseInsights(&capture.Flow{Method: "GET", URL: target, Status: 403, RequestHeader: req, ResponseHeader: res}, 540, insightJump{})
 	}, 540, 500)
 	if !slices.Contains(tt.Texts(), locales.CorsDepends()) {
 		t.Fatal(tt.Texts())

@@ -13,9 +13,7 @@ import (
 // text box, so a text given the height alone sat a few points high beside
 // another line, as the SSE dialog's title did.
 func StatusPill(label string, foreground s.Color) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	return ui.Row().Style(s.Height(HeightControlSmall), s.Padding(0, t.Space(SpaceS)), s.Align(s.Center), s.Radius(HeightControlSmall/2)).Children(func() {
+	return ui.Row().Style(s.Height(HeightControlSmall), s.Padding(0, SpaceS), s.Align(s.Center), s.Radius(HeightControlSmall/2)).Children(func() {
 		ui.Text(label).Style(s.FontSize(Scaled(TextSmall)), s.FontFeatures("tnum"), s.SingleLine(true), s.TextColor(foreground))
 	})
 }
@@ -26,17 +24,15 @@ func StatusPill(label string, foreground s.Color) ui.Element {
 // condition with no syntax passes nil and has no such button. The × runs
 // remove.
 func QueryChip(text string, edit, remove func()) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	return ui.Row().Key("query-chip:"+text).Style(s.Height(HeightChip), s.NoShrink(true), s.Padding(0, t.Space(SpaceHair)), s.Gap(0), s.Align(s.Center), s.Radius(RadiusInner), s.Background(P.Muted)).Children(func() {
+	return ui.Row().Key("query-chip:"+text).Style(s.Height(HeightChip), s.NoShrink(true), s.Padding(0, SpaceHair), s.Gap(0), s.Align(s.Center), s.Radius(RadiusInner), s.Background(P.Muted)).Children(func() {
 		label := func() {
 			ui.Text(text).Style(s.Font(FontMono), s.FontSize(Scaled(TextData)), s.TextColor(s.Palette.Text), s.SingleLine(true), s.MinWidth(0), s.Ellipsis("…")).TruncateMiddle()
 		}
 		if edit == nil {
-			ui.Row().Style(s.Padding(0, t.Space(SpaceXS))).Children(label)
+			ui.Row().Style(s.Padding(0, SpaceXS)).Children(label)
 		} else {
 			b := Tip(ui.ButtonBase().Label(locales.QueryEditLabel(text)), locales.QueryEditTip(text)).
-				Style(s.Height(HeightChip), s.MinWidth(0), s.Shrink(1), s.Padding(0, t.Space(SpaceXS)), s.Radius(RadiusInner), s.Align(s.Center), s.Hover(s.Background(P.MutedHover)))
+				Style(s.Height(HeightChip), s.MinWidth(0), s.Shrink(1), s.Padding(0, SpaceXS), s.Radius(RadiusInner), s.Align(s.Center), s.Hover(s.Background(P.MutedHover)))
 			b.Children(label)
 			b.OnClick(edit)
 		}

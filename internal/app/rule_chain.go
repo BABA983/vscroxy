@@ -41,9 +41,9 @@ func (a *app) linkedRule(text string) int {
 	return found
 }
 
-func (a *app) ruleChain(t *ui.Theme, f flow) {
+func (a *app) ruleChain(f flow) {
 	open := ui.NewSignal(false)
-	ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceS)), style.NoShrink(true)).Children(func() {
+	ui.Row().Style(style.Padding(0, uikit.SpaceM), style.Align(style.Center), style.Gap(uikit.SpaceS), style.NoShrink(true)).Children(func() {
 		uikit.LinkButton(locales.RuleChain(), rulesIcon).OnClick(func() { open.Set(true) })
 		uikit.Tip(uikit.Meta(strings.Join(f.actions, " → ")).Style(style.SingleLine(true), style.Grow(1), style.MinWidth(0)), strings.Join(f.actions, "\n"))
 	})
@@ -56,7 +56,7 @@ func (a *app) ruleChain(t *ui.Theme, f flow) {
 					if i > 0 {
 						ui.Divider()
 					}
-					ui.Row().Style(style.Padding(t.Space(uikit.SpaceS), 0), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					ui.Row().Style(style.Padding(uikit.SpaceS, 0), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 						uikit.Meta(strconv.Itoa(i + 1))
 						uikit.Tip(uikit.Body(text).Style(style.Grow(1), style.MinWidth(0)), text)
 						if a.linkedRule(text) >= 0 {

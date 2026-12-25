@@ -55,11 +55,9 @@ func (f *CopyFlash) Showing() bool {
 // of the code's own row. The code stays selectable and wraps beside the
 // action. flash, when given, shows a check for a moment after a click.
 func CodeBlock(code string, action func(), flash *CopyFlash) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	block := ui.Column().Style(s.Width(s.Fill), s.Overflow(s.Clip), s.Radius(RadiusControl), s.Background(P.Input), s.BorderWidth(HairlineWidth), s.BorderColor(P.Border), s.Padding(t.Space(SpaceL)))
+	block := ui.Column().Style(s.Width(s.Fill), s.Overflow(s.Clip), s.Radius(RadiusControl), s.Background(P.Input), s.BorderWidth(HairlineWidth), s.BorderColor(P.Border), s.Padding(SpaceL))
 	block.Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Align(s.Start), s.Gap(t.Space(SpaceM))).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Start), s.Gap(SpaceM)).Children(func() {
 			Code(code).Selectable().Style(s.Width(s.Fill), s.MinWidth(0))
 			if action == nil {
 				return

@@ -29,8 +29,7 @@ func (a *app) syncBreakpointBodyFile() {
 // oversized body: load exact bytes from a file, or save the decoded body
 // (raw bytes when it could not be decoded) for an outside editor.
 func (a *app) breakpointFileActions() {
-	c := ui.Current()
-	ui.Row().Style(s.Gap(c.Theme().Space(uikit.SpaceS)), s.Wrap(true)).Children(func() {
+	ui.Row().Style(s.Gap(uikit.SpaceS), s.Wrap(true)).Children(func() {
 		uikit.SecondaryButton(locales.ReplaceBodyFromFile()).OnClick(act(a.chooseBreakpointBodyFile))
 		uikit.SecondaryButton(locales.SaveBodyToFile()).OnClick(act(a.saveBreakpointBodyToFile))
 	})

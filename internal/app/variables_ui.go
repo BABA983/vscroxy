@@ -103,9 +103,8 @@ type variableRowItem struct {
 // variableGridInput is a variable cell's field: a grid input the table can
 // mask and follow, styled as the request grid's own cells.
 func variableGridInput(value *string, placeholder, label string) *ui.TextInputElement {
-	c := ui.Current()
 	in := uikit.GridInput(bindField(value)).Placeholder(placeholder)
-	in.Label(label).Style(s.Width(s.Fill), s.MinWidth(0), s.Height(s.Fill), s.Padding(0, ui.Untrack(c.Theme).Space(uikit.SpaceM)), s.Font(uikit.FontMono), s.BorderWidth(1))
+	in.Label(label).Style(s.Width(s.Fill), s.MinWidth(0), s.Height(s.Fill), s.Padding(0, uikit.SpaceM), s.Font(uikit.FontMono), s.BorderWidth(1))
 	return in
 }
 
@@ -113,7 +112,7 @@ func variableGridInput(value *string, placeholder, label string) *ui.TextInputEl
 // outline lands on the table's own lines instead of around an inset field. A
 // revealed credential is the one cell that says so with a tint; at rest a cell
 // is only its text.
-func variableCellBorder(t *ui.Theme, cell *ui.TextInputElement, masked, revealed bool) {
+func variableCellBorder(cell *ui.TextInputElement, masked, revealed bool) {
 	cell.Style(s.Dynamic(func() s.Attr {
 		if !cell.Focused() {
 			return s.Attr{}
@@ -131,8 +130,6 @@ func variableCellBorder(t *ui.Theme, cell *ui.TextInputElement, masked, revealed
 // variableTable edits one scope's rows: name, Initial value, Current value,
 // and the actions that persist a Current value as Initial or reset it.
 func (a *app) variableTable(rows *[]variableRow, opts variableTableOptions) bool {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(uikit.RadiusControl)).Children(func() {
 		ui.Row().Style(s.Height(uikit.HeightRow), s.Align(s.Center), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 			if opts.enable {
@@ -141,18 +138,18 @@ func (a *app) variableTable(rows *[]variableRow, opts variableTableOptions) bool
 			// Keep the padding inside each column so the title's flex base
 			// matches the rows' cells.
 			ui.Box().Style(s.Basis(0), s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 1, 0, 0)).Children(func() {
-				uikit.Label(locales.Name()).Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)))
+				uikit.Label(locales.Name()).Style(s.Width(s.Fill), s.Padding(uikit.SpaceXS, uikit.SpaceM))
 			})
 			ui.Box().Style(s.Basis(0), s.Grow(2), s.MinWidth(0), s.Height(s.Fill), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 1, 0, 0)).Children(func() {
-				uikit.Label(locales.Initial()).Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)))
+				uikit.Label(locales.Initial()).Style(s.Width(s.Fill), s.Padding(uikit.SpaceXS, uikit.SpaceM))
 			})
 			ui.Box().Style(s.Basis(0), s.Grow(2), s.MinWidth(0), s.Height(s.Fill), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 1, 0, 0)).Children(func() {
-				uikit.Label(locales.Current()).Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)))
+				uikit.Label(locales.Current()).Style(s.Width(s.Fill), s.Padding(uikit.SpaceXS, uikit.SpaceM))
 			})
-			ui.Box().Style(s.Width(uikit.HeightRow*4 + t.Space(uikit.SpaceXS)))
+			ui.Box().Style(s.Width(uikit.HeightRow*4 + uikit.SpaceXS))
 		})
 		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).ScrollbarStyle(uikit.SmallScrollbar).
-			ScrollbarInsets(s.Pad(t.Space(uikit.SpaceXS), 0)).Children(func() {
+			ScrollbarInsets(s.Pad(uikit.SpaceXS, 0)).Children(func() {
 			items := collectionValues(func() []variableRowItem {
 				out := make([]variableRowItem, len(*rows))
 				for i := range *rows {
@@ -161,7 +158,7 @@ func (a *app) variableTable(rows *[]variableRow, opts variableTableOptions) bool
 				return out
 			})
 			ui.For(items, func(item variableRowItem) *variableRow { return item.row }, func(item variableRowItem) {
-				a.variableTableRow(rows, item, opts, t)
+				a.variableTableRow(rows, item, opts)
 			})
 			ui.Row().Disabled(a.envsProblem != "").Children(func() {
 				uikit.ToolbarButton(locales.AddVariable(), locales.AddVariable(), false).Children(func() {
@@ -187,7 +184,7 @@ func variableTableDrop(rows *[]variableRow, r *variableRow) {
 
 // variableTableRow is one row of the table: its fields and the actions about
 // that row.
-func (a *app) variableTableRow(rows *[]variableRow, item variableRowItem, opts variableTableOptions, t *ui.Theme) {
+func (a *app) variableTableRow(rows *[]variableRow, item variableRowItem, opts variableTableOptions) {
 	r, i := item.row, item.index
 	row := ui.Row().Key(r).Style(s.Height(uikit.HeightRow), s.Align(s.Center), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 0, 1, 0)).Group()
 	row.Children(func() {
@@ -206,7 +203,7 @@ func (a *app) variableTableRow(rows *[]variableRow, item variableRowItem, opts v
 				ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0), s.Background(uikit.WashChosen))
 			})
 			field := variableGridInput(&r.Name, "name", locales.VariableName(i+1))
-			variableCellBorder(t, field, false, false)
+			variableCellBorder(field, false, false)
 			if opts.scope.valid() && r.Name != "" {
 				// Overlay the symbol actions at the cell's right edge: the
 				// input keeps the column width the heading measures.
@@ -229,7 +226,7 @@ func (a *app) variableTableRow(rows *[]variableRow, item variableRowItem, opts v
 				field.AutoFocus()
 			}
 			field.Password(derive(func() bool { return r.secret() && !r.Revealed }).Get)
-			variableCellBorder(t, field, secret && !r.Revealed, secret && r.Revealed)
+			variableCellBorder(field, secret && !r.Revealed, secret && r.Revealed)
 			field.OnChange(func() {
 				r.HasInitial = true
 				changed()
@@ -241,7 +238,7 @@ func (a *app) variableTableRow(rows *[]variableRow, item variableRowItem, opts v
 				field.AutoFocus()
 			}
 			field.Password(derive(func() bool { return r.secret() && !r.Revealed }).Get)
-			variableCellBorder(t, field, secret && !r.Revealed, secret && r.Revealed)
+			variableCellBorder(field, secret && !r.Revealed, secret && r.Revealed)
 			field.OnChange(func() {
 				r.HasCurrent = true
 				changed()
@@ -249,7 +246,7 @@ func (a *app) variableTableRow(rows *[]variableRow, item variableRowItem, opts v
 		})
 		// Four 20-point actions with a standard 4-point gap, and the Remove
 		// icon 8 points inside the column's edge on every row.
-		ui.Row().Style(s.Width(uikit.HeightRow*4+t.Space(uikit.SpaceXS)), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		ui.Row().Style(s.Width(uikit.HeightRow*4+uikit.SpaceXS), s.Gap(uikit.SpaceXS)).Children(func() {
 			ui.Show(derive(func() bool { return r.secret() }).Get, func() {
 				uikit.RowIconButton(locales.RevealVariable(i+1), locales.RevealOrHideBothValues(), eyeIcon).
 					OnClick(act(func() { r.Revealed = !r.Revealed }))

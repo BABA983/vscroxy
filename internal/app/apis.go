@@ -185,7 +185,7 @@ func (a *app) apiActions(d *apiDocument) []action {
 		}).when(valid, locales.UnvalidatedChangesValidateBeforeUsing()).in("save"))
 }
 
-func (a *app) apiView(t *ui.Theme) {
+func (a *app) apiView() {
 	d := a.activeAPI()
 	if d == nil {
 		uikit.EmptyState(locales.FromTrafficToAnApi(), locales.SaveCapturedRequestsInA(), func() {
@@ -208,7 +208,7 @@ func (a *app) apiView(t *ui.Theme) {
 		return current, valid
 	}
 	ui.Column().Key(d.spec.ID).Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
-		ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, uikit.SpaceL), s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 			uikit.Body(derive(func() string { return d.title() }).Get).Style(s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 			uikit.SecondaryButton(locales.Validate()).OnClick(act(func() { d.validate() }))
 			if d.spec.Collection != "" {
@@ -255,9 +255,9 @@ func (a *app) apiView(t *ui.Theme) {
 				return s.TextColor(s.Palette.TextMuted)
 			}
 			return s.TextColor(s.Palette.TextMuted)
-		}), s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)))
+		}), s.Padding(0, uikit.SpaceL, uikit.SpaceM, uikit.SpaceL))
 		if d.spec.Fingerprint != "" {
-			ui.Row().Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)),
+			ui.Row().Style(s.Padding(uikit.SpaceM, uikit.SpaceL), s.Gap(uikit.SpaceM),
 				s.Align(s.Center), s.BorderWidth(1, 0, 1, 0), s.BorderColor(s.Palette.Border)).Children(func() {
 				uikit.Meta(derive(func() string {
 					if d.spec.Fingerprint != collectionFingerprint(collectionRequests(a.requests, d.spec.Collection)) {
@@ -268,7 +268,7 @@ func (a *app) apiView(t *ui.Theme) {
 				uikit.SecondaryButton(locales.GenerateNewDraft()).OnClick(act(func() { a.generateAPI(d.spec.Collection) }))
 			})
 		}
-		ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceXS)), s.Align(s.Center),
+		ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, uikit.SpaceXS), s.Align(s.Center),
 			s.BorderWidth(0, 0, 1, 0), s.BorderColor(s.Palette.Border)).Children(func() {
 			uikit.Tabs(bindField(&d.tab), "API", locales.Endpoints(), locales.Openapi(), locales.ReviewNotes())
 		})
@@ -283,7 +283,7 @@ func (a *app) apiView(t *ui.Theme) {
 			case 0:
 				_, valid := state()
 				if valid {
-					a.apiEndpoints(t, d)
+					a.apiEndpoints(d)
 					return
 				}
 				uikit.EmptyState(locales.EndpointsUnavailable(), cmp.Or(d.problem, locales.ValidateTheEditedSourceTo()), func() {
@@ -292,16 +292,16 @@ func (a *app) apiView(t *ui.Theme) {
 			case 1:
 				current, _ := state()
 				if current && d.problem != "" {
-					ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(s.Height(90), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
+					ui.ScrollView().ScrollbarStyle(uikit.SmallScrollbar).Style(s.Height(90), s.Padding(uikit.SpaceM, uikit.SpaceL)).Children(func() {
 						uikit.ErrorText(d.problem)
 					})
 					ui.Divider()
 				}
-				ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceL))).Children(func() {
+				ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(uikit.SpaceL)).Children(func() {
 					requestCodeEditor(d.code)
 				})
 			case 2:
-				ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceXL)), s.Gap(t.Space(uikit.SpaceXL))).Children(func() {
+				ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(uikit.SpaceXL), s.Gap(uikit.SpaceXL)).Children(func() {
 					uikit.Heading(locales.ReviewBeforePublishing())
 					uikit.Hint(locales.ValidationChecksOpenapiStructureNot())
 					for _, note := range d.spec.Notes {
@@ -311,18 +311,18 @@ func (a *app) apiView(t *ui.Theme) {
 				})
 			}
 		})
-		a.apiSyncModal(t, d)
+		a.apiSyncModal(d)
 	})
 }
 
-func (a *app) apiEndpoints(t *ui.Theme, d *apiDocument) {
+func (a *app) apiEndpoints(d *apiDocument) {
 	endpoints := apiOperations(d.parsed)
 	if len(endpoints) == 0 {
 		uikit.EmptyState(locales.NoHttpEndpointsYet(), locales.DefinePathsInOpenapiOr(), nil)
 		return
 	}
 	ui.Row().Style(s.Grow(1), s.Align(s.Stretch)).Children(func() {
-		ui.ScrollView().Style(s.Width(210), s.Height(s.Fill), s.Padding(t.Space(uikit.SpaceM)), s.Background(uikit.P.Window)).Children(func() {
+		ui.ScrollView().Style(s.Width(210), s.Height(s.Fill), s.Padding(uikit.SpaceM), s.Background(uikit.P.Window)).Children(func() {
 			uikit.SidebarList("api-endpoints", locales.Endpoints(), bindField(&d.endpoint), func(id string) {
 				d.endpoint = id
 				changed()
@@ -348,8 +348,8 @@ func (a *app) apiEndpoints(t *ui.Theme, d *apiDocument) {
 				}
 			}
 			endpoint := endpoints[selected]
-			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
-				ui.Row().Style(s.Height(uikit.HeightTabs), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.Padding(uikit.SpaceL), s.Gap(uikit.SpaceL)).Children(func() {
+				ui.Row().Style(s.Height(uikit.HeightTabs), s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 					uikit.MethodLabel(endpoint.method)
 					uikit.Heading(endpoint.path).Style(s.Font(uikit.FontMono), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
 					uikit.Tip(uikit.PrimaryButton(locales.OpenInRequests()).Style(s.Width(uikit.WidthField)), locales.UsesTheFirstEffectiveServer()).
@@ -364,15 +364,15 @@ func (a *app) apiEndpoints(t *ui.Theme, d *apiDocument) {
 						a.apiRawOperation(d, endpoint)
 						return
 					}
-					uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceXL))).Children(func() {
-						ui.Column().Style(s.Gap(t.Space(uikit.SpaceS))).Children(func() {
-							apiParameterSections(t, endpoint)
+					uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0), s.Gap(uikit.SpaceXL)).Children(func() {
+						ui.Column().Style(s.Gap(uikit.SpaceS)).Children(func() {
+							apiParameterSections(endpoint)
 						})
-						ui.Column().Style(s.Gap(t.Space(uikit.SpaceS))).Children(func() {
-							apiRequestBodySection(t, endpoint.op.RequestBody)
+						ui.Column().Style(s.Gap(uikit.SpaceS)).Children(func() {
+							apiRequestBodySection(endpoint.op.RequestBody)
 						})
-						ui.Column().Style(s.Gap(t.Space(uikit.SpaceS))).Children(func() {
-							apiResponsesSection(t, endpoint.op.Responses)
+						ui.Column().Style(s.Gap(uikit.SpaceS)).Children(func() {
+							apiResponsesSection(endpoint.op.Responses)
 						})
 					})
 				})
@@ -405,7 +405,7 @@ func (a *app) apiRawOperation(d *apiDocument, endpoint apiOperation) {
 // apiParameterSections groups an operation's parameters the way the OpenAPI
 // document does: path, query, header and cookie. Operation-level parameters
 // replace path-level parameters with the same name and location.
-func apiParameterSections(t *ui.Theme, endpoint apiOperation) {
+func apiParameterSections(endpoint apiOperation) {
 	params := map[string]*openapi3.Parameter{}
 	for _, refs := range []openapi3.Parameters{endpoint.item.Parameters, endpoint.op.Parameters} {
 		for _, ref := range refs {
@@ -425,7 +425,7 @@ func apiParameterSections(t *ui.Theme, endpoint apiOperation) {
 		uikit.Hint(locales.NoParameters())
 		return
 	}
-	apiFieldHeader(t)
+	apiFieldHeader()
 	for _, in := range []string{"path", "query", "header", "cookie"} {
 		group := groups[in]
 		if len(group) == 0 {
@@ -433,7 +433,7 @@ func apiParameterSections(t *ui.Theme, endpoint apiOperation) {
 		}
 		uikit.Label(apiParameterGroup(in))
 		for _, p := range group {
-			apiDataRow(t, p.Name, apiTypeName(p.Schema), p.Description, p.Required, 0)
+			apiDataRow(p.Name, apiTypeName(p.Schema), p.Description, p.Required, 0)
 		}
 	}
 }
@@ -459,8 +459,8 @@ func apiParameterGroup(in string) string {
 // apiRequestBodySection shows each media type and the fields its schema
 // declares. It does not synthesize a payload when the contract only names a
 // schema; Open in Requests is where a draft is made.
-func apiRequestBodySection(t *ui.Theme, body *openapi3.RequestBodyRef) {
-	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+func apiRequestBodySection(body *openapi3.RequestBodyRef) {
+	ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 		uikit.Heading(locales.RequestBody())
 		if body != nil && body.Value != nil && body.Value.Required {
 			uikit.Label(locales.Required())
@@ -476,7 +476,7 @@ func apiRequestBodySection(t *ui.Theme, body *openapi3.RequestBodyRef) {
 	for _, media := range slices.Sorted(maps.Keys(body.Value.Content)) {
 		if mt := body.Value.Content[media]; mt != nil {
 			apiSchemaLine(media, mt.Schema)
-			apiSchemaTree(t, mt.Schema, 0, map[string]bool{})
+			apiSchemaTree(mt.Schema, 0, map[string]bool{})
 		}
 	}
 }
@@ -484,7 +484,7 @@ func apiRequestBodySection(t *ui.Theme, body *openapi3.RequestBodyRef) {
 // apiResponsesSection lists responses by status code, with each media type's
 // schema name below it. Response headers, links and full schemas stay in the
 // Raw tab; the reader is about what the operation accepts and returns.
-func apiResponsesSection(t *ui.Theme, responses *openapi3.Responses) {
+func apiResponsesSection(responses *openapi3.Responses) {
 	uikit.Heading(locales.Responses())
 	if responses == nil || responses.Len() == 0 {
 		uikit.Hint(locales.NoResponses())
@@ -499,7 +499,7 @@ func apiResponsesSection(t *ui.Theme, responses *openapi3.Responses) {
 		if ref.Value.Description != nil {
 			description = *ref.Value.Description
 		}
-		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Start)).Children(func() {
+		ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Start)).Children(func() {
 			uikit.Mono(code).Style(s.Width(72), s.TextColor(uikit.P.StatusColor(apiStatus(code))))
 			uikit.Hint(description).Style(s.Grow(1))
 		})
@@ -518,12 +518,11 @@ func apiResponsesSection(t *ui.Theme, responses *openapi3.Responses) {
 // "application/json · Project" rather than a bare schema name under a media
 // type the reader has to connect back to it.
 func apiSchemaLine(media string, ref *openapi3.SchemaRef) {
-	c := ui.Current()
 	value := media
 	if typ := apiTypeName(ref); typ != "—" {
 		value += " · " + typ
 	}
-	ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 		uikit.Label(locales.Schema2())
 		uikit.Mono(value).Style(s.Grow(1), s.MinWidth(0))
 	})
@@ -536,8 +535,8 @@ func apiStatus(code string) int {
 	return 0
 }
 
-func apiFieldHeader(t *ui.Theme) {
-	ui.Row().Style(s.Height(uikit.HeightRow), s.Padding(0, t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+func apiFieldHeader() {
+	ui.Row().Style(s.Height(uikit.HeightRow), s.Padding(0, uikit.SpaceM), s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 		uikit.Label(locales.Name()).Style(s.Width(uikit.WidthField))
 		uikit.Label(locales.TypeText()).Style(s.Width(uikit.WidthNarrow))
 		uikit.Label(locales.Required()).Style(s.Width(80))
@@ -547,8 +546,8 @@ func apiFieldHeader(t *ui.Theme) {
 
 // apiDataRow is one read-only field line. Descriptions wrap rather than
 // truncate, because a schema's prose is part of what the reader came for.
-func apiDataRow(t *ui.Theme, name, typ, description string, required bool, indent float32) {
-	ui.Row().Style(s.MinHeight(uikit.HeightRow), s.Padding(0, t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Start)).Children(func() {
+func apiDataRow(name, typ, description string, required bool, indent float32) {
+	ui.Row().Style(s.MinHeight(uikit.HeightRow), s.Padding(0, uikit.SpaceM), s.Gap(uikit.SpaceM), s.Align(s.Start)).Children(func() {
 		if indent > 0 {
 			ui.Box().Style(s.Width(indent), s.NoShrink(true))
 		}
@@ -572,7 +571,7 @@ func apiDataRow(t *ui.Theme, name, typ, description string, required bool, inden
 // apiSchemaTree walks object properties, array items and composed schemas.
 // seen stops a recursive $ref; depth stops a schema that is deep without
 // being recursive. Both keep a malformed contract from freezing the reader.
-func apiSchemaTree(t *ui.Theme, ref *openapi3.SchemaRef, depth int, seen map[string]bool) {
+func apiSchemaTree(ref *openapi3.SchemaRef, depth int, seen map[string]bool) {
 	if ref == nil || ref.Value == nil || depth > 6 {
 		return
 	}
@@ -584,7 +583,7 @@ func apiSchemaTree(t *ui.Theme, ref *openapi3.SchemaRef, depth int, seen map[str
 		seen[ref.Ref] = true
 		defer delete(seen, ref.Ref)
 	}
-	indent := float32(depth) * t.Space(uikit.SpaceL)
+	indent := float32(depth) * uikit.SpaceL
 	if len(schema.Properties) > 0 {
 		required := map[string]bool{}
 		for _, name := range schema.Required {
@@ -595,14 +594,14 @@ func apiSchemaTree(t *ui.Theme, ref *openapi3.SchemaRef, depth int, seen map[str
 			if property == nil || property.Value == nil {
 				continue
 			}
-			apiDataRow(t, name, apiTypeName(property), property.Value.Description, required[name], indent)
-			apiSchemaTree(t, property, depth+1, seen)
+			apiDataRow(name, apiTypeName(property), property.Value.Description, required[name], indent)
+			apiSchemaTree(property, depth+1, seen)
 		}
 		return
 	}
 	if schema.Type != nil && schema.Type.Is("array") && schema.Items != nil && schema.Items.Value != nil {
-		apiDataRow(t, "items", apiTypeName(schema.Items), schema.Items.Value.Description, false, indent)
-		apiSchemaTree(t, schema.Items, depth+1, seen)
+		apiDataRow("items", apiTypeName(schema.Items), schema.Items.Value.Description, false, indent)
+		apiSchemaTree(schema.Items, depth+1, seen)
 		return
 	}
 	for _, part := range []struct {
@@ -613,13 +612,13 @@ func apiSchemaTree(t *ui.Theme, ref *openapi3.SchemaRef, depth int, seen map[str
 			if branch == nil || branch.Value == nil {
 				continue
 			}
-			apiDataRow(t, fmt.Sprintf("%s %d", part.label, i+1), apiTypeName(branch), branch.Value.Description, false, indent)
-			apiSchemaTree(t, branch, depth+1, seen)
+			apiDataRow(fmt.Sprintf("%s %d", part.label, i+1), apiTypeName(branch), branch.Value.Description, false, indent)
+			apiSchemaTree(branch, depth+1, seen)
 		}
 	}
 	if schema.AdditionalProperties.Schema != nil && schema.AdditionalProperties.Schema.Value != nil {
-		apiDataRow(t, "additionalProperties", apiTypeName(schema.AdditionalProperties.Schema), schema.AdditionalProperties.Schema.Value.Description, false, indent)
-		apiSchemaTree(t, schema.AdditionalProperties.Schema, depth+1, seen)
+		apiDataRow("additionalProperties", apiTypeName(schema.AdditionalProperties.Schema), schema.AdditionalProperties.Schema.Value.Description, false, indent)
+		apiSchemaTree(schema.AdditionalProperties.Schema, depth+1, seen)
 	}
 }
 
@@ -661,11 +660,11 @@ func (a *app) openAPIGeneration() {
 	}
 }
 
-func (a *app) apiGenerationModal(t *ui.Theme) {
+func (a *app) apiGenerationModal() {
 	uikit.Modal(bindField(&a.apiGenerateOpen), locales.GenerateOpenapiDraft(), func() {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(locales.GenerateOpenapiDraft())
-			uikit.PaneScroll().Style(s.MinHeight(0), s.Shrink(1), s.Gap(t.Space(uikit.SpaceXL))).Children(func() {
+			uikit.PaneScroll().Style(s.MinHeight(0), s.Shrink(1), s.Gap(uikit.SpaceXL)).Children(func() {
 				uikit.Hint(locales.ChooseASavedCollectionUnsaved())
 				uikit.MenuSelect(derive(func() string { return cmp.Or(a.apiCollection, locales.SavedUngrouped()) }).Get, func(m *ui.Menu) {
 					for _, name := range slices.Sorted(maps.Keys(groupRequests(a.requests))) {

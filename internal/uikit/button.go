@@ -13,10 +13,8 @@ import (
 // binding, keeps the ink and the accent wash while it holds. keys draws a
 // shortcut as Kbd caps in its tip.
 func ToolbarButton[A ui.BoolValue](label, tip string, active A, keys ...string) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	return TipKeys(ui.ButtonBase().Label(label), tip, keys...).Style(
-		s.Height(HeightControl), s.Padding(0, Scaled(ControlPaddingX)), s.Gap(t.Space(SpaceM)),
+		s.Height(HeightControl), s.Padding(0, Scaled(ControlPaddingX)), s.Gap(SpaceM),
 		s.Radius(RadiusControl), s.Align(s.Center), s.FontSize(Scaled(TextBody)),
 		s.TextColor(s.Palette.TextMuted),
 		s.Hover(s.Background(P.MutedHover), s.TextColor(s.Palette.Text)),
@@ -152,10 +150,8 @@ func secondary[V ui.StringValue](label V, height, radius, size float32) ui.Eleme
 // caller builds what it shows, as an icon and a shortcut. It reads on every
 // surface, as every control does.
 func ChipButton(label, tip string) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	return faced(func() ui.Element { return Tip(ui.ButtonBase().Label(label), tip) }).
-		Style(s.Height(HeightControlSmall), s.Padding(0, Scaled(ControlPaddingXSmall)), s.Gap(t.Space(SpaceS)), s.Radius(RadiusControl), s.Align(s.Center))
+		Style(s.Height(HeightControlSmall), s.Padding(0, Scaled(ControlPaddingXSmall)), s.Gap(SpaceS), s.Radius(RadiusControl), s.Align(s.Center))
 }
 
 // CompactButton is a secondary button for dense rows and bars: the same
@@ -168,10 +164,8 @@ func CompactButton[V ui.StringValue](label V) ui.Element {
 // control height with no face until the pointer arrives. An optional icon
 // leads the label, so an add action uses the same plus as a table's add row.
 func LinkButton(label string, icon ...*ui.SVG) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	b := Tip(ui.ButtonBase().Label(label), label).Style(s.Height(HeightControlSmall), s.Padding(0, Scaled(ControlPaddingXSmall)),
-		s.Gap(t.Space(SpaceXS)), s.Radius(RadiusInner), s.Align(s.Center), s.FontSize(Scaled(TextMeta)),
+		s.Gap(SpaceXS), s.Radius(RadiusInner), s.Align(s.Center), s.FontSize(Scaled(TextMeta)),
 		s.TextColor(s.Palette.TextMuted),
 		s.Hover(s.Background(P.MutedHover), s.TextColor(s.Palette.Text)),
 		s.Pressed(s.Background(P.MutedPressed), s.TextColor(s.Palette.Text)),
@@ -189,8 +183,6 @@ func LinkButton(label string, icon ...*ui.SVG) ui.Element {
 // shadow-sm, an 11-point label and ss06/ss07 symbol features. Menu and command
 // rows use it; it also keeps a small gap and even width for the final key.
 func Kbd(key string) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
 	prefixLen := 0
 	for _, r := range key {
 		if !strings.ContainsRune("⌘⇧⌥⌃", r) {
@@ -207,14 +199,14 @@ func Kbd(key string) ui.Element {
 	ink := func(text string, minWidth float32) ui.Element {
 		return ui.Text(text).Style(s.FontSize(Scaled(TextMeta)), s.TextColor(s.Palette.TextMuted), s.FontFeatures("ss06,ss07"), s.SingleLine(true), s.MinWidth(minWidth), s.TextAlign(s.Center))
 	}
-	e := ui.Row().Style(s.NoShrink(true), s.Gap(t.Space(SpaceHair)), s.Align(s.Center), s.Height(HeightInlineKbd), s.Padding(t.Space(SpaceXS)), s.Radius(RadiusInner), s.Margin(-t.Space(SpaceHair), 0), s.Justify(s.Center))
+	e := ui.Row().Style(s.NoShrink(true), s.Gap(SpaceHair), s.Align(s.Center), s.Height(HeightInlineKbd), s.Padding(SpaceXS), s.Radius(RadiusInner), s.Margin(-SpaceHair, 0), s.Justify(s.Center))
 	e.Children(func() {
 		if prefix != "" {
 			ink(prefix, 0)
 		}
 		ink(last, Scaled(TextMeta)*0.75)
 	})
-	return ShadowKbd.Apply(e, t.Dark)
+	return e.Style(ShadowKbd.Attr())
 }
 
 // DestructiveButton is the one action a destructive confirmation is for. It
@@ -246,10 +238,8 @@ func faced(build func() ui.Element) ui.Element {
 // on, a hairline with muted text while off, and the hover wash either way.
 // The caller flips its own state in OnClick.
 func FilterChip[O ui.BoolValue](label string, on O) ui.Element {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	b := ui.ButtonBase().Label(label).Style(s.Height(18), s.Padding(0, Scaled(SpaceS)+2), s.Radius(RadiusRound),
-		s.Align(s.Center), s.Gap(t.Space(SpaceXS)),
+	b := ui.ButtonBase().Label(label).Style(s.Height(18), s.Padding(0, SpaceXS), s.Radius(RadiusRound),
+		s.Align(s.Center), s.Gap(SpaceXS),
 		s.TextColor(s.Palette.TextMuted), s.Shadow(s.BoxShadow{Spread: HairlineWidth, Color: P.Border, Inset: true}),
 		s.Hover(s.Background(P.MutedHover), s.TextColor(s.Palette.Text)), s.Pressed(s.Background(P.MutedPressed), s.TextColor(s.Palette.Text)),
 		s.When(Bool(on), s.Background(WashChosen), s.TextColor(s.Palette.Text), s.Shadow(s.BoxShadow{}), s.Hover(s.Background(P.MutedPressed))))

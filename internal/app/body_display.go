@@ -5,7 +5,6 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	s "github.com/egoist/mygo/style"
-	"github.com/egoist/mygo/ui"
 )
 
 // bodyDisplayCache keeps one decoded form per pane. The same body may be
@@ -52,11 +51,9 @@ func (a *app) displayedBodyText(side int, body string) (string, bool) {
 // encodingLabel names the character set only when the viewer decoded the
 // body; a plain UTF-8 or hex body needs no badge.
 func (a *app) encodingLabel(side int) {
-	c := ui.Current()
 	if !a.bodyDisplayCache[side].decoded {
 		return
 	}
-	t := ui.Untrack(c.Theme)
 	uikit.Meta(locales.EncodingLabel(a.bodyDisplayCache[side].encoding)).
-		Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM)))
+		Style(s.Padding(0, uikit.SpaceL, uikit.SpaceM))
 }

@@ -279,7 +279,7 @@ func (r *replaySetup) summary() string {
 	return strings.Join(parts, " · ")
 }
 
-func (a *app) replayModal(t *ui.Theme) {
+func (a *app) replayModal() {
 	r := &a.replayUI
 	open := bindField(&r.open)
 	timeoutProblem := derive(func() string {
@@ -299,7 +299,7 @@ func (a *app) replayModal(t *ui.Theme) {
 	uikit.Modal(open, derive(func() string { return locales.ReplayRequests(len(r.flows)) }).Get, func() {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(locales.ReplayRequests(len(r.flows)))
-			uikit.PaneScroll().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
+			uikit.PaneScroll().Style(style.MinHeight(0), style.Shrink(1), style.Gap(uikit.SpaceXL)).Children(func() {
 				uikit.Hint(locales.SendsInCaptureOrderThrough())
 				uikit.FormRow(locales.TimeoutPerRequestSeconds0(), "", timeoutProblem, func() {
 					uikit.InputState(bindField(&r.timeout), derive(func() bool { return timeoutProblem() != "" }).Get).
@@ -308,7 +308,7 @@ func (a *app) replayModal(t *ui.Theme) {
 				uikit.FormRow(locales.RepeatEachRequest(), locales.RepeatDescription(replayMaxRepeat), "", func() {
 					uikit.Input(bindField(&r.repeat)).Label(locales.ReplayRepeats()).Disabled(running)
 				})
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+				ui.Row().Style(style.Gap(uikit.SpaceL)).Children(func() {
 					ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 						uikit.FormRow(locales.Concurrency(), locales.ConcurrencyDescription(replayMaxConcurrency), "", func() {
 							uikit.Input(bindField(&r.concurrency)).Label(locales.ReplayConcurrency()).Disabled(running)

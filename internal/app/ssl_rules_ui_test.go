@@ -254,7 +254,7 @@ func TestSSLDialogCardLines(t *testing.T) {
 		for y := int(from); y < int(to); y++ {
 			// An antialiased corner can shade the inset on macOS. A line
 			// also crosses the flat part of the card beyond the corner.
-			if isBackground(int(x), y) || isBackground(int(x)+uikit.CardPaddingX, y) {
+			if isBackground(int(x), y) || isBackground(int(x+uikit.CardPaddingX), y) {
 				inLine = false
 				continue
 			}

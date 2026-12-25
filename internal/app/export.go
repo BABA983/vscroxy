@@ -71,7 +71,7 @@ func (a *app) reviewCSV(title, file string, table captureTable, warnings []strin
 		warnings: slices.Clone(warnings), options: safeExportOptions(), csv: &table}
 }
 
-func (s *exportReview) harPicker(t *ui.Theme) {
+func (s *exportReview) harPicker() {
 	uikit.BodyStrong(locales.HarSnapshot())
 	choice := bindField(&s.scope)
 	labels := [...]string{harAll: locales.All(), harFiltered: locales.Filtered(), harChosen: locales.Selection()}
@@ -80,7 +80,7 @@ func (s *exportReview) harPicker(t *ui.Theme) {
 			count := len(s.har[scope].entries)
 			uikit.Radio(choice, scope, labels[scope]+" · "+strconv.Itoa(count)).Disabled(count == 0)
 		}
-	}).Style(style.Gap(t.Space(uikit.SpaceXL)), style.Wrap(true))
+	}).Style(style.Gap(uikit.SpaceXL), style.Wrap(true))
 	ui.DynamicOn(choice.Get, func(scope harScope) {
 		if len(s.har[scope].entries) == 0 {
 			uikit.ErrorText(locales.HarNoHttp())
@@ -122,7 +122,7 @@ func (s *exportReview) saveLabel() string {
 	}
 }
 
-func (a *app) exportModal(t *ui.Theme) {
+func (a *app) exportModal() {
 	c := ui.Current()
 	s := &a.exportUI
 	open := bindField(&s.open)
@@ -132,9 +132,9 @@ func (a *app) exportModal(t *ui.Theme) {
 		}
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(s.title)
-			uikit.PaneScroll().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.PaneScroll().Style(style.MinHeight(0), style.Shrink(1), style.Gap(uikit.SpaceM)).Children(func() {
 				if s.har != nil {
-					s.harPicker(t)
+					s.harPicker()
 				} else {
 					label := filepath.Base(s.file)
 					if s.csv == nil && s.archive == nil {
