@@ -353,8 +353,6 @@ export tokens = frame {
     shadow-dialog-name,
     shadow-pick,
     shadow-pick-name,
-    shadow-panel,
-    shadow-panel-name,
     icon-size-section,
     icon-size-dot,
     icon-size-dot-name,
@@ -3146,19 +3144,6 @@ export tokens = frame {
     left: 1168px,
     top: 1972px,
     contents: "快速选择",
-    line-height: 0,
-    height: 16px
-  }
-
-  shadow-panel = frame : Surface.panel {
-    left: 1356px,
-    top: 1864px
-  }
-
-  shadow-panel-name = text : Text.meta {
-    left: 1356px,
-    top: 1972px,
-    contents: "数据区，无阴影",
     line-height: 0,
     height: 16px
   }

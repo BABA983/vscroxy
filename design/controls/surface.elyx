@@ -88,20 +88,9 @@ export pick = frame {
   shadow: [{drop-shadow: {color: Colors.colors.shadow-ring, offset: point(0px, 0px), blur-radius: 0px, spread: 1px}}, {drop-shadow: {color: Colors.colors.shadow-menu-near, offset: point(0px, 4px), blur-radius: 3px, spread: -1px}}, {drop-shadow: {color: Colors.colors.shadow-menu-far, offset: point(0px, 2px), blur-radius: 2px, spread: -2px}}]
 }
 
-// panel: a data area framed on the canvas.
-export panel = frame {
-  left: 400px,
-  top: 136px,
-  width: 160px,
-  height: 96px,
-  corner-radius: Sizes.radii.panel,
-  fill: Colors.colors.window,
-  border: {color: Colors.colors.border, width: Sizes.strokes.hairline}
-}
-
 // settings-card: a group of settings rows.
 export settings-card = frame {
-  left: 600px,
+  left: 400px,
   top: 136px,
   width: 160px,
   height: 96px,

@@ -5,13 +5,6 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// Panel frames one data area on the canvas: the surface behind it, a
-// hairline and RadiusPanel. Use it for a preview, a catalog or a reader that
-// would otherwise float on the dialog's canvas, not for every group.
-func Panel() ui.Element {
-	return ui.Column().Style(s.Background(P.Window), s.BorderWidth(HairlineWidth), s.BorderColor(P.Border), s.Radius(RadiusPanel))
-}
-
 // PopoverPanel is the chrome of anything floating above the window short of
 // a menu, a hover card or a dialog. It is a 12-point canvas panel on the
 // popover shadow, whose ring is its only edge. A menu takes MenuPanel, a

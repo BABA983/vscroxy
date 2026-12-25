@@ -164,7 +164,7 @@ func (a *app) sseModal() {
 					}
 					return out
 				})
-				uikit.Panel().Style(style.Width(280), style.MinWidth(0), style.Shrink(1), style.Grow(1), style.MinHeight(0), style.Padding(uikit.SpaceM)).Children(func() {
+				ui.Column().Style(style.Width(280), style.MinWidth(0), style.Shrink(1), style.MinHeight(0)).Children(func() {
 					ui.Show(derive(func() bool { return len(shown()) == 0 }).Get, func() {
 						uikit.Hint(locales.NoMatchingEventsYet())
 					}, func() {
@@ -196,46 +196,44 @@ func (a *app) sseModal() {
 						list.Select(choice).RowLabel(func(e sseListEvent) string { return locales.SseEventLabel(e.seq) })
 					})
 				})
-				uikit.Panel().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(uikit.SpaceM)).Children(func() {
-					ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Gap(uikit.SpaceM)).Children(func() {
-						// The pane is remade when the picked event leaves the
-						// retained tail too, so its reader goes with it rather
-						// than keeping a payload the session dropped.
-						ui.DynamicOn(derive(func() int {
-							_, _, events, _ := snapshot()
-							for _, e := range events {
-								if e.seq == s.picked {
-									return s.picked
-								}
+				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Gap(uikit.SpaceM)).Children(func() {
+					// The pane is remade when the picked event leaves the
+					// retained tail too, so its reader goes with it rather
+					// than keeping a payload the session dropped.
+					ui.DynamicOn(derive(func() int {
+						_, _, events, _ := snapshot()
+						for _, e := range events {
+							if e.seq == s.picked {
+								return s.picked
 							}
-							return 0
-						}).Get, func(seq int) {
-							_, _, events, _ := snapshot()
-							for _, e := range events {
-								if e.seq != seq {
-									continue
-								}
-								text := e.detail
-								if e.detail == "" {
-									text = e.data
-									ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(uikit.SpaceM)).Children(func() {
-										uikit.Meta(locales.TypeAndID(clamp(e.eventType, 80), clamp(e.id, 80))).Style(style.Grow(1), style.MinWidth(0))
-										uikit.IconButton(locales.CopyEventId(), locales.CopyEventId(), copyIcon).OnClick(func() {
-											ui.Current().WriteClipboard(e.id)
-										})
+						}
+						return 0
+					}).Get, func(seq int) {
+						_, _, events, _ := snapshot()
+						for _, e := range events {
+							if e.seq != seq {
+								continue
+							}
+							text := e.detail
+							if e.detail == "" {
+								text = e.data
+								ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(uikit.SpaceM)).Children(func() {
+									uikit.Meta(locales.TypeAndID(clamp(e.eventType, 80), clamp(e.id, 80))).Style(style.Grow(1), style.MinWidth(0))
+									uikit.IconButton(locales.CopyEventId(), locales.CopyEventId(), copyIcon).OnClick(func() {
+										ui.Current().WriteClipboard(e.id)
 									})
-								}
-								s.reader = &editor.State{Buffer: editor.NewBuffer(text), ReadOnly: true, SoftWrap: true, NoScrollPastEnd: true, Label: locales.SseEventPayload()}
-								requestCodeEditor(s.reader)
-								return
+								})
 							}
-							s.reader = nil
-							if s.picked != 0 {
-								uikit.Hint(locales.SelectedEventWasEvictedSelect())
-							} else {
-								uikit.Hint(locales.SelectAnEventToInspect())
-							}
-						})
+							s.reader = &editor.State{Buffer: editor.NewBuffer(text), ReadOnly: true, SoftWrap: true, NoScrollPastEnd: true, Label: locales.SseEventPayload()}
+							requestCodeEditor(s.reader)
+							return
+						}
+						s.reader = nil
+						if s.picked != 0 {
+							uikit.Hint(locales.SelectedEventWasEvictedSelect())
+						} else {
+							uikit.Hint(locales.SelectAnEventToInspect())
+						}
 					})
 				})
 			})
