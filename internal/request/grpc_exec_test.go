@@ -55,8 +55,8 @@ func TestGRPCExecuteKeepsANonOKStatusAndRunsChecks(t *testing.T) {
 		Checks:  Checks{Headers: "Grpc-Status: 7"},
 	}
 	got := r.Execute(t.Context(), srv, Context{}, nil, nil)
-	if got.Err == nil || !strings.Contains(got.Err.Error(), "PermissionDenied") {
-		t.Fatalf("err: %v", got.Err)
+	if got.Failed() {
+		t.Fatalf("expected PermissionDenied: %v, tests: %+v", got.Err, got.Tests)
 	}
 	if got.Response == nil || got.Response.ResponseHeader.Get("Grpc-Status") != "7" {
 		t.Fatalf("response: %+v", got.Response)
@@ -66,6 +66,12 @@ func TestGRPCExecuteKeepsANonOKStatusAndRunsChecks(t *testing.T) {
 	}
 	if len(got.Tests) != 1 || !got.Tests[0].Pass {
 		t.Fatalf("a non-OK status should still run checks: %+v", got.Tests)
+	}
+	for _, headers := range []string{"", "Grpc-Sent: 1", "Grpc-Status: 3", "Grpc-Status: 7\nGrpc-Sent: 2"} {
+		r.Checks.Headers = headers
+		if !r.Execute(t.Context(), srv, Context{}, nil, nil).Failed() {
+			t.Errorf("unexpected success with checks %q", headers)
+		}
 	}
 }
 

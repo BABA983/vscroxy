@@ -143,8 +143,8 @@ in **Live traffic**, where you can replay, diff, mark and break on it.
 | MCP | Tools, resources and prompts over Streamable HTTP and SSE |
 
 Run the whole collection from its **Run** menu: every request a run can send
-has tests, and all of them pass. The gRPC error request fails on purpose, to
-show how a failed call looks; MQTT and MCP open in their own clients, so a run
+has tests, and all of them pass. The gRPC error example checks for the expected
+error status. MQTT and MCP open in their own clients, so a run
 leaves them unchecked.
 
 The demo credentials are ` + "`playground` / `secret`" + `, the API key is
@@ -177,7 +177,7 @@ API 就能体验每项功能。所有流量都不离开 127.0.0.1，应用退出
 | MCP | 通过 Streamable HTTP 和 SSE 调用工具、资源和提示词 |
 
 可以在集合的 **运行** 菜单中运行整个集合：运行能发送的每个请求都带有测试，并且全部通过。
-gRPC 错误请求会有意失败，用来展示失败的调用；MQTT 和 MCP 在各自的客户端中打开，因此运行时默认不勾选。
+gRPC 错误示例会检查服务器是否返回预期的错误状态。MQTT 和 MCP 在各自的客户端中打开，因此运行时默认不勾选。
 
 演示账号为 ` + "`playground` / `secret`" + `，API 密钥为 ` + "`playground-key`" + `，OAuth 2.0 客户端为
 ` + "`playground-client` / `playground-secret`" + `。

@@ -13,8 +13,7 @@ import (
 
 // TestCollectionRunPasses runs every request a collection run sends (HTTP,
 // WebSocket, GraphQL subscriptions, Socket.IO and gRPC) against a real
-// playground, in both languages, as the Run menu does: every test passes, and
-// only the gRPC error request, which fails on purpose, counts as failed.
+// playground, in both languages, as the Run menu does.
 func TestCollectionRunPasses(t *testing.T) {
 	if testing.Short() {
 		t.Skip("sends the whole collection")
@@ -60,10 +59,10 @@ func TestCollectionRunPasses(t *testing.T) {
 			jar, _ := cookiejar.New(nil)
 			summary, err := runner.Run(t.Context(), proxy, steps, runner.Options{Iterations: 1, Cookies: jar}, func(res runner.Result) error {
 				r := steps[res.Index].Request
-				if res.Execution.Err != nil && r.ID != playground.IDPrefix+"grpc-error" {
+				if res.Execution.Err != nil {
 					t.Errorf("%s/%s: %s: %v", r.Collection, r.Name, res.Execution.Stage, res.Execution.Err)
 				}
-				if res.Execution.Failed() && r.ID != playground.IDPrefix+"grpc-error" {
+				if res.Execution.Failed() {
 					t.Errorf("%s/%s counts as failed", r.Collection, r.Name)
 				}
 				if len(res.Execution.Tests) == 0 {
@@ -79,8 +78,8 @@ func TestCollectionRunPasses(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if summary.Completed != len(steps) || summary.Failed != 1 {
-				t.Errorf("completed %d of %d requests, %d failed, want only the gRPC error", summary.Completed, len(steps), summary.Failed)
+			if summary.Completed != len(steps) || summary.Failed != 0 {
+				t.Errorf("completed %d of %d requests, %d failed", summary.Completed, len(steps), summary.Failed)
 			}
 		})
 	}

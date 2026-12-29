@@ -211,10 +211,13 @@ func (b *builder) grpc() {
 }`, nil, b.t("Metadata and trailers come back too: look for x-playground.", "元数据和尾部元数据也会返回：注意 x-playground。"),
 		ok+b.test("A greeting with metadata", "带元数据的问候", `pm.expect(pm.response.json().message).to.include("Ada");
 pm.expect(pm.response.headers.get("x-playground")).to.eql("header");`))
-	call("grpc-error", "Unary: an error status", "一元调用：错误状态", "SayHello", `{"name": ""}`, nil,
-		b.t("An empty name fails with INVALID_ARGUMENT, so a collection run counts this request as failed on purpose; its test shows how to assert the status.",
-			"空名称会以 INVALID_ARGUMENT 失败，所以集合运行会有意把这个请求计为失败；它的测试演示了如何断言状态。"),
-		b.test("INVALID_ARGUMENT", "INVALID_ARGUMENT", `pm.expect(pm.response.headers.get("Grpc-Status")).to.eql("3");`))
+	b.add("grpc-error", request.Request{
+		Name: b.t("Unary: an error status", "一元调用：错误状态"), Protocol: "gRPC", URL: "{{grpcUrl}}",
+		GRPC: request.GRPCConfig{Method: "playground.v1.Greeter/SayHello", Schema: schema},
+		Body: `{"name": ""}`, Checks: request.Checks{Headers: "Grpc-Status: 3"},
+		Description: b.t("An empty name returns INVALID_ARGUMENT. The check expects Grpc-Status: 3, so the request passes when the server rejects the name.",
+			"名称为空时，服务器会返回 INVALID_ARGUMENT。检查预期的是 Grpc-Status: 3，因此服务器拒绝空名称时，请求就会通过。"),
+	})
 	call("grpc-server-stream", "Server streaming: LotsOfReplies", "服务端流：LotsOfReplies", "LotsOfReplies", `{"name": "Grace"}`, nil,
 		b.t("Five replies, 300 ms apart.", "五条回复，每条间隔 300 毫秒。"),
 		ok+b.test("Five replies", "五条回复", `pm.expect(pm.response.json()).to.have.lengthOf(5);`))

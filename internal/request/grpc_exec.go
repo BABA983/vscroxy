@@ -88,8 +88,7 @@ type grpcCallResult struct {
 // collecting every response. A unary call sends one message and receives one;
 // a client, server or bidirectional stream sends its saved list and closes the
 // send side, then reads until the server ends the stream. A non-OK status is a
-// completed call, so the result keeps its code and metadata; err is set so the
-// run reports the failure.
+// completed call, so the result keeps its code and metadata even on error.
 func grpcCall(ctx context.Context, proxy string, req *Prepared, cfg GRPCConfig, ca []byte, certificates certs.Settings, messages []string) (grpcCallResult, error) {
 	method, types, err := grpcMethod(cfg.Schema, cfg.Method)
 	if err != nil {
@@ -178,7 +177,7 @@ func withGRPCStatus(result grpcCallResult, err error, types *dynamicpb.Types) gr
 // response message is the body, and grpc-status/grpc-message join the response
 // headers so Checks can assert them. Post-response scripts and Checks run even
 // when the status is not OK, so a failure can be asserted.
-func (r Request) executeGRPC(ctx context.Context, srv *capture.Server, in Context, effective map[string]string, run *scriptRun, out Execution) Execution {
+func (r Request) executeGRPC(ctx context.Context, srv *capture.Server, in Context, effective map[string]string, run *scriptRun, out Execution, expectedStatus string) Execution {
 	req, err := r.prepareGRPC(effective)
 	if err != nil {
 		out.Err = err
@@ -224,6 +223,13 @@ func (r Request) executeGRPC(ctx context.Context, srv *capture.Server, in Contex
 		}
 	}
 	if result.Completed {
+		// Like an expected HTTP 404, an explicitly checked status is a
+		// response. Local send errors and timeouts are still failures.
+		_, hasStatus := status.FromError(callErr)
+		received := len(result.Header) > 0 || len(result.Trailer) > 0
+		if hasStatus && received && ctx.Err() == nil && expectedStatus == flow.ResponseHeader.Get("Grpc-Status") {
+			callErr = nil
+		}
 		out.Response = &flow
 		out.GRPC = &result.GRPCResult
 		run.tests = append(run.tests, r.Checks.Evaluate(flow)...)

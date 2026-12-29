@@ -194,7 +194,7 @@ func TestGRPCUnaryMockServesExamples(t *testing.T) {
 		GRPC:    request.GRPCConfig{Schema: schema, Method: "/grpctest.Echo/Fail"},
 		Headers: "x-token: t-1", Checks: request.Checks{Headers: "Grpc-Status: 5"},
 	}.Execute(t.Context(), nil, request.Context{}, nil, nil)
-	if failed.Err == nil || !strings.Contains(failed.Err.Error(), "NotFound") || failed.Response == nil || failed.Response.ResponseHeader.Get("Grpc-Status") != "5" {
+	if failed.Failed() || failed.GRPC == nil || failed.GRPC.Code.String() != "NotFound" || failed.Response == nil || failed.Response.ResponseHeader.Get("Grpc-Status") != "5" {
 		t.Fatalf("error mock: %+v err=%v", failed.Response, failed.Err)
 	}
 	if len(failed.Tests) != 1 || !failed.Tests[0].Pass {

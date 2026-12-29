@@ -141,7 +141,7 @@ func (r Request) Execute(ctx context.Context, srv *capture.Server, in Context, v
 	if out.Err != nil {
 		return out
 	}
-	status, _, _, err := r.Checks.Parse()
+	status, expectedHeaders, _, err := r.Checks.Parse()
 	if err != nil {
 		out.Err = err
 		return out
@@ -240,7 +240,7 @@ func (r Request) Execute(ctx context.Context, srv *capture.Server, in Context, v
 		return out
 	}
 	if r.Protocol == "gRPC" {
-		return r.executeGRPC(ctx, srv, in, effective, run, out)
+		return r.executeGRPC(ctx, srv, in, effective, run, out, expectedHeaders.Get("Grpc-Status"))
 	}
 	if r.Protocol == "Socket.IO" {
 		return r.executeSocketIO(ctx, srv, in, effective, run, out)
