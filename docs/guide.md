@@ -3357,6 +3357,10 @@ local request/environment assets remain accessible for offline editing.
 
 ### Collections, variables and the vault
 
+Choose **New collection** in the command palette, the Collections **⋯** menu
+or the empty sidebar. New collections start with **None** for auth. Subfolders
+and requests imported from an API contract start with **Inherit**.
+
 A request's collection path (`Shop/Orders`) is a chain of levels: the collection
 `Shop`, then the folder `Orders`. Right-click a request or a section in the
 sidebar, or open the request's **⋯** menu, to edit **Collection “Shop”
@@ -3385,7 +3389,10 @@ its requests, folders and settings move together, and open tabs follow.
   Current-only row with no Initial still defines an empty local value, which
   credential slots use. Scripts (`pm.environment.set`, `pm.globals.set`,
   `pm.collectionVariables.set` and their `unset`) write Current only; Initial
-  stays as the shared file has it. An `unset` clears the Current override, so
+  stays as the shared file has it. With **No environment** selected, a change
+  from `pm.environment.set` activates `default`, creating it if needed. Select
+  an environment before sending to keep script writes in that environment.
+  An `unset` clears the Current override, so
   the Initial value applies again during the rest of the run and on later
   sends, and a Current-only name becomes undefined. The Variables dialog and a
   collection's or folder's Variables tab show both columns. **Persist current**
@@ -3849,11 +3856,15 @@ original. **View draft** resumes your edits. After a response arrives, **Last
 sent** opens that result and **Compare** shows it alongside the original.
 Further edits do not change the last send. **Copy original as…** uses the
 captured request. **Save to collection** in the draft asks for a name and
-collection. The saved request keeps its source identity and bounded evidence
-across restarts. To discard the draft, choose **Discard edits** in the
+collection. The collection stores only a source key. **Original capture** and
+**Compare** read the original headers, bodies and connection evidence from
+`request-sources/` in the private data folder. They are unavailable on a machine
+without that snapshot. Replace sensitive values in the editable request itself
+before sharing it. To discard the draft, choose **Discard edits** in the
 inspector's **⋯** menu.
 
-**Save request** keeps the editor's request in the request library with
+On first save, the sidebar reveals the request. An unnamed request takes its
+URL path as the name, without the query. **Save request** keeps it with
 a stable ID: renaming or moving it updates the same asset. Unrelated same-name
 assets are not silently overwritten. **Duplicate as new request** creates a new
 identity. Imports update matching IDs and rename unrelated name collisions. The
@@ -3891,9 +3902,16 @@ directory, so they can be committed to Git. The folder must already exist, and
 itself is this computer's: configuration exports leave it out, and imports keep
 the value set here.
 
+Save or discard changes to saved requests before switching. The switch closes
+their tabs. If the new library is empty, the notification shows the old location.
+Choose **Copy collections here** to copy saved requests and folders, including
+scripts and shared values, without moving the originals. Review them before
+committing. This does not copy environments, API files or local credentials.
+
 | What | In the project folder (`.vscroxy/`) | Stays in `~/.vscroxy/` |
 | --- | --- | --- |
 | Collections, folders and requests | `collections/` | |
+| Original capture evidence for saved requests | | `request-sources/` |
 | Environments and globals: names and Initial values | `environments.json` | |
 | OpenAPI specs (one file with every saved spec) | `apis.json` | |
 | Addons (`name.js`, shared script modules) | `addons/` | |
@@ -3920,7 +3938,7 @@ next save.
 
 #### Git panel
 
-**Settings → Git** reviews the project folder's repository: the branch, every
+**Settings → Git** refreshes automatically while open. It shows the branch, every
 changed path with its status, one file's diff, and a commit of the files you
 check. It uses the `git` command from your `PATH`; it never pushes, pulls or
 switches branches, and it never asks for credentials. A folder that is not a
@@ -4240,8 +4258,10 @@ shows a warning when saved requests change; **Generate new draft** creates
 another specification, never overwriting hand edits. **Sync…** on a spec with a
 source collection reviews a diff before writing: **Spec → collection** updates
 matching requests by method and normalized path, adds operations the collection
-lacks, keeps each request's own host/base variable when the spec declares no
-server, and leaves requests the spec does not describe untouched;
+lacks and leaves unrelated requests untouched. It preserves base variables,
+path parameter names and query values, adding missing required query parameters.
+Only an explicit server can replace a literal origin, and only a nonempty
+operation description replaces local notes. **Undo** restores the library.
 **Collection → spec** regenerates the draft from the collection and leaves it
 as an unsaved, validated draft. Apply is disabled when nothing would change.
 There is no Swagger 2 import in the API editor or schema inference; the

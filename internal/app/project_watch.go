@@ -60,6 +60,12 @@ func (a *app) watchProject(dir string, stop <-chan struct{}) {
 		}
 		fp := projectFingerprint(dir)
 		if fp == seen && !a.projectPending.Load() {
+			// Git also tracks files outside .vscroxy and index-only changes.
+			a.win.Update(func() {
+				if a.projectDir == dir && a.toolsOpen && a.toolsPage == "git" && !a.git.committing {
+					a.refreshGit()
+				}
+			})
 			continue
 		}
 		seen = fp
@@ -88,6 +94,9 @@ func projectFingerprint(dir string) string {
 func (a *app) syncProject(dir string) {
 	if dir == "" || dir != a.projectDir {
 		return
+	}
+	if a.git.loaded && !a.git.committing {
+		a.refreshGit()
 	}
 	pending := false
 	if a.libraryChangedOnDisk() {

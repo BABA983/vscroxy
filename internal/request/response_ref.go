@@ -128,10 +128,11 @@ func ReplaceResponseRefs(s string, fn func(ResponseRef) string) string {
 // rewriteResponseRefs applies fn to every authored text of a request the
 // expansion, send and export paths read. The request is a copy.
 func rewriteResponseRefs(r *Request, fn func(string) string) {
-	fields := append([]*string{}, r.expandableFields()...)
-	for _, field := range fields {
+	for _, field := range r.expandableFields() {
 		*field = fn(*field)
 	}
+	r.PathVariables = slices.Clone(r.PathVariables)
+	r.HeaderList = slices.Clone(r.HeaderList)
 	for i := range r.PathVariables {
 		r.PathVariables[i].Name = fn(r.PathVariables[i].Name)
 		r.PathVariables[i].Value = fn(r.PathVariables[i].Value)

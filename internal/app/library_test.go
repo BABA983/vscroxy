@@ -435,12 +435,30 @@ func TestProjectFolderKeepsTheLibraryInsideTheProject(t *testing.T) {
 		t.Fatalf("a missing folder changed the library: projectDir %q, %d requests", a.projectDir, len(a.requests))
 	}
 
+	a.openSaved(a.requests[0].key())
+	a.composeName = "Unfinished"
+	a.setProjectDir("")
+	if a.projectDir != project || a.composeName != "Unfinished" {
+		t.Fatal("switch discarded a dirty tab")
+	}
+	a.composeName = "One"
 	a.setProjectDir("")
 	if a.projectDir != "" || a.library.root != filepath.Join(home, ".vscroxy", "collections") {
 		t.Fatalf("default not restored: root %q, projectDir %q", a.library.root, a.projectDir)
 	}
 	if len(a.requests) != 0 {
 		t.Fatalf("default library should be empty here, got %d requests", len(a.requests))
+	}
+	n := a.notices[len(a.notices)-1]
+	if len(a.documents) != 0 || n.run == nil || !strings.Contains(n.detail, project) {
+		t.Fatal("expected closed saved tab and copy offer", n.line())
+	}
+	n.run()
+	if len(a.requests) != 1 || a.requests[0].ID != "one" {
+		t.Fatal("copy did not restore request")
+	}
+	if original, err := loadLibraryRequests(n.detail); err != nil || len(original) != 1 {
+		t.Fatal("copy modified the original library", err)
 	}
 }
 

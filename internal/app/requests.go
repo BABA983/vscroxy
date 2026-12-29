@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"reflect"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -524,10 +525,10 @@ func draftTarget(raw, relativeTo string) string {
 	raw, _, _ = strings.Cut(raw, "#")
 	base, query, _ := strings.Cut(raw, "?")
 	if u, err := url.Parse(base); err == nil && u.Host != "" {
-		u.User = nil
-		base = u.String()
+		path := strings.TrimPrefix(base, urlOrigin(base))
+		base = u.Scheme + "://" + u.Host + path
 		if other, err := url.Parse(relativeTo); err == nil && other.Host == u.Host && other.Scheme == u.Scheme {
-			base = cmp.Or(u.EscapedPath(), "/")
+			base = cmp.Or(path, "/")
 		}
 	} else {
 		base = requestPath(base)
@@ -1529,6 +1530,9 @@ func (a *app) draftShare() float32 {
 	return draftPercent
 }
 
+// doubledScheme is a full URL typed after another scheme.
+var doubledScheme = regexp.MustCompile(`^[a-z]+://([a-z]+://)`)
+
 // requestMethods are the methods the editor offers; any other is typed.
 var requestMethods = []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
 
@@ -1665,6 +1669,9 @@ func (a *app) applyComposeTemplate(d *requestDocument, kind composeTemplate) {
 	r.Body, r.BodyMode, r.BodyFile = t.Body, t.BodyMode, ""
 	r.Form = slices.Clone(t.Form)
 	d.replaceDraft(a, r)
+	if kind == composeTemplateGetQuery {
+		d.composeTab = composeTabParams
+	}
 }
 
 // fillDraftFromCurl puts a parsed cURL command in the draft, as pasting one
@@ -1784,7 +1791,9 @@ func (a *app) requestBar(d *requestDocument, more func()) ui.Element {
 				// Bare: the URL bar is one face with the method and Send beside it, which the kit's field face does not cover.
 				ui.Watch(urlText.Get, func(value, _ string) {
 					if value != d.composeURL {
-						d.setURL(value)
+						// A full URL typed after the scheme a new request starts
+						// with replaces that scheme.
+						d.setURL(doubledScheme.ReplaceAllString(value, "$1"))
 						currentUpdates().publishChange(d)
 					}
 				})

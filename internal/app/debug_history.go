@@ -32,7 +32,7 @@ func snapshotDebugFlow(f flow) sessionFlow {
 
 func (d *requestDocument) setDebugSource(source *debugSource) {
 	d.origin, d.sourceFlow, d.source = source, 0, nil
-	if source == nil {
+	if source == nil || source.Exchange.ID == 0 {
 		return
 	}
 	f := source.Exchange.flow()
@@ -222,7 +222,7 @@ func (a *app) debugWire(r experimentRecord) {
 }
 
 func (s *experimentWorkbench) compareSource(r experimentRecord, split *float32) {
-	if r.Source == nil {
+	if r.Source == nil || r.Source.Exchange.ID == 0 {
 		uikit.Body(locales.ThisRunHasNoRecorded())
 		return
 	}

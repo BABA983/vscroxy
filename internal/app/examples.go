@@ -142,8 +142,8 @@ func (a *app) examplesEditor(d *requestDocument) {
 			}))
 		})
 	}, func() {
-		ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Gap(uikit.SpaceL), s.Align(s.Stretch)).Children(func() {
-			ui.Column().Style(s.Width(168), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 1, 0, 0)).Children(func() {
+		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Gap(uikit.SpaceM)).Children(func() {
+			ui.Column().Style(s.Height(derive(func() float32 { return uikit.HeightRow * float32(1+min(3, len(d.examples))) }).Get), s.NoShrink(true)).Children(func() {
 				ui.Row().Style(s.Height(uikit.HeightRow), s.NoShrink(true), s.Padding(0, uikit.SpaceM, 0, 0), s.Align(s.Center)).Children(func() {
 					uikit.Label(locales.Examples()).Style(s.Grow(1))
 					uikit.RowIconButton(locales.NewExample(), locales.NewExample(), plusIcon).OnClick(act(func() {

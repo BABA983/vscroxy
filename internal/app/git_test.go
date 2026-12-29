@@ -265,6 +265,11 @@ func TestGitPanelCommitsTheSelectedFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
+	writeFile(t, dir, "a.txt", "new content\n")
+	a.syncProject(dir)
+	if !strings.Contains(a.git.diff, "new content") || !a.git.files[0].Selected {
+		t.Fatal("refresh lost the selection or kept a stale diff")
+	}
 	info, ok := tt.AccessByRole(ui.RoleTextField, "Commit message")
 	if !ok {
 		t.Fatal("no commit message field")

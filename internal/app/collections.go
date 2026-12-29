@@ -117,7 +117,12 @@ func (a *app) openFolder(path string) {
 		f.draft.Variables = slices.Clone(f.draft.Variables)
 	}
 	f.variables = a.folderVariableRows(path)
-	f.draft.Auth.Type = cmp.Or(f.draft.Auth.Type, a.folderAuthTypes(path)[0])
+	if f.draft.Auth.Type == "" {
+		f.draft.Auth.Type = "None"
+		if strings.Contains(path, "/") {
+			f.draft.Auth.Type = request.AuthInherit
+		}
+	}
 	f.draft.Auth.Location = cmp.Or(f.draft.Auth.Location, "Header")
 	f.settings = f.draft.Settings.Clone()
 	effective := a.ancestorInheritance(path).InheritSettings(f.settings)

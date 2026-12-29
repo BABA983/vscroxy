@@ -5,9 +5,26 @@ import (
 	"testing"
 )
 
-func TestOpenAPISyncBothWays(t *testing.T) {
+func TestGeneratedSpecPreservesAuthoredRequest(t *testing.T) {
 	a := workspaceApp()
+	a.requests = []savedRequest{{ID: "one", Name: "List", Collection: "Shop", Method: "GET", URL: "{{base}}/items/{{uid}}?q={{term}}&q=b", Description: "Local notes"}}
+	spec, err := generateOpenAPI(a.requests, "Shop")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.addAPI(spec, true)
+	plan, err := a.planOpenAPISync(a.activeAPI(), "to-collection")
+	if err != nil || plan.Unchanged != 1 || plan.Diff != "" {
+		t.Fatalf("round trip: %s %v", plan.Diff, err)
+	}
+}
+
+func TestOpenAPISyncBothWays(t *testing.T) {
+	a := undoDiskApp(t)
 	a.requests = []savedRequest{{ID: "one", Name: "List", Collection: "Shop", Method: "GET", URL: "http://api.test/items"}}
+	if err := a.persistRequests(a.requests); err != nil {
+		t.Fatal(err)
+	}
 	source := `{"openapi":"3.0.3","info":{"title":"Shop","version":"1"},"paths":{` +
 		`"/items":{"get":{"summary":"Items","responses":{"200":{"description":"ok","content":{"application/json":{"schema":{"type":"object"}}}}}}},` +
 		`"/orders":{"post":{"summary":"Order","responses":{"201":{"description":"created"}}}}}}`
@@ -35,9 +52,14 @@ func TestOpenAPISyncBothWays(t *testing.T) {
 			orders = &a.requests[i]
 		}
 	}
-	if orders == nil || orders.Method != "POST" {
+	if orders == nil || orders.Method != "POST" || orders.Auth.Type == "" {
 		t.Fatalf("collection after sync = %+v", a.requests)
 	}
+	a.undo()
+	if list, err := loadLibraryRequests(a.library.root); err != nil || len(list) != 1 || list[0].ID != "one" {
+		t.Fatal("Undo did not restore the library", err)
+	}
+	a.redo()
 	for _, r := range a.requests {
 		if r.ID == "one" && r.URL != "http://api.test/items" {
 			t.Fatalf("sync replaced the request's own host: %q", r.URL)

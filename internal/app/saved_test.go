@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"path/filepath"
 	"testing"
 )
@@ -11,6 +12,7 @@ func TestRequestIdentitySurvivesRenameMoveAndImport(t *testing.T) {
 		t.Fatal("no identity assigned", err)
 	}
 	a := workspaceApp()
+	a.dataDir = t.TempDir()
 	a.requests, a.library.root = first, filepath.Join(t.TempDir(), "collections")
 	a.openSaved(first[0].key())
 	id, document := a.assetID, a.requestDocument
@@ -20,6 +22,11 @@ func TestRequestIdentitySurvivesRenameMoveAndImport(t *testing.T) {
 	if !a.saveComposed() {
 		t.Fatal(a.message)
 	}
+	for _, data := range a.library.known {
+		if bytes.Contains(data, []byte("api.example.com/projects")) {
+			t.Error("library contains hidden source exchange")
+		}
+	}
 	if len(a.requests) != 1 || a.assetID != id {
 		t.Fatal("rename/move duplicated or replaced asset identity")
 	}
@@ -27,9 +34,10 @@ func TestRequestIdentitySurvivesRenameMoveAndImport(t *testing.T) {
 	if a.requestDocument != document {
 		t.Fatal("rename opened a second tab for the same asset")
 	}
-	loaded, err := loadLibraryRequests(a.library.root)
-	if err != nil || loaded[0].ID != id || loaded[0].Name != "Authenticate" {
-		t.Fatalf("restart lost identity: %+v %v", loaded, err)
+	a.loadRequestLibrary()
+	loaded := a.requests
+	if len(loaded) != 1 || loaded[0].ID != id || loaded[0].Name != "Authenticate" {
+		t.Fatalf("restart lost identity: %+v %v", loaded, a.requestsProblem)
 	}
 	if loaded[0].Source == nil || loaded[0].Source.Key != sourceKey || loaded[0].Source.Exchange.URL != "https://api.example.com/projects" {
 		t.Fatal("saved asset lost its immutable capture provenance on restart")

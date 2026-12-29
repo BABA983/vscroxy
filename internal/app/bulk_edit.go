@@ -358,9 +358,8 @@ func (a *app) commitBulkEdits(fields []*plannedField, values []variableMatch, st
 func (a *app) bulkPreviewDialog(s *bulkPreviewState, title, subtitle string, extra func(), footer func(int)) {
 	c := ui.Current()
 	size := c.Size()
-	// A small preview should not leave a page of empty space below the last
-	// change. Keep the old ceiling for a large rename or Replace All.
-	wanted := float32(200 + min(len(s.changes), 12)*28)
+	// Each change has a label and a diff, sometimes a group heading too.
+	wanted := float32(320 + min(len(s.changes), 7)*72)
 	uikit.DialogColumn(uikit.DialogLarge).Style(style.Height(func() float32 {
 		return min(max(wanted, 200), size.Get().Height-80)
 	})).Children(func() {

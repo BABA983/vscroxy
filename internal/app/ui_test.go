@@ -8656,6 +8656,11 @@ func TestRequestsWorkspaceDoesNotCreateUnrequestedDrafts(t *testing.T) {
 		t.Fatal("opening a saved request discarded a user-created blank draft")
 	}
 	click("URL")
+	tt.Key(0, ui.KeyEnd)
+	tt.Type("http://localhost:8081/typed")
+	if got := readField(t, tt, "URL"); got != "http://localhost:8081/typed" {
+		t.Fatalf("typing a full URL after the prefilled scheme gave %q", got)
+	}
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("https://example.test/unsaved")
 	tt.Key(ui.Cmd, ui.Key1)

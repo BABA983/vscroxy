@@ -1866,10 +1866,13 @@ func (a *app) webSocketMessagesEditor(d *requestDocument) {
 					row.Children(func() {
 						uikit.Caption(strconv.Itoa(i+1)).
 							Style(style.TextColor(style.Palette.TextMuted), style.Width(uikit.SpaceL), style.Padding(uikit.SpaceM, 0))
-						if message.Encoding == "" {
-							message.Encoding = "Text"
-						}
-						encoding := bindField(&message.Encoding)
+						encoding := ui.NewSignal(cmp.Or(message.Encoding, "Text"))
+						ui.Watch(encoding.Get, func(value, _ string) {
+							if value != cmp.Or(message.Encoding, "Text") {
+								message.Encoding = value
+								changed()
+							}
+						})
 						uikit.SelectLabels(encoding, []string{"Text", "Hex", "Base64"}, optionLabel).
 							Label(locales.WebsocketMessageEncoding()).Style(style.Width(104))
 						payloadArea(bindField(&message.Payload), locales.WebSocketMessageOf(i+1)).Placeholder(locales.TextHexBytesOrPadded()).

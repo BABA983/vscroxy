@@ -2891,6 +2891,11 @@
   },
   "networkServicesNoProxy": "{count, plural, one {{count, number, ::group-off} network service has no proxy} other {{count, number, ::group-off} network services have no proxy}}",
   "newCollectionMenu": "New collection",
+  "projectEmptyLibrary": "This library is empty. Your collections are still in:",
+  "projectCopyCollections": "Copy collections here",
+  "projectFinishRequests": "Finish sending or saving your requests, or discard their edits before switching folders.",
+  "projectChangedLibrary": "The library changed. Switch folders again to review the copy.",
+  "requestSaveFailed": "Could not save request",
   "@noAccessTokenWith": {
     "placeholders": {
       "error": {

@@ -5,6 +5,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -21,13 +22,14 @@ import (
 // openapiSync is a reviewed change set between a spec and its collection.
 // Nothing is written until Apply.
 type openapiSync struct {
-	Direction string // "to-collection" or "to-spec"
-	Diff      string
-	Requests  []savedRequest
-	Source    string
-	Added     int
-	Updated   int
-	Unchanged int
+	generation int
+	Direction  string // "to-collection" or "to-spec"
+	Diff       string
+	Requests   []savedRequest
+	Source     string
+	Added      int
+	Updated    int
+	Unchanged  int
 }
 
 // planOpenAPISync builds the change set for one direction. to-collection
@@ -35,7 +37,7 @@ type openapiSync struct {
 // operations; requests the spec does not describe stay untouched. to-spec
 // regenerates the draft from the collection.
 func (a *app) planOpenAPISync(d *apiDocument, direction string) (openapiSync, error) {
-	plan := openapiSync{Direction: direction}
+	plan := openapiSync{Direction: direction, generation: a.requestGen}
 	if d.spec.Collection == "" {
 		return plan, errors.New(locales.ProblemOpenAPINoSource())
 	}
@@ -62,15 +64,8 @@ func (a *app) planOpenAPISync(d *apiDocument, direction string) (openapiSync, er
 				continue
 			}
 			old := next[at]
-			updatedURL := incoming.URL
-			// A generated {{base_url}} means the spec declares no server;
-			// keep the request's own host or base variable and take only the
-			// path from the spec.
-			if after, ok := strings.CutPrefix(incoming.URL, "{{base_url}}"); ok {
-				if origin := urlOrigin(old.URL); origin != "" {
-					updatedURL = origin + after
-				}
-			}
+			updatedURL := syncOperationURL(old.URL, incoming.URL)
+			incoming.Description = cmp.Or(incoming.Description, old.Description)
 			if old.URL == updatedURL && old.Description == incoming.Description {
 				plan.Unchanged++
 				continue
@@ -103,10 +98,22 @@ func (a *app) planOpenAPISync(d *apiDocument, direction string) (openapiSync, er
 func (a *app) applyOpenAPISync(d *apiDocument, plan openapiSync) error {
 	switch plan.Direction {
 	case "to-collection":
+		if plan.generation != a.requestGen {
+			return errors.New(locales.ProblemCollectionChanged())
+		}
+		before, err := a.snapshotUndoLibrary()
+		if err != nil {
+			return err
+		}
 		if err := a.persistRequests(plan.Requests); err != nil {
 			return err
 		}
-		a.requests = plan.Requests
+		a.refreshDocuments()
+		after, err := a.snapshotUndoLibrary()
+		if err != nil {
+			return err
+		}
+		a.recordUndo(undoRecord{code: "library.sync", label: locales.SyncWithCollection(), before: before, after: after})
 		d.spec.Fingerprint = collectionFingerprint(collectionRequests(a.requests, d.spec.Collection))
 		a.saveAPI(d)
 	case "to-spec":
@@ -114,6 +121,37 @@ func (a *app) applyOpenAPISync(d *apiDocument, plan openapiSync) error {
 		d.validate()
 	}
 	return nil
+}
+
+// Paths already match. Keep the authored parameter names, repeated query
+// values and fragment verbatim; only append missing required parameters.
+func syncOperationURL(old, incoming string) string {
+	base, fragment, hasFragment := strings.Cut(old, "#")
+	path, query, hasQuery := strings.Cut(base, "?")
+	target, required, _ := strings.Cut(incoming, "?")
+	from, to := urlOrigin(path), urlOrigin(target)
+	if strings.HasPrefix(from, "http") && strings.HasPrefix(to, "http") && !strings.Contains(from, "{{") && !strings.Contains(from, "@") {
+		base = to + strings.TrimPrefix(base, from)
+	}
+	values, _ := url.ParseQuery(query)
+	for pair := range strings.SplitSeq(required, "&") {
+		key, _, ok := strings.Cut(pair, "=")
+		name, _ := url.QueryUnescape(key)
+		if !ok || values.Has(name) {
+			continue
+		}
+		if !hasQuery {
+			base += "?"
+			hasQuery = true
+		} else if !strings.HasSuffix(base, "?") && !strings.HasSuffix(base, "&") {
+			base += "&"
+		}
+		base += pair
+	}
+	if hasFragment {
+		base += "#" + fragment
+	}
+	return base
 }
 
 // urlOrigin is a URL's scheme and host, or its leading {{base}} variable.
@@ -165,6 +203,9 @@ func requestSummaryDiff(before, after []savedRequest, collection string) string 
 // unifiedDiff is a small line diff for review. Very large inputs are compared
 // by line count instead, so a huge spec cannot stall the UI thread.
 func unifiedDiff(oldName, newName, oldText, newText string) string {
+	if oldText == newText {
+		return ""
+	}
 	var oldLines, newLines []string
 	if oldText != "" {
 		oldLines = strings.Split(strings.TrimSuffix(oldText, "\n"), "\n")

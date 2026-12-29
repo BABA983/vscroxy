@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"net/url"
 	"slices"
@@ -194,26 +193,23 @@ func relativeToBase(path, base string) (string, bool) {
 	return "", false
 }
 
-// validationProblems flattens a multi-error and drops repeated lines. A body
-// parser's error can repeat the same reason once per schema branch.
+// SchemaError prints the schema and value after the location and reason.
+// Neither dump is another finding (and the value may be private).
 func validationProblems(err error) []string {
-	var list []error
-	if multi, ok := errors.AsType[openapi3.MultiError](err); ok {
-		list = multi
-	} else {
-		list = []error{err}
-	}
 	var out []string
-	for _, item := range list {
-		for line := range strings.SplitSeq(item.Error(), "\n") {
-			line = strings.TrimSpace(line)
-			if line != "" && !slices.Contains(out, line) {
-				out = append(out, line)
+	var visit func(error)
+	visit = func(item error) {
+		if multi, ok := errors.AsType[openapi3.MultiError](item); ok && len(multi) > 0 {
+			for _, child := range multi {
+				visit(child)
 			}
+			return
+		}
+		line, _, _ := strings.Cut(item.Error(), "\n")
+		if !slices.Contains(out, line) {
+			out = append(out, line)
 		}
 	}
-	if len(out) == 0 {
-		out = []string{fmt.Sprint(err)}
-	}
+	visit(err)
 	return out
 }

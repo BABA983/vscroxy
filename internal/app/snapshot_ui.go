@@ -25,6 +25,8 @@ func snapshotHeaders(block string) string {
 // removed, for matching a snapshot to captures of the same endpoint.
 func requestPath(raw string) string {
 	raw = strings.TrimSpace(raw)
+	raw, _, _ = strings.Cut(raw, "?")
+	raw, _, _ = strings.Cut(raw, "#")
 	if i := strings.Index(raw, "://"); i >= 0 {
 		rest := raw[i+3:]
 		if j := strings.IndexByte(rest, '/'); j >= 0 {
@@ -38,8 +40,6 @@ func requestPath(raw string) string {
 			raw = raw[end+2:]
 		}
 	}
-	raw, _, _ = strings.Cut(raw, "?")
-	raw, _, _ = strings.Cut(raw, "#")
 	if !strings.HasPrefix(raw, "/") {
 		raw = "/" + raw
 	}

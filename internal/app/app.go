@@ -3674,6 +3674,7 @@ func (a *app) collectionsEmptyState() {
 		uikit.Body(locales.NoSavedRequestsYet()).Style(style.TextColor(uikit.P.MutedForeground))
 		ui.Column().Style(style.Gap(uikit.SpaceXS), style.Align(style.Start)).Children(func() {
 			uikit.PrimaryButton(locales.NewRequest()).OnClick(act(a.openCompose))
+			uikit.LinkButton(locales.NewCollectionMenu()).OnClick(act(func() { a.newFolderIn("") }))
 			uikit.LinkButton(locales.ImportText()).OnClick(act(a.openImportCenter))
 			uikit.LinkButton(locales.PasteCurl()).OnClick(act(a.openCurlImport))
 			uikit.LinkButton(locales.OpenPlayground()).OnClick(act(a.openPlayground))
@@ -4187,6 +4188,7 @@ func (a *app) collectionsMenu(m *ui.Menu) { actionMenu(m, a.collectionsActions()
 // run requests, API contracts, and the stores requests draw on.
 func (a *app) collectionsActions() []action {
 	actions := []action{
+		a.globalAction("collection.new").in("create"),
 		do("collection.collapse-all", locales.CollapseAll(), func() {
 			for _, open := range a.collectionOpen {
 				open.Set(false)
@@ -6724,8 +6726,8 @@ func (a *app) saveDocument(d *requestDocument) bool {
 		return false
 	}
 	name := strings.TrimSpace(d.composeName)
-	if name == "" {
-		name = strings.TrimSpace(d.composeMethod + " " + d.composeURL)
+	if name == "" && strings.TrimSpace(d.composeURL) != "" {
+		name = requestPath(d.composeURL)
 	}
 	if name == "" {
 		a.warn(locales.SaveTheRequestHasNo())
@@ -6733,7 +6735,7 @@ func (a *app) saveDocument(d *requestDocument) bool {
 	}
 	r := d.value()
 	if _, _, _, err := r.Checks.Parse(); err != nil {
-		a.fail(locales.Save(), err)
+		a.fail(locales.RequestSaveFailed(), err)
 		return false
 	}
 	r.Name, r.Collection = name, cleanPath(r.Collection)
@@ -6746,7 +6748,7 @@ func (a *app) saveDocument(d *requestDocument) bool {
 	}
 	beforeUndo, err := a.snapshotUndoLibrary()
 	if err != nil {
-		a.fail(locales.Save(), err)
+		a.fail(locales.RequestSaveFailed(), err)
 		return false
 	}
 	list := upsertRequest(slices.Clone(a.requests), r)
@@ -6776,12 +6778,16 @@ func (a *app) saveDocument(d *requestDocument) bool {
 		}
 	}
 	if err := a.persistRequests(list); err != nil {
-		a.fail(locales.Save(), err)
+		a.fail(locales.RequestSaveFailed(), err)
 		return false
 	}
 	a.requests = list
 	a.lastCollection = r.Collection
+	firstSave := d.savedKey == ""
 	d.acceptSaved(r)
+	if firstSave {
+		a.revealDocumentInSidebar(d)
+	}
 	if d == a.requestDocument {
 		a.requestChoice = d.savedKey
 	}

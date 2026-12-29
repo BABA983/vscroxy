@@ -284,7 +284,7 @@ func TestBlankCollectionsMenuCreatesAtTheTopLevel(t *testing.T) {
 	if err := pickMenu(tt, locales.NewCollectionMenu()); err != nil {
 		t.Fatal(err)
 	}
-	if !a.folderUI.open || a.folderUI.draft.Path != "New collection" {
+	if !a.folderUI.open || a.folderUI.draft.Path != "New collection" || a.folderUI.draft.Auth.Type != "None" {
 		t.Fatalf("New collection opened %+v", a.folderUI)
 	}
 }

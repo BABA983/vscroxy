@@ -15,6 +15,18 @@ import (
 
 const responseRefToken = "eyJhbGciOi.token-signature-123456"
 
+func TestResponseReferenceRewriteKeepsAuthoredRows(t *testing.T) {
+	const ref = `{{response "Login" "/data/access_token"}}`
+	r := Request{Headers: "Authorization: " + ref, URL: "{{base}}/items", HeaderList: []Field{{Value: ref}}, PathVariables: []Field{{Value: ref}}}
+	got := r.RewriteResponseRefs(func(s string) string { return strings.ReplaceAll(s, ref, "replacement") })
+	if got.HeaderList[0].Value != "replacement" || got.PathVariables[0].Value != "replacement" || r.HeaderList[0].Value != ref || r.PathVariables[0].Value != ref {
+		t.Error("rewriting for send/export must only change the copy")
+	}
+	if !slices.Equal(r.Variables(), []string{"base"}) {
+		t.Errorf("variables = %v", r.Variables())
+	}
+}
+
 func responseRefSource(url string) Request {
 	return Request{ID: "login", Name: "Login", Collection: "Shop", Method: "POST", URL: url + "/login", Body: `{"grant":"password"}`}
 }

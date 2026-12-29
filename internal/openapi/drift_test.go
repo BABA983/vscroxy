@@ -63,6 +63,9 @@ func TestCheckerValidatesRequestsAndResponses(t *testing.T) {
 	bad = good
 	bad.ResponseBody = []byte(`{}`)
 	drift, _ = checker.Check(bad)
+	if len(drift.Problems) != 1 {
+		t.Errorf("one missing field: %q", drift.Problems)
+	}
 	if joined := strings.Join(drift.Problems, "\n"); !strings.Contains(joined, "name") {
 		t.Errorf("response schema drift lacks %q: %s", "name", joined)
 	}
@@ -74,7 +77,7 @@ func TestCheckerValidatesRequestsAndResponses(t *testing.T) {
 
 func TestValidationProblemsFlattensAndDedupes(t *testing.T) {
 	problems := validationProblems(openapi3.MultiError{errors.New("a\nb"), errors.New("a")})
-	if !slices.Equal(problems, []string{"a", "b"}) {
+	if !slices.Equal(problems, []string{"a"}) {
 		t.Fatalf("problems = %q", problems)
 	}
 }

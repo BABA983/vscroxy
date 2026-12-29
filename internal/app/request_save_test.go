@@ -11,8 +11,8 @@ import (
 )
 
 func TestDraftTargetShowsPageWithoutCredentials(t *testing.T) {
-	const raw = "https://user:pass@shop.test/items?page=3&%74oken=hidden&page=4&code=private#fragment"
-	const path = "/items?page=3&%74oken=•••&page=4&code=•••"
+	const raw = "https://user:pass@shop.test/items/{{uid}}?page=3&%74oken=hidden&page=4&code=private#fragment"
+	const path = "/items/{{uid}}?page=3&%74oken=•••&page=4&code=•••"
 	if draftTarget(raw, "https://shop.test/orders") != path || draftTarget(raw, "https://shop.test:8443/orders") != "https://shop.test"+path {
 		t.Fatal("draft target lost query context, exposed credentials or hid the host change")
 	}
@@ -24,13 +24,14 @@ func TestSavingFirstRequestKeepsLastAttemptMatched(t *testing.T) {
 	d := a.requestDocument
 	d.sent, d.sentSet = d.draft(), true
 	d.response = &capture.Flow{Status: 200, ResponseBody: "ok"}
+	a.requestQuery = "unrelated"
 	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !a.saveComposed() {
 		t.Fatal("could not save draft")
 	}
 	step(tt)
-	if tt.HasText(locales.UntitledRequest()) || !tt.HasText("GET https://api.example.com/items") {
+	if tt.HasText(locales.UntitledRequest()) || !tt.HasText("/items") || d.composeName != "/items" || a.requestQuery != "" {
 		t.Fatalf("the editor did not adopt the saved title: %v", tt.Texts())
 	}
 	if !tt.HasText(locales.DraftMatchesLastAttempt()) {

@@ -957,6 +957,7 @@ func registerGlobalCommands() *commandRegistry {
 	}).when(func(x *commandContext) bool { return x.a.libraryMoveTarget().valid() }, locales.MoveNoSelection).
 		in("collection")
 	r.add("request.new", locales.NewRequest, func(x *commandContext) { x.a.openCompose() }).keys(ui.Cmd, ui.KeyN)
+	r.add("collection.new", locales.NewCollectionMenu, func(x *commandContext) { x.a.newFolderIn("") }).in("collection")
 	r.add("playground.open", locales.OpenPlayground, func(x *commandContext) { x.a.openPlayground() }).in("collection")
 	r.add("request.import-curl", locales.ImportCurl, func(x *commandContext) { x.a.openCurlImport() })
 	r.add("collection.paste", locales.PasteCollection, func(x *commandContext) { x.a.openImportSource(importCollectionText) }).in("collection")

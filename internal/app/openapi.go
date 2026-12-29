@@ -287,6 +287,7 @@ func requestFromOperation(doc *openapi3.T, endpoint apiOperation) savedRequest {
 	}
 	r := savedRequest{
 		Name: cmp.Or(endpoint.op.Summary, endpoint.op.OperationID, endpoint.method+" "+endpoint.path), Collection: doc.Info.Title,
+		Description: endpoint.op.Description, Auth: request.Auth{Type: request.AuthInherit},
 		Method: endpoint.method, URL: strings.TrimRight(base, "/") + pathVariable.ReplaceAllString(endpoint.path, "{{$1}}"),
 	}
 	parameters := map[string]*openapi3.Parameter{}

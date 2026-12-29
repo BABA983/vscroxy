@@ -328,7 +328,9 @@ func (r Request) Variables() []string {
 			if !ok {
 				break
 			}
-			names = append(names, strings.TrimSpace(name))
+			if _, ref := ParseResponseRef("{{" + name + "}}"); !ref {
+				names = append(names, strings.TrimSpace(name))
+			}
 			text = tail
 		}
 	}

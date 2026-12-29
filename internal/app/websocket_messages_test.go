@@ -32,8 +32,12 @@ func TestWebSocketBodyTabEditsTheSavedMessageList(t *testing.T) {
 	d := a.requestDocument
 	d.composeTab, d.composeURL = composeTabBody, "wss://socket.example.com/events"
 	d.wsMessages = []request.WebSocketMessage{{Payload: "hello"}}
+	d.baseline = d.value()
 	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
+	if d.dirty() {
+		t.Fatal("opening Body changed the message list")
+	}
 	for _, want := range []string{"Add message", "Reply window (ms)", "WebSocket message 1"} {
 		if !tt.HasText(want) {
 			t.Fatalf("missing %q: %v", want, tt.Texts())

@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"cmp"
+	"crypto/sha256"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
@@ -88,7 +89,7 @@ type libraryConflictError struct {
 func (e *libraryConflictError) Error() string {
 	names := make([]string, len(e.Files))
 	for i, file := range e.Files {
-		names[i] = file.Name
+		names[i] = library.UnescapeName(file.Name)
 	}
 	return "collection files changed outside " + brand.DisplayName + "; your draft is kept: " + strings.Join(names, ", ")
 }
@@ -208,8 +209,14 @@ func keepFolderOrder(order map[string][]string, requests []savedRequest, folders
 	return next
 }
 
+// Collection files, including history and undo comparisons, carry only a
+// link. Private experiment checkpoints still serialize the full source.
+type sourceLink struct{ Key string }
+
 func marshalFile(v any) ([]byte, error) {
-	data, err := json.Marshal(v, jsontext.WithIndent("  "))
+	data, err := json.Marshal(v, jsontext.WithIndent("  "), json.WithMarshalers(json.MarshalFunc(func(s debugSource) ([]byte, error) {
+		return json.Marshal(sourceLink{Key: s.Key})
+	})))
 	if err != nil {
 		return nil, err
 	}
@@ -309,7 +316,14 @@ func loadLibrary(root string) (requests []savedRequest, folders []request.Folder
 			return savedRequest{}, err
 		}
 		var r savedRequest
-		err = json.Unmarshal(data, &r)
+		err = json.Unmarshal(data, &r, json.WithUnmarshalers(json.UnmarshalFunc(func(data []byte, s *debugSource) error {
+			var link sourceLink
+			if err := json.Unmarshal(data, &link); err != nil {
+				return err
+			}
+			s.Key = link.Key
+			return nil
+		})))
 		r.Collection = collection
 		return r, err
 	})
@@ -320,6 +334,11 @@ func loadLibrary(root string) (requests []savedRequest, folders []request.Folder
 		return nil, nil, nil, err
 	}
 	return requests, folders, known, nil
+}
+
+// Keys come from project files and must never be interpreted as paths.
+func (a *app) sourcePath(key string) string {
+	return filepath.Join(a.dataDir, "request-sources", fmt.Sprintf("%x.json", sha256.Sum256([]byte(key))))
 }
 
 // writeLibrary saves requests and folders as the tree and makes them the
@@ -338,6 +357,17 @@ func (a *app) writeLibraryWithOrder(requests []savedRequest, folders []request.F
 	requests = keepReferenceNames(a.requests, requests)
 	for i := range requests {
 		requests[i].Collection = cleanPath(requests[i].Collection)
+		s := requests[i].Source
+		if a.dataDir != "" && a.library.root != "" && s != nil && s.Key != "" && s.Exchange.ID != 0 {
+			name := a.sourcePath(s.Key)
+			if _, err := os.Stat(name); errors.Is(err, fs.ErrNotExist) {
+				if err := writeSessionFile(name, sessionFile{Version: store.Version, Flows: []sessionFlow{s.Exchange}}); err != nil {
+					return err
+				}
+			} else if err != nil {
+				return err
+			}
+		}
 	}
 	for i := range folders {
 		folders[i].Path = cleanPath(folders[i].Path)
@@ -351,7 +381,11 @@ func (a *app) writeLibraryWithOrder(requests []savedRequest, folders []request.F
 		}
 		if err := l.apply(files); err != nil {
 			if conflict := new(libraryConflictError); errors.As(err, &conflict) {
+				root := l.root
 				conflict.resolve = func(edits map[string][]byte) error {
+					if l.root != root {
+						return errors.New(locales.ProjectChangedLibrary())
+					}
 					// The notice can be answered after other saves succeeded.
 					// Write the library as it is now; only the refused files
 					// take their bytes from the compare view.
@@ -468,6 +502,22 @@ func (a *app) setProjectDir(dir string) {
 			return
 		}
 	}
+	oldRoot := a.library.root
+	hadCollections := len(a.requests)+len(a.folders) > 0
+	if dir != a.projectDir {
+		if len(a.requestSaveDocs) > 0 || slices.ContainsFunc(a.documents, func(d *requestDocument) bool { return d.savedKey != "" && (d.dirty() || d.composeWaiting) }) {
+			a.projectInput = a.projectDir
+			a.warn(locales.ProjectFinishRequests())
+			return
+		}
+		for _, d := range slices.Clone(a.documents) {
+			if d.savedKey != "" {
+				a.closeDocument(d)
+			}
+		}
+		a.dropUndo()
+		a.lastCollection = ""
+	}
 	a.projectDir, a.projectInput = dir, dir
 	a.resetGit()
 	a.placeProjectFiles()
@@ -476,6 +526,31 @@ func (a *app) setProjectDir(dir string) {
 	a.loadScripts()
 	a.startProjectWatch()
 	a.persistSettings()
+	if a.requestsProblem != "" {
+		a.warn(a.requestsProblem)
+		return
+	}
+	if oldRoot != "" && oldRoot != a.library.root && hadCollections && len(a.library.known) == 0 {
+		root := a.library.root
+		valid := func() bool { return a.library.root == root && len(a.library.known) == 0 && a.requestsProblem == "" }
+		a.notify(notice{level: noticeWarning, text: locales.ProjectEmptyLibrary(), detail: oldRoot, action: locales.ProjectCopyCollections(), valid: valid, run: func() {
+			if !valid() || a.libraryChangedOnDisk() {
+				a.warn(locales.ProjectChangedLibrary())
+				return
+			}
+			requests, folders, known, err := loadLibrary(oldRoot)
+			if err == nil {
+				err = a.writeLibraryWithOrder(requests, folders, readFolderOrder(known))
+			}
+			if err != nil {
+				a.fail(locales.ProjectCopyCollections(), err)
+				return
+			}
+			a.loadRequestLibrary()
+			a.done(locales.ReloadedRequests(len(a.requests), root))
+		}})
+		return
+	}
 	a.done(locales.ReloadedRequests(len(a.requests), a.library.root))
 }
 
@@ -508,7 +583,7 @@ func (a *app) loadRequestLibrary() {
 	requests, folders, known, err := loadLibrary(l.root)
 	if err != nil {
 		a.requests, a.folders, l.known = nil, nil, nil
-		a.requestsProblem = fmt.Sprintf("Requests (%s): %v", l.root, err)
+		a.requestsProblem = fmt.Sprintf("%s (%s): %v", locales.Collections(), l.root, err)
 		a.requestGen++
 		// Running mocks keep the examples they last served; say why they
 		// did not change instead of leaving a silent stale server.
@@ -516,6 +591,15 @@ func (a *app) loadRequestLibrary() {
 			a.warn(locales.MockReloadFailed(path, a.requestsProblem))
 		}
 		return
+	}
+	if a.dataDir != "" {
+		for _, r := range requests {
+			if s := r.Source; s != nil && s.Key != "" {
+				if file, err := readSessionFile(a.sourcePath(s.Key)); err == nil && len(file.Flows) == 1 {
+					s.Exchange = file.Flows[0]
+				}
+			}
+		}
 	}
 	a.requests, a.folders, l.known = requests, folders, known
 	l.folderOrder = readFolderOrder(known)

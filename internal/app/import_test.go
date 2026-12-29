@@ -220,6 +220,9 @@ func TestImportOpenAPIMakesACollectionWithAFolderPerTag(t *testing.T) {
 		{Collection: "Pet Store/pets", Name: "GET /pets/{petId}", Method: "GET", URL: base + "/pets/{{petId}}"},
 		{Collection: "Pet Store/stores", Name: "List pets", Method: "GET", URL: base + "/stores"},
 	}
+	for i := range want {
+		want[i].Auth.Type = request.AuthInherit
+	}
 	if got := importedRequests(t, a.requests); !reflect.DeepEqual(got, want) {
 		t.Fatalf("requests\n got %+v\nwant %+v", got, want)
 	}
@@ -237,7 +240,7 @@ func TestImportOpenAPIMakesACollectionWithAFolderPerTag(t *testing.T) {
 func TestImportOpenAPIWithoutServerAddsBaseURLVariable(t *testing.T) {
 	a := libraryApp(t)
 	a.importData([]byte(`{"openapi":"3.1.0","info":{"title":"Tiny","version":"1"},"paths":{"/ping":{"get":{"tags":["ops"],"responses":{"200":{"description":"ok"}}}}}}`), "tiny.json")
-	if got := importedRequests(t, a.requests); !reflect.DeepEqual(got, []imported{{Collection: "Tiny/ops", Name: "GET /ping", Method: "GET", URL: "{{base_url}}/ping"}}) {
+	if got := importedRequests(t, a.requests); !reflect.DeepEqual(got, []imported{{Collection: "Tiny/ops", Name: "GET /ping", Method: "GET", URL: "{{base_url}}/ping", Auth: request.Auth{Type: request.AuthInherit}}}) {
 		t.Fatalf("requests %+v", got)
 	}
 	if !reflect.DeepEqual(a.folders, []request.Folder{{Path: "Tiny", Variables: []request.Variable{{Name: "base_url"}}}}) {
@@ -269,7 +272,7 @@ paths:
       tags: [ops]
       responses: {"200": {description: ok}}
 `), "tiny.yaml")
-	want := []imported{{Collection: "Tiny/ops", Name: "GET /ping", Method: "GET", URL: "https://api.example.com/v1/ping"}}
+	want := []imported{{Collection: "Tiny/ops", Name: "GET /ping", Method: "GET", URL: "https://api.example.com/v1/ping", Auth: request.Auth{Type: request.AuthInherit}}}
 	if got := importedRequests(t, a.requests); !reflect.DeepEqual(got, want) {
 		t.Fatalf("requests\n got %+v\nwant %+v", got, want)
 	}

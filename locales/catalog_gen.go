@@ -12178,6 +12178,66 @@ func (msgs Messages) NewCollectionMenu() string {
 	return Catalog.Format(msgs.locale, "newCollectionMenu", nil)
 }
 
+// ProjectEmptyLibrary says "This library is empty. Your collections are still in:"
+// in the language the app shows.
+func ProjectEmptyLibrary() string {
+	return Catalog.Say("projectEmptyLibrary", nil)
+}
+
+// ProjectEmptyLibrary says "This library is empty. Your collections are still in:"
+// in the language of msgs.
+func (msgs Messages) ProjectEmptyLibrary() string {
+	return Catalog.Format(msgs.locale, "projectEmptyLibrary", nil)
+}
+
+// ProjectCopyCollections says "Copy collections here"
+// in the language the app shows.
+func ProjectCopyCollections() string {
+	return Catalog.Say("projectCopyCollections", nil)
+}
+
+// ProjectCopyCollections says "Copy collections here"
+// in the language of msgs.
+func (msgs Messages) ProjectCopyCollections() string {
+	return Catalog.Format(msgs.locale, "projectCopyCollections", nil)
+}
+
+// ProjectFinishRequests says "Finish sending or saving your requests, or discard their edits before switching folders."
+// in the language the app shows.
+func ProjectFinishRequests() string {
+	return Catalog.Say("projectFinishRequests", nil)
+}
+
+// ProjectFinishRequests says "Finish sending or saving your requests, or discard their edits before switching folders."
+// in the language of msgs.
+func (msgs Messages) ProjectFinishRequests() string {
+	return Catalog.Format(msgs.locale, "projectFinishRequests", nil)
+}
+
+// ProjectChangedLibrary says "The library changed. Switch folders again to review the copy."
+// in the language the app shows.
+func ProjectChangedLibrary() string {
+	return Catalog.Say("projectChangedLibrary", nil)
+}
+
+// ProjectChangedLibrary says "The library changed. Switch folders again to review the copy."
+// in the language of msgs.
+func (msgs Messages) ProjectChangedLibrary() string {
+	return Catalog.Format(msgs.locale, "projectChangedLibrary", nil)
+}
+
+// RequestSaveFailed says "Could not save request"
+// in the language the app shows.
+func RequestSaveFailed() string {
+	return Catalog.Say("requestSaveFailed", nil)
+}
+
+// RequestSaveFailed says "Could not save request"
+// in the language of msgs.
+func (msgs Messages) RequestSaveFailed() string {
+	return Catalog.Format(msgs.locale, "requestSaveFailed", nil)
+}
+
 // NoAccessTokenWith says "No access token: {error}"
 // in the language the app shows.
 func NoAccessTokenWith(error string) string {

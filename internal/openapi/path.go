@@ -15,6 +15,8 @@ var colonParameter = regexp.MustCompile(`:[A-Za-z_][A-Za-z0-9_]*`)
 // share it so the two features agree on what one endpoint is.
 func NormalizePath(raw string) string {
 	raw = strings.TrimSpace(raw)
+	raw, _, _ = strings.Cut(raw, "?")
+	raw, _, _ = strings.Cut(raw, "#")
 	if i := strings.Index(raw, "://"); i >= 0 {
 		rest := raw[i+3:]
 		if j := strings.IndexByte(rest, '/'); j >= 0 {
@@ -29,8 +31,6 @@ func NormalizePath(raw string) string {
 			raw = raw[end+2:]
 		}
 	}
-	raw, _, _ = strings.Cut(raw, "?")
-	raw, _, _ = strings.Cut(raw, "#")
 	raw = braceVariable.ReplaceAllString(raw, ":param")
 	raw = pathParameter.ReplaceAllString(raw, ":param")
 	raw = colonParameter.ReplaceAllString(raw, ":param")

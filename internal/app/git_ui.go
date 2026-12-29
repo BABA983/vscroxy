@@ -98,6 +98,8 @@ func (a *app) refreshGit() {
 			}
 			if a.git.chosen == "" && len(a.git.files) > 0 {
 				a.chooseGitFile(a.git.files[0].Path)
+			} else if a.git.chosen != "" && !a.git.diffBusy {
+				a.chooseGitFile(a.git.chosen)
 			}
 		}
 		if a.win == nil {
@@ -120,8 +122,10 @@ func (a *app) chooseGitFile(path string) {
 	if index < 0 {
 		return
 	}
-	a.git.chosen, a.git.diff, a.git.diffCut = path, "", false
-	a.git.diffProblem, a.git.diffBusy = "", true
+	if a.git.chosen != path {
+		a.git.chosen, a.git.diff, a.git.diffCut = path, "", false
+		a.git.diffProblem, a.git.diffBusy = "", true
+	}
 	file, root := a.git.files[index], a.git.root
 	show := func() {
 		text, cut, err := gitDiff(root, file)
@@ -135,7 +139,7 @@ func (a *app) chooseGitFile(path string) {
 				a.git.diffProblem = err.Error()
 				return
 			}
-			a.git.diff, a.git.diffCut = text, cut
+			a.git.diff, a.git.diffCut, a.git.diffProblem = text, cut, ""
 		}
 		if a.win == nil {
 			apply()
