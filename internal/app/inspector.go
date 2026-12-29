@@ -585,10 +585,12 @@ func (a *app) responsePane(f flow, bar *ui.Memo[captureBar]) {
 				}
 				switch tab {
 				case resViewBody:
-					a.responseHint(r, func(key string) {
-						jump = insightJump{topic: key, back: func() { a.inspect.tab[1] = resViewBody }}
-						a.inspect.tab[1] = resViewInsights
-					})
+					if key, lesson := responseLesson(r); lesson != "" && !a.hideInsightHints {
+						responseHint(lesson, func() {
+							jump = insightJump{topic: key, back: func() { a.inspect.tab[1] = resViewBody }}
+							a.inspect.tab[1] = resViewInsights
+						}, "", nil)
+					}
 					a.bodySideView(f, 0)
 				case resViewRaw:
 					a.rawSide(f, 0)

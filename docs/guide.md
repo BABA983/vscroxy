@@ -90,7 +90,10 @@ call kinds, with reflection), MQTT and MCP. The demo credentials are
 `playground` / `secret`.
 
 Start in **Learn**. Each lesson takes 3–5 minutes. Follow the request's **Docs**,
-send once, change one thing and send again. Compare both exchanges in **Live**.
+send once, change one thing and send again. Click the change above the response,
+such as **Freshness limit: 60 s → 0 s**, to compare the two retained sends for
+that request. The lightbulb still opens **Insights**. A change in the date or
+duration alone won't trigger a comparison hint.
 Leave your edits unsaved to keep the original examples. Existing copies of the
 Playground keep their contents and do not gain the lessons automatically.
 
@@ -2749,6 +2752,9 @@ elapsed session time. Errors include HTTP 4xx/5xx, connection failures and
 incomplete bodies. Filters remove hidden requests from the selection.
 
 Choose exactly two rows and press **Compare two**, regardless of their URLs.
+The comparison opens on a differing section, preferring the response body,
+then response headers, then the request. If the selected texts match, the
+dialog says so. Hover over a shortened address to see the full URL.
 Compare request/response bodies or header blocks, **Swap sides**, and choose
 **Split** or **Unified**. Left starts with the earlier capture; labels identify
 both captures. Bodies use the same bounded 8 MiB preview and incomplete-body

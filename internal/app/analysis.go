@@ -236,10 +236,15 @@ func (a *app) compareCaptures(left, right flow) {
 // when the view already has its own Open in Diff button, as the pool does.
 func (a *app) compareCapturesWith(left, right flow, open func()) {
 	s := &a.analysis
+	if s.pair != [2]int{left.id, right.id} && s.pair != [2]int{right.id, left.id} {
+		s.part = comparisonSections[firstDifference(left, right)]
+	}
 	s.compare(left, right, [2]string{fmt.Sprintf("#%d", left.id), fmt.Sprintf("#%d", right.id)}, &a.diffSplit, open, func() {
 		a.exportCaptureDiff(left, right)
 	})
 }
+
+var comparisonSections = []string{"Response body", "Response headers", "Request body", "Request headers"}
 
 // compare fills a pane with a comparison, which scrolls in a short one.
 func (s *captureAnalysis) compare(left, right flow, labels [2]string, split *float32, open, export func()) {
@@ -276,7 +281,7 @@ func (s *captureAnalysis) compareRows(left, right flow, labels [2]string, split 
 	}
 	// The toolbar stands outside, so its controls keep the focus.
 	ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
-		uikit.SelectLabels(bindField(&s.part), []string{"Response body", "Response headers", "Request body", "Request headers"}, optionLabel).
+		uikit.SelectLabels(bindField(&s.part), comparisonSections, optionLabel).
 			Label(locales.CompareContent()).Style(style.Width(165), style.Height(uikit.HeightRow), style.Radius(uikit.RadiusControl))
 		if open != nil {
 			uikit.SecondaryButton(locales.OpenInDiff()).OnClick(act(open))
@@ -294,20 +299,27 @@ func (s *captureAnalysis) compareRows(left, right flow, labels [2]string, split 
 			left, right = right, left
 			labs[0], labs[1] = labs[1], labs[0]
 		}
-		s.diff = &editor.DiffState{Old: editor.NewBuffer(diffContent(left, s.part)), New: editor.NewBuffer(diffContent(right, s.part)),
+		oldText, newText := diffContent(left, s.part), diffContent(right, s.part)
+		s.diff = &editor.DiffState{Old: editor.NewBuffer(oldText), New: editor.NewBuffer(newText),
 			Layout: key.layout, SplitPercent: *split, Wrap: true}
 		s.pair, s.diffPart = [2]int{key.left, key.right}, s.part
 		ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceL)).Children(func() {
-			for i, f := range []flow{left, right} {
+			sides := [2]flow{left, right}
+			for i, f := range sides {
 				label := locales.CompareLeft()
 				if i == 1 {
 					label = locales.CompareRight()
 				}
-				uikit.Tip(uikit.Caption(locales.AnalysisLine(label, labs[i], f.method, f.path, fmt.Sprint(f.status), fmt.Sprint(f.millis))).
-					Style(style.FontFeatures("tnum"), style.SingleLine(true), style.Grow(1)), f.url)
+				path := compareAddress(f.path, sides[1-i].path)
+				uikit.Tip(uikit.Caption(locales.AnalysisLine(label, labs[i], f.method, path, fmt.Sprint(f.status), fmt.Sprint(f.millis))).
+					Style(style.FontFeatures("tnum"), style.SingleLine(true), style.Grow(1), style.Basis(0), style.MinWidth(0)), f.url)
 			}
 		})
-		uikit.Meta(locales.ReadOnlyComparisonBodiesLimited()).Style(style.Padding(uikit.SpaceXS, uikit.SpaceL))
+		if oldText == newText {
+			uikit.BodyStrong(locales.CompareIdentical()).Style(style.Padding(uikit.SpaceXS, uikit.SpaceL))
+		} else {
+			uikit.Meta(locales.ReadOnlyComparisonBodiesLimited()).Style(style.Padding(uikit.SpaceXS, uikit.SpaceL))
+		}
 		s.diff.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 		s.diff.Theme = uikit.EditorThemeFor(false)
 		uikit.DiffView(s.diff).Style(uikit.FillHeight(fillTextHeight), style.Width(style.Fill))

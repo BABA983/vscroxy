@@ -13,6 +13,53 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 )
 
+func TestSendHintComparesPreviousRunOfSameDraft(t *testing.T) {
+	a := workspaceApp()
+	old := experimentRecord{ID: 1, DraftKey: "menu", RunKey: "one", Exchange: &capture.Flow{Status: 200,
+		ResponseHeader: request.ParseHeaderBlock("Cache-Control: max-age=60\nDate: earlier\nServer-Timing: db;dur=3"),
+		RequestHeader:  request.ParseHeaderBlock("Authorization: old\nCookie: first")}}
+	current := experimentRecord{ID: 3, DraftKey: "menu", RunKey: "three", Exchange: &capture.Flow{Status: 200, Millis: 19,
+		ResponseHeader: request.ParseHeaderBlock("Cache-Control: max-age=60\nDate: later\nServer-Timing: db;dur=7"),
+		RequestHeader:  request.ParseHeaderBlock("Authorization: new\nCookie: second")}}
+	d := &requestDocument{experimentID: 3, sentRun: "three", response: current.Exchange}
+	a.experiments.log.Records = []experimentRecord{current, {ID: 2, DraftKey: "other"}, old}
+	if text, _ := a.sendHint(d); text != "" {
+		t.Fatalf("noise or credentials triggered hint: %q", text)
+	}
+	current.Exchange.ResponseHeader.Set("Cache-Control", "max-age=0")
+	text, click := a.sendHint(d)
+	if text != locales.SendFreshness("60", "0") {
+		t.Fatalf("freshness hint = %q", text)
+	}
+	click()
+	if !a.compare.open || a.compare.sources[0].target.id != 1 || a.compare.sources[1].target.id != 3 {
+		t.Fatal("hint did not open the two menu runs in order")
+	}
+	a.experiments.log.Records = a.experiments.log.Records[:2]
+	if text, _ := a.sendHint(d); text != "" {
+		t.Fatalf("no previous run: %q", text)
+	}
+}
+
+func TestCompareOpensOnChangedSection(t *testing.T) {
+	a := workspaceApp()
+	a.compare.open = true
+	left := compareExchange{resHeaders: compareHeaders("Date: earlier\nCache-Control: max-age=60")}
+	right := compareExchange{resHeaders: compareHeaders("Date: later\nCache-Control: max-age=0")}
+	a.compare.publish(comparePrepared{sides: [2]compareExchange{left, right}})
+	a.drainCompare()
+	if a.compare.part != comparePartResponseHeaders {
+		t.Fatal("identical bodies hid changed response headers")
+	}
+	right.resHeaders = compareHeaders("Date: later\nCache-Control: max-age=60")
+	right.reqHeaders = compareHeaders("Origin: https://shop.example")
+	a.compare.publish(comparePrepared{sides: [2]compareExchange{left, right}})
+	a.drainCompare()
+	if a.compare.part != comparePartRequestHeaders {
+		t.Fatal("Date hid changed request headers")
+	}
+}
+
 func TestCompareHeadersIgnoreCaseAndOrder(t *testing.T) {
 	left := compareHeaders("Z-Trace: one\nAccept: application/json")
 	right := compareHeaders("accept: application/json\nz-trace: one")

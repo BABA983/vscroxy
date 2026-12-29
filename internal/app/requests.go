@@ -2928,13 +2928,27 @@ func (a *app) requestResponsePane(d *requestDocument, width float32) {
 	if d.comparing && d.responseTab != tab {
 		d.comparing = false
 	}
+	var topic, lesson, change string
+	var compare func()
+	if !a.hideInsightHints && !d.comparing {
+		change, compare = a.sendHint(d)
+		if d.responseTab == resViewBody {
+			topic, lesson = responseLesson(d.response)
+		}
+	}
 	if d.experimentID != 0 && !d.composeWaiting {
 		run := locales.RecordedRun(d.experimentID)
 		if !d.sentAt.IsZero() {
 			run += " · " + d.sentAt.Local().Format("15:04:05")
 		}
-		uikit.Tip(uikit.Meta(run).Style(style.Padding(uikit.SpaceXS, uikit.SpaceL)),
-			locales.RetainedResultFromThisExperiment())
+		// Without a lesson row, share the run line instead of pushing the body down.
+		ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightRow)).Children(func() {
+			uikit.Tip(uikit.Meta(run).Style(style.Padding(0, uikit.SpaceL), style.SingleLine(true)),
+				locales.RetainedResultFromThisExperiment())
+			if lesson == "" && change != "" {
+				hintButton(change, locales.CompareTwo()+" · "+change, lucide.GitCompare(), compare)
+			}
+		})
 	}
 	if !d.composeWaiting && outcome == "Checks failed" && sum.checksFailed {
 		if d.responseTab == resViewTests {
@@ -3025,6 +3039,12 @@ func (a *app) requestResponsePane(d *requestDocument, width float32) {
 			a.responseBody(d, width)
 			a.responseProvenance(d)
 			return
+		}
+		if lesson != "" {
+			responseHint(lesson, func() {
+				d.headerJump = insightJump{topic: topic, back: func() { d.responseTab = resViewBody }}
+				d.responseTab = resViewInsights
+			}, change, compare)
 		}
 		a.responseBody(d, width)
 	}
@@ -3243,10 +3263,6 @@ func (a *app) responseBody(d *requestDocument, width float32) {
 	}
 	switch d.responseTab {
 	case resViewBody:
-		a.responseHint(d.response, func(key string) {
-			d.headerJump = insightJump{topic: key, back: func() { d.responseTab = resViewBody }}
-			d.responseTab = resViewInsights
-		})
 		var responseFocus ui.Element
 		outline := outlineTarget{key: "draft:response", kind: outlineJSON,
 			crumbs: &a.responseCrumbs, focus: func() { responseFocus.Focus() }}

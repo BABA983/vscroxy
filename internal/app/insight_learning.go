@@ -1,6 +1,8 @@
 package app
 
 import (
+	"bytes"
+	"net/http"
 	"slices"
 	"strconv"
 	"strings"
@@ -106,18 +108,75 @@ func responseLesson(r *capture.Flow) (string, string) {
 	return "", ""
 }
 
-func (a *app) responseHint(r *capture.Flow, open func(string)) {
-	if a.hideInsightHints {
-		return
+func sendChange(old, current *experimentRecord) string {
+	x, y := old.Exchange, current.Exchange
+	if x == nil || y == nil || x.Status == 0 || y.Status == 0 {
+		return ""
 	}
-	key, text := responseLesson(r)
-	if text == "" {
-		return
+	if x.Status != y.Status {
+		return locales.SendStatus(strconv.Itoa(x.Status), strconv.Itoa(y.Status))
 	}
-	uikit.RowButton(text).Style(s.Width(s.Fill), s.Height(uikit.HeightRow), s.Padding(0, uikit.SpaceL), s.Gap(uikit.SpaceM), s.Background(uikit.P.Window), s.Hover(s.Background(uikit.WashHover))).OnClick(act(func() { open(key) })).Children(func() {
-		ui.Icon(lucide.Lightbulb()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(uikit.P.Info))
-		uikit.Tip(uikit.Small(text).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…")), text)
+	limit := func(h http.Header) (int64, bool) {
+		return cacheLifetime(splitHeaderList(strings.ToLower(strings.Join(h.Values("Cache-Control"), ","))), "max-age")
+	}
+	before, okBefore := limit(x.ResponseHeader)
+	after, okAfter := limit(y.ResponseHeader)
+	if okBefore && okAfter && before >= 0 && after >= 0 && before != after {
+		return locales.SendFreshness(strconv.FormatInt(before, 10), strconv.FormatInt(after, 10))
+	}
+	const origin = "Access-Control-Allow-Origin"
+	if (x.ResponseHeader.Get(origin) == "") != (y.ResponseHeader.Get(origin) == "") {
+		if y.ResponseHeader.Get(origin) != "" {
+			return locales.SendOriginAdded()
+		}
+		return locales.SendOriginRemoved()
+	}
+	// Never read spill files or echo arbitrary values into the hint.
+	switch {
+	case x.ResponseBodySize != y.ResponseBodySize || old.ResponseBodyFile == "" && current.ResponseBodyFile == "" && !bytes.Equal(old.ResponseBody, current.ResponseBody):
+		return locales.SendResponseChanged()
+	case stableHeaders(x.ResponseHeader) != stableHeaders(y.ResponseHeader):
+		return locales.SendHeadersChanged()
+	case x.RequestBodySize != y.RequestBodySize || old.RequestBodyFile == "" && current.RequestBodyFile == "" && !bytes.Equal(old.RequestBody, current.RequestBody):
+		return locales.SendRequestBodyChanged()
+	case redactReproHeaders(stableHeaders(x.RequestHeader)) != redactReproHeaders(stableHeaders(y.RequestHeader)):
+		return locales.SendRequestHeadersChanged()
+	}
+	return ""
+}
+
+func (a *app) sendHint(d *requestDocument) (string, func()) {
+	if d == nil || d.sentRun == "" || d.composeWaiting || d.response == nil {
+		return "", nil
+	}
+	current := a.experiments.record(d.experimentID)
+	if current == nil || current.RunKey != d.sentRun {
+		return "", nil
+	}
+	for i := range a.experiments.log.Records {
+		old := &a.experiments.log.Records[i]
+		if old.ID < current.ID && old.belongsTo(current.DraftKey, current.Draft.ID) {
+			left, right := runTarget(*old), runTarget(*current)
+			return sendChange(old, current), func() { a.compareTwo(left, right) }
+		}
+	}
+	return "", nil
+}
+
+func hintButton(text, tip string, icon *ui.SVG, click func()) {
+	uikit.Tip(uikit.RowButton(text), tip).Style(s.Basis(0), s.Grow(1), s.MinWidth(0), s.Height(uikit.HeightRow), s.Padding(0, uikit.SpaceL), s.Gap(uikit.SpaceM), s.Hover(s.Background(uikit.WashHover))).OnClick(act(click)).Children(func() {
+		ui.Icon(icon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(uikit.P.Info))
+		uikit.Small(text).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"))
 		ui.Icon(lucide.ChevronRight()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.TextMuted))
+	})
+}
+
+func responseHint(lesson string, open func(), change string, compare func()) {
+	ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightRow), s.Background(uikit.P.Window)).Children(func() {
+		if change != "" {
+			hintButton(change, locales.CompareTwo()+" · "+change, lucide.GitCompare(), compare)
+		}
+		hintButton(lesson, lesson, lucide.Lightbulb(), open)
 	})
 }
 

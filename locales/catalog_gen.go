@@ -59938,6 +59938,114 @@ func (msgs Messages) CompareRawTip() string {
 	return Catalog.Format(msgs.locale, "compareRawTip", nil)
 }
 
+// CompareIdentical says "Both sides match in this section."
+// in the language the app shows.
+func CompareIdentical() string {
+	return Catalog.Say("compareIdentical", nil)
+}
+
+// CompareIdentical says "Both sides match in this section."
+// in the language of msgs.
+func (msgs Messages) CompareIdentical() string {
+	return Catalog.Format(msgs.locale, "compareIdentical", nil)
+}
+
+// SendFreshness says "Freshness limit: {before} s → {after} s"
+// in the language the app shows.
+func SendFreshness(before string, after string) string {
+	return Catalog.Say("sendFreshness", map[string]any{"before": before, "after": after})
+}
+
+// SendFreshness says "Freshness limit: {before} s → {after} s"
+// in the language of msgs.
+func (msgs Messages) SendFreshness(before string, after string) string {
+	return Catalog.Format(msgs.locale, "sendFreshness", map[string]any{"before": before, "after": after})
+}
+
+// SendStatus says "Status: {before} → {after}"
+// in the language the app shows.
+func SendStatus(before string, after string) string {
+	return Catalog.Say("sendStatus", map[string]any{"before": before, "after": after})
+}
+
+// SendStatus says "Status: {before} → {after}"
+// in the language of msgs.
+func (msgs Messages) SendStatus(before string, after string) string {
+	return Catalog.Format(msgs.locale, "sendStatus", map[string]any{"before": before, "after": after})
+}
+
+// SendOriginRemoved says "CORS: origin header removed"
+// in the language the app shows.
+func SendOriginRemoved() string {
+	return Catalog.Say("sendOriginRemoved", nil)
+}
+
+// SendOriginRemoved says "CORS: origin header removed"
+// in the language of msgs.
+func (msgs Messages) SendOriginRemoved() string {
+	return Catalog.Format(msgs.locale, "sendOriginRemoved", nil)
+}
+
+// SendOriginAdded says "CORS: origin header added"
+// in the language the app shows.
+func SendOriginAdded() string {
+	return Catalog.Say("sendOriginAdded", nil)
+}
+
+// SendOriginAdded says "CORS: origin header added"
+// in the language of msgs.
+func (msgs Messages) SendOriginAdded() string {
+	return Catalog.Format(msgs.locale, "sendOriginAdded", nil)
+}
+
+// SendResponseChanged says "Response body changed"
+// in the language the app shows.
+func SendResponseChanged() string {
+	return Catalog.Say("sendResponseChanged", nil)
+}
+
+// SendResponseChanged says "Response body changed"
+// in the language of msgs.
+func (msgs Messages) SendResponseChanged() string {
+	return Catalog.Format(msgs.locale, "sendResponseChanged", nil)
+}
+
+// SendHeadersChanged says "Response headers changed"
+// in the language the app shows.
+func SendHeadersChanged() string {
+	return Catalog.Say("sendHeadersChanged", nil)
+}
+
+// SendHeadersChanged says "Response headers changed"
+// in the language of msgs.
+func (msgs Messages) SendHeadersChanged() string {
+	return Catalog.Format(msgs.locale, "sendHeadersChanged", nil)
+}
+
+// SendRequestHeadersChanged says "Request headers changed"
+// in the language the app shows.
+func SendRequestHeadersChanged() string {
+	return Catalog.Say("sendRequestHeadersChanged", nil)
+}
+
+// SendRequestHeadersChanged says "Request headers changed"
+// in the language of msgs.
+func (msgs Messages) SendRequestHeadersChanged() string {
+	return Catalog.Format(msgs.locale, "sendRequestHeadersChanged", nil)
+}
+
+// SendRequestBodyChanged says "Request body changed"
+// in the language the app shows.
+func SendRequestBodyChanged() string {
+	return Catalog.Say("sendRequestBodyChanged", nil)
+}
+
+// SendRequestBodyChanged says "Request body changed"
+// in the language of msgs.
+func (msgs Messages) SendRequestBodyChanged() string {
+	return Catalog.Format(msgs.locale, "sendRequestBodyChanged", nil)
+}
+
 // CompareExchangeLine says "{side} · {label} · {method} {url} · {status}"
 // in the language the app shows.
 func CompareExchangeLine(side string, label string, method string, url string, status string) string {

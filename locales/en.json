@@ -9873,6 +9873,27 @@
   "compareNormalizedTip": "Sorted headers and JSON keys for the diff",
   "compareRaw": "Raw",
   "compareRawTip": "Headers and body as they were recorded",
+  "compareIdentical": "Both sides match in this section.",
+  "@sendFreshness": {
+    "placeholders": {
+      "before": {"type": "String"},
+      "after": {"type": "String"}
+    }
+  },
+  "sendFreshness": "Freshness limit: {before} s → {after} s",
+  "@sendStatus": {
+    "placeholders": {
+      "before": {"type": "String"},
+      "after": {"type": "String"}
+    }
+  },
+  "sendStatus": "Status: {before} → {after}",
+  "sendOriginRemoved": "CORS: origin header removed",
+  "sendOriginAdded": "CORS: origin header added",
+  "sendResponseChanged": "Response body changed",
+  "sendHeadersChanged": "Response headers changed",
+  "sendRequestHeadersChanged": "Request headers changed",
+  "sendRequestBodyChanged": "Request body changed",
   "@compareExchangeLine": {
     "placeholders": {
       "side": {

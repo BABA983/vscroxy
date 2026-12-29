@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"io"
+	"net/http"
 	"os"
 	"slices"
 	"strconv"
@@ -309,6 +310,60 @@ func compareHeaders(block string) comparePart {
 	return comparePart{raw: block, normalized: normalized}
 }
 
+// Ignore per-trip metadata when choosing what to highlight, never in the diff itself.
+func stableHeaders(h http.Header) string {
+	h = h.Clone()
+	for _, name := range []string{"Date", "Age", "Server-Timing", "X-Response-Time", "X-Request-Id", "X-Correlation-Id", "Traceparent", "Tracestate", "Cf-Ray", "X-Amzn-Trace-Id", "X-Vercel-Id"} {
+		h.Del(name)
+	}
+	return request.HeaderBlock(h)
+}
+
+func firstDifference(left, right flow) comparePartKind {
+	if left.resBody != right.resBody || left.resSize != right.resSize {
+		return comparePartResponseBody
+	}
+	changed := func(a, b string) bool {
+		return a != b && stableHeaders(request.ParseHeaderBlock(a)) != stableHeaders(request.ParseHeaderBlock(b))
+	}
+	switch {
+	case changed(left.resHeaders, right.resHeaders):
+		return comparePartResponseHeaders
+	case left.reqBody != right.reqBody || left.reqSize != right.reqSize:
+		return comparePartRequestBody
+	case changed(left.reqHeaders, right.reqHeaders):
+		return comparePartRequestHeaders
+	case left.resHeaders != right.resHeaders:
+		return comparePartResponseHeaders
+	case left.reqHeaders != right.reqHeaders:
+		return comparePartRequestHeaders
+	}
+	return comparePartResponseBody
+}
+
+// Leave a little context before the first differing character, even if the
+// addresses share a long host, path or query. The tooltip keeps the full URL.
+func compareAddress(address, other string) string {
+	if address == other {
+		return address
+	}
+	i := 0
+	for i < len(address) && i < len(other) && address[i] == other[i] {
+		i++
+	}
+	for i > 0 && i < len(address) && !utf8.RuneStart(address[i]) {
+		i--
+	}
+	for range 9 {
+		_, n := utf8.DecodeLastRuneInString(address[:i])
+		i -= n
+	}
+	if i > 0 {
+		return "…" + address[i:]
+	}
+	return address
+}
+
 func prepareCompareBody(src compareBodySource) comparePart {
 	data, size, problem := readCompareBody(src)
 	sum := sha256.Sum256(data)
@@ -375,6 +430,11 @@ func (a *app) drainCompare() {
 	s := &a.compare
 	if result, ok := s.take(); ok && s.open && result.generation == s.generation {
 		s.sides, s.ready = result.sides, true
+		normalized := func(e compareExchange) flow {
+			return flow{reqBody: e.reqBody.normalized, resBody: e.resBody.normalized,
+				reqHeaders: e.reqHeaders.normalized, resHeaders: e.resHeaders.normalized}
+		}
+		s.part = firstDifference(normalized(s.sides[0]), normalized(s.sides[1]))
 		s.diff, s.diffKey = nil, ""
 		a.invalidate()
 	}
@@ -487,8 +547,9 @@ func (a *app) compareModal() {
 							if i == 1 {
 								side = locales.RightSide()
 							}
-							uikit.Tip(uikit.Caption(locales.CompareExchangeLine(side, e.label, e.method, e.url,
-								strconv.Itoa(e.status))).Style(style.FontFeatures("tnum"), style.SingleLine(true), style.Grow(1)), e.url)
+							address := compareAddress(e.url, s.exchange(1-i).url)
+							uikit.Tip(uikit.Caption(locales.CompareExchangeLine(side, e.label, e.method, address,
+								strconv.Itoa(e.status))).Style(style.FontFeatures("tnum"), style.SingleLine(true), style.Grow(1), style.Basis(0), style.MinWidth(0)), e.url)
 						}
 					})
 					left, right := s.exchange(0), s.exchange(1)
@@ -497,6 +558,9 @@ func (a *app) compareModal() {
 					oldText, newText := oldNormalized, newNormalized
 					if s.raw {
 						oldText, newText = oldRaw, newRaw
+					}
+					if oldText == newText {
+						uikit.BodyStrong(locales.CompareIdentical()).Style(style.Padding(0, uikit.SpaceL))
 					}
 					layout := editor.DiffSplit
 					percent := a.diffSplit

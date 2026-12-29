@@ -5415,6 +5415,27 @@
   "compareNormalizedTip": "差异比较前对请求头和 JSON 键排序",
   "compareRaw": "原始",
   "compareRawTip": "按记录时的顺序显示请求头和消息体",
+  "compareIdentical": "这一部分两边相同。",
+  "@sendFreshness": {
+    "placeholders": {
+      "before": {"type": "String"},
+      "after": {"type": "String"}
+    }
+  },
+  "sendFreshness": "缓存有效期：{before} 秒 → {after} 秒",
+  "@sendStatus": {
+    "placeholders": {
+      "before": {"type": "String"},
+      "after": {"type": "String"}
+    }
+  },
+  "sendStatus": "状态码：{before} → {after}",
+  "sendOriginRemoved": "跨域：允许来源的响应头已移除",
+  "sendOriginAdded": "跨域：新增允许来源的响应头",
+  "sendResponseChanged": "响应正文已变化",
+  "sendHeadersChanged": "响应头已变化",
+  "sendRequestHeadersChanged": "请求头已变化",
+  "sendRequestBodyChanged": "请求正文已变化",
   "@compareExchangeLine": {
     "placeholders": {
       "side": {
