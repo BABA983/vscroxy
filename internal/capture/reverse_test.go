@@ -169,6 +169,9 @@ func TestReverseProxyPortConflictIsReportedAndOthersKeepRunning(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), strconv.Itoa(busyPort)) {
 		t.Fatalf("error %v does not name the busy port %d", err, busyPort)
 	}
+	if strings.Contains(err.Error(), "reverse proxy busy") {
+		t.Errorf("internal ID in bind error: %v", err)
+	}
 	status := s.ReverseProxyStatus()
 	if status["busy"].Error == "" || status["busy"].Addr != "" {
 		t.Fatalf("busy status %+v", status["busy"])

@@ -21,7 +21,7 @@ func ReaderToBuffer(r io.Reader, limit int64) ([]byte, io.Reader, error) {
 
 	_, err := io.Copy(buf, lr)
 	if err != nil {
-		return nil, nil, err
+		return buf.Bytes(), nil, err
 	}
 
 	// 达到上限

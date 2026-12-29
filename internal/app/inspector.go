@@ -163,6 +163,7 @@ func (a *app) detailBody() {
 		chosen  int
 		multi   string
 		flow    int
+		millis  int
 		ok      bool
 		connect bool
 		pane    int
@@ -185,6 +186,7 @@ func (a *app) detailBody() {
 		shape := detailShape{chosen: a.chosen.Len(), multi: multi.Get(), pane: a.inspect.pane}
 		if f, ok := a.current(); ok {
 			shape.ok, shape.flow, shape.connect = true, f.id, f.kind == "connect"
+			shape.millis = f.millis // SSE duration settles when the stream closes.
 			shape.doc = a.draftFor(f)
 		}
 		return shape

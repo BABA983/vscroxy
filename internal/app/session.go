@@ -68,6 +68,7 @@ type harRequest struct {
 }
 
 type harResponse struct {
+	Error       string         `json:"_error,omitempty"`
 	Status      int            `json:"status"`
 	StatusText  string         `json:"statusText"`
 	HTTPVersion string         `json:"httpVersion"`
@@ -174,6 +175,7 @@ func walkHAREntries(ctx context.Context, flows []flow, visit func(int, harEntry)
 				BodySize:    reqSize,
 			},
 			Response: harResponse{
+				Error:       f.resError,
 				Status:      f.status,
 				StatusText:  http.StatusText(f.status),
 				HTTPVersion: harHTTPVersion(f.resProto, f.conn.proto),
@@ -305,6 +307,7 @@ func harFlow(entry harEntry) (flow, bool) {
 		resHeaders: request.HeaderBlock(respHeader),
 		reqBody:    reqBody,
 		resBody:    resBody,
+		resError:   entry.Response.Error,
 		reqSize:    len(reqBody),
 		resSize:    len(resBody),
 		reqHeader:  reqHeader,

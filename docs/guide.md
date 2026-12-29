@@ -1389,6 +1389,14 @@ OpenAI-style stream into its content, noting the finish reason; a stream
 without OpenAI chunks becomes a readable event transcript. The captured bytes
 stay available through Raw, Hex and export.
 
+The proxy forwards responses without a known length as bytes arrive, including
+chunked NDJSON. Capture keeps the body as it passes and publishes the HTTP row
+when it ends. A matching response script or breakpoint still buffers the body
+for editing up to the usual size limit. If the server drops a response midway,
+the client receives the original status and available bytes followed by a
+transfer error. The inspector flags the incomplete body, and HAR puts the reason
+in `response._error` separately from the retained bytes.
+
 **Form**, **Multipart**, **XML** and **MessagePack** inspect complete retained
 bodies off-thread, cached separately per capture side or sent response.
 Content-Type parameters, including multipart boundaries, are preserved. Invalid
@@ -1901,7 +1909,9 @@ hosts. Use **⋯ → Delete** on a profile's row to remove the whole profile;
 the notification offers **Undo**. Each line is the standard `address host…` (several hosts, `#` comments,
 IPv6) or `host = address`, optionally followed by `@ App, other app` to map
 the hosts for those apps only (app patterns as in the ignore lists, with `.exe`
-optional). A host matches its subdomains, `.example.com`
+optional). The proxy applies an app-specific address only to that app's direct
+connection. Other apps resolving the same name at the same time do not share it.
+A host matches its subdomains, `.example.com`
 only the subdomains, and `*.example.com` one level. A line that is not a
 mapping is underlined and maps nothing; a line another profile that is on
 overrides, or that overrides one, is marked with the other's address. **Test a
@@ -1979,6 +1989,10 @@ not encrypted. Clipboard/cURL copies do not use this export dialog.
 
 ## WebSocket and SSE
 
+For other HTTP/1.1 upgrades, such as `SPDY/3.1` or Docker's `tcp`, the proxy
+records the `101` handshake and relays bytes in both directions without parsing
+messages. It also forwards `103 Early Hints` before the final HTTP response.
+
 A WebSocket connection appears as a `WS` row with status `101`, and an SSE
 response as its request with the **Messages** tab. Search metadata and retained
 payloads (including spill files), filter **All / In / Out**, and select a row
@@ -1993,6 +2007,8 @@ window. **Resume** returns to the latest retained messages, not an unbounded
 backlog. **Latest** follows the newest message without pausing capture.
 
 The pane records start and observed end times, including empty SSE streams.
+When an SSE response ends, its table duration and **Slow** filter include the
+time spent receiving events.
 An unrecorded end is not proof that a connection is still open; imported sessions
 are labelled historical. The engine does not expose WebSocket close codes or
 end reasons, so the pane does not guess them. End evidence survives saving a
@@ -2587,7 +2603,8 @@ after the import. The live session and timeline are not saved or restored.
 
 Select a flow and press **Replay**: the request goes out again through the
 proxy, so the new exchange is captured like any other and can be diffed
-against the original. A replay trusts the
+against the original. Replay preserves an absent `Accept-Encoding` header;
+authored sends still request gzip by default. A replay trusts the
 system's CAs and the proxy's own, so an HTTPS flow replays without the CA
 being trusted machine wide. A captured replay repeats the client's protocol:
 an HTTPS exchange sent over HTTP/2 negotiates HTTP/2 again (falling back to

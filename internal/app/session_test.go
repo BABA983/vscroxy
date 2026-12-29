@@ -94,6 +94,11 @@ func TestHARExport(t *testing.T) {
 	if entry.Time != 42 {
 		t.Fatalf("time = %v", entry.Time)
 	}
+	f.resError = "body ended early: unexpected EOF"
+	partial := harFromFlows([]flow{f}).Log.Entries[0]
+	if partial.Response.Status != 200 || partial.Response.Error != f.resError || partial.Response.Content.Text != f.resBody {
+		t.Fatalf("incomplete response: %+v", partial.Response)
+	}
 }
 
 // TestHARExportUsesCapturedHTTPVersion covers what Chrome's HAR export writes:

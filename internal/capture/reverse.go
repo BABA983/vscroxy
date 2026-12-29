@@ -192,19 +192,19 @@ func (s *Server) startReverseLocked(r ReverseProxy, httpAddr, socksAddr string) 
 	addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(r.Port))
 	if r.Port != 0 {
 		if port, err := strconv.Atoi(portOf(httpAddr)); err == nil && port == r.Port {
-			err := fmt.Errorf("reverse proxy %s: port %d is used by the HTTP proxy", r.ID, r.Port)
+			err := fmt.Errorf("reverse proxy: port %d is used by the HTTP proxy", r.Port)
 			s.reverseStatus[r.ID] = ReverseProxyStatus{ID: r.ID, Error: err.Error()}
 			return err
 		}
 		if port, err := strconv.Atoi(portOf(socksAddr)); err == nil && port == r.Port {
-			err := fmt.Errorf("reverse proxy %s: port %d is used by the SOCKS5 proxy", r.ID, r.Port)
+			err := fmt.Errorf("reverse proxy: port %d is used by the SOCKS5 proxy", r.Port)
 			s.reverseStatus[r.ID] = ReverseProxyStatus{ID: r.ID, Error: err.Error()}
 			return err
 		}
 	}
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
-		err = fmt.Errorf("reverse proxy %s on %s: %w", r.ID, addr, err)
+		err = fmt.Errorf("reverse proxy: %w", err)
 		s.reverseStatus[r.ID] = ReverseProxyStatus{ID: r.ID, Error: err.Error()}
 		return err
 	}

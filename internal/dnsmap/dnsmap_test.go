@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net"
 	"testing"
-	"time"
 
 	"golang.org/x/net/dns/dnsmessage"
 
@@ -40,10 +39,7 @@ func TestServerAnswersTheRules(t *testing.T) {
 	}
 }
 
-// TestServerAnswersAPendingAddress covers the app-scoped rules: the flow that
-// matched hands the address to the dial that follows, because the server only
-// sees the name.
-func TestServerAnswersAPendingAddress(t *testing.T) {
+func TestServerIgnoresAppScopedAddresses(t *testing.T) {
 	s, err := Start(net.DefaultResolver)
 	if err != nil {
 		t.Fatalf("start: %v", err)
@@ -53,23 +49,7 @@ func TestServerAnswersAPendingAddress(t *testing.T) {
 	s.SetRules(rules)
 	// The name alone is not answered: the rule belongs to an app.
 	if ip := ask(t, s.Addr(), "mapped.test", dnsmessage.TypeA); ip != "" {
-		t.Fatalf("mapped.test = %q, want no answer before a flow registers it", ip)
-	}
-	s.SetPending("mapped.test", net.ParseIP("10.9.8.7"), time.Minute)
-	if ip := ask(t, s.Addr(), "mapped.test", dnsmessage.TypeA); ip != "10.9.8.7" {
-		t.Fatalf("mapped.test = %q, want the pending address", ip)
-	}
-	// The address is kept for the second family of the same lookup.
-	if ip := ask(t, s.Addr(), "mapped.test", dnsmessage.TypeA); ip != "10.9.8.7" {
-		t.Fatalf("mapped.test = %q, want the pending address again", ip)
-	}
-	if hit, ok := s.LastMatch(); !ok || hit.Name != "mapped.test" || hit.IP.String() != "10.9.8.7" {
-		t.Fatalf("last match = %+v, %v", hit, ok)
-	}
-	// An expired address does not outlive the dial it was registered for.
-	s.SetPending("expired.test", net.ParseIP("10.9.8.8"), -time.Second)
-	if ip := ask(t, s.Addr(), "expired.test", dnsmessage.TypeA); ip != "" {
-		t.Fatalf("expired.test = %q, want no answer", ip)
+		t.Fatalf("mapped.test = %q, want no answer for an app-scoped name", ip)
 	}
 }
 

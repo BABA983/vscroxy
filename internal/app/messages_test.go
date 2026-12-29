@@ -202,6 +202,8 @@ func TestMessagesShowsEndWithoutAnotherFrame(t *testing.T) {
 	}
 	defer resp.Body.Close()
 	event := awaitChan(t, a.srv.Frames(), "no SSE event")
+	wire := awaitChan(t, a.srv.Flows(), "no SSE row")
+	a.flows[0].at, a.flows[0].millis = wire.At, wire.Millis
 	a.flows[0].id, a.flows[0].kind, a.flows[0].live = event.FlowID, "sse", true
 	a.frames[event.FlowID] = appendMessage(nil, event)
 	tt := newTester(t, a.view, 1100, 700)
@@ -225,6 +227,9 @@ func TestMessagesShowsEndWithoutAnotherFrame(t *testing.T) {
 		end := a.srv.StreamEnd(event.FlowID)
 		return !end.At.IsZero() && tt.HasText(locales.EndedAt(end.At.Format("15:04:05.000")))
 	}, func() { tt.Frame() }, func() string { return "stream end did not reach the messages pane" })
+	if a.flows[0].millis < int(a.srv.StreamEnd(event.FlowID).At.Sub(wire.At).Milliseconds()) {
+		t.Fatalf("finished SSE duration %d ms, header duration %d ms", a.flows[0].millis, wire.Millis)
+	}
 }
 
 // TestMessagesPaneShowsTheWholeChosenMessage drives the tab as a person does:

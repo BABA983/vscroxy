@@ -536,6 +536,9 @@ func (r *streamReader) Read(p []byte) (int, error) {
 	}
 	if err != nil {
 		r.body.end(err)
+		if r.side == "res" && !errors.Is(err, io.EOF) {
+			r.flow.Error = fmt.Errorf("response body ended early: %w", err)
+		}
 		r.server.streamEnded(r.flow, r.side)
 	}
 	return n, err

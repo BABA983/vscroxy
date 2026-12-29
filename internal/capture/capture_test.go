@@ -885,6 +885,17 @@ func TestDNSMappingsResolveTheNameElsewhere(t *testing.T) {
 	if hit, ok := s.LastDNSMatch(); !ok || hit.Name != "mapped.test" || hit.IP.String() != "127.0.0.1" || hit.Profile != "Test" {
 		t.Fatalf("last match = %+v, %v", hit, ok)
 	}
+	for _, profile := range []string{"127.0.0.1 mapped.test @other-app", ""} {
+		setHosts(t, s, profile)
+		res, err := clientFor(t, s, nil).Get(target)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.StatusCode != 502 {
+			t.Errorf("profile %q reused a previous app mapping: %d", profile, res.StatusCode)
+		}
+	}
 }
 
 // setHosts maps hosts as one profile named Test that is on.
@@ -1997,6 +2008,7 @@ func TestScriptRulesRunInOrder(t *testing.T) {
 			t.Errorf("upstream got %s %v", r.URL.Path, r.Header)
 		}
 		w.WriteHeader(http.StatusInternalServerError)
+		w.(http.Flusher).Flush() // response hooks still need a complete chunked body
 		fmt.Fprint(w, "original")
 	}))
 	defer upstream.Close()
@@ -2099,6 +2111,7 @@ func TestResponseBreakpointEdits(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Add("Set-Cookie", "old=1")
 		w.WriteHeader(http.StatusInternalServerError)
+		w.(http.Flusher).Flush() // the breakpoint must buffer even without a length
 		fmt.Fprint(w, "original")
 	}))
 	defer upstream.Close()

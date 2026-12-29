@@ -439,6 +439,7 @@ type Server struct {
 	lookupWG      sync.WaitGroup
 	closeOnce     sync.Once
 	stateChanged  chan struct{} // pulsed when replay/stream metadata changes
+	sseEnds       atomic.Uint64
 	socketMu      sync.Mutex
 	socketWG      sync.WaitGroup
 	sockets       map[uuid.UUID]bool
@@ -953,11 +954,12 @@ func (s *Server) noteDNS(f *proxy.Flow) {
 	if host == "" {
 		return
 	}
+	rules := s.dns.Rules()
 	app := s.clientProcessReady(f).Name
-	if app == "" && slices.ContainsFunc(s.dns.Rules(), func(r hosts.Rule) bool { return len(r.Apps) > 0 }) {
+	if app == "" && slices.ContainsFunc(rules, func(r hosts.Rule) bool { return len(r.Apps) > 0 }) {
 		app = s.clientProcess(f).Name
 	}
-	rule, ok := hosts.Lookup(s.dns.Rules(), host, app)
+	rule, ok := hosts.Lookup(rules, host, app)
 	if !ok {
 		return
 	}
@@ -967,7 +969,7 @@ func (s *Server) noteDNS(f *proxy.Flow) {
 	s.mu.Unlock()
 	s.lastDNS.Store(hit)
 	if len(rule.Apps) > 0 {
-		s.dns.SetPending(host, rule.IP, 2*time.Second)
+		f.Request.SetDialIP(rule.IP)
 	}
 }
 
@@ -1741,7 +1743,7 @@ func (s *Server) Close() error {
 // sends of the same URL cannot pick up each other's responses. The preview
 // keeps at most 8 MiB; the capture still keeps the complete exchange.
 func (s *Server) Replay(ctx context.Context, f Flow) (Flow, error) {
-	return s.ReplayWithPolicy(ctx, f, nil, TransferPolicy{HTTPVersion: replayHTTPVersion(f)})
+	return s.replay(ctx, f, nil, TransferPolicy{HTTPVersion: replayHTTPVersion(f)}, false)
 }
 
 // replayHTTPVersion repeats the protocol the client spoke, as Proxyman's
@@ -2163,6 +2165,10 @@ func (s *Server) proxyErrorToken() string {
 // intercepted upstream certificate and the client to verify a tunneled one;
 // TLSInsecure accepts any certificate on both legs.
 func (s *Server) ReplayWithPolicy(ctx context.Context, f Flow, jar http.CookieJar, policy TransferPolicy) (Flow, error) {
+	return s.replay(ctx, f, jar, policy, true)
+}
+
+func (s *Server) replay(ctx context.Context, f Flow, jar http.CookieJar, policy TransferPolicy, authored bool) (Flow, error) {
 	if err := policy.validate(); err != nil {
 		return Flow{}, err
 	}
@@ -2170,9 +2176,9 @@ func (s *Server) ReplayWithPolicy(ctx context.Context, f Flow, jar http.CookieJa
 	if err != nil {
 		return Flow{}, err
 	}
-	// Ask for Go's usual gzip explicitly so readReplayBody can count the
-	// encoded bytes before decoding. Preserve an explicit empty preference.
-	if req.Header.Values("Accept-Encoding") == nil && req.Header.Get("Range") == "" && req.Method != http.MethodHead {
+	// Only authored sends generate a gzip preference. Capture Replay must
+	// preserve absence as well as an explicit empty value.
+	if authored && req.Header.Values("Accept-Encoding") == nil && req.Header.Get("Range") == "" && req.Method != http.MethodHead {
 		req.Header.Set("Accept-Encoding", "gzip")
 	}
 	if policy.StrictHTTP {
@@ -2472,6 +2478,8 @@ func (a *addon) Responseheaders(f *proxy.Flow) {
 		// establishConnection answered 200: the tunnel exists now, so its
 		// row says so. A tunnel that failed before this is an error row.
 		a.server.publishConnect(f, true)
+	} else if !f.Stream && f.Response != nil && !isSSE(f.Response) {
+		f.BufferResponse = scriptsResponse(f) || a.server.willBreakResponse(f)
 	}
 }
 
@@ -2608,7 +2616,7 @@ func (a *addon) SSEMessage(f *proxy.Flow) {
 func (a *addon) SSEEnd(f *proxy.Flow) { a.server.endFrames(f) }
 
 func (a *addon) Response(f *proxy.Flow) {
-	if f.Response == nil || f.Stream || isSSE(f.Response) {
+	if f.Response == nil || f.Stream || f.Response.StatusCode == http.StatusSwitchingProtocols || isSSE(f.Response) {
 		a.server.publish(f)
 		return
 	}
@@ -3382,6 +3390,9 @@ func (s *Server) socketProcess(addr clientSocket, client *proxy.ClientConn) proc
 	if client == nil {
 		return procinfo.Process{}
 	}
+	if process, ok := s.replayProcess(addr, client); ok {
+		return process
+	}
 	identity, ok := s.waitLookup(addr, client, 500*time.Millisecond)
 	if !ok {
 		return procinfo.Process{}
@@ -3449,6 +3460,20 @@ func (s *Server) clientProcess(f *proxy.Flow) procinfo.Process {
 	return s.socketProcess(socketOf(client.Conn), client)
 }
 
+// Replay registers its own socket before writing even the CONNECT. We know
+// the owner without waiting for the OS socket table to catch up.
+func (s *Server) replayProcess(addr clientSocket, client *proxy.ClientConn) (procinfo.Process, bool) {
+	s.mu.Lock()
+	_, own := s.replayClients[addr.remote]
+	current := s.clients[addr].client
+	s.mu.Unlock()
+	if !own || current != client {
+		return procinfo.Process{}, false
+	}
+	path, err := os.Executable()
+	return procinfo.Process{Name: filepath.Base(path), Path: path}, err == nil
+}
+
 // clientProcessReady returns an owner that is already known, without waiting.
 // The request-header path caches this answer so a later socket close cannot
 // lose it; publication calls clientProcess and waits for a late answer instead.
@@ -3464,6 +3489,9 @@ func (s *Server) clientProcessReady(f *proxy.Flow) procinfo.Process {
 		return procinfo.Process{}
 	}
 	client := f.ConnContext.ClientConn
+	if process, ok := s.replayProcess(socketOf(client.Conn), client); ok {
+		return process
+	}
 	s.mu.Lock()
 	identity := s.clients[socketOf(client.Conn)]
 	s.mu.Unlock()
@@ -4146,6 +4174,9 @@ func (s *Server) StreamEnd(id int) StreamEnd {
 	return StreamEnd{}
 }
 
+// SSECompletions lets the table skip checking live streams on unrelated ticks.
+func (s *Server) SSECompletions() uint64 { return s.sseEnds.Load() }
+
 // endFrames forgets active numbering but keeps bounded completion evidence,
 // including messages dropped at the very end of a full queue.
 func (s *Server) endFrames(f *proxy.Flow) {
@@ -4165,6 +4196,9 @@ func (s *Server) endFrames(f *proxy.Flow) {
 		}
 	}
 	delete(s.frameSeq, f.Id)
+	if f.SSE != nil {
+		s.sseEnds.Add(1)
+	}
 	s.mu.Unlock()
 	s.noteStateChanged()
 }

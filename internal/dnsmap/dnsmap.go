@@ -74,21 +74,10 @@ type Server struct {
 	connWG  sync.WaitGroup // one goroutine per accepted TCP connection
 	conns   map[net.Conn]struct{}
 
-	// pending are the addresses an app-scoped rule gives a name: the server
-	// cannot see which app asks, so the flow that matched registers the
-	// address for the dial that follows.
-	pendingMu sync.Mutex
-	pending   map[string]pending
-
 	// lookups are the names the server resolved lately, for the connection
 	// panel: the proxy dials through it, so it sees every lookup.
 	lookupMu sync.Mutex
 	lookups  linkedmap.LRUCache[string, Resolution]
-}
-
-type pending struct {
-	ip    net.IP
-	until time.Time
 }
 
 // Start listens on a free loopback port. upstream is the resolver to forward
@@ -111,7 +100,7 @@ func Start(upstream *net.Resolver) (*Server, error) {
 		}
 		ctx, cancel := context.WithCancel(context.Background())
 		s := &Server{udp: udp, tcp: tcp, upstream: upstream, done: make(chan struct{}), ctx: ctx, cancel: cancel,
-			pending: make(map[string]pending), conns: make(map[net.Conn]struct{}),
+			conns:   make(map[net.Conn]struct{}),
 			lookups: *linkedmap.NewLRUCache[string, Resolution](lookupCacheLimit)}
 		s.rules.Store([]hosts.Rule(nil))
 		s.startServe(s.serveTCP)
@@ -155,39 +144,6 @@ func (s *Server) LastMatch() (Hit, bool) {
 	return m, ok
 }
 
-// SetPending answers name with ip for the next d: an app-scoped rule cannot be
-// answered by name alone, so the flow that matched hands the address to the
-// dial it is about to make. The server keeps the address for a moment because
-// a lookup asks for both families, and lets it expire so a later request from
-// another app resolves the name normally.
-func (s *Server) SetPending(name string, ip net.IP, d time.Duration) {
-	name = strings.ToLower(strings.TrimSuffix(name, "."))
-	if name == "" || ip == nil {
-		return
-	}
-	s.pendingMu.Lock()
-	defer s.pendingMu.Unlock()
-	now := time.Now()
-	for key, p := range s.pending {
-		if !now.Before(p.until) {
-			delete(s.pending, key)
-		}
-	}
-	s.pending[name] = pending{ip: ip, until: now.Add(d)}
-}
-
-// pendingIP is the address a flow registered for a name, if it has not expired.
-func (s *Server) pendingIP(name string) (net.IP, bool) {
-	s.pendingMu.Lock()
-	defer s.pendingMu.Unlock()
-	p, ok := s.pending[name]
-	if !ok || !time.Now().Before(p.until) {
-		delete(s.pending, name)
-		return nil, false
-	}
-	return p.ip, true
-}
-
 // Resolved is what the server last resolved a name to, so the UI can say which
 // address a host went to and how long the answer took.
 func (s *Server) Resolved(name string) (Resolution, bool) {
@@ -208,7 +164,8 @@ func (s *Server) noteLookup(name string, ips []net.IP, took time.Duration) {
 	s.lookupMu.Lock()
 	defer s.lookupMu.Unlock()
 	entry, _ := s.lookups.Get(name)
-	kept := entry.IPs[:0]
+	// Resolved callers may still be reading the previous snapshot.
+	kept := make([]net.IP, 0, len(entry.IPs)+len(ips))
 	for _, old := range entry.IPs {
 		stale := false
 		for _, ip := range ips {

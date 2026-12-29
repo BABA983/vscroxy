@@ -68,13 +68,14 @@ func (a *app) observeColumn(id int, column string) ui.Reader[columnDisplay] {
 // ID, so keep its working copy identity alongside the editable decorations.
 type captureRowState struct {
 	session          uint64
+	millis           int
 	key, color, note string
 	pinned, strike   bool
 	edited, resent   bool
 }
 
 func (a *app) rowState(f *flow) captureRowState {
-	s := captureRowState{session: f.session, key: f.debugKey, color: f.color, note: f.note, pinned: f.pinned, strike: f.strike}
+	s := captureRowState{session: f.session, millis: f.millis, key: f.debugKey, color: f.color, note: f.note, pinned: f.pinned, strike: f.strike}
 	if d := a.flowDrafts[f.id]; d != nil {
 		s.edited, s.resent = d.dirty(), d.sentSet
 	}

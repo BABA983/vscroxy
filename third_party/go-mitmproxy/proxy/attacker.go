@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptrace"
+	"net/textproto"
 	"net/url"
 	"slices"
 	"strings"
@@ -62,6 +63,8 @@ type attackerConn struct {
 	net.Conn
 	connCtx *ConnContext
 }
+
+func (c *attackerConn) CloseWrite() error { return closeWrite(c.Conn) }
 
 type attacker struct {
 	proxy    *Proxy
@@ -430,7 +433,7 @@ func (a *attacker) httpUpstreamTransport(req *http.Request, address string, cand
 			cc.RecordEvent("Upstream", candidate.Reason, nil)
 		}
 		if candidate.URL == nil {
-			conn, err := (&net.Dialer{Timeout: upstreamDialTimeout}).DialContext(req.Context(), "tcp", address)
+			conn, err := (&net.Dialer{Timeout: upstreamDialTimeout}).DialContext(req.Context(), "tcp", directAddress(req, address))
 			if err != nil {
 				if cc != nil {
 					cc.RecordEvent("TCP", "Could not connect to "+address, err)
@@ -899,6 +902,50 @@ func (a *attacker) clientTLSError(f *Flow, err error) {
 	}
 }
 
+// A 101 body is the transport's duplex socket, including any bytes read
+// ahead with the handshake. Keep the downstream reader's lookahead too.
+func relayUpgrade(res http.ResponseWriter, upstream io.ReadWriteCloser, header http.Header) {
+	client, rw, err := http.NewResponseController(res).Hijack()
+	if err != nil {
+		panic(http.ErrAbortHandler)
+	}
+	defer client.Close()
+	defer upstream.Close()
+	h := make(http.Header)
+	copyEndToEndHeaders(h, header, true)
+	fmt.Fprint(rw, "HTTP/1.1 101 Switching Protocols\r\n")
+	if err := h.Write(rw); err != nil {
+		return
+	}
+	fmt.Fprint(rw, "\r\n")
+	if err := rw.Flush(); err != nil {
+		return
+	}
+	// One side may finish sending and still wait for the other's output, as
+	// a piped command does: pass its end on and keep the other direction.
+	done := make(chan error, 2)
+	relay := func(dst io.Writer, src io.Reader) {
+		_, err := io.Copy(dst, src)
+		if err == nil {
+			err = closeWrite(dst)
+		}
+		done <- err
+	}
+	go relay(upstream, rw.Reader)
+	go relay(client, upstream)
+	if err := <-done; err == nil {
+		<-done
+		return
+	}
+	client.Close()
+	upstream.Close()
+	<-done
+}
+
+type readFailure struct{ err error }
+
+func (r readFailure) Read([]byte) (int, error) { return 0, r.err }
+
 func (a *attacker) attack(res http.ResponseWriter, req *http.Request) {
 	proxy := a.proxy
 
@@ -1122,6 +1169,13 @@ func (a *attacker) attack(res http.ResponseWriter, req *http.Request) {
 		if raw := f.Request.Raw(); raw != nil {
 			proxyReq.ContentLength = raw.ContentLength
 		}
+	} else {
+		// Pacing hides the bytes.Reader from NewRequest. Use the edited
+		// length, not the original client's, and distinguish zero from unknown.
+		proxyReq.ContentLength = int64(len(f.Request.Body))
+		if proxyReq.ContentLength == 0 {
+			proxyReq.Body = http.NoBody
+		}
 	}
 
 	// The transport adds its own proxy credentials after this point.
@@ -1152,6 +1206,24 @@ func (a *attacker) attack(res http.ResponseWriter, req *http.Request) {
 		}
 	}
 
+	// A trace callback may outlive a cancelled Do. Never write a hint once
+	// the handler has moved on to the final response.
+	do := func(client *http.Client) (*http.Response, error) {
+		var mu sync.Mutex
+		finished := false
+		defer func() { mu.Lock(); finished = true; mu.Unlock() }()
+		trace := &httptrace.ClientTrace{Got1xxResponse: func(code int, h textproto.MIMEHeader) error {
+			mu.Lock()
+			defer mu.Unlock()
+			if !finished && code == http.StatusEarlyHints {
+				copyEndToEndHeaders(res.Header(), http.Header(h), false)
+				res.WriteHeader(code)
+				clear(res.Header())
+			}
+			return nil
+		}}
+		return client.Do(proxyReq.WithContext(httptrace.WithClientTrace(proxyReq.Context(), trace)))
+	}
 	var proxyRes *http.Response
 	if useSeparateClient {
 		f.UseSeparateClient = true
@@ -1166,7 +1238,7 @@ func (a *attacker) attack(res http.ResponseWriter, req *http.Request) {
 			writeGatewayError(res, f, clientErr)
 			return
 		}
-		proxyRes, err = client.Do(proxyReq)
+		proxyRes, err = do(client)
 	} else {
 		// A client may keep one forward-proxy connection and send requests
 		// for several targets on it. The upstream socket and its transport
@@ -1205,7 +1277,7 @@ func (a *attacker) attack(res http.ResponseWriter, req *http.Request) {
 		}
 		f.ConnContext.beginExchange()
 		defer f.ConnContext.endExchange()
-		proxyRes, err = sc.client.Do(proxyReq)
+		proxyRes, err = do(sc.client)
 	}
 	if err != nil {
 		logErr(log, err)
@@ -1261,6 +1333,27 @@ func (a *attacker) attack(res http.ResponseWriter, req *http.Request) {
 		}
 	}
 
+	if proxyRes.StatusCode == http.StatusSwitchingProtocols {
+		upstream, ok := proxyRes.Body.(io.ReadWriteCloser)
+		protocol := proxyRes.Header.Get("Upgrade")
+		if !ok || protocol == "" || !headerHasToken(proxyReq.Header, "Upgrade", protocol) || !headerHasToken(proxyReq.Header, "Connection", "upgrade") {
+			err := errors.New("unexpected upstream protocol switch")
+			for _, addon := range proxy.Addons {
+				addon.RequestError(f, err)
+			}
+			writeGatewayError(res, f, err)
+			return
+		}
+		for _, addon := range proxy.Addons {
+			addon.Response(f)
+		}
+		relayUpgrade(res, upstream, f.Response.Header)
+		return
+	}
+	if proxyRes.ContentLength < 0 && !f.BufferResponse && proxyRes.Body != http.NoBody {
+		f.Stream = true
+	}
+
 	// 检测是否为 SSE 响应，如果是则强制使用流式模式
 	isSSE := strings.Contains(f.Response.Header.Get("Content-Type"), "text/event-stream")
 	if isSSE {
@@ -1288,13 +1381,11 @@ func (a *attacker) attack(res http.ResponseWriter, req *http.Request) {
 		resBuf, r, err := helper.ReaderToBuffer(proxyRes.Body, proxy.Opts.StreamLargeBodies)
 		resBody = r
 		if err != nil {
-			for _, addon := range proxy.Addons {
-				addon.RequestError(f, err)
-			}
-			res.WriteHeader(502)
-			return
-		}
-		if resBuf == nil {
+			// Replay the prefix and the failure through the normal stream
+			// path so capture sees both and reply aborts after flushing.
+			f.Stream = true
+			resBody = io.MultiReader(bytes.NewReader(resBuf), readFailure{err})
+		} else if resBuf == nil {
 			log.Warnf("response body size >= %v\n", proxy.Opts.StreamLargeBodies)
 			f.Stream = true
 		} else {

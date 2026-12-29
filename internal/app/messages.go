@@ -512,6 +512,11 @@ type messagePanel struct {
 // the messages kept, and the chosen one in full. Its caller makes it again
 // when the flow or its messages change, so the list it is given is current.
 func (p *messagePanel) view(a *app, f flow, list []messageView) {
+	// The table stores completion time. The panel and its export label the
+	// start, including when a finished SSE row is reopened.
+	if f.kind == "sse" {
+		f.at = f.waterfallStart()
+	}
 	// The search stops with the view that started it, rather than the window
 	// guessing from the inspector's state which view is showing.
 	ui.OnCleanup(p.stopSearch)
@@ -728,8 +733,24 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 	p.exportModal(a, f, list)
 }
 
+// The initial SSE row ends at header publication. Move its end forward
+// exactly once, preserving the original start and time to first byte.
+func (a *app) finishSSE(f *flow) bool {
+	if f.kind != "sse" || !f.live || !f.streamEnd.At.IsZero() {
+		return false
+	}
+	end := a.streamEnd(*f)
+	if end.At.IsZero() || f.at.IsZero() {
+		return false
+	}
+	f.millis += max(0, int(end.At.Sub(f.at).Milliseconds()))
+	f.download = max(0, f.millis-f.wait)
+	f.at, f.streamEnd = end.At, end
+	return true
+}
+
 func (a *app) streamEnd(f flow) capture.StreamEnd {
-	if f.live && a.srv != nil && (f.kind == "ws" || f.kind == "sse") {
+	if f.streamEnd.At.IsZero() && f.live && a.srv != nil && (f.kind == "ws" || f.kind == "sse") {
 		return a.srv.StreamEnd(f.id)
 	}
 	return f.streamEnd

@@ -56,6 +56,8 @@ type wrapClientConn struct {
 	closeChan chan struct{}
 }
 
+func (c *wrapClientConn) CloseWrite() error { return closeWrite(c.Conn) }
+
 func newWrapClientConn(c net.Conn, proxy *Proxy) *wrapClientConn {
 	return &wrapClientConn{
 		Conn:      c,
@@ -113,6 +115,8 @@ type wrapServerConn struct {
 	closed   bool
 	closeErr error
 }
+
+func (c *wrapServerConn) CloseWrite() error { return closeWrite(c.Conn) }
 
 // replaceSocket changes the upstream a WebSocket is connected to without
 // closing this wrapper, whose Close would also end the client's tunnel. The

@@ -175,6 +175,7 @@ type Flow struct {
 	// https://docs.mitmproxy.org/stable/overview-features/#streaming
 	// 如果为 true，则不缓冲 Request.Body 和 Response.Body，且不进入之后的 Addon.Request 和 Addon.Response
 	Stream            bool
+	BufferResponse    bool // A response editor needs the whole body even without a length.
 	UseSeparateClient bool // use separate http client to send http request
 	StartTime         time.Time
 	done              chan struct{}

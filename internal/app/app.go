@@ -1063,12 +1063,13 @@ type app struct {
 
 	// mu guards what the capture goroutine hands to the view: the flows not
 	// yet drained, and a startup error.
-	mu            sync.Mutex
-	pending       []capture.Flow
-	pendingFrames []capture.FrameEvent
-	bps           []capture.Breakpoint
-	err           error
-	notices       []notice
+	mu             sync.Mutex
+	pending        []capture.Flow
+	pendingFrames  []capture.FrameEvent
+	sseCompletions uint64
+	bps            []capture.Breakpoint
+	err            error
+	notices        []notice
 	// noticeUI is the notification center's in-memory state, guarded by mu.
 	noticeUI      noticeCenter
 	message       string // the last notice as one line
@@ -1988,6 +1989,28 @@ func (a *app) drain() {
 	if s := a.collectionRecording; s != nil && s.Active && a.srv.Dropped() != s.dropped {
 		a.stopCollectionRecording(locales.CaptureDroppedTrafficReduceLoad())
 	}
+	// A stream may finish before its row arrives or without another frame.
+	// Check existing rows only on completion and new rows as they arrive.
+	if a.srv != nil {
+		if ends := a.srv.SSECompletions(); ends != a.sseCompletions {
+			a.sseCompletions = ends
+			changed := false
+			for i := range a.flows {
+				f := &a.flows[i]
+				wasSlow := f.millis >= slowMillis
+				if a.finishSSE(f) {
+					if !wasSlow && f.millis >= slowMillis {
+						a.tally.slow++
+					}
+					a.publishCaptureRow(f)
+					changed = true
+				}
+			}
+			if changed {
+				a.applyFilter()
+			}
+		}
+	}
 	if pending = a.record(pending); len(pending) == 0 {
 		return
 	}
@@ -2073,6 +2096,7 @@ func (a *app) drain() {
 			download: f.Download,
 			timing:   f.Timing,
 		})
+		a.finishSSE(&a.flows[len(a.flows)-1])
 		a.noteDecryptedHTTPS(a.flows[len(a.flows)-1])
 	}
 	checkpoint := a.experiments.log
@@ -4238,6 +4262,8 @@ func captureCard(f flow) uikit.HoverCard {
 	}
 	var meta []string
 	switch {
+	case f.conn.error != "" && f.resError != "" && f.status > 0:
+		meta = append(meta, strconv.Itoa(f.status), locales.Failed())
 	case f.conn.error != "":
 		meta = append(meta, locales.Failed())
 	case f.kind == "connect" && f.status > 0:
@@ -4952,7 +4978,11 @@ func (a *app) captureCell(view *captureView, cols []ui.TableColumn, remoteShown,
 			ink := uikit.ClassifyStatus(f.status).Ink()
 			quietStatus := f.conn.error == "" && f.status >= 200 && f.status < 400
 			if f.conn.error != "" {
-				label, ink = locales.Failed(), style.Palette.Danger
+				ink = style.Palette.Danger
+				// A body can fail after a real status has reached the client.
+				if f.resError == "" || f.status == 0 {
+					label = locales.Failed()
+				}
 			} else if f.status == 0 {
 				label = "—"
 			} else if quietStatus {

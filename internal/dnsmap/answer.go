@@ -30,10 +30,7 @@ func (s *Server) answer(query []byte) []byte {
 	var ips []net.IP
 	switch q.Type {
 	case dnsmessage.TypeA, dnsmessage.TypeAAAA:
-		if ip, ok := s.pendingIP(name); ok {
-			s.last.Store(Hit{Name: name, IP: ip, At: time.Now()})
-			ips = []net.IP{ip}
-		} else if r, ok := hosts.Match(s.Rules(), name); ok {
+		if r, ok := hosts.Match(s.Rules(), name); ok {
 			s.last.Store(Hit{Name: name, IP: r.IP, At: time.Now()})
 			ips = []net.IP{r.IP}
 		} else if resolved, err := s.lookup(name); err == nil {

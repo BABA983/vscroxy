@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptrace"
 	"net/url"
+	"strings"
 	"sync"
 	"time"
 
@@ -351,6 +352,27 @@ var ErrUpstreamResponse = helper.ErrProxyResponse
 // next one, including DIRECT.
 const upstreamDialTimeout = 8 * time.Second
 
+type dialHost string
+
+// SetDialIP scopes a host override to this request. The original host still
+// selects upstream proxies and TLS certificates, even after a URL rewrite.
+func (r *Request) SetDialIP(ip net.IP) {
+	if r.raw != nil {
+		key := dialHost(strings.ToLower(r.URL.Hostname()))
+		*r.raw = *r.raw.WithContext(context.WithValue(r.raw.Context(), key, ip.String()))
+	}
+}
+
+func directAddress(req *http.Request, address string) string {
+	host, port, err := net.SplitHostPort(address)
+	if err == nil {
+		if ip, ok := req.Context().Value(dialHost(strings.ToLower(host))).(string); ok {
+			return net.JoinHostPort(ip, port)
+		}
+	}
+	return address
+}
+
 func (proxy *Proxy) getUpstreamConn(ctx context.Context, req *http.Request) (net.Conn, error) {
 	return proxy.dialUpstream(ctx, req, helper.CanonicalAddr(req.URL))
 }
@@ -413,7 +435,7 @@ func (proxy *Proxy) dialUpstream(ctx context.Context, req *http.Request, address
 			}
 			conn, err = helper.GetProxyConn(candidateCtx, candidate.URL, address, proxyTLS, candidate.Auth)
 		} else {
-			conn, err = (&net.Dialer{}).DialContext(candidateCtx, "tcp", address)
+			conn, err = (&net.Dialer{}).DialContext(candidateCtx, "tcp", directAddress(req, address))
 		}
 		cancel()
 		if err != nil {

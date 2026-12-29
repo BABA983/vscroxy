@@ -820,6 +820,29 @@ upload therefore reaches its server with the declared length instead of
 `-1`. `internal/request`'s `TestUploadBodyStreamsWithContentLength` checks both
 the length and the absence of chunking through the real proxy.
 
+## HTTP forwarding and capture
+
+`proxy/attacker.go` forwards 103 through a guarded `Got1xxResponse` callback.
+For an agreed 101 it calls `Response` for the handshake, hijacks the HTTP/1
+client, and copies both directions using the buffered downstream reader and
+the transport's duplex body. When one side finishes sending, `CloseWrite` passes
+that on and the other direction continues, so `docker run -i` style clients still
+get their output. WebSocket message handling stays separate.
+
+Unknown-length responses stream immediately unless a response editor sets
+`Flow.BufferResponse` during `Responseheaders`. The usual large-body limit,
+SSE and gRPC paths still apply. `internal/helper/helper.go` returns the bytes
+read before a buffering failure. The attacker passes that prefix and then the
+read error through the same stream hooks, so the client sees the original
+headers, partial bytes and an aborted transfer. Buffered uploads use the
+post-edit size and `http.NoBody` for zero even when a pacing reader hides it.
+
+`Request.SetDialIP` in `proxy/proxy.go` stores a host-specific override on the
+request context. Only direct TCP dials use it, including the separate HTTP
+transport in `attacker.go`. It cannot affect DNS for a concurrent request, the
+upstream proxy's own address or TLS verification. The desktop module tests
+these paths in `internal/capture/forwarding_test.go` and `capture_test.go`.
+
 ## Maintaining this patch
 
 ### Deliver a closing response before canceling downstream

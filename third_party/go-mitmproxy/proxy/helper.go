@@ -1,6 +1,7 @@
 package proxy
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -71,6 +72,14 @@ func logErr(log *log.Entry, err error) (loged bool) {
 	return
 }
 
+// closeWrite passes the end of one direction on to c, leaving the other open.
+func closeWrite(c any) error {
+	if c, ok := c.(interface{ CloseWrite() error }); ok {
+		return c.CloseWrite()
+	}
+	return errors.ErrUnsupported
+}
+
 // TCP FIN can mean either a disconnect or a half-close. Bound the wait for
 // a silent peer after FIN, not the duration of an active reply.
 type tunnelReply struct {
@@ -94,12 +103,11 @@ func transfer(log *log.Entry, server, client net.Conn) {
 	go func() {
 		defer close(done)
 		_, err := io.Copy(server, client)
-		upstream := server
-		if c, ok := server.(*wrapServerConn); ok {
-			upstream = c.Conn
-		}
-		if c, ok := upstream.(interface{ CloseWrite() error }); ok && err == nil {
-			err = c.CloseWrite()
+		if err == nil {
+			// A connection that cannot half-close still drains its reply.
+			if err = closeWrite(server); errors.Is(err, errors.ErrUnsupported) {
+				err = nil
+			}
 		}
 		if err != nil {
 			logErr(log, err)
