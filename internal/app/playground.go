@@ -133,6 +133,12 @@ func (a *app) startPlayground(path string) error {
 	}
 	var writes []request.Write
 	for name, value := range a.playground.Variables() {
+		// Older copies have no TLS lesson and may use httpsUrl themselves.
+		if name == playground.VarHTTPSURL && !slices.ContainsFunc(a.requests, func(r savedRequest) bool {
+			return strings.HasPrefix(r.ID, playground.IDPrefix+"learn-tls-") && collectionRoot(r.Collection) == path
+		}) {
+			continue
+		}
 		if a.folderCurrent[path][name] != value {
 			writes = append(writes, request.Write{Scope: "collection", Path: path, Name: name, Value: value})
 		}

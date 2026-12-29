@@ -3,7 +3,10 @@ package playground
 import (
 	"bufio"
 	"bytes"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json/v2"
+	"errors"
 	"image/png"
 	"io"
 	"maps"
@@ -142,6 +145,50 @@ func TestStatusRedirectsAndCookies(t *testing.T) {
 	_, got = call(t, withJar, "GET", s.URL()+"/cookies/delete?flavor", nil, nil)
 	if c := got["cookies"].(map[string]any); len(c) != 1 || c["size"] != "big" {
 		t.Errorf("after delete: %v", got)
+	}
+}
+
+func TestLessonCertificateIsLocalAndUntrusted(t *testing.T) {
+	s := start(t)
+	if !strings.HasPrefix(s.HTTPS, "127.0.0.1:") {
+		t.Fatalf("lesson listener: %s", s.HTTPS)
+	}
+	conn, err := (&tls.Dialer{}).DialContext(t.Context(), "tcp", s.HTTPS)
+	if err == nil {
+		conn.Close()
+		t.Fatal("the system trusted the lesson certificate")
+	}
+	unknown, ok := errors.AsType[x509.UnknownAuthorityError](err)
+	if !ok || unknown.Cert.VerifyHostname("127.0.0.1") != nil {
+		t.Fatalf("want an untrusted issuer for a valid loopback name: %v", err)
+	}
+}
+
+func TestLessonEdits(t *testing.T) {
+	s := start(t)
+	base := s.URL() + "/learn/"
+	jar, _ := cookiejar.New(nil)
+	c := &http.Client{Jar: jar}
+	menu, _ := call(t, c, "GET", base+"menu?seconds=0", nil, nil)
+	checked, _ := call(t, c, "GET", base+"menu?seconds=0", http.Header{"If-None-Match": {menu.Header.Get("ETag")}}, nil)
+	if menu.Header.Get("Cache-Control") != "max-age=0" || checked.StatusCode != 304 {
+		t.Fatalf("stale menu: %v, revalidation: %s", menu.Header, checked.Status)
+	}
+	for _, code := range []string{"301", "302", "307", "308"} {
+		_, got := call(t, c, "POST", base+"move/"+code, http.Header{"Content-Type": {"text/plain"}}, strings.NewReader("tea"))
+		method, data := "GET", ""
+		if code == "307" || code == "308" {
+			method, data = "POST", "tea"
+		}
+		if got["method"] != method || got["data"] != data {
+			t.Errorf("%s: got %v with %v", code, got["method"], got["data"])
+		}
+	}
+	call(t, c, "GET", base+"login?secure=1", nil, nil)
+	_, cart := call(t, c, "GET", base+"cart", nil, nil)
+	_, news := call(t, c, "GET", base+"news", nil, nil)
+	if cart["lessonCookie"] != true || news["lessonCookie"] != false {
+		t.Fatalf("secure cookie on loopback: cart=%v news=%v", cart, news)
 	}
 }
 

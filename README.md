@@ -10,7 +10,12 @@ Node.js and a JavaScript package manager are not required to build or run it.
 
 ## Try the Playground
 
-Open **Collections → Playground → Request methods → POST JSON** and click
+Open **Collections → Playground → Learn** for seven hands-on HTTP lessons.
+Start with **Fresh or stale?** Send the request, change 60 to 0 in the URL,
+then send again. Compare `Cache-Control` in Live to see when a browser can
+reuse a response. Each lesson takes 3–5 minutes and works offline.
+
+To try a JSON body, open **Playground → Request methods → POST JSON** and click
 **Send**. The built-in server runs on loopback, so you can inspect a response
 and its checks without an account, a system proxy change or a trusted CA.
 

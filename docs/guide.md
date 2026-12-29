@@ -79,7 +79,7 @@ again.
 
 ## Playground
 
-A first launch adds a **Playground** collection: one request per feature, in
+A first launch adds a **Playground** collection: lessons and feature examples in
 the app's language, sent to a server the app runs on 127.0.0.1. It needs no
 account or network, and each send also appears in Live traffic. Its overview
 lists the folders: request methods, headers and parameters, authentication
@@ -89,7 +89,25 @@ tests, GraphQL (with subscriptions), WebSocket, SSE, Socket.IO, gRPC (all four
 call kinds, with reflection), MQTT and MCP. The demo credentials are
 `playground` / `secret`.
 
-The collection's `baseUrl`, `wsUrl`, `grpcUrl` and `mqttUrl` variables get
+Start in **Learn**. Each lesson takes 3–5 minutes. Follow the request's **Docs**,
+send once, change one thing and send again. Compare both exchanges in **Live**.
+Leave your edits unsaved to keep the original examples. Existing copies of the
+Playground keep their contents and do not gain the lessons automatically.
+
+1. Change `max-age` from 60 seconds to zero and see when a cached menu expires.
+2. Copy the menu's `ETag` into `If-None-Match` to get a 304 with no body.
+3. Change the page origin, then the proposed method in an OPTIONS preflight.
+   Browsers enforce cross-origin permissions (CORS); vscroxy shows both responses.
+4. Follow a cookie from login to the cart. Try another path and inspect
+   `SameSite`, `HttpOnly` and `Secure`.
+5. Redirect a POST with 301, 302, 307 and 308. Which keep the body?
+6. Compare the byte counts for the same poem with and without gzip.
+7. Inspect the TLS version and certificate. Only the lesson request skips
+   verification. Turn verification on for that request to see the handshake fail.
+   The HTTPS server generates a fresh self-signed certificate in memory and never
+   installs it. Keep verification on for real sites.
+
+The collection's `baseUrl`, `httpsUrl`, `wsUrl`, `grpcUrl` and `mqttUrl` variables get
 Current values that follow the server's ports, which change on each launch;
 their Initial values stay empty, so an export holds no port. The server runs
 while a Playground collection is loaded, keeps its data in memory and forgets

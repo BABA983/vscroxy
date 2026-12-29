@@ -23,6 +23,7 @@ import (
 	"github.com/baba983/vscroxy/internal/graphql"
 	"github.com/baba983/vscroxy/internal/inspect"
 	"github.com/baba983/vscroxy/internal/jsonc"
+	"github.com/baba983/vscroxy/internal/playground"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
@@ -681,6 +682,9 @@ const (
 // composeTabFor opens the tab a request is usually edited in: its body when
 // it has one, its headers otherwise.
 func composeTabFor(r savedRequest) int {
+	if strings.HasPrefix(r.ID, playground.IDPrefix+"learn-") && r.Description != "" {
+		return composeTabDocs
+	}
 	if r.Body != "" || r.BodyMode != "" && r.BodyMode != "Raw" && r.BodyMode != "None" {
 		return composeTabBody
 	}

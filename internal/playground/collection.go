@@ -11,10 +11,11 @@ import (
 // variables hold the server's addresses; the app writes their Current values
 // when the server starts, so the shared file never holds a port.
 const (
-	VarBaseURL = "baseUrl" // http://127.0.0.1:port
-	VarWSURL   = "wsUrl"   // ws://127.0.0.1:port
-	VarGRPCURL = "grpcUrl" // http://127.0.0.1:port, plaintext gRPC
-	VarMQTTURL = "mqttUrl" // mqtt://127.0.0.1:port
+	VarBaseURL  = "baseUrl"  // http://127.0.0.1:port
+	VarHTTPSURL = "httpsUrl" // https://127.0.0.1:port
+	VarWSURL    = "wsUrl"    // ws://127.0.0.1:port
+	VarGRPCURL  = "grpcUrl"  // http://127.0.0.1:port, plaintext gRPC
+	VarMQTTURL  = "mqttUrl"  // mqtt://127.0.0.1:port
 )
 
 // IDPrefix starts the ID of every request in the collection.
@@ -23,10 +24,11 @@ const IDPrefix = "playground-"
 // Variables are the collection's Current values for this server.
 func (s *Server) Variables() map[string]string {
 	return map[string]string{
-		VarBaseURL: "http://" + s.HTTP,
-		VarWSURL:   "ws://" + s.HTTP,
-		VarGRPCURL: "http://" + s.GRPC,
-		VarMQTTURL: "mqtt://" + s.MQTT,
+		VarBaseURL:  "http://" + s.HTTP,
+		VarHTTPSURL: "https://" + s.HTTPS,
+		VarWSURL:    "ws://" + s.HTTP,
+		VarGRPCURL:  "http://" + s.GRPC,
+		VarMQTTURL:  "mqtt://" + s.MQTT,
 	}
 }
 
@@ -39,10 +41,11 @@ func Collection(name, lang string) ([]request.Request, []request.Folder) {
 		Path:        name,
 		Description: b.t(overviewEN, overviewZH),
 		Variables: []request.Variable{
-			{Name: VarBaseURL}, {Name: VarWSURL}, {Name: VarGRPCURL}, {Name: VarMQTTURL},
+			{Name: VarBaseURL}, {Name: VarHTTPSURL}, {Name: VarWSURL}, {Name: VarGRPCURL}, {Name: VarMQTTURL},
 			{Name: "userId", Initial: "1"},
 		},
 	})
+	b.learn()
 	b.methods()
 	b.headersAndParams()
 	b.authentication()
@@ -128,6 +131,7 @@ in **Live traffic**, where you can replay, diff, mark and break on it.
 
 | Folder | What it shows |
 | --- | --- |
+| Learn | 3–5 minutes each: freshness, revalidation, cross-origin requests, cookies, redirects, compression and TLS. Follow Docs, then look for clues in Insights. |
 | Request methods | GET, POST (JSON, text, form, multipart), PUT, PATCH, DELETE, HEAD, OPTIONS |
 | Headers & parameters | Query and path parameters, headers, dynamic variables |
 | Authentication | Basic, Bearer, API key, Digest, OAuth 2.0 and inherited auth |
@@ -162,6 +166,7 @@ API 就能体验每项功能。所有流量都不离开 127.0.0.1，应用退出
 
 | 文件夹 | 演示内容 |
 | --- | --- |
+| 动手学 HTTP | 每课 3–5 分钟：缓存有效期、重新验证、跨域请求、Cookie、重定向、压缩和 TLS。跟着「文档」操作，再到「协议洞察」里找线索。 |
 | 请求方法 | GET、POST（JSON、文本、表单、multipart）、PUT、PATCH、DELETE、HEAD、OPTIONS |
 | 请求头与参数 | 查询参数、路径参数、请求头、动态变量 |
 | 认证 | Basic、Bearer、API 密钥、Digest、OAuth 2.0 与继承认证 |

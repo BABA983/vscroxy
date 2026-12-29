@@ -87,7 +87,7 @@ func TestFirstLaunchSeedsThePlayground(t *testing.T) {
 	}) {
 		t.Fatalf("Playground collection settings = %+v", a.folders[0])
 	}
-	if got := a.library.folderOrder["Playground"]; len(got) < 13 || got[0] != "Request methods" {
+	if got := a.library.folderOrder["Playground"]; len(got) < 14 || got[0] != "Learn" || got[1] != "Request methods" {
 		t.Fatalf("top-level folder order = %q", got)
 	}
 	// The seed is the normal request/folder formats, not an in-memory shortcut.
@@ -253,6 +253,9 @@ func TestOpenPlaygroundRestoresADeletedCollection(t *testing.T) {
 	}
 	if a.requestDocument == nil || a.requestDocument.assetID != playgroundOrder()[0] {
 		t.Fatalf("the action opened %+v, want %s", a.requestDocument, playgroundOrder()[0])
+	}
+	if a.requestDocument.composeTab != composeTabDocs || a.requestDocument.description == "" {
+		t.Fatal("opening the first lesson should show its instructions")
 	}
 	path, _ := a.playgroundPath()
 	if a.playground == nil || !strings.HasPrefix(a.folderCurrent[path]["baseUrl"], "http://127.0.0.1:") {

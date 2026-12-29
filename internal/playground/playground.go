@@ -2,7 +2,7 @@
 // app sends, as Postman Echo is for Postman, without leaving the computer.
 // It listens on loopback only: HTTP (echo, auth, cookies, response formats,
 // a users resource, SSE, WebSocket, GraphQL, Socket.IO and MCP) on one port,
-// gRPC and MQTT on ports of their own. Everything it keeps is in memory and
+// HTTPS, gRPC and MQTT on ports of their own. Everything it keeps is in memory and
 // starts over with the server.
 package playground
 
@@ -18,9 +18,10 @@ import (
 
 // Server is a running playground. Its addresses are host:port on 127.0.0.1.
 type Server struct {
-	HTTP string // http:// and ws:// endpoints
-	GRPC string // plaintext gRPC with reflection
-	MQTT string // mqtt:// broker, open to any client
+	HTTP  string // http:// and ws:// endpoints
+	HTTPS string // self-signed lesson server
+	GRPC  string // plaintext gRPC with reflection
+	MQTT  string // mqtt:// broker, open to any client
 
 	http  *http.Server
 	stops []func()
@@ -35,6 +36,13 @@ func Start() (*Server, error) {
 		return nil, err
 	}
 	s.HTTP = ln.Addr().String()
+	addr, stop, err := startLessonTLS()
+	if err != nil {
+		_ = ln.Close()
+		return nil, err
+	}
+	s.HTTPS = addr
+	s.stops = append(s.stops, stop)
 	ctx, cancel := context.WithCancel(context.Background())
 	s.stops = append(s.stops, cancel)
 	s.http = &http.Server{Handler: s.routes(ctx), ReadHeaderTimeout: 10 * time.Second}
@@ -82,6 +90,7 @@ func (s *Server) Close() error {
 // handlers live in the file named for the group.
 func (s *Server) routes(ctx context.Context) http.Handler {
 	mux := http.NewServeMux()
+	registerLessons(mux)
 	registerEcho(mux)    // echo.go: methods, headers, status, delay, redirects, cookies
 	registerAuth(mux)    // auth.go: Basic, Bearer, API key, Digest, OAuth 2.0
 	registerFormats(mux) // formats.go: JSON, XML, HTML, images, bytes, compression, streaming
