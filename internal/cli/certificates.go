@@ -14,7 +14,7 @@ import (
 // loadCertificates reads the desktop's certificate configuration and sealed
 // passphrases. A headless run uses the same client certificates and roots as
 // Send and the desktop Runner. No settings file means no certificates.
-func loadCertificates() (certs.Settings, error) {
+func loadCertificates(outputs ...string) (certs.Settings, error) {
 	path, err := datadir.Path("settings.json")
 	if err != nil {
 		return certs.Settings{}, nil
@@ -33,10 +33,24 @@ func loadCertificates() (certs.Settings, error) {
 		return certs.Settings{}, fmt.Errorf("read certificate settings %s: %w", path, err)
 	}
 	settings := file.Certificates.Normalize()
+	store := certs.SecretStoreFor(path)
+	inputs := append([]string{path, store.Path, store.KeyPath}, settings.RootCAs...)
+	for _, client := range settings.Clients {
+		inputs = append(inputs, client.CertFile, client.KeyFile)
+	}
+	for _, server := range settings.Servers {
+		inputs = append(inputs, server.CertFile, server.KeyFile)
+	}
+	if settings.SigningCA != nil {
+		inputs = append(inputs, settings.SigningCA.CertFile)
+	}
+	if err := checkOutputs(outputs, inputs); err != nil {
+		return certs.Settings{}, err
+	}
 	if !settings.Configured() {
 		return settings, nil
 	}
-	secrets, err := certs.SecretStoreFor(path).Load()
+	secrets, err := store.Load()
 	if err != nil {
 		return certs.Settings{}, err
 	}

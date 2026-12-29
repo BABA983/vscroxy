@@ -25,9 +25,16 @@ silently discarded.
 
 - `--env` explicitly reads a native env.json (shared values plus Current
   overrides) or a Postman environment/globals file. `--environment` selects a
-  native environment; otherwise its `active` name is used. There is no automatic
-  read of the desktop data folder (`VSCROXY_HOME` / `--user-data-dir`, by
-  default `~/.vscroxy`), desktop Vault or desktop OAuth tokens.
+  native environment; otherwise its `active` name is used. The CLI does not
+  automatically load desktop variables, Vault entries or cached OAuth tokens.
+- `run`, `load` and `ab` **do read certificate settings** from the data folder
+  (`VSCROXY_HOME`, default `~/.vscroxy`), including sealed passphrases. A
+  matching server can receive a configured client certificate. To isolate CI,
+  put `--user-data-dir` before the command, for example
+  `bin/vscroxy-cli --user-data-dir ./empty-profile run ./collections`, using
+  an empty folder. This does not disable system root trust.
+- `run --addons DIR` loads local script modules from the specified directory.
+  See [Addons](guide.md#addons) for names, subfolders and imports.
 - Repeated `--var KEY=VALUE` overrides environment values. For secrets prefer
   an explicitly selected private environment file: arguments can appear in shell
   history and process listings.
@@ -72,7 +79,7 @@ silently discarded.
   browser/Postman cookie JSON (`cookies` array with `domain`, `path`,
   `expirationDate` for persistent cookies, and `session`). Script writes,
   `--var` overrides and response `Set-Cookie` values are included. Exports are
-  private atomic writes and, like reports, cannot replace an input.
+  private atomic writes. Treat them as credentials.
 
 Each run starts an isolated loopback proxy with an ephemeral CA directory.
 It does not change the system proxy, trust store, desktop rules or settings.
@@ -93,9 +100,15 @@ testcase per request attempt, with assertion results in `system-out`. The
 `--report-html` page is self-contained (no scripts, fonts or stylesheets are
 fetched) and shows the same attempts with their assertion tallies. A cancelled
 or otherwise incomplete run adds an error testcase even if no request started.
-Reports are generated for execution failures/cancellation, but not setup errors.
-Reports use atomic private writes and cannot overwrite any selected input or
-write inside the native collections root.
+Reports cover execution failures and cancellation. If a request fails during
+setup, check the CLI diagnostic for the reason. Errors that prevent the run
+from starting, such as an unreadable input file, produce no report.
+
+**Keep reports and exports in a separate output directory.** Use a different
+filename for each output. `run` checks for overlap with the collection,
+environment, iteration data and main contract file. Do not rely on that check
+for other inputs such as addons, mock collections or referenced schemas, or
+for `ab` and `load`. An atomic write can still replace an existing file.
 
 By default, stdout/reports omit URLs, headers, bodies, variables and Console.
 Even assertion names/errors are replaced with ordinal names, because scripts can
@@ -119,6 +132,8 @@ bin/vscroxy-cli ab --a ./staging.json --b ./production.json \
   --report-json ./reports/ab.json --report-junit ./reports/ab.xml ./collections
 ```
 
+Supply `--report-json`, `--report-junit` or both. For native environment
+files, `--environment-a` and `--environment-b` select the environments.
 Both sides run the same requests with their own environment, Cookie jar and
 token state. The comparison covers status, content type and JSON shape (keys and
 types; array lengths and text bodies are compared too), not scalar values that
@@ -162,7 +177,8 @@ stream flows remain in the redacted evidence list.
   `{"event","args","ack","acknowledgement"}` objects on the same synthetic 101
   response. Token bindings are refused; scripts and Checks run.
 - A gRPC document sends one message (unary or server-streaming) or its saved
-  client-streaming/bidirectional list, half-closes, and reads every response.
+  client-streaming/bidirectional list (the editor message if empty), then
+  half-closes and reads up to 1,000 responses. A longer stream fails the call.
   One response is the body; several become a JSON array. `Grpc-Status`,
   `Grpc-Message`, `Grpc-Trailer-*`, `Grpc-Sent` and `Grpc-Received` are response
   headers, and the document's deadline bounds the stream.
@@ -178,7 +194,7 @@ optionally stop on first failure. It uses saved library order, not unsaved edito
 or Runner reorder/enable drafts. The native panel uses 30s per execution and a
 100,000-primary-attempt budget. Closing the panel leaves work active; reopen it
 to Stop. Quit cancels and joins the worker. Results are volatile aggregates, not
-individual History/experiment entries. Ordinary native/remote collection runs
+individual entries in **Runs**. Ordinary native/remote collection runs
 and loads are mutually exclusive.
 
 The headless equivalent uses the same Runner execution lifecycle:
@@ -187,7 +203,7 @@ The headless equivalent uses the same Runner execution lifecycle:
 bin/vscroxy-cli load --folder Shop --env ./env.json --environment Local \
   --users 4 --duration 30s --profile ramp --ramp 10 \
   --data ./users/alice.csv --data ./users/bob.csv \
-  --pass-if p95<500ms,errors<1% --compare-before ./reports/previous.json \
+  --pass-if 'p95<500ms,errors<1%' --compare-before ./reports/previous.json \
   --report-json ./reports/load.json ./collections
 ```
 
@@ -210,7 +226,7 @@ and thresholds decide pass/fail.
 See the [load CLI flags and exit codes](../README.md#headless-load-runs). Only
 load-test systems you are authorized to exercise: collections, scripts and
 authentication can make real, destructive network calls. This is a **closed
-workload**, not a target RPS/arrival rate, ramp, distributed generator or
+workload**, not a target RPS/arrival rate, distributed generator or
 capacity benchmark. Existing Runner per-send connections, proxy forwarding,
 rules/Host mapping, scripts and throttles still contribute overhead. Standalone
 CLI has a fresh proxy without desktop rules; desktop runs use its current rules.
@@ -525,7 +541,7 @@ started. Binary/Multipart paths resolve in the desktop process working directory
 At most one native/remote collection run or load is active. Ordinary remote runs
 have a 5-minute whole-run deadline, 30s per request and 1000-attempt budget
 including script jumps; loads use their separately bounded options. The most recent 16 jobs
-are retained **in memory only**, not desktop History. Polling/canceling requests
+are retained **in memory only**, not in desktop **Runs**. Polling/canceling requests
 does not implicitly cancel the job; use `runs.cancel` or Quit. A deliberate
 `setNextRequest(null)` is success; unknown targets/budget exhaustion are incomplete.
 
@@ -536,7 +552,7 @@ and `error`; headers and bodies are never returned, and are read with
 `flows.get`. Overrides apply to a copy of the captured request. An overridden
 `url` drops the captured `Host` header unless the call also sets one, and an
 overridden `body` drops the captured `Content-Length`. `requests.save` converts
-one live HTTP flow with the desktop's own Save as request path and returns only
+one live HTTP flow using the desktop's **Save to collection…** conversion and returns only
 `id`, `name` and `collection`; an unknown collection is refused rather than
 created.
 
@@ -564,13 +580,15 @@ summary of `flows.get` also carry `requestContentType` and
 for JSON, XML, `text/*`, form, JavaScript and similar textual types, base64 only
 for binary, and the same field-redacted headers and query values as a safe HAR
 export. It adds `requestBodyBytes`/`responseBodyBytes` (stored total),
-`requestBodyTruncated`/`responseBodyTruncated` and `…Truncated` in text, plus an
-`incomplete` flag when the capture itself lacks bytes. Capture stores bodies after
+`requestBodyTruncated`/`responseBodyTruncated` and `…Truncated` in text, plus
+`requestBodyIncomplete`/`responseBodyIncomplete` when the capture itself lacks
+bytes. Text mode can read a bounded preview from disk. It does **not** scrub
+secrets inside the body, including base64 data. Capture stores bodies after
 Content-Encoding decoding while keeping the original wire headers, so text mode
 does not decompress a `gzip` header a second time. Text mode never needs
 `--allow-sensitive`. Explicit `details:true` discloses raw saved requests or live
 raw headers/URL and binary-safe base64 body previews (at most 64 KiB per side).
-Previews never open spill files and report truncation; they are not a full
+These raw previews never open spill files and report truncation; they are not a full
 response download. Session tabs are not queried. The API deliberately has no
 arbitrary filesystem action.
 
@@ -928,7 +946,7 @@ tool call. Settings → AI agents can install the same bytes into a client's
 user skills directory.
 
 The default catalog contains twenty-four read-only tools, named like desktop actions:
-`status`, `certificates.get`, `collection-recording.get`, `collections.list`, `conditions.fields`,
+`status`, `breakpoints.list`, `certificates.get`, `collection-recording.get`, `collections.list`, `conditions.fields`,
 `flows.export-har`, `flows.get`, `flows.list`, `mock.get`, `requests.get`, `requests.list`, `rules.get`, `rules.list`, `rules.preview`,
 `runs.get`, `sessions.list`, `settings.get`, `settings.list`, `ssl.get`, `system-proxy.get`, `token-links.analyze`,
 `token-links.get`, and `token-links.prepare`. Analyze/prepare replace ephemeral
@@ -948,7 +966,7 @@ Two **independent startup capabilities**, never tool parameters, widen access:
   `collection.load`, `runs.cancel`, `capture.recording`,
   `collection-recording.start`, `collection-recording.stop`, `flows.annotate`,
   `breakpoints.resolve`, `mock.start`, `mock.stop`, `rules.create`, and
-  `rules.delete` (38 tools with the read-only set). In this tier `rules.create`
+  `rules.delete` (39 tools with the read-only set). In this tier `rules.create`
   accepts only `map_local` and `map_remote`, and `rules.delete` refuses other
   rule types after looking up the current fingerprint; the error says to use
   `--allow-write=all`. The server does not track who created a map rule, so
@@ -970,9 +988,11 @@ Two **independent startup capabilities**, never tool parameters, widen access:
   `mock.start`/`mock.stop` change the desktop's local mock listeners. Neither
   tier requires `--allow-sensitive`.
 - `--allow-sensitive` permits an explicitly requested `details:true` on
-  `requests.get` / `flows.get` / `flows.export-har`. It does not register mutations or change the
+  `requests.get`, `flows.get` and `flows.export-har`. It is also required for
+  `rules.get` and `rules.preview` (both require `details:true`) and for the
+  `expression` filter on `flows.list`. It does not register mutations or change the
   default query response, and it is **not** needed for `flows.get` with
-  `body:"text"`, which returns redacted headers and readable text. Raw headers,
+  `body:"text"`, which redacts headers but can still expose secrets in the text. Raw headers,
   query values, bodies and saved scripts may contain credentials or private data
   sent to the client's model provider. Safe `flows.export-har` without
   `details:true` also needs no `--allow-sensitive`.

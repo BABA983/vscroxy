@@ -5,6 +5,28 @@ import (
 	"strings"
 )
 
+// UploadPaths returns the local files a send can read with these variables.
+// Reject remote and device names before even checking their file identity.
+func (r Request) UploadPaths(vars map[string]string) []string {
+	var paths []string
+	add := func(value string) {
+		if path, err := localRequestPath(ExpandVars(value, vars), "upload"); err == nil && path != "" {
+			paths = append(paths, path)
+		}
+	}
+	switch r.BodyMode {
+	case "Binary":
+		add(r.BodyFile)
+	case "Multipart":
+		for _, field := range r.Form {
+			if field.File && !field.Disabled {
+				add(field.Value)
+			}
+		}
+	}
+	return paths
+}
+
 // localRequestPath rejects paths that would make Windows open a file through
 // SMB or a device namespace. Imported collections can supply these paths; a
 // local path is the only kind a request may read. The check is the same on

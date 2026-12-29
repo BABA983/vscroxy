@@ -116,6 +116,8 @@ func abCommand(ctx context.Context, args []string, stdout, stderr io.Writer) int
 	var initialSkipped []ab.Skipped
 	var folders []request.Folder
 	var resolve request.Resolver
+	inputs := []string{input, *aPath, *bPath}
+	outputs := []string{*jsonPath, *xmlPath}
 	if session == nil {
 		var warnings []string
 		requests, folders, warnings, err = loadCollection(input, *folder)
@@ -129,11 +131,20 @@ func abCommand(ctx context.Context, args []string, stdout, stderr io.Writer) int
 			return 2
 		}
 		resolve = library.Resolver(all, folders)
+		if *jsonPath != "" || *xmlPath != "" {
+			for _, side := range []abEnvironment{sideA, sideB} {
+				inputs = append(inputs, uploadInputs(all, folders, side.globals, side.vars, nil)...)
+			}
+		}
 		for _, warning := range warnings {
 			fmt.Fprintln(stderr, "Import warning:", warning)
 		}
 	} else {
 		requests, initialSkipped = session.requests(*baseA, *includeUnsafe, *keepCredentials, headersA)
+	}
+	if err := checkOutputs(outputs, inputs); err != nil {
+		fmt.Fprintln(stderr, err)
+		return 2
 	}
 	if len(requests) == 0 {
 		if session == nil {
@@ -160,7 +171,7 @@ func abCommand(ctx context.Context, args []string, stdout, stderr io.Writer) int
 		return 2
 	}
 	defer srv.Close()
-	certificates, err := loadCertificates()
+	certificates, err := loadCertificates(outputs...)
 	if err != nil {
 		fmt.Fprintln(stderr, "Could not load certificate settings:", err)
 		return 2

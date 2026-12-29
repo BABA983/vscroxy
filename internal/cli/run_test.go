@@ -148,6 +148,22 @@ func TestRunNativeCollectionAndPostman(t *testing.T) {
 	}
 }
 
+func TestRunSetupHint(t *testing.T) {
+	for _, tc := range []struct{ url, want string }{
+		{"{{baseUrl}}/private?token=secret", "unresolved variable {{baseUrl}}"},
+		{"{{private:secret}}/", "unresolved variable"},
+		{"https://user:secret@bad host/private", "absolute HTTP"},
+	} {
+		root := t.TempDir()
+		write(t, filepath.Join(root, "first.request.json"), request.Request{Name: "First", Method: "GET", URL: tc.url})
+		var output bytes.Buffer
+		code := cli.Run(t.Context(), []string{"run", root}, &output, &output)
+		if code != 1 || !strings.Contains(output.String(), tc.want) || strings.Contains(output.String(), "secret") || strings.Contains(output.String(), "private") {
+			t.Errorf("exit=%d output=%s", code, &output)
+		}
+	}
+}
+
 func TestRunFailureBudgetAndSelection(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, "ok") }))
 	defer upstream.Close()
@@ -283,6 +299,61 @@ func TestRunDoesNotOverwriteInputs(t *testing.T) {
 	after, _ := os.ReadFile(path)
 	if !slices.Equal(before, after) {
 		t.Fatal("input overwritten")
+	}
+}
+
+func TestReportsProtectInputsBeforeSending(t *testing.T) {
+	var sends atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { sends.Add(1) }))
+	defer server.Close()
+	root := t.TempDir()
+	t.Chdir(root)
+	r := request.Request{Name: "Upload", Method: "POST", URL: server.URL, BodyMode: "Binary", BodyFile: "{{file}}"}
+	write(t, "collection/upload.request.json", r)
+	data, _, err := postman.WriteCollection("Demo", []request.Request{{Collection: "Demo", Name: "Ping", Method: "GET", URL: server.URL}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(t, "addons/demo.js", "demo")
+	write(t, "before.json", runner.LoadReport{Version: 1})
+	write(t, "env.json", map[string]any{"globals": map[string]string{"file": "upload.bin"}})
+	for file, body := range map[string]string{
+		"demo.json": string(data), "rows.csv": "file\nupload.bin\n", "upload.bin": "input",
+		"contract.yaml": "openapi: 3.0.3\ninfo: {title: Demo, version: 1.0.0}\npaths: {}\ncomponents:\n  schemas:\n    Item: {$ref: './item.yaml'}\n",
+		"item.yaml":     "type: string\n",
+	} {
+		if err := os.WriteFile(file, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Link("rows.csv", "alias.csv"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("demo.json", "alias.json"); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{
+		{"ab", "--report-json", "alias.json", "demo.json"},
+		{"ab", "--b", "env.json", "--report-junit", "env.json", "demo.json"},
+		{"load", "--max-attempts", "1", "--data", "rows.csv", "--report-json", "alias.csv", "demo.json"},
+		{"load", "--max-attempts", "1", "--compare-before", "before.json", "--report-json", "before.json", "demo.json"},
+		{"run", "--addons", "addons", "--report-json", "addons/demo.js", "demo.json"},
+		{"run", "--mock", "demo.json", "--report-html", "demo.json", "collection"},
+		{"run", "--contract", "contract.yaml", "--report-json", "item.yaml", "demo.json"},
+		{"run", "--data", "rows.csv", "--report-json", filepath.Join(root, "upload.bin"), "collection"},
+		{"ab", "--b", "env.json", "--report-json", "upload.bin", "collection"},
+	} {
+		dest := args[len(args)-2]
+		before, err := os.ReadFile(dest)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out bytes.Buffer
+		code := cli.Run(t.Context(), args, &out, &out)
+		after, err := os.ReadFile(dest)
+		if code != 2 || !strings.Contains(out.String(), "overlaps an input") || sends.Load() != 0 || err != nil || !bytes.Equal(before, after) {
+			t.Fatalf("%v: exit=%d sends=%d changed=%v output=%s", args, code, sends.Load(), !bytes.Equal(before, after), &out)
+		}
 	}
 }
 

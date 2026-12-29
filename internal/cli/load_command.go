@@ -12,6 +12,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -126,13 +127,10 @@ func loadCommand(ctx context.Context, args []string, stdout, stderr io.Writer) i
 	maps.Copy(values, opts.Vars)
 	opts.Vars = values
 	if *jsonPath != "" {
-		alias, err := loadReportAliasesInput(*jsonPath, flags.Arg(0), *envPath)
-		if err != nil {
-			fmt.Fprintln(stderr, "Could not verify report destination.")
-			return 2
-		}
-		if alias {
-			fmt.Fprintln(stderr, "Report destination overlaps an input; choose a separate output directory.")
+		inputs := append([]string{flags.Arg(0), *envPath, *comparePath}, dataPaths...)
+		inputs = append(inputs, uploadInputs(requests, folders, globals, values, slices.Concat(opts.Data...))...)
+		if err := checkOutputs([]string{*jsonPath}, inputs); err != nil {
+			fmt.Fprintln(stderr, err)
 			return 2
 		}
 	}
@@ -152,7 +150,7 @@ func loadCommand(ctx context.Context, args []string, stdout, stderr io.Writer) i
 		return 2
 	}
 	defer srv.Close()
-	certificates, err := loadCertificates()
+	certificates, err := loadCertificates(*jsonPath)
 	if err != nil {
 		fmt.Fprintln(stderr, "Could not load certificate settings:", err)
 		return 2
@@ -227,7 +225,7 @@ func loadCommand(ctx context.Context, args []string, stdout, stderr io.Writer) i
 
 // In addition to canonical path/ancestor checks, compare identities: a report
 // outside a collection can still be a hard link to a request or folder file.
-func loadReportAliasesInput(output string, inputs ...string) (bool, error) {
+func aliasesInput(output string, inputs []string) (bool, error) {
 	outInfo, outErr := os.Stat(output)
 	if outErr != nil && !errors.Is(outErr, os.ErrNotExist) {
 		return false, outErr
@@ -243,6 +241,9 @@ func loadReportAliasesInput(output string, inputs ...string) (bool, error) {
 			continue // a nonexistent destination cannot be a hard link
 		}
 		info, err := os.Stat(input)
+		if errors.Is(err, os.ErrNotExist) {
+			continue // optional profile files and other report destinations
+		}
 		if err != nil {
 			return false, err
 		}

@@ -3,6 +3,7 @@ package cli
 import (
 	"crypto/sha256"
 	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -15,6 +16,54 @@ import (
 	"github.com/baba983/vscroxy/internal/repro"
 	"github.com/baba983/vscroxy/internal/request"
 )
+
+// Check every destination before starting the first request, including reports
+// from an empty replay. Do not include potentially sensitive paths in errors.
+func checkOutputs(outputs, inputs []string) error {
+	for i, output := range outputs {
+		if output == "" {
+			continue
+		}
+		if alias, err := aliasesInput(output, inputs); err != nil {
+			return errors.New("could not verify report destination")
+		} else if alias {
+			return errors.New("report or export destination overlaps an input; choose a separate output directory")
+		}
+		if alias, err := aliasesInput(output, outputs[i+1:]); err != nil || alias {
+			return errors.New("report and export destinations must be different files")
+		}
+	}
+	return nil
+}
+
+func uploadInputs(requests []request.Request, folders []request.Folder, globals, vars map[string]string, rows []map[string]string) []string {
+	files := map[string]bool{}
+	for _, r := range requests {
+		if r.BodyMode != "Binary" && r.BodyMode != "Multipart" {
+			continue
+		}
+		in := request.Context{Folders: request.Chain(folders, r.Collection), Globals: globals}
+		base := in.Values(vars)
+		for _, path := range r.UploadPaths(base) {
+			files[path] = true
+		}
+		for _, row := range rows {
+			values := maps.Clone(base)
+			maps.Copy(values, row)
+			for _, path := range r.UploadPaths(values) {
+				files[path] = true
+			}
+		}
+	}
+	var inputs []string
+	for path := range files {
+		// A directory isn't an upload. Never walk a tree named by a body.
+		if info, err := os.Stat(path); err == nil && info.Mode().IsRegular() {
+			inputs = append(inputs, path)
+		}
+	}
+	return inputs
+}
 
 func loadCollection(name, folder string) ([]request.Request, []request.Folder, []string, error) {
 	info, err := os.Stat(name)

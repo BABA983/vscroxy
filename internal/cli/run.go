@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -165,25 +166,18 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	outputs := append([]string{*jsonPath, *xmlPath, *htmlPath}, exports.paths()...)
-	for i, output := range outputs {
-		if output == "" {
-			continue
-		}
-		for _, other := range outputs[i+1:] {
-			if other != "" && (overlaps(output, other) || overlaps(other, output)) {
-				fmt.Fprintln(stderr, "Report and export destinations must be different files.")
-				return 2
-			}
-		}
-	}
+	inputs := []string{flags.Arg(0), *envPath, *dataPath, *contractPath, *addonsDir, *mockPath}
 	var contract *openapi.Checker
 	if *contractPath != "" {
-		loaded, loadErr := openapi.LoadChecker(*contractPath)
+		spec, loadErr := openapi.Load(*contractPath)
+		if loadErr == nil {
+			inputs = append(inputs, spec.Files...)
+			contract, loadErr = openapi.NewChecker(spec.Doc)
+		}
 		if loadErr != nil {
 			fmt.Fprintln(stderr, "Could not load contract:", loadErr)
 			return 2
 		}
-		contract = loaded
 	}
 	requests, folders, warnings, err := loadCollection(flags.Arg(0), *folder)
 	if err != nil {
@@ -224,17 +218,11 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if *iterations == 0 {
 		*iterations = max(1, len(rows))
 	}
-	// Refuse destinations that could replace an input. Nothing writes
-	// requests, environments, or data, including script-generated writes.
-	for _, output := range outputs {
-		if output == "" {
-			continue
-		}
-		for _, input := range []string{flags.Arg(0), *envPath, *dataPath, *contractPath} {
-			if input != "" && overlaps(output, input) {
-				fmt.Fprintln(stderr, "Report or export destination overlaps an input; choose a separate output directory.")
-				return 2
-			}
+	if slices.ContainsFunc(outputs, func(path string) bool { return path != "" }) {
+		inputs = append(inputs, uploadInputs(all, folders, globals, values, rows)...)
+		if err := checkOutputs(outputs, inputs); err != nil {
+			fmt.Fprintln(stderr, err)
+			return 2
 		}
 	}
 	// A --mock collection is a short-lived server for this run: its examples
@@ -287,7 +275,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	defer srv.Close()
-	certificates, err := loadCertificates()
+	certificates, err := loadCertificates(outputs...)
 	if err != nil {
 		fmt.Fprintln(stderr, "Could not load certificate settings:", err)
 		return 2
@@ -384,7 +372,11 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		} else if result.Execution.Failed() {
 			state = "FAIL"
 		}
-		if _, err := fmt.Fprintf(stdout, "%s iteration=%d request=%q · %s\n", state, result.Iteration, r.Name, result.Execution.Outcome()); err != nil {
+		outcome := result.Execution.Outcome()
+		if outcome == "Request setup failed" {
+			outcome += ": " + setupHint(r, result.Execution)
+		}
+		if _, err := fmt.Fprintf(stdout, "%s iteration=%d request=%q · %s\n", state, result.Iteration, r.Name, outcome); err != nil {
 			return err
 		}
 		if next := result.Execution.Next; next != nil && *next != "" && !slices.ContainsFunc(requests, func(r request.Request) bool { return r.ID == *next || r.Name == *next }) {
@@ -453,6 +445,34 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	return code
+}
+
+var variableIdentifier = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_.-]{0,63}$`)
+
+// Never print raw setup errors or variable names constructed by scripts.
+func setupHint(r request.Request, got request.Execution) string {
+	for _, v := range got.Variables {
+		if v.Missing {
+			if variableIdentifier.MatchString(v.Name) && slices.Contains(r.Variables(), v.Name) {
+				return "unresolved variable {{" + v.Name + "}}"
+			}
+			return "unresolved variable"
+		}
+	}
+	if _, _, _, err := r.Checks.Parse(); err != nil {
+		return "invalid response checks"
+	}
+	if _, ok := errors.AsType[*request.BodyFileError](got.Err); ok {
+		return "check the upload file and body size"
+	}
+	if _, ok := errors.AsType[*url.Error](got.Err); ok {
+		return "invalid request URL"
+	}
+	switch got.Err.Error() {
+	case "the URL is empty", "use an absolute HTTP(S) or WebSocket URL with a host", "API key name is empty":
+		return got.Err.Error()
+	}
+	return "check request settings or use --report-json with --include-details (may contain secrets)"
 }
 
 func overlaps(output, input string) bool {
