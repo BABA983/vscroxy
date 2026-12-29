@@ -357,7 +357,7 @@ func (a *app) noticeRow(center *noticeCenter, n notice) {
 	}
 	row.Children(func() {
 		summary := func() {
-			ui.Icon(icon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(ink), s.NoShrink(true), s.Margin(uikit.SpaceXS, 0, 0, 0))
+			uikit.FirstLineIcon(icon, uikit.IconInline, uikit.TextBody, uikit.LineBody).Style(s.TextColor(ink))
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(0)).Children(func() {
 				ui.Row().Style(s.Width(s.Fill), s.Gap(uikit.SpaceS), s.Align(s.Center)).Children(func() {
 					uikit.Body(n.text).Style(s.Grow(1), s.MinWidth(0))

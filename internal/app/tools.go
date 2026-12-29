@@ -406,7 +406,7 @@ func (a *app) profileEditor(i int) {
 				line := st.Buffer.Pos(d.Start).Line + 1
 				message := locales.LineName(line, d.Message)
 				ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Start)).Children(func() {
-					ui.Icon(icon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(color))
+					uikit.FirstLineIcon(icon, uikit.IconInline, uikit.TextMeta, uikit.LineMeta).Style(style.TextColor(color))
 					uikit.Tip(uikit.Caption(message).Style(style.TextColor(color), style.MaxLines(2)), message)
 				})
 			})

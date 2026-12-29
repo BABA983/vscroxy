@@ -201,7 +201,7 @@ func ResponseNetwork(label string, facts NetworkFacts) ui.Element {
 				if facts.Warning != "" {
 					cardDivider()
 					ui.Row().Style(style.Width(style.Fill), style.Gap(SpaceS), style.Align(style.Start), style.Radius(RadiusControl), style.Background(WashStatus(P.Warning)), style.Padding(SpaceS, SpaceM)).Children(func() {
-						ui.Icon(lucide.TriangleAlert()).Style(style.Width(IconInline), style.Height(IconInline), style.TextColor(style.Palette.Warning), style.NoShrink(true))
+						FirstLineIcon(lucide.TriangleAlert(), IconInline, TextSmall, LineSmall).Style(style.TextColor(style.Palette.Warning))
 						Small(facts.Warning).Style(style.TextColor(style.Palette.Warning), style.Grow(1), style.MinWidth(0))
 					})
 				}

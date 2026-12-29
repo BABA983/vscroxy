@@ -369,7 +369,7 @@ func (a *app) mcpConnectionEditor(d *requestDocument, u *mcpDocument) {
 
 				func() {
 					ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceM), style.Gap(uikit.SpaceM), style.Radius(uikit.RadiusControl), style.Background(uikit.WashStatus(uikit.P.Warning)), style.Align(style.Start)).Children(func() {
-						ui.Icon(warningIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(uikit.P.Warning))
+						uikit.FirstLineIcon(warningIcon, uikit.IconInline, uikit.TextMeta, uikit.LineMeta).Style(style.TextColor(uikit.P.Warning))
 						uikit.Caption(locales.CertificateVerificationIsOffThis2()).Style(style.TextColor(uikit.P.Warning), style.Grow(1))
 					})
 				})

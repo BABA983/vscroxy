@@ -33,20 +33,25 @@ export success = frame {
 
   line = frame {
     width: 100%,
-    layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-    children: [glyph, title, action, close],
+    layout: {stack: {align-items: .start, item-gap: Sizes.space.m}},
+    children: [slot, title, action, close],
 
-    glyph = asset {
-      width: Sizes.icons.large,
-      height: Sizes.icons.large,
-      fill: Colors.colors.success,
-      contents: circle-check-glyph
+    slot = frame {
+      height: 20px,
+      layout: {stack: {align-items: .center}},
+      children: [glyph],
+      glyph = asset {
+        width: Sizes.icons.large,
+        height: Sizes.icons.large,
+        fill: Colors.colors.success,
+        contents: circle-check-glyph
+      }
     }
 
     title = text : Text.body {
       contents: "请求已删除",
       width: 100%,
-      line-height: 0
+      line-height: Sizes.line-heights.body-chinese
     }
 
     action = frame {
@@ -98,20 +103,25 @@ export warning = frame {
 
   line = frame {
     width: 100%,
-    layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-    children: [glyph, title, close],
+    layout: {stack: {align-items: .start, item-gap: Sizes.space.m}},
+    children: [slot, title, close],
 
-    glyph = asset {
-      width: Sizes.icons.large,
-      height: Sizes.icons.large,
-      fill: Colors.colors.warning,
-      contents: triangle-alert-glyph
+    slot = frame {
+      height: 20px,
+      layout: {stack: {align-items: .center}},
+      children: [glyph],
+      glyph = asset {
+        width: Sizes.icons.large,
+        height: Sizes.icons.large,
+        fill: Colors.colors.warning,
+        contents: triangle-alert-glyph
+      }
     }
 
     title = text : Text.body {
       contents: "证书未受信任",
       width: 100%,
-      line-height: 0
+      line-height: Sizes.line-heights.body-chinese
     }
 
     close = frame {
@@ -163,20 +173,25 @@ export error = frame {
 
   line = frame {
     width: 100%,
-    layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-    children: [glyph, title, close],
+    layout: {stack: {align-items: .start, item-gap: Sizes.space.m}},
+    children: [slot, title, close],
 
-    glyph = asset {
-      width: Sizes.icons.large,
-      height: Sizes.icons.large,
-      fill: Colors.colors.danger,
-      contents: circle-alert-glyph
+    slot = frame {
+      height: 20px,
+      layout: {stack: {align-items: .center}},
+      children: [glyph],
+      glyph = asset {
+        width: Sizes.icons.large,
+        height: Sizes.icons.large,
+        fill: Colors.colors.danger,
+        contents: circle-alert-glyph
+      }
     }
 
     title = text : Text.body {
       contents: "代理已停止",
       width: 100%,
-      line-height: 0
+      line-height: Sizes.line-heights.body-chinese
     }
 
     close = frame {
@@ -229,20 +244,25 @@ export info = frame {
 
   line = frame {
     width: 100%,
-    layout: {stack: {align-items: .center, item-gap: Sizes.space.m}},
-    children: [glyph, title, close],
+    layout: {stack: {align-items: .start, item-gap: Sizes.space.m}},
+    children: [slot, title, close],
 
-    glyph = asset {
-      width: Sizes.icons.large,
-      height: Sizes.icons.large,
-      fill: Colors.colors.muted-foreground,
-      contents: info-glyph
+    slot = frame {
+      height: 20px,
+      layout: {stack: {align-items: .center}},
+      children: [glyph],
+      glyph = asset {
+        width: Sizes.icons.large,
+        height: Sizes.icons.large,
+        fill: Colors.colors.muted-foreground,
+        contents: info-glyph
+      }
     }
 
     title = text : Text.body {
       contents: "已复制为 cURL",
       width: 100%,
-      line-height: 0
+      line-height: Sizes.line-heights.body-chinese
     }
 
     close = frame {

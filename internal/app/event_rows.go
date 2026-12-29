@@ -29,9 +29,6 @@ const (
 // before the line's own ellipsis takes over.
 const eventPayloadWidth = 160
 
-// eventIconOffset centers the 14-point mark on the preview's 20-point line.
-const eventIconOffset = (uikit.LineBody*uikit.TextBody - uikit.IconInline) / 2
-
 // eventMark is the leading icon and its ink for one direction. The ink is the
 // palette's, so it follows a theme change without a binding.
 func eventMark(dir eventDirection) (*ui.SVG, s.Color) {
@@ -75,7 +72,7 @@ func eventRow(dir eventDirection, payload, fallback, meta, query string) {
 	title := eventPreview(payload, fallback)
 	row := ui.Row().Style(s.Width(s.Fill), s.Padding(uikit.SpaceS, uikit.SpaceM), s.Gap(uikit.SpaceM), s.Radius(uikit.RadiusControl), s.Align(s.Start))
 	row.Children(func() {
-		ui.Icon(icon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(ink), s.NoShrink(true), s.Margin(eventIconOffset, 0, 0, 0))
+		uikit.FirstLineIcon(icon, uikit.IconInline, uikit.TextBody, uikit.LineBody).Style(s.TextColor(ink))
 		ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 			eventPreviewText(title, fuzzyRowMatches(query, title))
 			uikit.Meta(meta).Style(s.TextColor(s.Palette.TextMuted), s.SingleLine(true))

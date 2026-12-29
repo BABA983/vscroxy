@@ -86,7 +86,7 @@ export save = frame {
     title = text : Text.body-strong {
       contents: "保存对「草稿 A」的修改？",
       width: 100%,
-      line-height: Sizes.line-heights.body-chinese
+      line-height: 1.333333
     }
   }
 
@@ -158,7 +158,7 @@ export delete = frame {
     title = text : Text.body-strong {
       contents: "删除 3 个请求？",
       width: 100%,
-      line-height: Sizes.line-heights.body-chinese
+      line-height: 1.333333
     }
   }
 

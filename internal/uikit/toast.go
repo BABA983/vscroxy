@@ -37,23 +37,24 @@ func ToastsAbove(bottom float32) {
 		// description below runs; the description lines up with the title.
 		toastPanel(toast.Root).Style(s.Direction(s.Vertical), s.Width(func() float32 { return min(ToastWidth, size.Get().Width-2*WindowMargin) }),
 			s.Gap(SpaceXS), s.Padding(ToastPaddingY, ToastPaddingX))
-		ui.Row().Style(s.Width(s.Fill), s.Gap(gap), s.Align(s.Center)).Children(func() {
-			ui.Icon(icon).Style(s.Width(IconLarge), s.Height(IconLarge), s.TextColor(color))
-			ui.Text(toast.Title).Style(s.Grow(1), s.MinWidth(0), s.FontSize(Scaled(TextBody)), s.TextColor(s.Palette.Text))
+		ui.Row().Style(s.Width(s.Fill), s.Gap(gap), s.Align(s.Start)).Children(func() {
+			FirstLineIcon(icon, IconLarge, TextBody, LineBody).Style(s.TextColor(color))
+			Body(toast.Title).Style(s.Grow(1), s.MinWidth(0), s.TextColor(s.Palette.Text))
+			firstLine := s.Of(s.AlignSelf(s.Start), s.Margin((Scaled(TextBody)*LineBody-HeightControlSmall)/2, 0, 0, 0), s.NoShrink(true))
 			if toast.Action != "" {
 				// The action sits on the title's line, as a link beside
 				// the message rather than a second full-width button. On
 				// the canvas panel it is body ink, not the inverse text a
 				// tooltip uses; at rest it must read as an action, not as
 				// a disabled control.
-				toast.ActionButton().Style(s.Height(HeightControlSmall), s.Padding(0, Scaled(ControlPaddingXSmall)), s.Radius(RadiusInner), s.Align(s.Center),
+				toast.ActionButton().Style(firstLine, s.Height(HeightControlSmall), s.Padding(0, Scaled(ControlPaddingXSmall)), s.Radius(RadiusInner), s.Align(s.Center),
 					s.FontSize(Scaled(TextBody)), s.FontWeight(s.Weight(WeightMedium)), s.TextColor(s.Palette.Text),
 					s.Hover(s.Background(P.MutedHover))).Children(func() {
 					ui.Text(toast.Action).Style(s.FontSize(Scaled(TextBody)), s.FontWeight(s.Weight(WeightMedium)), s.TextColor(s.Palette.Text), s.Underline(true))
 				})
 			}
 			Tip(toast.CloseButton().Label(locales.DismissNotification()), locales.DismissNotification()).
-				Style(s.Width(HeightControlSmall), s.Height(HeightControlSmall), s.Radius(RadiusControl), s.Align(s.Center), s.Justify(s.Center), s.TextColor(s.Palette.TextMuted),
+				Style(firstLine, s.Width(HeightControlSmall), s.Height(HeightControlSmall), s.Radius(RadiusControl), s.Align(s.Center), s.Justify(s.Center), s.TextColor(s.Palette.TextMuted),
 					s.Hover(s.Background(P.MutedHover)), s.Pressed(s.Background(P.MutedPressed))).
 				Children(func() { ui.Icon(closeIcon).Style(s.Width(IconInline), s.Height(IconInline)) })
 		})

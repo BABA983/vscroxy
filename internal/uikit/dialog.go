@@ -171,9 +171,10 @@ func ConfirmDialog(open *ui.Signal[bool], options func() ConfirmOptions) {
 				panel.Children(func() {
 					ui.Row().Style(s.Width(s.Fill), s.Gap(SpaceM), s.Align(s.Start)).Children(func() {
 						if icon, ink, ok := confirmIcon(o.Severity); ok {
-							ui.Icon(icon).Style(s.Width(IconLarge), s.Height(IconLarge), s.NoShrink(true), s.TextColor(ink), s.Margin(SpaceHair, 0, 0, 0))
+							FirstLineIcon(icon, IconLarge, TextBody, LineSmall).Style(s.TextColor(ink))
 						}
-						BodyStrong(o.Title).Style(s.Grow(1), s.MinWidth(0))
+						// Tighter than prose, so a wrapped title reads as one.
+						BodyStrong(o.Title).Style(s.Grow(1), s.MinWidth(0), s.LineHeight(LineSmall))
 					})
 					if o.Message != "" {
 						Body(o.Message).Style(s.TextColor(s.Palette.Text))

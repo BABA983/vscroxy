@@ -71,9 +71,14 @@ const (
 	CalloutDanger
 )
 
-// calloutIconTop puts a 16-point icon's center on the first 20-point line of
-// body text: (20 - 16) / 2.
-const calloutIconTop = (LineBody*TextBody - IconLarge) / 2
+// FirstLineIcon is an icon beside text that may wrap: it is centered on the
+// first line, whose font size and leading are given. A plain ui.Icon centers
+// itself in its row, whatever the row's Align says, and so drops between the
+// lines of a wrapped sentence.
+func FirstLineIcon(icon *ui.SVG, size, text, leading float32) ui.Element {
+	return ui.Icon(icon).Style(s.AlignSelf(s.Start), s.Width(size), s.Height(size), s.NoShrink(true),
+		s.Margin((Scaled(text)*leading-size)/2, 0, 0, 0))
+}
 
 // Callout states one thing a person must read where it applies: a line of
 // text with its kind's icon, and optionally the actions that answer it at the
@@ -93,7 +98,7 @@ func Callout[T ui.StringValue](kind CalloutKind, text T, actions func()) ui.Elem
 	// mark beside the start of the text rather than between its lines.
 	row := ui.Row().Style(s.Width(s.Fill), s.Gap(SpaceS), s.Align(s.Start))
 	row.Children(func() {
-		ui.Icon(icon).Style(s.Width(IconLarge), s.Height(IconLarge), s.TextColor(ink), s.NoShrink(true), s.Margin(calloutIconTop, 0, 0, 0))
+		FirstLineIcon(icon, IconLarge, TextBody, LineBody).Style(s.TextColor(ink))
 		Body(text).Style(s.Grow(1), s.MinWidth(0)).Selectable()
 		if actions != nil {
 			ui.Row().Style(s.Gap(SpaceM), s.Align(s.Center), s.NoShrink(true)).Children(actions)
