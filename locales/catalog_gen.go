@@ -27430,28 +27430,28 @@ func (msgs Messages) DeleteNamed(name string) string {
 	return Catalog.Format(msgs.locale, "deleteNamed", map[string]any{"name": name})
 }
 
-// DeleteRequest says "Delete request…"
+// DeleteRequest says "Delete request"
 // in the language the app shows.
 func DeleteRequest() string {
 	return Catalog.Say("deleteRequest", nil)
 }
 
-// DeleteRequest says "Delete request…"
+// DeleteRequest says "Delete request"
 // in the language of msgs.
 func (msgs Messages) DeleteRequest() string {
 	return Catalog.Format(msgs.locale, "deleteRequest", nil)
 }
 
-// DeleteRequestDetail says "Its file and examples are removed from the library."
+// DeletedRequestKeptEdits says "Request deleted. Your edits stay open under Unsaved."
 // in the language the app shows.
-func DeleteRequestDetail() string {
-	return Catalog.Say("deleteRequestDetail", nil)
+func DeletedRequestKeptEdits() string {
+	return Catalog.Say("deletedRequestKeptEdits", nil)
 }
 
-// DeleteRequestDetail says "Its file and examples are removed from the library."
+// DeletedRequestKeptEdits says "Request deleted. Your edits stay open under Unsaved."
 // in the language of msgs.
-func (msgs Messages) DeleteRequestDetail() string {
-	return Catalog.Format(msgs.locale, "deleteRequestDetail", nil)
+func (msgs Messages) DeletedRequestKeptEdits() string {
+	return Catalog.Format(msgs.locale, "deletedRequestKeptEdits", nil)
 }
 
 // DeleteKeepsEdited says "{detail} {count, plural, one {# request with unsaved edits stays} other {# requests with unsaved edits stay}} open un…"
@@ -44324,18 +44324,6 @@ func RequestName() string {
 // in the language of msgs.
 func (msgs Messages) RequestName() string {
 	return Catalog.Format(msgs.locale, "requestName", nil)
-}
-
-// RequestNoun says "request"
-// in the language the app shows.
-func RequestNoun() string {
-	return Catalog.Say("requestNoun", nil)
-}
-
-// RequestNoun says "request"
-// in the language of msgs.
-func (msgs Messages) RequestNoun() string {
-	return Catalog.Format(msgs.locale, "requestNoun", nil)
 }
 
 // RequestOptions says "Request options"

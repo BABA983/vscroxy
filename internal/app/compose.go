@@ -70,7 +70,8 @@ func saveEnvs(file *store.File, f envFile) error {
 	if file.Path == "" {
 		return nil
 	}
-	data, err := json.Marshal(f)
+	// Undo compares the file's bytes, so equal values must always read the same.
+	data, err := json.Marshal(f, json.Deterministic(true))
 	if err != nil {
 		return err
 	}
@@ -138,7 +139,7 @@ func (a *app) saveEnvFile(f envFile) error {
 		// no environments yet.
 		_, statErr := os.Stat(path)
 		if len(shared.Environments) > 0 || len(shared.Globals) > 0 || statErr == nil {
-			data, err := json.Marshal(shared)
+			data, err := json.Marshal(shared, json.Deterministic(true))
 			if err != nil {
 				return err
 			}

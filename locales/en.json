@@ -6392,8 +6392,8 @@
   "deleteExample": "Delete example",
   "deleteKind": "Delete {kind}",
   "deleteNamed": "Delete {name}",
-  "deleteRequest": "Delete request…",
-  "deleteRequestDetail": "Its file and examples are removed from the library.",
+  "deleteRequest": "Delete request",
+  "deletedRequestKeptEdits": "Request deleted. Your edits stay open under Unsaved.",
   "@deleteKeepsEdited": {
     "placeholders": {
       "detail": {
@@ -8142,7 +8142,6 @@
   "requestInspector": "Request inspector",
   "requestJson": "Request JSON",
   "requestName": "Request name",
-  "requestNoun": "request",
   "requestOptions": "Request options",
   "requestPaneName": "Request pane",
   "requestPaneOptions": "Request pane options",

@@ -44,7 +44,13 @@ func treeRow(depth int) ui.Element {
 // the tree itself has the keyboard.
 func treeRowShortcuts(row ui.Element, rename, remove func()) ui.Element {
 	del := flowDeleteShortcut()
-	return row.OnShortcut(0, ui.KeyF2, rename).OnShortcut(del.mods, del.key, remove)
+	return row.OnShortcut(0, ui.KeyF2, rename).OnShortcut(del.mods, del.key, act(remove)).
+		// Deleting moves the keyboard to the next row, so a held key would
+		// take the rest of the folder with it. ShortcutRepeated is only set
+		// for the window's shortcuts, not an element's.
+		OnKey(func(k ui.KeyEvent) bool {
+			return k.Repeat && k.Mods == del.mods && k.Key == del.key && row.Focused()
+		})
 }
 
 // methodCell is a request row's method, right-aligned in the tree's column: the
@@ -202,7 +208,11 @@ func (a *app) folderName(path, name string, matches []fuzzy.Match) {
 		}
 		return
 	}
-	fuzzyListBody(name, matches).Style(s.SingleLine(true), s.Grow(1))
+	uikit.Tip(treeName(name, matches), path)
+}
+
+func treeName(name string, matches []fuzzy.Match) ui.Element {
+	return fuzzyListBody(name, matches).Style(s.SingleLine(true), s.Grow(1), s.MinWidth(0), s.Ellipsis("…")).TruncateMiddle()
 }
 
 // newRequestIn opens an empty request already filed under collection, as a
@@ -571,6 +581,27 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 				continue
 			}
 			requestDrag := libraryDrag{kind: requestItem, id: r.key()}
+			index := len(nav.rows)
+			remove := func() {
+				if !a.deleteRequest(r.key(), r.Name) {
+					return
+				}
+				// Closing the last request can reveal Live. Its traffic list
+				// must not take the keyboard back from the neighboring row.
+				if a.page == pageLive {
+					a.workbench.listFocusAsked = true
+				}
+				// Skip the deleted row's examples when returning keyboard focus.
+				for _, next := range nav.rows[index+1:] {
+					if next.depth <= depth {
+						nav.keepFocus(next)
+						return
+					}
+				}
+				if index > 0 {
+					nav.keepFocus(nav.rows[index-1])
+				}
+			}
 			menu := func(m *ui.Menu) {
 				actionMenu(m, append(append([]action{
 					do("request.send", locales.SendRequest(), func() {
@@ -596,7 +627,7 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 					do("request.duplicate", locales.DuplicateAsNewRequest(), func() { a.duplicateSaved(r) }).in("edit"),
 				}, a.folderSettingsActions(r.Collection)...),
 					do("library.move", locales.MoveToEllipsis(), func() { a.openMoveTo(requestDrag) }).in("edit"),
-					do("request.delete", locales.DeleteRequest(), func() { a.confirmDeleteRequest(r.key(), r.Name) }).in("danger")))
+					do("request.delete", locales.DeleteRequest(), remove).in("danger")))
 			}
 			// The sidebar has one choice: a request only while it is shown.
 			chosen := a.page == pageRequest && a.requestChoice == r.key()
@@ -614,7 +645,7 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 			base = treeRowShortcuts(base, func() {
 				a.openSaved(r.key())
 				a.startRequestRename(a.requestDocument)
-			}, func() { a.confirmDeleteRequest(r.key(), r.Name) })
+			}, remove)
 			if a.treeFocus == r.key() {
 				// The row already exists, so it takes the keyboard now rather
 				// than through AutoFocus, which is for new elements. Opening
@@ -633,7 +664,9 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 			a.queueTreeDrop(base, requestDrag, false, parent, paths)
 			// The active request already shows its URL in the editor. A card
 			// on the newly focused row would cover that editor after a click.
-			if !chosen {
+			if chosen {
+				uikit.Tip(base, r.Name)
+			} else {
 				card := uikit.HoverCard{Title: r.Name, Meta: method, Rows: []uikit.HoverCardRow{{Key: "URL", Value: r.URL}}}
 				if r.Collection != "" {
 					card.Meta = method + " · " + r.Collection
@@ -650,7 +683,7 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 				}
 			}
 			request := &treeNavRow{id: requestNavID(r.key()), depth: depth, el: base,
-				enter: func() { a.openSaved(r.key()) }}
+				enter: act(func() { a.openSaved(r.key()) })}
 			if r.Collection != "" {
 				request.parent = folderNavID(r.Collection)
 			}
@@ -699,7 +732,7 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 					// where the line sits, and the tag follows it down.
 					ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(uikit.SpaceM), s.Align(s.Baseline)).Children(func() {
 						methodCell(method, a.treeMethodSlot())
-						fuzzyListBody(r.Name, requestMatch).Style(s.SingleLine(true), s.Grow(1))
+						treeName(r.Name, requestMatch)
 					})
 					key := r.key()
 					ui.Show(func() bool { return a.dirtyRequests.Has(key) }, unsavedDot)
@@ -828,7 +861,7 @@ func (a *app) unsavedRequests(hits []fuzzyListHit, nav *treeNav, open *ui.Signal
 		method := cmp.Or(d.protocol, d.composeMethod)
 		chosen := a.page == pageRequest && a.requestDocument == d
 		item := uikit.Tip(treeRow(1).Label(locales.UnsavedPrefix(d.title())),
-			method+" "+d.composeURL).
+			d.title()+" · "+method+" "+d.composeURL).
 			OnClick(act(func() { a.activateDocument(d) }))
 		unsavedRow := &treeNavRow{id: draftNavID(d), depth: 1, el: item,
 			parent: folderNavID(unsavedGroup),
@@ -841,7 +874,7 @@ func (a *app) unsavedRequests(hits []fuzzyListHit, nav *treeNav, open *ui.Signal
 		item.Children(func() {
 			ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(uikit.SpaceM), s.Align(s.Baseline)).Children(func() {
 				methodCell(method, a.treeMethodSlot())
-				fuzzyListBody(d.title(), hit.matches).Style(s.SingleLine(true), s.Grow(1))
+				treeName(d.title(), hit.matches)
 			})
 		})
 	}

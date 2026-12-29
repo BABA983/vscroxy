@@ -663,7 +663,7 @@ func registerGlobalCommands() *commandRegistry {
 		when(func(x *commandContext) bool { return x.tab && len(x.a.documents) > 1 }, nil)
 	r.add("request.delete", nil, func(x *commandContext) {
 		if x.d != nil && x.d.savedKey != "" {
-			x.a.confirmDeleteRequest(x.d.savedKey, x.d.title())
+			x.a.deleteRequest(x.d.savedKey, x.d.title())
 		}
 	}).named(func(x *commandContext) string {
 		if x.d == nil {

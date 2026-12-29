@@ -10,8 +10,8 @@ import (
 	"github.com/baba983/vscroxy/locales"
 )
 
-// deletion is the request, or the collection or folder and everything in
-// it, a confirmation is about to delete. key names a request; path a folder.
+// deletion identifies a request by key, a collection or folder by path,
+// or a saved session. Only folders, collections and sessions need a dialog.
 type deletion struct {
 	open      bool
 	key, path string
@@ -26,10 +26,19 @@ func within(collection, path string) bool {
 	return collection == path || strings.HasPrefix(collection, path+"/")
 }
 
-// confirmDeleteRequest asks before deleting the saved request with key.
-func (a *app) confirmDeleteRequest(key, name string) {
-	a.deleting = deletion{open: true, key: key, name: locales.RequestQuoted(name), kind: locales.RequestNoun(),
-		detail: a.keepsEdited(locales.DeleteRequestDetail(), func(r savedRequest) bool { return r.key() == key })}
+func (a *app) deleteRequest(key, name string) bool {
+	del := deletion{key: key, name: locales.RequestQuoted(name)}
+	text := locales.DeletedQuoted(del.name)
+	if slices.ContainsFunc(a.documents, func(d *requestDocument) bool { return d.savedKey == key && d.edited() }) {
+		text = locales.DeletedRequestKeptEdits()
+	}
+	handle, err := a.deleteAssets(del)
+	if err != nil {
+		a.fail(locales.Delete(), err)
+		return false
+	}
+	a.undoNotice(text, handle)
+	return true
 }
 
 // confirmDeleteFolder asks before deleting the collection or folder at path
@@ -66,7 +75,7 @@ func (a *app) keepsEdited(detail string, gone func(savedRequest) bool) string {
 // edited says closing d would lose something.
 func (d *requestDocument) edited() bool { return d.dirty() || d.composeWaiting }
 
-// deleteAssets removes what the confirmation names. Open tabs of deleted
+// deleteAssets removes the named assets. Open tabs of deleted
 // requests close when they hold nothing unsaved; edited ones stay open as
 // new, unsaved requests.
 func (a *app) deleteAssets(del deletion) (*undo.Handle, error) {

@@ -344,6 +344,7 @@ func TestNativeAcceleratorYieldsToText(t *testing.T) {
 
 func TestCollectionTreeRowKeysActOnTheFocusedRow(t *testing.T) {
 	a := workspaceApp()
+	a.requests = append(a.requests, savedRequest{Name: "Next project", Collection: "Workspace/API", Method: "GET", URL: "https://api.example.com/next"})
 	a.page = pageRequest
 	a.sidebarMode = sidebarCollections
 	a.showRequestWorkspace()
@@ -365,10 +366,19 @@ func TestCollectionTreeRowKeysActOnTheFocusedRow(t *testing.T) {
 	del := flowDeleteShortcut()
 	tt.Key(del.mods, del.key)
 	tt.Frame()
-	if !a.deleting.open || a.deleting.key != a.requests[0].key() {
-		t.Fatalf("delete on the focused request row opened %+v", a.deleting)
+	tt.Frame()
+	if a.deleting.open || len(a.requests) != 1 {
+		t.Fatalf("Delete left %d requests, confirmation open: %v", len(a.requests), a.deleting.open)
 	}
-	a.deleting.open = false
+	if !tt.Focused("Next project") {
+		t.Fatal("Delete did not leave the keyboard on the next request")
+	}
+	tt.KeyRepeat(del.mods, del.key)
+	tt.Frame()
+	if len(a.requests) != 1 {
+		t.Fatal("holding Delete went on to the next request")
+	}
+	a.undo()
 	step(tt)
 	if err := tt.Click("List projects"); err != nil {
 		t.Fatalf("focus the request row again: %v", err)

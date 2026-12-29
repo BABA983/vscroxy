@@ -3990,11 +3990,16 @@ a stable ID: renaming or moving it updates the same asset. Unrelated same-name
 assets are not silently overwritten. **Duplicate as new request** creates a new
 identity. Imports update matching IDs and rename unrelated name collisions. The
 sidebar groups requests by collection; share a collection with its Postman
-export. Right-click a request for
-**Delete request…**, or a collection or folder for **Delete “Shop/Orders”…**,
-which removes it with every request, folder and setting under it after a
-confirmation. A deleted request's open tab closes, unless it holds unsaved
-edits: then it stays open as a new, unsaved request.
+export. The sidebar shortens long request and folder names in the middle.
+Hover over a name to read it in full.
+
+Choose **Delete request** from a row's menu, press Delete (Cmd+Backspace on
+Mac) on the focused row, or use the command palette. The request and
+its examples disappear immediately. Choose **Undo** in the notice to restore
+them in their original position. If the tab has unsaved edits, it stays open
+as a new request under **Unsaved**. Otherwise it closes. Deleting a collection
+or folder still asks for confirmation before removing all requests, folders
+and settings under it.
 
 **Save as example** beside a response keeps it with the request, as Postman's
 examples are: the status, the response headers (without the encoding and
@@ -4944,7 +4949,7 @@ after restart; startup reads only their titles, and a session's payloads load
 when it opens. Open sessions have separate tabs, marked **Historical · read-only
 payloads**. Closing a tab keeps its saved file and releases its payloads.
 **Delete…** in the session bar, or right-clicking it in the sidebar, removes the
-saved file. Opening, annotating and comparing
+saved file after confirmation. This cannot be undone. Opening, annotating and comparing
 never replace live traffic, change rules, run scripts or send requests.
 
 Choose an exchange and use **Pin**, a color, exchange notes or session notes;

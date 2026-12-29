@@ -186,6 +186,14 @@ func (a *app) showNotices() {
 	queued := center.pending
 	center.pending = nil
 	a.mu.Unlock()
+	// An Undo that a later change or Ctrl-Z overtook would do nothing, so its
+	// toast goes. The notification center keeps the notice.
+	for id, valid := range center.undos {
+		if !valid() {
+			c.CloseToast(id)
+			delete(center.undos, id)
+		}
+	}
 	for _, n := range queued {
 		if n.progress != nil && n.progress.location != progressNotification {
 			// Window lives in the status bar and Dialog in its modal; a
@@ -231,5 +239,11 @@ func (a *app) showNotices() {
 			t.Timeout = 6 * time.Second
 		}
 		c.AddToast(t)
+		if n.level == noticeSuccess && n.valid != nil {
+			if center.undos == nil {
+				center.undos = map[string]func() bool{}
+			}
+			center.undos[toastID] = n.valid
+		}
 	}
 }

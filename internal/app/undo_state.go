@@ -323,8 +323,8 @@ func (a *app) diffUndoResources(before, after undoState) []undoResource {
 		}
 	}
 	if before.vars && after.vars {
-		old, oldErr := json.Marshal(before.varsEnvFile(a.activeEnv))
-		next, nextErr := json.Marshal(after.varsEnvFile(a.activeEnv))
+		old, oldErr := json.Marshal(before.varsEnvFile(a.activeEnv), json.Deterministic(true))
+		next, nextErr := json.Marshal(after.varsEnvFile(a.activeEnv), json.Deterministic(true))
 		if oldErr == nil && nextErr == nil && !bytes.Equal(old, next) {
 			add(a.envsPath)
 			add(a.projectFile("environments.json"))

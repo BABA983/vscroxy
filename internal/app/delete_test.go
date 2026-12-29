@@ -1,10 +1,13 @@
 package app
 
 import (
+	"path/filepath"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/baba983/vscroxy/internal/request"
+	"github.com/baba983/vscroxy/locales"
 )
 
 // Deleting a folder takes its requests, subfolders and their settings, and
@@ -69,20 +72,69 @@ func TestDeletingAFolderRemovesItsTreeOnly(t *testing.T) {
 }
 
 // Undo puts a deleted request back where it was, not at the end of its folder.
-func TestUndoPutsADeletedRequestBackInPlace(t *testing.T) {
+// Deleting asks nothing, so several in a row must all come back, also with
+// local variables in the environments file.
+func TestUndoPutsBackConsecutiveDeletes(t *testing.T) {
 	a := libraryApp(t)
-	if err := a.writeLibrary([]savedRequest{{ID: "a", Name: "a"}, {ID: "b", Name: "b"}, {ID: "c", Name: "c"}}, nil); err != nil {
+	a.envsPath = filepath.Join(t.TempDir(), "env.json")
+	a.folderCurrent = map[string]map[string]string{"Shop": {}}
+	for _, name := range []string{"a", "b", "c", "d", "e", "f", "g", "h"} {
+		a.folderCurrent["Shop"][name] = "value"
+	}
+	if err := a.saveLocalEnvs(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := a.deleteAssets(deletion{key: a.requests[1].key(), name: "b"}); err != nil {
+	requests := []savedRequest{{ID: "a", Name: "a", Collection: "Shop"}, {ID: "b", Name: "b", Collection: "Shop"}, {ID: "c", Name: "c", Collection: "Shop"}}
+	if err := a.writeLibrary(requests, nil); err != nil {
 		t.Fatal(err)
+	}
+	tt := newTester(t, a.view, 1280, 800)
+	step(tt)
+	for _, r := range requests[:2] {
+		if !a.deleteRequest(r.key(), r.Name) {
+			t.Fatal("the delete failed")
+		}
+		step(tt)
+	}
+	if len(a.requests) != 1 {
+		t.Fatalf("two deletes left %d requests", len(a.requests))
+	}
+	tt.Advance(time.Second)
+	if first, second := locales.DeletedQuoted(locales.RequestQuoted("a")), locales.DeletedQuoted(locales.RequestQuoted("b")); tt.HasText(first) || !tt.HasText(second) {
+		t.Errorf("only the latest delete should offer Undo; first shown: %v, second shown: %v", tt.HasText(first), tt.HasText(second))
 	}
 	a.undo()
+	a.undo()
+	if len(a.requests) != 3 {
+		t.Fatalf("two undos left %d requests: %s", len(a.requests), a.notices[len(a.notices)-1].line())
+	}
+}
+
+func TestUndoPutsADeletedRequestBackInPlace(t *testing.T) {
+	a := libraryApp(t)
+	b := savedRequest{ID: "b", Name: "b", Examples: []request.Example{{ID: "ok", Name: "OK", Status: 200, Body: "saved"}}}
+	if err := a.writeLibrary([]savedRequest{{ID: "a", Name: "a"}, b, {ID: "c", Name: "c"}}, nil); err != nil {
+		t.Fatal(err)
+	}
+	a.addDocument(b, b.key())
+	a.requestDocument.composeURL = "https://edited.test"
+	a.deleteRequest(b.key(), b.Name)
+	if len(a.requests) != 2 || a.requestDocument.savedKey != "" || a.requestDocument.composeURL != "https://edited.test" {
+		t.Fatal("delete should remove the saved request immediately and keep its edits open")
+	}
+	n := a.notices[len(a.notices)-1]
+	if n.action != "Undo" || n.text != "Request deleted. Your edits stay open under Unsaved." {
+		t.Fatalf("unexpected notice: %q (%s)", n.text, n.action)
+	}
+	n.run()
 	var got string
 	for _, r := range a.requests {
 		got += r.Name
 	}
 	if got != "abc" {
 		t.Fatalf("after Undo the requests are in the order %q", got)
+	}
+	if examples := a.requests[1].Examples; len(examples) != 1 || examples[0].Body != "saved" {
+		t.Fatal("Undo did not restore the saved example")
 	}
 }

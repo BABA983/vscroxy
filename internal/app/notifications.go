@@ -29,11 +29,12 @@ type noticeCenter struct {
 	pending  []notice
 	nextID   uint64
 	expanded map[uint64]*ui.Signal[bool]
+	// undos says, by toast ID, whether a toast's Undo can still run.
+	undos map[string]func() bool
 }
 
 // noticeCenter is the app's own notification state. Its fields are read and
-// written under a.mu, except expanded, which the notice rows own on the UI
-// thread.
+// written under a.mu, except expanded and undos, which the UI thread owns.
 func (a *app) noticeCenter() *noticeCenter { return &a.noticeUI }
 
 // notificationItems is the history as the list sees it: a copy, so the UI
