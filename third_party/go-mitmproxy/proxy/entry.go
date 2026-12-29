@@ -369,7 +369,7 @@ func (e *entry) handleConnect(res http.ResponseWriter, req *http.Request) {
 }
 
 func (e *entry) establishConnection(res http.ResponseWriter, f *Flow) (net.Conn, error) {
-	cconn, _, err := res.(http.Hijacker).Hijack()
+	cconn, rw, err := res.(http.Hijacker).Hijack()
 	if err != nil {
 		for _, addon := range e.proxy.Addons {
 			addon.HTTPConnectError(f, err)
@@ -396,7 +396,25 @@ func (e *entry) establishConnection(res http.ResponseWriter, f *Flow) (net.Conn,
 		addon.Responseheaders(f)
 	}
 
+	if !f.ConnContext.Intercept && (rw.Reader.Buffered() > 0 || f.ObserveTunnel != nil) {
+		// The HTTP reader may already hold bytes after the CONNECT headers.
+		return &tunnelClient{cconn, rw.Reader, f.ObserveTunnel}, nil
+	}
 	return cconn, nil
+}
+
+type tunnelClient struct {
+	net.Conn
+	reader  io.Reader
+	observe func([]byte) bool
+}
+
+func (c *tunnelClient) Read(p []byte) (int, error) {
+	n, err := c.reader.Read(p)
+	if n > 0 && c.observe != nil && !c.observe(p[:n]) {
+		c.observe = nil
+	}
+	return n, err
 }
 
 func (e *entry) directTransfer(res http.ResponseWriter, req *http.Request, f *Flow) {

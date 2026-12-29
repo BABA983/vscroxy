@@ -519,7 +519,7 @@ func (a *app) responsePane(f flow, bar *ui.Memo[captureBar]) {
 	var jump insightJump
 	r := &capture.Flow{
 		Method: f.method, URL: f.url, Status: f.status, RequestHeader: f.reqHeader, ResponseHeader: f.respHeader,
-		Conn:          capture.ConnInfo{Proto: f.conn.proto, Flows: f.conn.flows, Reused: f.conn.reused, TLS: f.conn.tls},
+		Conn:          capture.ConnInfo{Proto: f.conn.proto, Flows: f.conn.flows, Reused: f.conn.reused, TLS: f.conn.tls, Security: f.conn.security},
 		ResponseProto: f.resProto, Timing: f.timing,
 		At: f.at, RequestBody: f.reqBody, RequestBodyFile: f.reqFile, RequestBodySize: f.reqSize, RequestBodyError: f.reqError,
 		ResponseBody: f.resBody, ResponseBodyFile: f.resFile,

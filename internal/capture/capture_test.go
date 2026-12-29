@@ -708,6 +708,9 @@ func TestConnectionLogDistinguishesTLSFailuresAndReuse(t *testing.T) {
 		if f.Conn.Error != "" || f.Conn.Reused != (i == 1) {
 			t.Fatalf("connection: %+v", f.Conn)
 		}
+		if e := f.Conn.Security; e == nil || e.Client == nil || e.Server == nil || len(e.Client.Chain) == 0 || len(e.Server.Chain) == 0 || e.Client.Chain[0].Issuer == e.Server.Chain[0].Issuer || !e.Server.Skipped || e.Client.Skipped {
+			t.Fatal("missing or conflated TLS legs on captured request")
+		}
 		for _, want := range []string{"[TCP]", "[TLS upstream]", "[TLS client]", "SAN:", "127.0.0.1", "ALPN:", "verification: skipped"} {
 			if !strings.Contains(f.Conn.Log, want) {
 				t.Fatalf("missing %q in %s", want, f.Conn.Log)
@@ -1315,6 +1318,9 @@ func TestTunnelsUntilADomainIsDecrypted(t *testing.T) {
 	tunnel := waitFlow(t, s)
 	if tunnel.Method != "CONNECT" || tunnel.Kind != "connect" {
 		t.Fatalf("tunnel = %+v, want a CONNECT flow", tunnel)
+	}
+	if h := tunnel.Conn.Tunnel.Hello(); h == nil || h.Name != "localhost" || tunnel.Conn.Security != nil {
+		t.Fatal("blind tunnel should have a ClientHello but no negotiated TLS")
 	}
 
 	// Decrypted now: the proxy's CA is what the client sees.

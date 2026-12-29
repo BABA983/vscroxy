@@ -1042,6 +1042,43 @@ example. The server answers from the examples as they were when it started, so
 restart it after editing one. It stops when you choose the menu item again or
 quit the app.
 
+## What did TLS protect?
+
+Open **Insights → TLS** on a decrypted HTTPS request. Compare the two links:
+the client gets a certificate from the proxy, which decrypts the message and
+encrypts it again for the server. Each link negotiates its own TLS version,
+cipher suite (how it protects bytes) and ALPN (which protocol runs inside,
+such as `h2` for HTTP/2). SNI is the site name the client sent, often absent
+for an IP address. Compare the issuers in the chains, shown site first. A
+trusted root usually stays in the trust store rather than traveling on the
+wire. The view keeps summaries of up to eight certificates per link. It flags
+expired and self-signed certificates and distinguishes skipped verification
+from checks an outside client may have made privately.
+
+Send the same URL from the editor with decryption off. The editor still sees
+its own handshake with the site, but the proxy only forwards bytes. Open the
+**CONNECT** row to see what the proxy saw: the tunnel destination and, when
+available, the opening ClientHello's name and offered protocols. An offer is
+not a selection. With Encrypted ClientHello (ECH), the outer name can hide the
+real site. No readable hello does not establish that the tunnel used TLS.
+
+## Why is my traffic missing?
+
+Check **Insights → QUIC & HTTP/3**. A response with `Alt-Svc: h3=":443"`
+advertises another route for a later request. It does not prove a switch.
+This proxy receives TCP only. TCP delivers bytes in order and retries losses.
+UDP sends independent packets. QUIC builds encrypted, reliable streams on UDP,
+so HTTP/3 traffic does not reach the proxy.
+
+In **Connection diagnostics → Actual traffic**, compare the same host and
+port after reconnecting. If nothing appears, set the proxy inside the app
+in case it ignores system settings, or try HTTP/2 for one request. A CONNECT
+alone proves a tunnel was requested, not that the app used HTTP/3. If the
+client rejects TLS, check whether it uses its own trust store and add the
+proxy root there for testing. A client pinned to a particular certificate or
+key may still refuse it. Use an inspection-enabled test build or keep the
+connection tunneled.
+
 ## Connection diagnostics
 
 The app's own log is `~/.vscroxy/logs/vscroxy.log`, rotated at 5 MiB with five

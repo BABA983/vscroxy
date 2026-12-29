@@ -9,6 +9,22 @@ import (
 	"github.com/baba983/vscroxy/locales"
 )
 
+func TestQUICOffers(t *testing.T) {
+	for _, tc := range []struct {
+		value string
+		offer bool
+	}{
+		{`h2=":443", h3=":8443"; ma=60`, true},
+		{`h2="h3.example:443"; x="ignore, h3=\":443\""`, false},
+		{`clear`, false},
+	} {
+		got := QUIC("HTTP/2.0", http.Header{"Alt-Svc": {tc.value}})
+		if (got.Summary == locales.QuicOffer()) != tc.offer || !strings.Contains(got.Note, "HTTP/2.0") {
+			t.Errorf("%s: %+v", tc.value, got)
+		}
+	}
+}
+
 func TestConnectionsSeparateHops(t *testing.T) {
 	for _, tc := range []struct {
 		flows            int

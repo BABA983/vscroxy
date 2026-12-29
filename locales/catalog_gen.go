@@ -34,6 +34,570 @@ type Messages struct{ locale string }
 // source language.
 func In(locale string) Messages { return Messages{locale} }
 
+// TlsPair says "Two TLS connections"
+// in the language the app shows.
+func TlsPair() string {
+	return Catalog.Say("tlsPair", nil)
+}
+
+// TlsPair says "Two TLS connections"
+// in the language of msgs.
+func (msgs Messages) TlsPair() string {
+	return Catalog.Format(msgs.locale, "tlsPair", nil)
+}
+
+// TlsPairNote says "TLS encrypts each link separately. The proxy opens the request, then encrypts it again. The client sees the proxy’s…"
+// in the language the app shows.
+func TlsPairNote() string {
+	return Catalog.Say("tlsPairNote", nil)
+}
+
+// TlsPairNote says "TLS encrypts each link separately. The proxy opens the request, then encrypts it again. The client sees the proxy’s…"
+// in the language of msgs.
+func (msgs Messages) TlsPairNote() string {
+	return Catalog.Format(msgs.locale, "tlsPairNote", nil)
+}
+
+// TlsDirect says "One TLS connection"
+// in the language the app shows.
+func TlsDirect() string {
+	return Catalog.Say("tlsDirect", nil)
+}
+
+// TlsDirect says "One TLS connection"
+// in the language of msgs.
+func (msgs Messages) TlsDirect() string {
+	return Catalog.Format(msgs.locale, "tlsDirect", nil)
+}
+
+// TlsDirectNote says "The editor and server negotiated TLS with each other. Only they can read the messages. The editor can show the handsh…"
+// in the language the app shows.
+func TlsDirectNote() string {
+	return Catalog.Say("tlsDirectNote", nil)
+}
+
+// TlsDirectNote says "The editor and server negotiated TLS with each other. Only they can read the messages. The editor can show the handsh…"
+// in the language of msgs.
+func (msgs Messages) TlsDirectNote() string {
+	return Catalog.Format(msgs.locale, "tlsDirectNote", nil)
+}
+
+// TlsPartial says "Only this TLS handshake was recorded. A local reply, for example, needs no connection to the server."
+// in the language the app shows.
+func TlsPartial() string {
+	return Catalog.Say("tlsPartial", nil)
+}
+
+// TlsPartial says "Only this TLS handshake was recorded. A local reply, for example, needs no connection to the server."
+// in the language of msgs.
+func (msgs Messages) TlsPartial() string {
+	return Catalog.Format(msgs.locale, "tlsPartial", nil)
+}
+
+// TlsClientLeg says "Client → Proxy"
+// in the language the app shows.
+func TlsClientLeg() string {
+	return Catalog.Say("tlsClientLeg", nil)
+}
+
+// TlsClientLeg says "Client → Proxy"
+// in the language of msgs.
+func (msgs Messages) TlsClientLeg() string {
+	return Catalog.Format(msgs.locale, "tlsClientLeg", nil)
+}
+
+// TlsServerLeg says "Proxy → Server"
+// in the language the app shows.
+func TlsServerLeg() string {
+	return Catalog.Say("tlsServerLeg", nil)
+}
+
+// TlsServerLeg says "Proxy → Server"
+// in the language of msgs.
+func (msgs Messages) TlsServerLeg() string {
+	return Catalog.Format(msgs.locale, "tlsServerLeg", nil)
+}
+
+// TlsDirectLeg says "Editor → Server"
+// in the language the app shows.
+func TlsDirectLeg() string {
+	return Catalog.Say("tlsDirectLeg", nil)
+}
+
+// TlsDirectLeg says "Editor → Server"
+// in the language of msgs.
+func (msgs Messages) TlsDirectLeg() string {
+	return Catalog.Format(msgs.locale, "tlsDirectLeg", nil)
+}
+
+// TlsCurrent says "The current version protects the handshake as well as the data."
+// in the language the app shows.
+func TlsCurrent() string {
+	return Catalog.Say("tlsCurrent", nil)
+}
+
+// TlsCurrent says "The current version protects the handshake as well as the data."
+// in the language of msgs.
+func (msgs Messages) TlsCurrent() string {
+	return Catalog.Format(msgs.locale, "tlsCurrent", nil)
+}
+
+// TlsOlder says "An older version still in use. Prefer TLS 1.3 when both sides support it."
+// in the language the app shows.
+func TlsOlder() string {
+	return Catalog.Say("tlsOlder", nil)
+}
+
+// TlsOlder says "An older version still in use. Prefer TLS 1.3 when both sides support it."
+// in the language of msgs.
+func (msgs Messages) TlsOlder() string {
+	return Catalog.Format(msgs.locale, "tlsOlder", nil)
+}
+
+// TlsObsolete says "Obsolete. Upgrade both ends to TLS 1.2 or later."
+// in the language the app shows.
+func TlsObsolete() string {
+	return Catalog.Say("tlsObsolete", nil)
+}
+
+// TlsObsolete says "Obsolete. Upgrade both ends to TLS 1.2 or later."
+// in the language of msgs.
+func (msgs Messages) TlsObsolete() string {
+	return Catalog.Format(msgs.locale, "tlsObsolete", nil)
+}
+
+// TlsSuite says "Cipher suite"
+// in the language the app shows.
+func TlsSuite() string {
+	return Catalog.Say("tlsSuite", nil)
+}
+
+// TlsSuite says "Cipher suite"
+// in the language of msgs.
+func (msgs Messages) TlsSuite() string {
+	return Catalog.Format(msgs.locale, "tlsSuite", nil)
+}
+
+// TlsCipherNote says "These algorithms encrypt the bytes and detect tampering."
+// in the language the app shows.
+func TlsCipherNote() string {
+	return Catalog.Say("tlsCipherNote", nil)
+}
+
+// TlsCipherNote says "These algorithms encrypt the bytes and detect tampering."
+// in the language of msgs.
+func (msgs Messages) TlsCipherNote() string {
+	return Catalog.Format(msgs.locale, "tlsCipherNote", nil)
+}
+
+// TlsWeak says "This suite has known weaknesses. Use modern TLS defaults."
+// in the language the app shows.
+func TlsWeak() string {
+	return Catalog.Say("tlsWeak", nil)
+}
+
+// TlsWeak says "This suite has known weaknesses. Use modern TLS defaults."
+// in the language of msgs.
+func (msgs Messages) TlsWeak() string {
+	return Catalog.Format(msgs.locale, "tlsWeak", nil)
+}
+
+// TlsName says "Server name (SNI)"
+// in the language the app shows.
+func TlsName() string {
+	return Catalog.Say("tlsName", nil)
+}
+
+// TlsName says "Server name (SNI)"
+// in the language of msgs.
+func (msgs Messages) TlsName() string {
+	return Catalog.Format(msgs.locale, "tlsName", nil)
+}
+
+// TlsNameNote says "The client asks for this site so a shared server can choose its certificate."
+// in the language the app shows.
+func TlsNameNote() string {
+	return Catalog.Say("tlsNameNote", nil)
+}
+
+// TlsNameNote says "The client asks for this site so a shared server can choose its certificate."
+// in the language of msgs.
+func (msgs Messages) TlsNameNote() string {
+	return Catalog.Format(msgs.locale, "tlsNameNote", nil)
+}
+
+// TlsNameAbsent says "No name sent. This is normal for an IP address."
+// in the language the app shows.
+func TlsNameAbsent() string {
+	return Catalog.Say("tlsNameAbsent", nil)
+}
+
+// TlsNameAbsent says "No name sent. This is normal for an IP address."
+// in the language of msgs.
+func (msgs Messages) TlsNameAbsent() string {
+	return Catalog.Format(msgs.locale, "tlsNameAbsent", nil)
+}
+
+// TlsAlpn says "ALPN selects the protocol to use inside TLS."
+// in the language the app shows.
+func TlsAlpn() string {
+	return Catalog.Say("tlsAlpn", nil)
+}
+
+// TlsAlpn says "ALPN selects the protocol to use inside TLS."
+// in the language of msgs.
+func (msgs Messages) TlsAlpn() string {
+	return Catalog.Format(msgs.locale, "tlsAlpn", nil)
+}
+
+// TlsAlpnAbsent says "No protocol selected during the handshake. Check the HTTP version on the message."
+// in the language the app shows.
+func TlsAlpnAbsent() string {
+	return Catalog.Say("tlsAlpnAbsent", nil)
+}
+
+// TlsAlpnAbsent says "No protocol selected during the handshake. Check the HTTP version on the message."
+// in the language of msgs.
+func (msgs Messages) TlsAlpnAbsent() string {
+	return Catalog.Format(msgs.locale, "tlsAlpnAbsent", nil)
+}
+
+// TlsChain says "Certificates sent, site first"
+// in the language the app shows.
+func TlsChain() string {
+	return Catalog.Say("tlsChain", nil)
+}
+
+// TlsChain says "Certificates sent, site first"
+// in the language of msgs.
+func (msgs Messages) TlsChain() string {
+	return Catalog.Format(msgs.locale, "tlsChain", nil)
+}
+
+// TlsIssuer says "Issued by {issuer} · expires {date} UTC"
+// in the language the app shows.
+func TlsIssuer(issuer string, date string) string {
+	return Catalog.Say("tlsIssuer", map[string]any{"issuer": issuer, "date": date})
+}
+
+// TlsIssuer says "Issued by {issuer} · expires {date} UTC"
+// in the language of msgs.
+func (msgs Messages) TlsIssuer(issuer string, date string) string {
+	return Catalog.Format(msgs.locale, "tlsIssuer", map[string]any{"issuer": issuer, "date": date})
+}
+
+// TlsExpired says "Already expired at the handshake. Renew the certificate."
+// in the language the app shows.
+func TlsExpired() string {
+	return Catalog.Say("tlsExpired", nil)
+}
+
+// TlsExpired says "Already expired at the handshake. Renew the certificate."
+// in the language of msgs.
+func (msgs Messages) TlsExpired() string {
+	return Catalog.Format(msgs.locale, "tlsExpired", nil)
+}
+
+// TlsFuture says "Not valid yet. Check the clock and start date."
+// in the language the app shows.
+func TlsFuture() string {
+	return Catalog.Say("tlsFuture", nil)
+}
+
+// TlsFuture says "Not valid yet. Check the clock and start date."
+// in the language of msgs.
+func (msgs Messages) TlsFuture() string {
+	return Catalog.Format(msgs.locale, "tlsFuture", nil)
+}
+
+// TlsSelf says "Self-signed. Trust requires a separate check of who owns this certificate."
+// in the language the app shows.
+func TlsSelf() string {
+	return Catalog.Say("tlsSelf", nil)
+}
+
+// TlsSelf says "Self-signed. Trust requires a separate check of who owns this certificate."
+// in the language of msgs.
+func (msgs Messages) TlsSelf() string {
+	return Catalog.Format(msgs.locale, "tlsSelf", nil)
+}
+
+// TlsTrimmed says "Only the first eight certificates are shown."
+// in the language the app shows.
+func TlsTrimmed() string {
+	return Catalog.Say("tlsTrimmed", nil)
+}
+
+// TlsTrimmed says "Only the first eight certificates are shown."
+// in the language of msgs.
+func (msgs Messages) TlsTrimmed() string {
+	return Catalog.Format(msgs.locale, "tlsTrimmed", nil)
+}
+
+// TlsVerified says "Verified: the name matched and the chain led to a trusted root."
+// in the language the app shows.
+func TlsVerified() string {
+	return Catalog.Say("tlsVerified", nil)
+}
+
+// TlsVerified says "Verified: the name matched and the chain led to a trusted root."
+// in the language of msgs.
+func (msgs Messages) TlsVerified() string {
+	return Catalog.Format(msgs.locale, "tlsVerified", nil)
+}
+
+// TlsSkipped says "Verification skipped. Encryption alone cannot tell you who answered."
+// in the language the app shows.
+func TlsSkipped() string {
+	return Catalog.Say("tlsSkipped", nil)
+}
+
+// TlsSkipped says "Verification skipped. Encryption alone cannot tell you who answered."
+// in the language of msgs.
+func (msgs Messages) TlsSkipped() string {
+	return Catalog.Format(msgs.locale, "tlsSkipped", nil)
+}
+
+// TlsExternal says "The proxy cannot tell which trust checks the client ran."
+// in the language the app shows.
+func TlsExternal() string {
+	return Catalog.Say("tlsExternal", nil)
+}
+
+// TlsExternal says "The proxy cannot tell which trust checks the client ran."
+// in the language of msgs.
+func (msgs Messages) TlsExternal() string {
+	return Catalog.Format(msgs.locale, "tlsExternal", nil)
+}
+
+// TlsMutual says "The server also requested a certificate from its client, and the client sent one."
+// in the language the app shows.
+func TlsMutual() string {
+	return Catalog.Say("tlsMutual", nil)
+}
+
+// TlsMutual says "The server also requested a certificate from its client, and the client sent one."
+// in the language of msgs.
+func (msgs Messages) TlsMutual() string {
+	return Catalog.Format(msgs.locale, "tlsMutual", nil)
+}
+
+// TunnelPlain says "TCP tunnel"
+// in the language the app shows.
+func TunnelPlain() string {
+	return Catalog.Say("tunnelPlain", nil)
+}
+
+// TunnelPlain says "TCP tunnel"
+// in the language of msgs.
+func (msgs Messages) TunnelPlain() string {
+	return Catalog.Format(msgs.locale, "tunnelPlain", nil)
+}
+
+// TunnelMissing says "No readable TLS opening message recorded. A tunnel can also carry other protocols."
+// in the language the app shows.
+func TunnelMissing() string {
+	return Catalog.Say("tunnelMissing", nil)
+}
+
+// TunnelMissing says "No readable TLS opening message recorded. A tunnel can also carry other protocols."
+// in the language of msgs.
+func (msgs Messages) TunnelMissing() string {
+	return Catalog.Format(msgs.locale, "tunnelMissing", nil)
+}
+
+// TunnelHello says "ClientHello · the client’s opening message"
+// in the language the app shows.
+func TunnelHello() string {
+	return Catalog.Say("tunnelHello", nil)
+}
+
+// TunnelHello says "ClientHello · the client’s opening message"
+// in the language of msgs.
+func (msgs Messages) TunnelHello() string {
+	return Catalog.Format(msgs.locale, "tunnelHello", nil)
+}
+
+// TunnelOffers says "Protocols offered (ALPN)"
+// in the language the app shows.
+func TunnelOffers() string {
+	return Catalog.Say("tunnelOffers", nil)
+}
+
+// TunnelOffers says "Protocols offered (ALPN)"
+// in the language of msgs.
+func (msgs Messages) TunnelOffers() string {
+	return Catalog.Format(msgs.locale, "tunnelOffers", nil)
+}
+
+// TunnelPrivate says "These are offers. The proxy forwards bytes without joining TLS, so it has no keys to read the HTTP messages or confir…"
+// in the language the app shows.
+func TunnelPrivate() string {
+	return Catalog.Say("tunnelPrivate", nil)
+}
+
+// TunnelPrivate says "These are offers. The proxy forwards bytes without joining TLS, so it has no keys to read the HTTP messages or confir…"
+// in the language of msgs.
+func (msgs Messages) TunnelPrivate() string {
+	return Catalog.Format(msgs.locale, "tunnelPrivate", nil)
+}
+
+// TunnelEch says "Encrypted ClientHello (ECH) extension present. The outer name may be a cover name. It cannot identify the private tar…"
+// in the language the app shows.
+func TunnelEch() string {
+	return Catalog.Say("tunnelEch", nil)
+}
+
+// TunnelEch says "Encrypted ClientHello (ECH) extension present. The outer name may be a cover name. It cannot identify the private tar…"
+// in the language of msgs.
+func (msgs Messages) TunnelEch() string {
+	return Catalog.Format(msgs.locale, "tunnelEch", nil)
+}
+
+// QuicTitle says "QUIC & HTTP/3"
+// in the language the app shows.
+func QuicTitle() string {
+	return Catalog.Say("quicTitle", nil)
+}
+
+// QuicTitle says "QUIC & HTTP/3"
+// in the language of msgs.
+func (msgs Messages) QuicTitle() string {
+	return Catalog.Format(msgs.locale, "quicTitle", nil)
+}
+
+// QuicOffer says "HTTP/3 advertised"
+// in the language the app shows.
+func QuicOffer() string {
+	return Catalog.Say("quicOffer", nil)
+}
+
+// QuicOffer says "HTTP/3 advertised"
+// in the language of msgs.
+func (msgs Messages) QuicOffer() string {
+	return Catalog.Format(msgs.locale, "quicOffer", nil)
+}
+
+// QuicOfferNote says "Alt-Svc offers h3 (HTTP/3) for another connection. It does not say the client switched."
+// in the language the app shows.
+func QuicOfferNote() string {
+	return Catalog.Say("quicOfferNote", nil)
+}
+
+// QuicOfferNote says "Alt-Svc offers h3 (HTTP/3) for another connection. It does not say the client switched."
+// in the language of msgs.
+func (msgs Messages) QuicOfferNote() string {
+	return Catalog.Format(msgs.locale, "quicOfferNote", nil)
+}
+
+// QuicLimit says "TCP only"
+// in the language the app shows.
+func QuicLimit() string {
+	return Catalog.Say("quicLimit", nil)
+}
+
+// QuicLimit says "TCP only"
+// in the language of msgs.
+func (msgs Messages) QuicLimit() string {
+	return Catalog.Format(msgs.locale, "quicLimit", nil)
+}
+
+// QuicTcp says "TCP delivers bytes in order and retries losses. This proxy accepts TCP only, including CONNECT tunnels."
+// in the language the app shows.
+func QuicTcp() string {
+	return Catalog.Say("quicTcp", nil)
+}
+
+// QuicTcp says "TCP delivers bytes in order and retries losses. This proxy accepts TCP only, including CONNECT tunnels."
+// in the language of msgs.
+func (msgs Messages) QuicTcp() string {
+	return Catalog.Format(msgs.locale, "quicTcp", nil)
+}
+
+// QuicUdp says "UDP sends separate packets without guaranteeing delivery or order. QUIC adds encryption and reliable streams over UDP…"
+// in the language the app shows.
+func QuicUdp() string {
+	return Catalog.Say("quicUdp", nil)
+}
+
+// QuicUdp says "UDP sends separate packets without guaranteeing delivery or order. QUIC adds encryption and reliable streams over UDP…"
+// in the language of msgs.
+func (msgs Messages) QuicUdp() string {
+	return Catalog.Format(msgs.locale, "quicUdp", nil)
+}
+
+// QuicMissing says "Why is my traffic missing?"
+// in the language the app shows.
+func QuicMissing() string {
+	return Catalog.Say("quicMissing", nil)
+}
+
+// QuicMissing says "Why is my traffic missing?"
+// in the language of msgs.
+func (msgs Messages) QuicMissing() string {
+	return Catalog.Format(msgs.locale, "quicMissing", nil)
+}
+
+// QuicProxy says "No row? The app may ignore the system proxy. Set its HTTP proxy explicitly and reconnect."
+// in the language the app shows.
+func QuicProxy() string {
+	return Catalog.Say("quicProxy", nil)
+}
+
+// QuicProxy says "No row? The app may ignore the system proxy. Set its HTTP proxy explicitly and reconnect."
+// in the language of msgs.
+func (msgs Messages) QuicProxy() string {
+	return Catalog.Format(msgs.locale, "quicProxy", nil)
+}
+
+// QuicRetry says "If the app supports HTTP/3, try HTTP/2 or HTTP/1.1 for one request and compare."
+// in the language the app shows.
+func QuicRetry() string {
+	return Catalog.Say("quicRetry", nil)
+}
+
+// QuicRetry says "If the app supports HTTP/3, try HTTP/2 or HTTP/1.1 for one request and compare."
+// in the language of msgs.
+func (msgs Messages) QuicRetry() string {
+	return Catalog.Format(msgs.locale, "quicRetry", nil)
+}
+
+// QuicTrust says "TLS rejected? Some apps keep their own trusted certificates. Add the proxy’s root there for testing."
+// in the language the app shows.
+func QuicTrust() string {
+	return Catalog.Say("quicTrust", nil)
+}
+
+// QuicTrust says "TLS rejected? Some apps keep their own trusted certificates. Add the proxy’s root there for testing."
+// in the language of msgs.
+func (msgs Messages) QuicTrust() string {
+	return Catalog.Format(msgs.locale, "quicTrust", nil)
+}
+
+// QuicPin says "A pinned app expects a specific certificate or key. Use a test build configured for inspection, or leave the host tun…"
+// in the language the app shows.
+func QuicPin() string {
+	return Catalog.Say("quicPin", nil)
+}
+
+// QuicPin says "A pinned app expects a specific certificate or key. Use a test build configured for inspection, or leave the host tun…"
+// in the language of msgs.
+func (msgs Messages) QuicPin() string {
+	return Catalog.Format(msgs.locale, "quicPin", nil)
+}
+
+// QuicDiagnose says "Open Manage → Diagnostics and check Actual traffic for the same host and port."
+// in the language the app shows.
+func QuicDiagnose() string {
+	return Catalog.Say("quicDiagnose", nil)
+}
+
+// QuicDiagnose says "Open Manage → Diagnostics and check Actual traffic for the same host and port."
+// in the language of msgs.
+func (msgs Messages) QuicDiagnose() string {
+	return Catalog.Format(msgs.locale, "quicDiagnose", nil)
+}
+
 // TrafficGroup says "Group by"
 // in the language the app shows.
 func TrafficGroup() string {
@@ -9418,13 +9982,13 @@ func (msgs Messages) EncryptedNotIndividual() string {
 	return Catalog.Format(msgs.locale, "encryptedNotIndividual", nil)
 }
 
-// EncryptedTunnelOnly says "#{id, number, ::group-off} · encrypted tunnel only; no decrypted request yet"
+// EncryptedTunnelOnly says "#{id, number, ::group-off} · TCP tunnel only; no decrypted request yet"
 // in the language the app shows.
 func EncryptedTunnelOnly(id int) string {
 	return Catalog.Say("encryptedTunnelOnly", map[string]any{"id": id})
 }
 
-// EncryptedTunnelOnly says "#{id, number, ::group-off} · encrypted tunnel only; no decrypted request yet"
+// EncryptedTunnelOnly says "#{id, number, ::group-off} · TCP tunnel only; no decrypted request yet"
 // in the language of msgs.
 func (msgs Messages) EncryptedTunnelOnly(id int) string {
 	return Catalog.Format(msgs.locale, "encryptedTunnelOnly", map[string]any{"id": id})

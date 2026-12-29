@@ -218,6 +218,7 @@ func TestSessionRoundTrip(t *testing.T) {
 			{Name: "Receive", StartNS: 13_500_000, DurationNS: 7_000_000, Incomplete: true},
 		}},
 	}}
+	flows[0].conn.security = &capture.TLSEvidence{Server: &capture.TLSLeg{ALPN: "h2", Chain: []capture.TLSCertificate{{Issuer: "test CA"}}}}
 	frames := map[int][]frame{7: {
 		{direction: "out", kind: "text", data: "hi"},
 		{direction: "in", kind: "text", data: "hello"},
@@ -245,6 +246,9 @@ func TestSessionRoundTrip(t *testing.T) {
 	}
 	if got[0].conn.log != flows[0].conn.log || got[0].conn.error != "certificate rejected" || got[0].conn.errorStage != "TLS client" {
 		t.Fatalf("connection diagnosis lost: %+v", got[0].conn)
+	}
+	if !reflect.DeepEqual(got[0].conn.security, flows[0].conn.security) {
+		t.Fatal("TLS handshake summary lost")
 	}
 	if !reflect.DeepEqual(got[0].timing, flows[0].timing) || got[0].wait != 13 || got[0].download != 7 {
 		t.Fatalf("timing precision or state lost: %+v", got[0].timing)

@@ -2084,6 +2084,8 @@ func (a *app) drain() {
 			dns:         f.DNSMapped,
 			hostProfile: f.HostProfile,
 			conn: conn{
+				security:   f.Conn.Security,
+				tunnel:     f.Conn.Tunnel,
 				proto:      f.Conn.Proto,
 				client:     f.Conn.Client,
 				proxy:      f.Conn.Proxy,

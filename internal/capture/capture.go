@@ -1780,24 +1780,29 @@ type replayOrigin struct {
 type replayExchange struct {
 	mu       sync.Mutex
 	transfer []string
+	tls      *TLSEvidence
 }
 
-func (e *replayExchange) setTransfer(encodings []string) {
-	if e == nil {
-		return
-	}
+func (e *replayExchange) record(encodings []string, evidence *TLSEvidence) {
 	e.mu.Lock()
 	e.transfer = slices.Clone(encodings)
+	e.tls = evidence
 	e.mu.Unlock()
 }
 
-func (e *replayExchange) transferEncoding() []string {
-	if e == nil {
-		return nil
-	}
+func (e *replayExchange) response(resp *http.Response) ([]string, *TLSEvidence) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	return slices.Clone(e.transfer)
+	evidence := e.tls
+	if resp.TLS != nil {
+		leg := tlsLeg(resp.TLS, false)
+		if evidence != nil && evidence.Client != nil {
+			evidence = &TLSEvidence{Client: leg, Server: evidence.Server}
+		} else {
+			evidence = &TLSEvidence{Direct: leg}
+		}
+	}
+	return slices.Clone(e.transfer), evidence
 }
 
 // ReplayWithCookies uses the request workspace's cookie jar, including across
@@ -2327,11 +2332,12 @@ func (s *Server) replay(ctx context.Context, f Flow, jar http.CookieJar, policy 
 	if f.RequestBodySource != nil {
 		requestBody, requestSize, summary = f.RequestBodySource.Summary(), int(f.RequestBodySource.Len()), true
 	}
-	transfer := exchange.transferEncoding()
+	transfer, evidence := exchange.response(resp)
 	if len(transfer) == 0 {
 		transfer = resp.TransferEncoding
 	}
 	return Flow{
+		Conn:   ConnInfo{Security: evidence},
 		Method: req.Method, URL: rawURL, Status: resp.StatusCode,
 		Redirects:     RedirectTrace(resp),
 		RequestHeader: req.Header.Clone(), RequestBody: requestBody,
@@ -2396,6 +2402,10 @@ func (a *addon) Requestheaders(f *proxy.Flow) {
 		source := a.server.replayClients[f.ConnContext.ClientConn.Conn.RemoteAddr().String()]
 		a.server.mu.Unlock()
 		if source != (replayOrigin{}) {
+			// A redirect may move between intercepted, local and blind targets.
+			if source.exchange != nil {
+				source.exchange.record(nil, a.server.tlsEvidence(f))
+			}
 			// Keep the link on the exchange even if its socket closes before
 			// capture finishes. No correlation header reaches the upstream.
 			*raw = *raw.WithContext(context.WithValue(raw.Context(), replaySourceKey{}, source))
@@ -2465,7 +2475,7 @@ func (a *addon) Responseheaders(f *proxy.Flow) {
 	if f.Response != nil && f.Request != nil {
 		if raw := f.Request.Raw(); raw != nil {
 			if origin, _ := raw.Context().Value(replaySourceKey{}).(replayOrigin); origin.exchange != nil {
-				origin.exchange.setTransfer(f.Response.TransferEncoding())
+				origin.exchange.record(f.Response.TransferEncoding(), a.server.tlsEvidence(f))
 			}
 		}
 	}
@@ -3267,6 +3277,8 @@ type clientLookup struct {
 
 type clientIdentity struct {
 	client       *proxy.ClientConn
+	tls          *TLSEvidence
+	upstream     *tls.ConnectionState // what tls summarizes; a WebSocket dials again
 	process      procinfo.Process
 	ready        chan struct{}
 	disconnected bool
@@ -3867,6 +3879,10 @@ func (s *Server) publishFlow(f *proxy.Flow, kind string, frames []Frame, status 
 		ProcessPath:         client.Path,
 		Conn:                s.connInfo(f, start),
 	}
+	if kind == "connect" && f.Error == nil {
+		flow.Conn.Tunnel = &Tunnel{}
+		f.ObserveTunnel = flow.Conn.Tunnel.observer(s.noteStateChanged)
+	}
 	flow.DNSMapped, flow.HostProfile = s.dnsMapped(f)
 	if raw := f.Request.Raw(); raw != nil {
 		origin, _ := raw.Context().Value(replaySourceKey{}).(replayOrigin)
@@ -3928,6 +3944,9 @@ func (s *Server) sendFrame(ev FrameEvent) bool {
 // ConnInfo is the connection an exchange ran over, as the detail pane shows
 // it: who talked to the proxy, where the proxy dialled, and what it negotiated.
 type ConnInfo struct {
+	Security *TLSEvidence `json:",omitempty"`
+	Tunnel   *Tunnel      `json:"-"`
+
 	Proto     string // HTTP version the client spoke, such as HTTP/2.0
 	Client    string // the client end of the connection to the proxy
 	Proxy     string // the proxy end of that connection
@@ -3953,7 +3972,7 @@ type ConnInfo struct {
 
 // connInfo reads the connection an exchange ran over.
 func (s *Server) connInfo(f *proxy.Flow, start time.Time) ConnInfo {
-	var ci ConnInfo
+	ci := ConnInfo{Security: s.tlsEvidence(f)}
 	var log strings.Builder
 	if f.Request != nil {
 		ci.Proto = f.Request.Proto

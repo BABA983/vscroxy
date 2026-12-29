@@ -24,6 +24,7 @@ type ClientConn struct {
 	Id                 uuid.UUID
 	Conn               net.Conn
 	Tls                bool
+	TLSState           *tls.ConnectionState `json:"-"`
 	NegotiatedProtocol string
 	UpstreamCert       bool // Connect to upstream server to look up certificate details. Default: True
 	clientHello        *tls.ClientHelloInfo

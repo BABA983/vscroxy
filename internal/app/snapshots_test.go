@@ -810,7 +810,7 @@ func snapshotStates(t *testing.T) []snapshot {
 		}, want: "No matching requests"},
 		{name: "capture-multiple", setup: func(a *app) { a.chosen.Add(2) }, want: "2 selected"},
 		{name: "capture-diff-pool", setup: func(a *app) { a.chosen.Add(1); a.chosen.Add(2) }, act: click("Diff pool"), want: "Remove from pool"},
-		{name: "capture-connect", setup: func(a *app) { a.flows[0].kind, a.flows[0].method = "connect", "CONNECT" }, want: "Encrypted, not decrypted — not individual requests"},
+		{name: "capture-connect", setup: func(a *app) { a.flows[0].kind, a.flows[0].method = "connect", "CONNECT" }, want: "TCP tunnel"},
 		{name: "capture-proxy-unavailable", setup: func(a *app) { a.errText = "listen tcp 127.0.0.1:7890: bind: address already in use" }, want: "Local requests remain available"},
 		{name: "capture-connect-failed", setup: func(a *app) {
 			a.flows[0].kind, a.flows[0].method = "connect", "CONNECT"

@@ -50,6 +50,13 @@ func exchangeTopics(r *capture.Flow, method, target string, req http.Header) []*
 	}
 	res := r.ResponseHeader
 	add(lucide.Cable(), locales.ReuseTitle(), inspect.Connections(r.Conn, r.ResponseProto, r.Timing, req, res))
+	if e := r.Conn.Security; e != nil && (e.Client != nil || e.Server != nil || e.Direct != nil) {
+		cards = append(cards, tlsInsight(e))
+	}
+	if topic := inspect.QUIC(r.ResponseProto, res); topic.Summary != "" {
+		add(lucide.Network(), locales.QuicTitle(), topic)
+		cards[len(cards)-1].key = "quic"
+	}
 	add(lucide.Ruler(), locales.RangeTitle(), inspect.ByteRanges(method, r.Status, req, res))
 	add(lucide.PanelsTopLeft(), locales.BrowserPolicies(), inspect.BrowserPolicies(target, res))
 	add(lucide.GitCompare(), locales.ConditionTitle(), inspect.Preconditions(method, r.Status, req, res))

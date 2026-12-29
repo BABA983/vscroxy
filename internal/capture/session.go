@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptrace"
 	"net/url"
 	"strings"
 	"sync"
@@ -61,7 +62,14 @@ func (rs *ReplaySession) RoundTrip(req *http.Request) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
-	resp, err := ConnectByURL{transport}.RoundTrip(req)
+	var exchange *replayExchange
+	trace := &httptrace.ClientTrace{GotConn: func(info httptrace.GotConnInfo) {
+		addr := info.Conn.LocalAddr().String()
+		rs.server.mu.Lock()
+		exchange = rs.server.replayClients[addr].exchange
+		rs.server.mu.Unlock()
+	}}
+	resp, err := ConnectByURL{transport}.RoundTrip(req.WithContext(httptrace.WithClientTrace(req.Context(), trace)))
 	if err != nil {
 		return nil, err
 	}
@@ -73,7 +81,27 @@ func (rs *ReplaySession) RoundTrip(req *http.Request) (*http.Response, error) {
 		}
 		return nil, proxyResponseError(req.URL.Host, resp, body)
 	}
+	if exchange != nil {
+		_, evidence := exchange.response(resp)
+		resp.Request = req.WithContext(context.WithValue(req.Context(), responseTLSKey{}, evidence))
+	}
 	return resp, nil
+}
+
+type responseTLSKey struct{}
+
+// ResponseTLS returns the TLS observed on the final session response, or the
+// editor's own handshake when it sent directly over a local socket.
+func ResponseTLS(resp *http.Response) *TLSEvidence {
+	if resp.Request != nil {
+		if e, ok := resp.Request.Context().Value(responseTLSKey{}).(*TLSEvidence); ok {
+			return e
+		}
+	}
+	if resp.TLS == nil {
+		return nil
+	}
+	return &TLSEvidence{Direct: tlsLeg(resp.TLS, false)}
 }
 
 // transport returns the connection to one origin, dialing it on first use.
@@ -145,9 +173,6 @@ func (rs *ReplaySession) dial(ctx context.Context, network, addr string) (net.Co
 	}
 	f := rs.flow
 	suppressed := rs.suppressed
-	if f.ID == 0 && f.DebugRun == "" && !suppressed {
-		return conn, nil
-	}
 	rs.mu.Lock()
 	if rs.closed {
 		rs.mu.Unlock()
@@ -165,7 +190,7 @@ func (rs *ReplaySession) dial(ctx context.Context, network, addr string) (net.Co
 	default:
 	}
 	local := conn.LocalAddr().String()
-	s.replayClients[local] = replayOrigin{source: f.ID, run: f.DebugRun, withoutRecording: suppressed}
+	s.replayClients[local] = replayOrigin{source: f.ID, run: f.DebugRun, withoutRecording: suppressed, exchange: &replayExchange{}}
 	rs.addresses = append(rs.addresses, local)
 	s.mu.Unlock()
 	rs.mu.Unlock()

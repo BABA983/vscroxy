@@ -25,7 +25,7 @@ func (a *app) insightPage(width float32, cards []*insight, req, res http.Header,
 	}
 	var initial *insight
 	for _, card := range cards {
-		if card.title == jump.topic {
+		if card.title == jump.topic || card.key != "" && card.key == jump.topic {
 			initial = card
 			break
 		}

@@ -477,6 +477,9 @@ func TestSOCKS5HTTPSDecryptAndPassthrough(t *testing.T) {
 		if f.Kind != "connect" || f.Method != "CONNECT" || f.Host != net.JoinHostPort("localhost", strconv.Itoa(port)) {
 			t.Fatalf("tunnel flow %+v", f)
 		}
+		if h := f.Conn.Tunnel.Hello(); h == nil || h.Name != "example.com" {
+			t.Fatal("expected the TLS name, not the SOCKS destination")
+		}
 		select {
 		case extra := <-s.Flows():
 			t.Fatalf("a bypassed TLS tunnel produced an inner flow: %+v", extra)

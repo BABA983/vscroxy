@@ -76,6 +76,7 @@ func socketSend(ctx context.Context, f capture.Flow, policy capture.TransferPoli
 		requestBody, requestSize = f.RequestBodySource.Summary(), int(f.RequestBodySource.Len())
 	}
 	return capture.Flow{
+		Conn:   capture.ConnInfo{Security: capture.ResponseTLS(resp)},
 		Method: req.Method, URL: rawURL, Status: resp.StatusCode,
 		Redirects:     capture.RedirectTrace(resp),
 		RequestHeader: req.Header.Clone(), RequestBody: strings.Clone(requestBody),

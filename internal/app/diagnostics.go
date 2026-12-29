@@ -320,6 +320,9 @@ func (a *app) trafficCheck(target *url.URL, https bool) diagnosticCheck {
 		check.report = fmt.Sprintf("#%d · %s · %d", f.id, f.method, f.status)
 		inspect(f)
 	}
+	if latest == nil || latest.kind == "connect" || latest.conn.errorStage == "TLS client" {
+		check.detail = append(check.detail, locales.QuicMissing(), locales.QuicTcp(), locales.QuicUdp(), locales.QuicProxy(), locales.QuicRetry(), locales.QuicTrust(), locales.QuicPin())
+	}
 	if matched > 1 {
 		check.detail = append(check.detail, locales.DiagLiveRecords(matched))
 	}
@@ -534,7 +537,6 @@ func (a *app) diagnosticRow(i int, check diagnosticCheck, primary, expanded bool
 				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(uikit.SpaceM)).Children(func() {
 					if check.failure != nil {
 						a.explainFailure(*check.failure)
-						return
 					}
 					for _, line := range check.detail {
 						uikit.Body(line)

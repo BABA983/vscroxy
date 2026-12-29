@@ -397,6 +397,7 @@ func (a *app) connectPanel(f flow) {
 		side    bool
 		short   bool
 		decrypt bool
+		hello   *capture.Hello
 	}
 	shape := derive(func() panelShape {
 		sz := size.Get()
@@ -404,6 +405,7 @@ func (a *app) connectPanel(f flow) {
 			side:    !a.workbench.sideBySide && sz.Width >= 1100 && (len(f.reqHeader) > 0 || f.reqHeaders != ""),
 			short:   sz.Height <= 760,
 			decrypt: domainEnabled(),
+			hello:   f.conn.hello(),
 		}
 	})
 
@@ -421,13 +423,19 @@ func (a *app) connectPanel(f flow) {
 				// One line says what this row is, and the button beside it
 				// is the way out: everything else about why the tunnel is
 				// closed lives in the Connection tab.
-				title := locales.EncryptedNotDecrypted()
+				title := locales.TunnelPlain()
+				label := title
+				if shape.hello != nil {
+					title = locales.EncryptedNotDecrypted()
+					label = locales.EncryptedNotIndividual()
+				}
 				if failed {
 					title = e.title
+					label = title
 				}
 				ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 					ui.Icon(lockIcon).Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.TextColor(style.Palette.Text))
-					uikit.Heading(title).Label(locales.EncryptedNotIndividual()).Style(style.Grow(1), style.SingleLine(true))
+					uikit.Heading(title).Label(label).Style(style.Grow(1), style.SingleLine(true))
 				})
 				if failed {
 					uikit.Hint(e.summary)
@@ -508,6 +516,23 @@ func (a *app) connectPanel(f flow) {
 					// offer: a tunnel pane that offered it too would say
 					// the same thing in a second place.
 				})
+				if !failed {
+					ui.Divider()
+					if h := shape.hello; h != nil {
+						uikit.BodyStrong(locales.TunnelHello())
+						if h.ECH {
+							uikit.Small(locales.TunnelEch()).Style(style.TextColor(uikit.P.Warning))
+						}
+						uikit.Small(locales.TlsName() + ": " + cmp.Or(h.Name, locales.None())).Selectable()
+						uikit.Small(locales.TunnelOffers() + ": " + cmp.Or(h.Protocols, locales.None())).Selectable()
+						uikit.Hint(locales.TunnelPrivate())
+					} else {
+						uikit.Hint(locales.TunnelMissing())
+					}
+					uikit.BodyStrong(locales.QuicMissing())
+					uikit.Hint(locales.QuicTcp() + " " + locales.QuicUdp())
+					uikit.Hint(locales.QuicDiagnose())
+				}
 			})
 		})
 	}

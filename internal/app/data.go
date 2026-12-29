@@ -100,6 +100,9 @@ func (f flow) wireSize() int {
 
 // conn is what an exchange ran over, as the connection panel shows it.
 type conn struct {
+	security   *capture.TLSEvidence
+	tunnel     *capture.Tunnel
+	savedHello *capture.Hello
 	proto      string
 	client     string
 	proxy      string
@@ -119,6 +122,8 @@ type conn struct {
 	error      string
 	errorStage string
 }
+
+func (cn conn) hello() *capture.Hello { return cmp.Or(cn.savedHello, cn.tunnel.Hello()) }
 
 // connectionExplanation interprets the recorded stage, not error-message
 // substrings. Causes are possibilities, never a diagnosis of the remote host.

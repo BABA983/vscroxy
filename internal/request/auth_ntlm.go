@@ -131,6 +131,7 @@ func ntlmSend(ctx context.Context, srv *capture.Server, flow capture.Flow, req *
 		requestBody, requestSize = req.Stream.Summary(), int(req.Stream.Len())
 	}
 	return capture.Flow{
+		Conn:   capture.ConnInfo{Security: capture.ResponseTLS(res)},
 		Method: req.Method, URL: req.URL, Status: res.StatusCode,
 		Redirects:     capture.RedirectTrace(res),
 		RequestHeader: requestHeader, RequestBody: requestBody,

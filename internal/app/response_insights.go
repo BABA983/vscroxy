@@ -16,6 +16,7 @@ import (
 )
 
 type insight struct {
+	key                   string
 	icon                  *ui.SVG
 	title, summary, badge string
 	ink                   s.Color

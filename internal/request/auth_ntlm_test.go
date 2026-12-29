@@ -254,6 +254,9 @@ func TestNTLMHTTPS(t *testing.T) {
 			if auth.Connections() != 1 || len(auth.Requests()) != 3 {
 				t.Errorf("connections=%d requests=%+v, want one connection with three steps", auth.Connections(), auth.Requests())
 			}
+			if e := out.Response.Conn.Security; e == nil || (e.Client != nil) != decrypt || (e.Server != nil) != decrypt || (e.Direct != nil) == decrypt {
+				t.Fatal("wrong TLS path for final NTLM response")
+			}
 		})
 	}
 }

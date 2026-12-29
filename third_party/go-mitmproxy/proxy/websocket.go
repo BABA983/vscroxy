@@ -3,6 +3,7 @@ package proxy
 import (
 	"bufio"
 	"context"
+	"crypto/tls"
 	"fmt"
 	"io"
 	"net"
@@ -466,6 +467,10 @@ func (h *webSocketHandler) handleUpgrade(res http.ResponseWriter, req *http.Requ
 		return err
 	}
 	defer serverWS.Close()
+	if conn, ok := serverWS.NetConn().(*tls.Conn); ok {
+		state := conn.ConnectionState()
+		serverConn.tlsState = &state
+	}
 	if selected := serverWS.Subprotocol(); selected != "" && !slices.Contains(dialer.Subprotocols, selected) {
 		return fmt.Errorf("upstream selected an unoffered WebSocket subprotocol")
 	}

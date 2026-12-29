@@ -10,6 +10,16 @@ The source patches are in `proxy/websocket.go`, `proxy/addon.go`, `proxy/sse.go`
 `internal/helper/proxy.go` and `internal/helper/tls.go`; `proxy/socks.go` and
 `proxy/upstream_auth.go` are new. Everything else is upstream.
 
+## TLS insights
+
+`serveConn` exposes the completed client TLS state (including the actual local
+certificate). Rewritten flows expose the separate response's TLS state instead
+of the original target's. Neither field is serialized. For blind CONNECT and
+SOCKS tunnels, `tunnelClient.Read` lets capture observe the start of normal
+client reads until it declines more bytes. No extra read, timeout or write is
+introduced. CONNECT keeps the hijacked HTTP reader so bytes sent together
+with the headers reach the origin too. The opposite direction runs independently.
+
 ## TLS key log reset
 
 `internal/helper/tls.go` keeps the key-log writer behind a mutex instead of a

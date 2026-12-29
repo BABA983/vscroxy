@@ -47,6 +47,21 @@ func (f *flow) retained() int64 {
 		f.conn.error, f.conn.errorStage,
 	)
 	n += headerMapBytes(f.reqHeader) + headerMapBytes(f.respHeader)
+	if e := f.conn.security; e != nil {
+		n += int64(unsafe.Sizeof(*e))
+		for _, leg := range []*capture.TLSLeg{e.Client, e.Server, e.Direct} {
+			if leg == nil {
+				continue
+			}
+			n += int64(unsafe.Sizeof(*leg)) + textBytes(leg.Name, leg.Version, leg.Cipher, leg.ALPN)
+			for _, cert := range leg.Chain {
+				n += int64(unsafe.Sizeof(cert)) + textBytes(cert.Subject, cert.Issuer, cert.Until)
+			}
+		}
+	}
+	if h := f.conn.hello(); h != nil {
+		n += int64(unsafe.Sizeof(*h)) + textBytes(h.Name, h.Protocols)
+	}
 	n += headerMapBytes(f.reqTrailer) + headerMapBytes(f.resTrailer)
 	n += fieldRowsBytes(f.form)
 	n += actionStringsBytes(f.actions)

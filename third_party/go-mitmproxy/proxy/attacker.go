@@ -221,7 +221,9 @@ func (a *attacker) close() error {
 }
 
 func (a *attacker) serveConn(clientTlsConn *tls.Conn, connCtx *ConnContext) {
-	connCtx.ClientConn.NegotiatedProtocol = clientTlsConn.ConnectionState().NegotiatedProtocol
+	state := clientTlsConn.ConnectionState()
+	connCtx.ClientConn.TLSState = &state
+	connCtx.ClientConn.NegotiatedProtocol = state.NegotiatedProtocol
 
 	serverConn := connCtx.ServerConnection()
 	if connCtx.ClientConn.NegotiatedProtocol == "h2" && serverConn != nil {
@@ -1308,6 +1310,9 @@ func (a *attacker) attack(res http.ResponseWriter, req *http.Request) {
 
 	defer proxyRes.Body.Close()
 
+	if f.UseSeparateClient {
+		f.SeparateTLS = proxyRes.TLS
+	}
 	f.Response = &Response{
 		StatusCode: proxyRes.StatusCode,
 		Header:     proxyRes.Header,

@@ -161,7 +161,7 @@ func (e *entry) serveSOCKSTunnel(cconn *wrapClientConn, req *http.Request) {
 			_ = cconn.Close()
 			return
 		}
-		transfer(log.WithField("in", "Proxy.SOCKS.transfer"), conn, cconn)
+		transfer(log.WithField("in", "Proxy.SOCKS.transfer"), conn, &tunnelClient{cconn, cconn, f.ObserveTunnel})
 		_ = conn.Close()
 		_ = cconn.Close()
 		return

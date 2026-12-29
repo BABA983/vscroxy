@@ -1918,6 +1918,7 @@ func TestHTTPSSetupExplainsTunnelsAndEnablesOnlyTheSelectedDomain(t *testing.T) 
 	a := workspaceApp()
 	a.srv, a.caPath, a.sslPath = srv, filepath.Join(dir, "vscroxy-ca-cert.pem"), filepath.Join(dir, "ssl.json")
 	a.flows = []flow{{id: 1, method: "CONNECT", scheme: "https", host: "dc.example.cn:18443", url: "https://dc.example.cn:18443", kind: "connect", status: 200}}
+	a.flows[0].conn.savedHello = &capture.Hello{Name: "dc.example.cn"}
 	a.applyFilter()
 	tt := newTester(t, a.view, 1280, 800)
 	click := func(label string) {
@@ -2008,6 +2009,7 @@ func TestHTTPSAppRuleCanBeScopedEditedAndCancelled(t *testing.T) {
 		{id: 1, method: "CONNECT", scheme: "https", host: "one.test:8443", kind: "connect", status: 200, process: "client", processPath: path},
 		{id: 2, method: "CONNECT", scheme: "https", host: "two.test:443", kind: "connect", status: 200, process: "client"},
 	}
+	a.flows[0].conn.savedHello = &capture.Hello{Name: "one.test"}
 	a.applyFilter()
 	tt := newTester(t, a.view, 960, 600)
 	click := func(label string) {
@@ -9316,6 +9318,7 @@ func tunnelApp() *app {
 		process: "Safari", processPath: "/Applications/Safari.app/Contents/MacOS/Safari",
 		conn: conn{proto: "HTTP/1.1", client: "Safari", remote: "140.82.121.6", log: "CONNECT api.github.com:443\n  tunnel established"},
 	}}
+	a.flows[0].conn.savedHello = &capture.Hello{Name: "api.github.com", Protocols: "h2, http/1.1"}
 	a.recount()
 	a.applyFilter()
 	return a

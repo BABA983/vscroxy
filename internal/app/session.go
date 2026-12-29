@@ -458,6 +458,10 @@ type sessionFlow struct {
 	At              time.Time         `json:"at"`
 	Kind            string            `json:"kind,omitempty"`
 	StreamEnd       capture.StreamEnd `json:"streamEnd,omitzero"`
+
+	Security *capture.TLSEvidence `json:"security,omitempty"`
+	Hello    *capture.Hello       `json:"hello,omitempty"`
+
 	// Color, Note and Strike are what a person marked the flow with.
 	Color  string `json:"color,omitempty"`
 	Note   string `json:"note,omitempty"`
@@ -527,6 +531,7 @@ func sessionFromContext(ctx context.Context, flows []flow, frames map[int][]fram
 			ReqTrailer: f.reqTrailer.Clone(), ResTrailer: f.resTrailer.Clone(),
 			ReqProto: f.conn.proto, ResProto: f.resProto,
 			ConnectionLog: f.conn.log, ConnectionError: f.conn.error, ConnectionStage: f.conn.errorStage,
+			Security: f.conn.security, Hello: f.conn.hello(),
 			Remote: f.conn.remote, HostsMapped: f.dns, HostProfile: f.hostProfile,
 			At: f.at, Kind: f.kind, Color: f.color, Note: f.note, Strike: f.strike,
 			StreamEnd: f.streamEnd,

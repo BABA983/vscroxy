@@ -1,6 +1,7 @@
 package proxy
 
 import (
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"io"
@@ -175,10 +176,13 @@ type Flow struct {
 	// https://docs.mitmproxy.org/stable/overview-features/#streaming
 	// 如果为 true，则不缓冲 Request.Body 和 Response.Body，且不进入之后的 Addon.Request 和 Addon.Response
 	Stream            bool
-	BufferResponse    bool // A response editor needs the whole body even without a length.
-	UseSeparateClient bool // use separate http client to send http request
-	StartTime         time.Time
-	done              chan struct{}
+	BufferResponse    bool                 // A response editor needs the whole body even without a length.
+	UseSeparateClient bool                 // use separate http client to send http request
+	SeparateTLS       *tls.ConnectionState `json:"-"`
+	// ObserveTunnel sees ordinary client reads until it returns false. It must not modify or retain the bytes.
+	ObserveTunnel func([]byte) bool `json:"-"`
+	StartTime     time.Time
+	done          chan struct{}
 }
 
 func newFlow() *Flow {

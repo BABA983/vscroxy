@@ -156,6 +156,9 @@ func TestCapturedUpstreamCustomRootsVerify(t *testing.T) {
 	if got.Status != 200 || got.ResponseBody != "verified" {
 		t.Fatalf("verified custom root: %d %q", got.Status, got.ResponseBody)
 	}
+	if e := got.Conn.Security; e == nil || e.Client == nil || !e.Client.Verified || e.Server == nil || !e.Server.Verified || !e.Server.ClientCertificate || e.Client.ClientCertificate {
+		t.Fatal("expected two verified legs with a client certificate only on the upstream leg")
+	}
 
 	// A request that turns verification off does not weaken the proxy: the
 	// decrypted upstream is verified by default, so the private certificate
