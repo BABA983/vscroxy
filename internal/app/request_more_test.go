@@ -2,6 +2,7 @@ package app
 
 import (
 	"testing"
+	"time"
 
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
@@ -15,14 +16,14 @@ func TestMoreTracksHiddenRequestConfiguration(t *testing.T) {
 	d.settings.HTTPVersion = "2"
 	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
-	checkTip := func(want string) {
+	checkDescription := func(want string) {
 		t.Helper()
 		button, ok := tt.AccessNamed(locales.RequestPaneOptions())
 		if !ok || button.Description != want {
 			t.Fatalf("More description = %q, want %q", button.Description, want)
 		}
 	}
-	checkTip(locales.RequestTabsWithContent("Scripts, Settings"))
+	checkDescription(locales.RequestTabsWithContent("Scripts, Settings"))
 	if err := tt.Click(locales.RequestPaneOptions()); err != nil {
 		t.Fatal(err)
 	}
@@ -36,10 +37,20 @@ func TestMoreTracksHiddenRequestConfiguration(t *testing.T) {
 	if d.composeTab != composeTabScripts {
 		t.Fatal("More did not select Scripts")
 	}
-	checkTip(locales.RequestTabsWithContent("Settings"))
+	checkDescription(locales.RequestTabsWithContent("Settings"))
 	d.settings.HTTPVersion = ""
 	step(tt)
-	checkTip(locales.RequestPaneOptions())
+	// MyGo omits a description that repeats the accessible name, but
+	// the pointer still gets the ordinary tooltip.
+	checkDescription("")
+	if err := tt.Hover(locales.More()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(time.Second)
+	tt.Frame()
+	if !tt.HasText(locales.RequestPaneOptions()) {
+		t.Fatal("More lost its default tooltip")
+	}
 }
 
 // More is a word in the pane's header row, and its whole row height takes

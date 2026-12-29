@@ -25,12 +25,13 @@ func markdownOptions(a *app, opts *markdown.Options) *markdown.Options {
 	// changes, so a heading link in the text moves the page.
 	anchor := ui.NewSignal("")
 	opts.Anchor = anchor.Get
-	opts.OnLink = func(dest string) {
+	opts.OnLink = func(dest string) bool {
 		if after, ok := strings.CutPrefix(dest, "#"); ok {
 			anchor.Set(after)
-			return
+			return true
 		}
 		a.openCapturedLink(dest)
+		return true
 	}
 	return opts
 }

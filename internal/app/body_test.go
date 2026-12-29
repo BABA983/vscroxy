@@ -126,7 +126,10 @@ func TestJSONTreeUsesEditorTokenColors(t *testing.T) {
 			})
 		}, 600, 200)
 		setLocale(t, tt, "en-US")
-		tt.Frame()
+		// At 1×, unhinted glyphs like “true” can have no fully covered
+		// pixel. Render at 2× to check the exact ink, not a blend.
+		const scale = 2
+		tt.SetScale(scale)
 		img := tt.Image()
 		for _, tc := range []struct {
 			label string
@@ -142,8 +145,8 @@ func TestJSONTreeUsesEditorTokenColors(t *testing.T) {
 				t.Fatalf("dark=%t: %q missing from JSON tree: %q", dark, tc.label, tt.Texts())
 			}
 			found := 0
-			for y := max(img.Bounds().Min.Y, int(r.Y)); y < min(img.Bounds().Max.Y, int(r.Y+r.H)); y++ {
-				for x := max(img.Bounds().Min.X, int(r.X)); x < min(img.Bounds().Max.X, int(r.X+r.W)); x++ {
+			for y := max(img.Bounds().Min.Y, int(scale*r.Y)); y < min(img.Bounds().Max.Y, int(scale*(r.Y+r.H))); y++ {
+				for x := max(img.Bounds().Min.X, int(scale*r.X)); x < min(img.Bounds().Max.X, int(scale*(r.X+r.W))); x++ {
 					got := img.RGBAAt(x, y)
 					if got.R == tc.want.R && got.G == tc.want.G && got.B == tc.want.B {
 						found++

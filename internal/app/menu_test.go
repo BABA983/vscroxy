@@ -268,8 +268,8 @@ func TestBlankCollectionsMenuCreatesAtTheTopLevel(t *testing.T) {
 	showCollections(t, tt)
 	tt.Frame()
 	inTree := 0
-	for _, n := range tt.Access().Nodes {
-		if n.Label == locales.NewRequest() && n.Bounds.X < 220 && n.Bounds.Y > 110 {
+	for _, n := range tt.AccessAll() {
+		if n.Name == locales.NewRequest() && n.Bounds.X < 220 && n.Bounds.Y > 110 {
 			inTree++
 		}
 	}
@@ -463,21 +463,21 @@ func TestTableHeaderMenuChoosesAColumn(t *testing.T) {
 // system's menu, sees nothing: the items are the menu rows' accessibility
 // nodes, also those a short window clips.
 func drawnMenu(tt *ui.Tester) []string {
-	tree := tt.Access()
-	menus := make(map[int]bool)
-	for _, n := range tree.Nodes {
+	tree := tt.AccessAll()
+	menus := make(map[uint64]bool)
+	for _, n := range tree {
 		switch n.Role {
 		case ui.RoleMenuItem, ui.RoleMenuItemCheckBox, ui.RoleMenuItemRadio:
-			menus[n.Parent] = true
+			menus[n.ParentID] = true
 		}
 	}
 	var out []string
-	for _, n := range tree.Nodes {
+	for _, n := range tree {
 		switch n.Role {
 		case ui.RoleMenuItem, ui.RoleMenuItemCheckBox, ui.RoleMenuItemRadio:
-			out = append(out, n.Label)
+			out = append(out, n.Name)
 		case ui.RoleSeparator:
-			if menus[n.Parent] {
+			if menus[n.ParentID] {
 				out = append(out, "-")
 			}
 		}
