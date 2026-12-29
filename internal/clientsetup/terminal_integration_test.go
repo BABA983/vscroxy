@@ -48,7 +48,9 @@ func TestTerminalLaunchReachesHTTPSThroughTheProxy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv.SetSSL(capture.SSLConfig{Hosts: []string{"127.0.0.1"}})
+	// Only the local httptest upstream has a self-signed certificate. curl
+	// still verifies the proxy's leaf against the generated bundle.
+	srv.SetSSL(capture.SSLConfig{Hosts: []string{"127.0.0.1"}, AllowUntrusted: []string{"127.0.0.1"}})
 	if err := srv.Start(); err != nil {
 		t.Fatal(err)
 	}

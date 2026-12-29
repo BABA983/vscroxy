@@ -247,7 +247,7 @@ func InstallCA(path string) error {
 		return errors.New("automatic CA installation requires update-ca-certificates or update-ca-trust and its system anchor directory; import the public CA manually for this distribution")
 	}
 	if _, err := exec.LookPath("pkexec"); err != nil {
-		return fmt.Errorf("pkexec not found; copy the public CA to %s and run %s as administrator", target, update)
+		return fmt.Errorf("pkexec not found; copy the public CA %s to %s and run %s as administrator", path, target, update)
 	}
 	install, err := exec.LookPath("install")
 	if err != nil {

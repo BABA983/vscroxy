@@ -242,9 +242,12 @@ func TestOneClickTerminalLaunchesTheGeneratedScript(t *testing.T) {
 	if err != nil {
 		t.Fatalf("terminal did not run: %v", err)
 	}
-	if !strings.Contains(string(args), "-e") || !strings.Contains(string(args), "vscroxy-terminal") {
+	path, ok := strings.CutPrefix(strings.TrimSpace(string(args)), "-e\n")
+	if !ok || !strings.Contains(path, "vscroxy-terminal") {
 		t.Fatalf("unexpected terminal args: %q", args)
 	}
+	// The fake terminal records the script instead of running its self-cleanup.
+	clientsetup.RemoveTerminalScript(path)
 	if !strings.Contains(a.clientUI.last, "xterm -e") {
 		t.Fatalf("last command: %q", a.clientUI.last)
 	}
@@ -276,12 +279,13 @@ func TestOneClickFirefoxKeepsTheProfileAfterTheLauncherExits(t *testing.T) {
 	binDir := t.TempDir()
 	log := filepath.Join(t.TempDir(), "firefox args")
 	fake := filepath.Join(binDir, "firefox")
+	t.Setenv("TMPDIR", t.TempDir()) // Keep the profile until the test ends.
 	// Publish the arguments with one rename. A plain redirect exposes an
 	// empty file between truncation and the write, which the test used to
 	// mistake for a launcher that had already run.
 	script := "#!/bin/sh\n" +
 		"tmp=" + clientsetup.POSIXQuote(log+".tmp") + "\n" +
-		"printf '%s\\n%s\\n' \"$$\" \"$*\" > \"$tmp\"\n" +
+		"printf '%s\\n' \"$$\" \"$@\" > \"$tmp\"\n" +
 		"/bin/mv -f \"$tmp\" " + clientsetup.POSIXQuote(log) + "\n"
 	if err := os.WriteFile(fake, []byte(script), 0o700); err != nil {
 		t.Fatal(err)
@@ -315,7 +319,7 @@ func TestOneClickFirefoxKeepsTheProfileAfterTheLauncherExits(t *testing.T) {
 	if args == "" {
 		t.Fatal("fake Firefox did not run")
 	}
-	fields := strings.Fields(args)
+	fields := strings.Split(args, "\n")
 	profile := ""
 	for i, field := range fields {
 		if field == "-profile" && i+1 < len(fields) {

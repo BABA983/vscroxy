@@ -132,8 +132,7 @@ func (a *app) disableDevices() {
 var deviceAskTimeout = 60 * time.Second
 
 // deviceAskRequest is one unknown device waiting for the reader's answer.
-// The gateway's accept loop blocks on reply until the prompt answers or times
-// out, so only one device is asked at a time.
+// The gateway keeps accepting connections while the prompt is open.
 type deviceAskRequest struct {
 	addr  string
 	reply chan lan.Verdict
@@ -318,14 +317,14 @@ func (a *app) devicesModal() {
 							switch platform {
 							case 0:
 								uikit.Heading(locales.SetUpIphoneIpad())
-								uikit.Prose(locales.N1WiFiYourNetwork())
 								uikit.Prose(locales.N2OpenTheCertificateUrl())
 								uikit.Prose(locales.N3GeneralAboutCertificateTrust())
+								uikit.Prose(locales.N1WiFiYourNetwork())
 								uikit.Prose(locales.N4EnableSslProxyingFor())
 							case 1:
 								uikit.Heading(locales.SetUpAndroid())
-								uikit.Prose(locales.N1EditYourWiFi())
 								uikit.Prose(locales.N2DownloadTheCertificateUrl())
+								uikit.Prose(locales.N1EditYourWiFi())
 								uikit.Prose(locales.N3EnableSslProxyingFor())
 								uikit.Hint(locales.ManyAndroid7AppsDo())
 							}

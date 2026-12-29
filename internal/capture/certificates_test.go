@@ -10,12 +10,14 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/certs"
 	"github.com/baba983/vscroxy/internal/testcert"
 	upstreamcfg "github.com/baba983/vscroxy/internal/upstream"
@@ -37,6 +39,21 @@ func mtlsServer(t *testing.T, ca *testcert.CA, handler http.Handler) *httptest.S
 	upstream.StartTLS()
 	t.Cleanup(upstream.Close)
 	return upstream
+}
+
+func TestPublicCAFileIsDER(t *testing.T) {
+	s, pemPath := startServer(t)
+	der, err := os.ReadFile(filepath.Join(filepath.Dir(pemPath), brand.CACertDERFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cert, err := x509.ParseCertificate(der)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(cert.Raw, s.CACertificate()) {
+		t.Fatal("the DER file does not match the capture CA")
+	}
 }
 
 func TestCapturedUpstreamClientCertificate(t *testing.T) {

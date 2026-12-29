@@ -38,7 +38,8 @@ names the files `vscroxy-ca.pem` (key and certificate, 0600),
 mitmproxy's directory. The directory is created 0700 and an existing one is
 tightened to 0700; an existing key is tightened to 0600 on load. All three files
 are written through a 0600 temporary file, fsynced and renamed into place, so a
-reader never sees a partial key.
+reader never sees a partial key. The public `.cer` contains the raw DER of the
+same certificate as the public `.pem`, without PEM headers or a private key.
 
 The root is named `vscroxy CA`, organization `vscroxy`, and its extended key
 usage is ServerAuth only: it can sign intercepted server certificates and

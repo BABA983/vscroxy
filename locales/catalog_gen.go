@@ -21934,13 +21934,13 @@ func (msgs Messages) ChosenCount(count int) string {
 	return Catalog.Format(msgs.locale, "chosenCount", map[string]any{"count": count})
 }
 
-// ChromeOnLinuxReadsNss says "Chrome on Linux reads NSS, not the CA file. Trust the CA system-wide in Settings → HTTPS decryption, or add it with…"
+// ChromeOnLinuxReadsNss says "Chrome on Linux may still reject a system-trusted CA. Import the public CA into Chrome’s NSS database with certutil…"
 // in the language the app shows.
 func ChromeOnLinuxReadsNss() string {
 	return Catalog.Say("chromeOnLinuxReadsNss", nil)
 }
 
-// ChromeOnLinuxReadsNss says "Chrome on Linux reads NSS, not the CA file. Trust the CA system-wide in Settings → HTTPS decryption, or add it with…"
+// ChromeOnLinuxReadsNss says "Chrome on Linux may still reject a system-trusted CA. Import the public CA into Chrome’s NSS database with certutil…"
 // in the language of msgs.
 func (msgs Messages) ChromeOnLinuxReadsNss() string {
 	return Catalog.Format(msgs.locale, "chromeOnLinuxReadsNss", nil)
@@ -36442,13 +36442,13 @@ func (msgs Messages) N1ChooseANetworkAddress() string {
 	return Catalog.Format(msgs.locale, "n1ChooseANetworkAddress", nil)
 }
 
-// N1EditYourWiFi says "1. Edit your Wi-Fi network → Advanced → Proxy → Manual. Enter the proxy IP and port; save. Labels vary by vendor."
+// N1EditYourWiFi says "2. Edit your Wi-Fi network → Advanced → Proxy → Manual. Enter the proxy IP and port, then save. Labels vary by …"
 // in the language the app shows.
 func N1EditYourWiFi() string {
 	return Catalog.Say("n1EditYourWiFi", nil)
 }
 
-// N1EditYourWiFi says "1. Edit your Wi-Fi network → Advanced → Proxy → Manual. Enter the proxy IP and port; save. Labels vary by vendor."
+// N1EditYourWiFi says "2. Edit your Wi-Fi network → Advanced → Proxy → Manual. Enter the proxy IP and port, then save. Labels vary by …"
 // in the language of msgs.
 func (msgs Messages) N1EditYourWiFi() string {
 	return Catalog.Format(msgs.locale, "n1EditYourWiFi", nil)
@@ -36466,13 +36466,13 @@ func (msgs Messages) N1MibMaximum() string {
 	return Catalog.Format(msgs.locale, "n1MibMaximum", nil)
 }
 
-// N1WiFiYourNetwork says "1. Wi-Fi → your network → Configure Proxy → Manual. Enter the proxy IP and port shown here; authentication off."
+// N1WiFiYourNetwork says "3. Wi-Fi → your network → Configure Proxy → Manual. Enter the proxy IP and port shown here; authentication off."
 // in the language the app shows.
 func N1WiFiYourNetwork() string {
 	return Catalog.Say("n1WiFiYourNetwork", nil)
 }
 
-// N1WiFiYourNetwork says "1. Wi-Fi → your network → Configure Proxy → Manual. Enter the proxy IP and port shown here; authentication off."
+// N1WiFiYourNetwork says "3. Wi-Fi → your network → Configure Proxy → Manual. Enter the proxy IP and port shown here; authentication off."
 // in the language of msgs.
 func (msgs Messages) N1WiFiYourNetwork() string {
 	return Catalog.Format(msgs.locale, "n1WiFiYourNetwork", nil)
@@ -36490,25 +36490,25 @@ func (msgs Messages) N2AllowYourDeviceS() string {
 	return Catalog.Format(msgs.locale, "n2AllowYourDeviceS", nil)
 }
 
-// N2DownloadTheCertificateUrl says "2. Download the certificate URL. In Security / Encryption & credentials, choose Install a certificate → CA certific…"
+// N2DownloadTheCertificateUrl says "1. With the proxy off, download the certificate. In Security → Encryption & credentials → Install a certificate …"
 // in the language the app shows.
 func N2DownloadTheCertificateUrl() string {
 	return Catalog.Say("n2DownloadTheCertificateUrl", nil)
 }
 
-// N2DownloadTheCertificateUrl says "2. Download the certificate URL. In Security / Encryption & credentials, choose Install a certificate → CA certific…"
+// N2DownloadTheCertificateUrl says "1. With the proxy off, download the certificate. In Security → Encryption & credentials → Install a certificate …"
 // in the language of msgs.
 func (msgs Messages) N2DownloadTheCertificateUrl() string {
 	return Catalog.Format(msgs.locale, "n2DownloadTheCertificateUrl", nil)
 }
 
-// N2OpenTheCertificateUrl says "2. Open the certificate URL in Safari. Allow the profile, then install it in Settings → General → VPN & Device Ma…"
+// N2OpenTheCertificateUrl says "1. With the proxy off, open the certificate URL in Safari. Allow the profile, then install it in Settings → General…"
 // in the language the app shows.
 func N2OpenTheCertificateUrl() string {
 	return Catalog.Say("n2OpenTheCertificateUrl", nil)
 }
 
-// N2OpenTheCertificateUrl says "2. Open the certificate URL in Safari. Allow the profile, then install it in Settings → General → VPN & Device Ma…"
+// N2OpenTheCertificateUrl says "1. With the proxy off, open the certificate URL in Safari. Allow the profile, then install it in Settings → General…"
 // in the language of msgs.
 func (msgs Messages) N2OpenTheCertificateUrl() string {
 	return Catalog.Format(msgs.locale, "n2OpenTheCertificateUrl", nil)
@@ -36526,13 +36526,13 @@ func (msgs Messages) N3EnableSslProxyingFor() string {
 	return Catalog.Format(msgs.locale, "n3EnableSslProxyingFor", nil)
 }
 
-// N3GeneralAboutCertificateTrust says "3. General → About → Certificate Trust Settings → enable full trust for this CA."
+// N3GeneralAboutCertificateTrust says "2. General → About → Certificate Trust Settings → enable full trust for this CA."
 // in the language the app shows.
 func N3GeneralAboutCertificateTrust() string {
 	return Catalog.Say("n3GeneralAboutCertificateTrust", nil)
 }
 
-// N3GeneralAboutCertificateTrust says "3. General → About → Certificate Trust Settings → enable full trust for this CA."
+// N3GeneralAboutCertificateTrust says "2. General → About → Certificate Trust Settings → enable full trust for this CA."
 // in the language of msgs.
 func (msgs Messages) N3GeneralAboutCertificateTrust() string {
 	return Catalog.Format(msgs.locale, "n3GeneralAboutCertificateTrust", nil)

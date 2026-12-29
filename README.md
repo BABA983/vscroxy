@@ -140,7 +140,7 @@ openSUSE, Arch), then refreshes the store. Remove that file and refresh:
 ```sh
 # Debian, Ubuntu
 sudo rm -f /usr/local/share/ca-certificates/vscroxy.crt
-sudo update-ca-certificates
+sudo update-ca-certificates --fresh
 # Fedora, RHEL, openSUSE
 sudo rm -f /etc/pki/ca-trust/source/anchors/vscroxy.crt
 sudo update-ca-trust
@@ -148,6 +148,12 @@ sudo update-ca-trust
 sudo rm -f /etc/ca-certificates/trust-source/anchors/vscroxy.crt
 sudo update-ca-trust
 ```
+
+On Debian, the Java system truststore can retain the old CA even after a
+refresh. Check `keytool -list -v -cacerts -alias debian:vscroxy.pem` against
+the public certificate's SHA-256 fingerprint above. Only if it matches, run
+`sudo keytool -delete -cacerts -alias debian:vscroxy.pem`. If you added the
+CA to Chrome's NSS database, [remove it there too](docs/guide.md#one-click-client-setup).
 
 **Every platform.** Delete the app's CA files so it cannot keep using them:
 

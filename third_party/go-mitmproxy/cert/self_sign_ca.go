@@ -390,7 +390,10 @@ func (ca *SelfSignCA) saveCert() error {
 	if err := writeFileAtomic(ca.caCertFile(), 0o644, ca.saveCertTo); err != nil {
 		return err
 	}
-	return writeFileAtomic(ca.caCertCerFile(), 0o644, ca.saveCertTo)
+	return writeFileAtomic(ca.caCertCerFile(), 0o644, func(out io.Writer) error {
+		_, err := out.Write(ca.RootCert.Raw)
+		return err
+	})
 }
 
 func (ca *SelfSignCA) GetRootCA() *x509.Certificate {

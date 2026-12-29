@@ -131,9 +131,15 @@ profile, an emulator setting or the app's own Java truststore changes.
   HTTPS proxies and no localhost exception. The main browser profiles are
   untouched. Neither action passes a certificate-verification bypass. Chrome
   passes `--proxy-bypass-list=<-loopback>`, so `localhost` dev servers are
-  captured. Chrome uses the system trust store on
-  macOS/Windows and NSS on Linux; on Linux, trust the CA system-wide or add it
-  with `certutil`. Firefox's temporary profile gets the CA through `certutil`
+  captured. Chrome uses the system trust store on macOS/Windows. On Linux,
+  system trust alone may not be enough. Close Chrome and use NSS `certutil`
+  to import the public CA into the browser's existing database, usually
+  `~/.local/share/pki/nssdb` or `~/.pki/nssdb`. For example, with the first
+  path and the default data folder, run
+  `certutil -A -d sql:$HOME/.local/share/pki/nssdb -n vscroxy -t 'C,,' -i ~/.vscroxy/ca/vscroxy-ca-cert.pem`.
+  This trust applies beyond the temporary profile. To undo it, run
+  `certutil -D -d sql:$HOME/.local/share/pki/nssdb -n vscroxy` using the same database.
+  Firefox's temporary profile gets the CA through `certutil`
   when NSS tools are installed; on Windows the app skips NSS (System32's
   `certutil` is not NSS) and Firefox uses the Windows root store through
   enterprise roots. Snap Firefox and Chromium have a private `/tmp`; their
@@ -247,30 +253,29 @@ Device access is **off on every launch**; consent and listeners are not persiste
    preferable; a CIDR admits the entire range. Empty lists and `/0` are refused.
    The same source-IP gate protects both listeners, before any proxy dial or HTTP
    parsing; forwarded headers cannot bypass it.
-3. Confirm that you trust the network/devices, then enable access. Configure the
-   device's manual HTTP proxy using the displayed address. The same address also
-   accepts a SOCKS5 proxy when **Settings → Proxy → SOCKS5** is on. No proxy
-   authentication is configured; this is restricted by source IP, not user identity,
-   and the same allowlist covers both entries.
-4. Open the displayed certificate URL on the device. It serves only the public
+3. Confirm that you trust the network/devices, then enable access. **Leave the
+   device's proxy off until you download the certificate.** A proxied download
+   comes from the computer's IP instead of the device's and can be refused.
+4. Open the displayed certificate URL directly on the device. It serves only the public
    CA certificate as DER, never a directory or signing key. Compare the CA's
    SHA-256 fingerprint in **Diagnostics** (Phone or tablet); obtain it over a
    trusted network.
-5. **Ask when an unknown device connects** is off by default. When it is on, a
-   source outside the allow list pauses the gateway's accept loop and asks
-   here; **Allow** admits that address for this LAN session, while **Deny**,
-   closing the prompt or its backdrop, and 60 seconds without an answer all
-   keep it out. The answer is remembered until device access is turned off or
-   restarted, and only one device is asked at a time: another unknown
-   connection while a prompt is open is denied. The option does not widen the
-   allow list; addresses in it never prompt.
+5. **Ask when an unknown device connects** is off by default. When it is on,
+   only connections from the unknown address wait for your answer. Devices
+   on the allowlist keep working. **Allow** and **Deny** apply until you turn
+   device access off. Dismissing the prompt or waiting 60 seconds refuses the
+   connection without remembering an answer. A different unknown device must
+   retry after the prompt closes.
 6. Follow the guide's **iOS** or **Android** tab. On iOS, install the downloaded
    profile and explicitly enable full trust under General → About → Certificate
    Trust Settings. On Android, install it as a CA certificate; many Android 7+
    apps need a debug Network Security Configuration that trusts user CAs, and a
    rooted device or emulator can take it as a system certificate from
    **Set up a local client** → **Android emulator** instead.
-7. Enable **Configure HTTPS decryption** for the desired hosts, then make an
+7. Configure the device's manual HTTP proxy using the displayed IP and proxy
+   port, with authentication off. The same address also accepts SOCKS5 when
+   **Settings → Proxy → SOCKS5** is on. Both use the same source-IP allowlist.
+8. Enable **Configure HTTPS decryption** for the desired hosts, then make an
    HTTPS request from the device and inspect its decrypted path/body in Capture.
 
 **Diagnose…** opens Connection diagnostics for a phone or tablet: the last
