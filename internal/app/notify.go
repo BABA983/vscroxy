@@ -1,7 +1,9 @@
 package app
 
 import (
+	"cmp"
 	"errors"
+	"maps"
 	"slices"
 	"strconv"
 	"sync"
@@ -9,8 +11,10 @@ import (
 
 	"github.com/baba983/vscroxy/internal/applog"
 	"github.com/baba983/vscroxy/internal/store"
+	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -171,6 +175,102 @@ func (a *app) spendConflictNotices(source *libraryConflictError) {
 	a.invalidate()
 }
 
+// A modal owns the whole window. Put live toasts back ahead of new notices
+// so even a long confirmation leaves time to use Undo after it closes.
+func (a *app) deferToasts(open bool) {
+	center := a.noticeCenter()
+	if center.deferred == open {
+		return
+	}
+	center.deferred = open
+	if !open {
+		a.mu.Lock()
+		center.pending = slices.DeleteFunc(center.pending, func(n notice) bool {
+			// One that came as the dialog closed had no time to be read.
+			return center.read[n.id] && n.action == "" && time.Since(n.at) > time.Second
+		})
+		a.mu.Unlock()
+		center.read = nil
+		a.showNotices()
+		return
+	}
+	active := slices.SortedFunc(maps.Values(center.active), func(x, y notice) int { return cmp.Compare(x.id, y.id) })
+	// Plain news has been seen; back after the dialog it only covers the page.
+	active = slices.DeleteFunc(active, func(n notice) bool {
+		return n.level <= noticeSuccess && n.action == "" && n.progress == nil && !n.sticky
+	})
+	a.mu.Lock()
+	center.pending = append(active, center.pending...)
+	a.mu.Unlock()
+	ui.Current().CloseToast("")
+}
+
+// dialogOpened starts a dialog with none of the earlier notices.
+func (a *app) dialogOpened() {
+	center := a.noticeCenter()
+	a.mu.Lock()
+	center.since = center.nextID
+	a.mu.Unlock()
+}
+
+// dialogNotice draws the latest notice since the dialog opened. Toasts wait
+// for the dialog to close, too late for a save that failed in it.
+func (a *app) dialogNotice(place s.Attr) {
+	center := a.noticeCenter()
+	latest := func() (found notice, ok bool) {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		for _, n := range slices.Backward(a.notices) {
+			// One action can report a failure and then what it did manage;
+			// the failure is the one to read.
+			if n.id < center.since || ok && found.at.Sub(n.at) > 100*time.Millisecond {
+				break
+			}
+			if n.progress == nil && !n.spent && (!ok || n.level == noticeError) {
+				found, ok = n, true
+			}
+			if ok && found.level == noticeError {
+				break
+			}
+		}
+		return found, ok
+	}
+	type shown struct {
+		id uint64
+		ok bool
+	}
+	ui.DynamicOn(observeValue(func() shown { n, ok := latest(); return shown{n.id, ok} }).Get, func(shown) {
+		n, ok := latest()
+		if !ok {
+			return
+		}
+		if center.read == nil {
+			center.read = make(map[uint64]bool)
+		}
+		center.read[n.id] = true
+		kind := uikit.CalloutInfo
+		switch n.level {
+		case noticeSuccess:
+			kind = uikit.CalloutSuccess
+		case noticeWarning:
+			kind = uikit.CalloutWarning
+		case noticeError:
+			kind = uikit.CalloutDanger
+		}
+		var actions func()
+		if n.action != "" && (n.valid == nil || n.valid()) {
+			actions = func() {
+				uikit.LinkButton(n.action, statusMoreIcon).OnClick(act(func() { a.notificationAction(n.id) }))
+			}
+		}
+		role := ui.RoleStatus
+		if n.level == noticeError {
+			role = ui.RoleAlert
+		}
+		uikit.Callout(kind, n.line(), actions).Role(role).Label(n.line()).Style(s.NoShrink(true), place)
+	})
+}
+
 // showNotices hands queued notices to c as toasts. The notices stay in the
 // in-memory history: a toast goes away, the notification center does not.
 // The Settings window shows them while it has the focus; otherwise the main
@@ -182,16 +282,18 @@ func (a *app) showNotices() {
 		return
 	}
 	center := a.noticeCenter()
+	if center.deferred {
+		return
+	}
 	a.mu.Lock()
 	queued := center.pending
 	center.pending = nil
 	a.mu.Unlock()
 	// An Undo that a later change or Ctrl-Z overtook would do nothing, so its
 	// toast goes. The notification center keeps the notice.
-	for id, valid := range center.undos {
-		if !valid() {
+	for id, n := range center.active {
+		if n.level == noticeSuccess && n.valid != nil && !n.valid() {
 			c.CloseToast(id)
-			delete(center.undos, id)
 		}
 	}
 	for _, n := range queued {
@@ -238,12 +340,11 @@ func (a *app) showNotices() {
 		case noticeCancelled:
 			t.Timeout = 6 * time.Second
 		}
-		c.AddToast(t)
-		if n.level == noticeSuccess && n.valid != nil {
-			if center.undos == nil {
-				center.undos = map[string]func() bool{}
-			}
-			center.undos[toastID] = n.valid
+		if center.active == nil {
+			center.active = make(map[string]notice)
 		}
+		center.active[toastID] = n
+		t.OnClose = func() { delete(center.active, toastID) }
+		c.AddToast(t)
 	}
 }

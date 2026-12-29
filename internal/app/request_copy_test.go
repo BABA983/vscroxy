@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
@@ -225,11 +224,7 @@ func TestRequestCopyCodeDialog(t *testing.T) {
 					t.Fatal("code dialog did not copy code")
 				}
 			}
-			// The copy's toast sits over the footer's buttons until it
-			// times out, and resting on it keeps it up: the pointer moves
-			// off, and the dialog closes once the toast has gone.
-			tt.MoveTo(ui.Point{X: 40, Y: 40})
-			tt.Advance(5 * time.Second)
+			// Copy feedback must leave the footer immediately usable.
 			if err := tt.Click("Close"); err != nil {
 				t.Fatal(err)
 			}

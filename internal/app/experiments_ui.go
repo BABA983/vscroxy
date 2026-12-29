@@ -416,6 +416,9 @@ func (a *app) experimentsView(inline bool) {
 		ui.Show(observeValue(func() bool { return s.problem != "" }), func() {
 			uikit.Callout(uikit.CalloutDanger, observeField(&s.problem).Get, nil)
 		})
+		if !inline {
+			uikit.DialogNotice()
+		}
 		ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			uikit.PaneSearchField(bindField(&s.query), locales.HistoryFind(), locales.HistoryFind()).Style(style.Grow(1), style.MinWidth(0))
 			ui.Row().Style(style.Width(2*uikit.WidthFieldWide), style.Gap(uikit.SpaceM)).Children(func() {

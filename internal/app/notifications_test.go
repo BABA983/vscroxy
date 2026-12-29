@@ -37,6 +37,40 @@ func TestNoticeHistoryKeepsTheNewestFifty(t *testing.T) {
 	}
 }
 
+func TestDeleteUndoWaitsForConfirmation(t *testing.T) {
+	a := playgroundApp(t)
+	a.openPlayground()
+	r := a.playgroundRequests()[0]
+	tt := newTester(t, a.view, 1024, 800)
+	tt.Frame()
+	if !a.deleteRequest(r.key(), r.Name) {
+		t.Fatal(a.message)
+	}
+	a.done("Settings saved")
+	step(tt)
+	if !tt.HasText(locales.Undo()) || !tt.HasText("Settings saved") {
+		t.Fatal("missing notices after deletion")
+	}
+	a.confirmDeleteFolder(r.Collection)
+	step(tt)
+	if tt.HasText(locales.Undo()) || !tt.HasText(locales.Cancel()) {
+		t.Fatal("confirmation must have the window to itself")
+	}
+	tt.Advance(12 * time.Second)
+	if err := tt.Click(locales.Cancel()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if tt.HasText("Settings saved") {
+		t.Error("a success already seen came back after the dialog")
+	}
+	if err := tt.Click(locales.Undo()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	playgroundRequestByID(t, a, r.ID)
+}
+
 func TestOpeningNotificationsClearsUnread(t *testing.T) {
 	a := &app{chosen: ui.NewSet[int]()}
 	a.inform("Saved the collection")

@@ -123,13 +123,9 @@ func (s *exportReview) saveLabel() string {
 }
 
 func (a *app) exportModal() {
-	c := ui.Current()
 	s := &a.exportUI
 	open := bindField(&s.open)
 	uikit.Modal(open, observeField(&s.title).Get, func() {
-		if s.open {
-			c.CloseToast("")
-		}
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(s.title)
 			uikit.PaneScroll().Style(style.MinHeight(0), style.Shrink(1), style.Gap(uikit.SpaceM)).Children(func() {

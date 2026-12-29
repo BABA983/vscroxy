@@ -2551,6 +2551,7 @@ func (a *app) windowContent() {
 	a.dirtyRequests = ui.NewSet[string]()
 	a.uiContext.Store(c)
 	a.updates.mount(a)
+	uikit.HostDialogs(uikit.DialogHost{Changed: a.deferToasts, Opened: a.dialogOpened, Notice: a.dialogNotice})
 	ui.OnCleanup(func() { a.uiContext.CompareAndSwap(c, nil) })
 	if a.chosen == nil {
 		// An app made without newApp, as a test's, still has a selection
@@ -2644,14 +2645,6 @@ func (a *app) windowContent() {
 	// Settings has its Save bar at the bottom right, where toasts stack:
 	// they go above it.
 	ui.DynamicOn(derive(func() float32 {
-		if c.PopoverMenuOpen() {
-			// A menu also takes overlay focus but opens near its trigger.
-			return 0
-		}
-		if c.FocusInOverlay() || a.dialogShown() || a.clientUI.open || a.deviceUI.open || a.sslOpen || a.trustManageOpen || a.collectionUI.open || a.deleting.open {
-			// Centered dialogs put their action row in the lower half.
-			return c.Size().Get().Height/2 - uikit.HeightFooter
-		}
 		if a.page == pageSettings && a.toolsOpen {
 			return uikit.HeightBar + uikit.SpaceM
 		}
@@ -6966,16 +6959,12 @@ func matchesChip(f *flow, chip int) bool {
 // rules as the editor opens and kept while it shows, so cancelling never
 // changes what the proxy uses.
 func (a *app) sslModal() {
-	c := ui.Current()
 	ui.DynamicOn(observeField(&a.sslOpen).Get, func(open bool) {
 		if !open {
 			a.sslDraft = nil
 			a.sslRules = sslRulesEditor{}
 			return
 		}
-		// The enable-rule toast must not cover this editor's Save/Cancel
-		// buttons in a small window. Later save errors still remain visible.
-		c.CloseToast("")
 		cfg := a.inspectionConfig()
 		a.sslDraft = &cfg
 		tab := a.sslRules.tab

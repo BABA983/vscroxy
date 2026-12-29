@@ -41,9 +41,6 @@ func (a *app) clientSetupModal() {
 				}
 				a.clientSetupExamples()
 			})
-			ui.Show(observeValue(func() bool { return s.problem != "" }), func() {
-				uikit.Tip(uikit.ErrorText(observeField(&s.problem).Get).Style(style.MaxLines(2)), s.problem)
-			})
 			uikit.DialogFooter().Children(func() {
 				// Importing into Java's truststore asks first, and says what
 				// the import replaces.

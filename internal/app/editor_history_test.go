@@ -135,6 +135,31 @@ func TestTabCloseAsksBeforeDiscarding(t *testing.T) {
 	}
 }
 
+// A Save that fails leaves the question up, so the question says why: toasts
+// wait until it closes.
+func TestCloseQuestionShowsAFailedSave(t *testing.T) {
+	a := workspaceApp()
+	draft := openCleanTab(a, "Draft", "https://example.test/draft")
+	a.requests = append(a.requests, savedRequest{Name: "Taken", Method: "GET", URL: "https://example.test/taken"})
+	draft.composeName = "Taken"
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Frame()
+	a.requestClose(draft)
+	step(tt)
+	if err := tt.Click(locales.Save()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	problem, shown := tt.Find(locales.SaveAnotherRequestHasThis())
+	dontSave, open := tt.Find(locales.DontSave())
+	if a.closingDocument != draft || !open || !shown || problem.H == 0 || problem.Y+problem.H > dontSave.Y {
+		t.Fatalf("the failure at %+v is not above the answers at %+v: %q", problem, dontSave, tt.Texts())
+	}
+	if !tt.Focused(locales.Save()) {
+		t.Fatal("the failed Save lost the focus")
+	}
+}
+
 // TestTabContextMenuClosesOthers checks the strip's right-click menu: a tab
 // offers VS Code's closes, and Close Others keeps the tab it opened on while
 // skipping pinned and fixed tabs.

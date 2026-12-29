@@ -965,6 +965,7 @@ func (a *app) runnerModal() {
 				}
 				return locales.RequestsSelected(selection.Get().selected)
 			}).Get), locales.RunResultsLimitTip())
+			uikit.DialogNotice()
 			ui.Row().Style(style.Gap(uikit.SpaceM), style.Justify(style.End)).Children(func() {
 				uikit.SecondaryButton(locales.RunReport(), overviewIcon).Disabled(observeValue(func() bool { return r.running || len(r.history) == 0 }).Get).OnClick(act(a.openRunReport))
 				ui.Spacer()

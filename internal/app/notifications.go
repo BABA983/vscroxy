@@ -22,19 +22,21 @@ const noticeHistoryLimit = 50
 var notificationIcon = lucide.Bell()
 
 // noticeCenter holds the queue of notices waiting for a toast, and the list's
-// own UI state. Its fields are guarded by the app's mu except expanded, whose
-// signals are made and read on the UI thread.
+// own UI state. The UI thread owns every field from expanded on.
 type noticeCenter struct {
 	open     bool
 	pending  []notice
 	nextID   uint64
 	expanded map[uint64]*ui.Signal[bool]
-	// undos says, by toast ID, whether a toast's Undo can still run.
-	undos map[string]func() bool
+	active   map[string]notice // by MyGo toast ID, until dismissed or timed out
+	deferred bool
+	// The dialog in front shows notices from since on; read holds those it
+	// has shown.
+	since uint64
+	read  map[uint64]bool
 }
 
-// noticeCenter is the app's own notification state. Its fields are read and
-// written under a.mu, except expanded and undos, which the UI thread owns.
+// noticeCenter is the app's own notification state.
 func (a *app) noticeCenter() *noticeCenter { return &a.noticeUI }
 
 // notificationItems is the history as the list sees it: a copy, so the UI

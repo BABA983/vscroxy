@@ -382,12 +382,6 @@ func (n *networkWorkbench) selectPreset(name string) {
 }
 
 func (a *app) openNetwork() {
-	// The active-conditions toast shares the window's bottom-right corner
-	// with this dialog's Close and Save buttons; in a short window it covers
-	// them. Save errors appear in the form itself.
-	if c := a.uiContext.Load(); c != nil {
-		c.CloseToast("")
-	}
 	n := &a.network
 	n.selectPreset(a.throttle.Name)
 	n.open = true
@@ -447,6 +441,7 @@ func (a *app) networkModal() {
 			})
 			n.draft.fields()
 			uikit.Meta(locales.WholeNumbersRates01073741824())
+			uikit.DialogNotice()
 			ui.Show(observeField(&n.deleting), func() {
 				uikit.Meta(derive(func() string { return locales.DeleteConditionConfirm(n.editing) }).Get)
 				ui.Row().Style(s.Gap(uikit.SpaceM), s.Justify(s.End)).Children(func() {

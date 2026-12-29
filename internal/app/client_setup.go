@@ -80,7 +80,6 @@ type clientSetup struct {
 	container    string
 	last         string
 	lastTarget   string
-	problem      string
 
 	// result carries work done off the UI thread back to drainClientSetup.
 	result chan clientSetupResult
@@ -249,11 +248,9 @@ func (a *app) drainClientSetup() {
 					s.androidPending = false
 				}
 				if r.err != nil {
-					s.problem = r.err.Error()
 					a.fail(r.what, r.err)
 					continue
 				}
-				s.problem = ""
 				if r.command != "" {
 					s.last = r.command
 					s.lastTarget = r.target
@@ -269,8 +266,7 @@ func (a *app) drainClientSetup() {
 				switch r.action {
 				case "android":
 					if androidProxyIsOurProxy(r.previous, r.port) {
-						s.problem = locales.DeviceAlreadyPointsAtVscroxy()
-						a.warn(s.problem)
+						a.warn(locales.DeviceAlreadyPointsAtVscroxy())
 						continue
 					}
 					if s.androidApplied == nil {

@@ -5,6 +5,58 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+// DialogHost is what a window does for the dialogs over it.
+type DialogHost struct {
+	// Changed reports when the first dialog opens and the last closes. Focus
+	// alone cannot distinguish a dialog from a menu or a toast action.
+	Changed func(open bool)
+	// Opened runs as each dialog is made, before its content.
+	Opened func()
+	// Notice draws what happened while the dialog is open, in the dialog.
+	// The style is for the row that shows it, if there is one.
+	Notice func(style s.Attr)
+}
+
+// HostDialogs serves the current window's dialogs until the view goes.
+func HostDialogs(host DialogHost) {
+	c := ui.Current()
+	dialogs[c] = &dialogHost{DialogHost: host}
+	ui.OnCleanup(func() { delete(dialogs, c) })
+}
+
+type dialogHost struct {
+	DialogHost
+	count int
+}
+
+var dialogs = make(map[*ui.Context]*dialogHost)
+
+func dialogMounted() {
+	c := ui.Current()
+	host := dialogs[c]
+	if host == nil {
+		return
+	}
+	// Publish after the view settles: a dialog can replace another in the
+	// same update, and a builder must not change other views.
+	track := func(delta int) {
+		host.count += delta
+		c.Post(func() { host.Changed(host.count > 0) })
+	}
+	track(1)
+	ui.OnCleanup(func() { track(-1) })
+	host.Opened()
+}
+
+// DialogNotice is where a dialog shows what its own actions report, as toasts
+// wait until it closes. DialogColumn and ConfirmDialog have one above their
+// buttons; a dialog with its own layout places one there.
+func DialogNotice() {
+	if host := dialogs[ui.Current()]; host != nil {
+		host.Notice(s.Of())
+	}
+}
+
 // DialogColumn holds a dialog's content in one of three width tiers inside
 // Modal's shared padding, and keeps it inside the window as the window
 // resizes. Callers choose the height; long content scrolls without moving the
@@ -12,10 +64,16 @@ import (
 func DialogColumn(width float32) ui.Element {
 	size := ui.Current().Size()
 	// The panel keeps 16 points at each edge, then its own 24-point inset.
-	return ui.Column().Style(
+	column := ui.Column().Style(
 		s.Width(func() float32 { return min(width, max(0, size.Get().Width-2*DialogPadding-2*WindowMargin)) }),
 		s.MaxHeight(func() float32 { return max(0, size.Get().Height-2*DialogPadding-2*WindowMargin) }),
 		s.MinHeight(0), s.Gap(DialogGap))
+	if host := dialogs[ui.Current()]; host != nil {
+		// The callers' content comes later; the order puts this below it and
+		// above the footer.
+		column.Children(func() { host.Notice(s.Order(1)) })
+	}
+	return column
 }
 
 // PaneScroll is the scroll area of a pane or dialog that pads its sides by
@@ -53,7 +111,7 @@ func FillHeight(least float32) s.Attr {
 // the dialog's own gap and the actions' inset carry the separation, as they do
 // between every other pair of groups on the surface.
 func DialogFooter() ui.Element {
-	return ui.Row().Style(s.Width(s.Fill), s.Gap(SpaceM), s.Wrap(true), s.Align(s.Center), s.Justify(s.End), s.Padding(SpaceL, 0, 0, 0))
+	return ui.Row().Style(s.Width(s.Fill), s.Gap(SpaceM), s.Wrap(true), s.Align(s.Center), s.Justify(s.End), s.Padding(SpaceL, 0, 0, 0), s.Order(2))
 }
 
 // ModalFlush is a modal with no inset: its content owns the whole panel.
@@ -65,6 +123,7 @@ func DialogFooter() ui.Element {
 func ModalFlush[T ui.StringValue](open *ui.Signal[bool], title T, content func()) {
 	size := ui.Current().Size()
 	ui.DialogBase(open, func(backdrop, panel ui.Element) {
+		dialogMounted()
 		// The library centers a dialog's panel. A palette is a search that
 		// opens where the eye starts reading, so its backdrop puts the panel
 		// at the top edge with room to grow down.
@@ -86,6 +145,7 @@ func ModalFlush[T ui.StringValue](open *ui.Signal[bool], title T, content func()
 func Modal[T ui.StringValue](open *ui.Signal[bool], title T, content func()) {
 	size := ui.Current().Size()
 	ui.DialogBase(open, func(backdrop, panel ui.Element) {
+		dialogMounted()
 		backdrop.Style(s.Background(P.Scrim))
 		panel.Label(title).Style(s.Padding(DialogPadding), s.Gap(DialogGap), s.Radius(RadiusDialog), s.Background(P.Background),
 			ShadowDialog.Attr(hairline),
@@ -151,6 +211,7 @@ func ConfirmDialog(open *ui.Signal[bool], options func() ConfirmOptions) {
 	c := ui.Current()
 	size := c.Size()
 	ui.Show(open, func() {
+		dialogMounted()
 		o := ui.Untrack(options)
 		choose := func(fn func()) func() {
 			if fn != nil {
@@ -182,6 +243,7 @@ func ConfirmDialog(open *ui.Signal[bool], options func() ConfirmOptions) {
 					if o.Detail != "" {
 						Hint(o.Detail)
 					}
+					DialogNotice()
 					ui.Row().Style(s.Width(s.Fill), s.Gap(SpaceM), s.Wrap(true), s.Align(s.Center), s.Justify(s.End), s.Padding(SpaceS, 0, 0, 0)).Children(func() {
 						if o.Secondary != "" {
 							SecondaryButton(o.Secondary).OnClick(choose(o.OnSecondary))

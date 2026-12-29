@@ -1822,6 +1822,7 @@ func (v *captureViews) savedModal(a *app) {
 			ui.Show(observeValue(func() bool { return v.note != "" }).Get, func() {
 				uikit.Meta(observeField(&v.note).Get)
 			})
+			uikit.DialogNotice()
 			ui.Row().Style(style.Gap(uikit.SpaceM), style.Justify(style.End)).Children(func() {
 				uikit.SecondaryButton(locales.Close()).OnClick(act(func() {
 					v.savedOpen = false

@@ -227,8 +227,8 @@ func TestOneClickTerminalLaunchesTheGeneratedScript(t *testing.T) {
 	}
 	waitAppSignal(t, a, func() bool { return a.clientUI.last != "" }, tt.Frame,
 		func() string { return "terminal launch did not finish" })
-	if a.clientUI.problem != "" {
-		t.Fatalf("launch problem: %s", a.clientUI.problem)
+	if n := a.notices[len(a.notices)-1]; n.level == noticeError {
+		t.Fatalf("launch problem: %s", n.line())
 	}
 	// The launch returns once the terminal starts; the fake writes its
 	// arguments a moment later, so wait for them as the Firefox test does.
@@ -267,9 +267,10 @@ func TestOneClickTerminalImmediateFailure(t *testing.T) {
 	if err := tt.Click("Open terminal"); err != nil {
 		t.Fatal(err)
 	}
-	waitAppSignal(t, a, func() bool { return a.clientUI.problem != "" || a.clientUI.last != "" }, tt.Frame, func() string { return "terminal launch did not finish" })
-	if !strings.Contains(a.clientUI.problem, "exit status 17") || a.clientUI.last != "" {
-		t.Fatalf("immediate failure: %q", a.clientUI.problem)
+	waitAppSignal(t, a, func() bool { return len(a.notices) > 0 || a.clientUI.last != "" }, tt.Frame, func() string { return "terminal launch did not finish" })
+	tt.Frame()
+	if !strings.Contains(strings.Join(tt.Texts(), "\n"), "exit status 17") || a.clientUI.last != "" {
+		t.Fatalf("the dialog does not show the failure: %q", tt.Texts())
 	}
 }
 

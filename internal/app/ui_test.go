@@ -2079,6 +2079,7 @@ func TestHTTPSAppRuleCanBeScopedEditedAndCancelled(t *testing.T) {
 	if len(load().Apps) != 0 || !load().Decrypts("edited.test") {
 		t.Fatal("saving an app removal affected the independent domain rule")
 	}
+	tt.Advance(time.Second) // The notices read before the dialogs fade out.
 	click("two.test:443")
 	click("Inspector options")
 	if tt.HasText("Enable HTTPS for client") {

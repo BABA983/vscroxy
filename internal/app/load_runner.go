@@ -293,6 +293,7 @@ func (a *app) loadRunnerModal() {
 			})
 			status := derive(func() string { return cmp.Or(r.status, locales.ReadyClosingKeepsLoad()) }).Get
 			uikit.Tip(uikit.Body(status).Style(s.TextColor(s.Palette.Text), s.SingleLine(true)), status)
+			uikit.DialogNotice()
 			ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 				uikit.Meta(locales.CloseKeepsRunningQuitCancels()).Style(s.Grow(1))
 				uikit.SecondaryButton(locales.Close()).OnClick(func() { open.Set(false) })

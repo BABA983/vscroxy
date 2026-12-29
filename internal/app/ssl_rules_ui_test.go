@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/uikit"
@@ -68,6 +69,37 @@ func TestSSLDialogAddsDomainThroughListAndPersists(t *testing.T) {
 	}
 	if a.sslOpen {
 		t.Fatal("Save did not close the dialog")
+	}
+}
+
+// A failed save keeps the dialog and says so in it, not after it closes.
+func TestSSLDialogShowsAFailedSave(t *testing.T) {
+	a := sslRulesApp(t, "old.example.com")
+	path := a.sslPath
+	a.sslPath = t.TempDir() // A folder cannot be written as a file.
+	tt := sslRulesTester(t, a)
+	if err := tt.Click("Save"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	problem := a.notices[len(a.notices)-1].line()
+	r, ok := tt.Find(problem)
+	save, found := tt.Find("Save")
+	if !a.sslOpen || !ok || !found || r.H == 0 || r.Y+r.H > save.Y {
+		t.Fatalf("the failure %q at %+v is not above Save at %+v", problem, r, save)
+	}
+	// As long as reading it takes.
+	for i := range a.noticeUI.pending {
+		a.noticeUI.pending[i].at = time.Now().Add(-time.Minute)
+	}
+	a.sslPath = path
+	if err := tt.Click("Save"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if done := a.notices[len(a.notices)-1].line(); a.sslOpen || !tt.HasText(done) || tt.HasText(problem) {
+		t.Fatalf("after the retry the window should say only %q: %q", done, tt.Texts())
 	}
 }
 

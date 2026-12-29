@@ -825,6 +825,7 @@ func (p *messagePanel) exportModal(a *app, f flow, list []messageView) {
 			uikit.DialogTitle(locales.ExportRetainedMessages())
 			uikit.Body(locales.ExportMessagesNote(len(visible), len(list)))
 			uikit.Callout(uikit.CalloutDanger, locales.PayloadsAndUrlsCanContain(), nil)
+			uikit.DialogNotice()
 			ui.Row().Style(s.Gap(uikit.SpaceM), s.Justify(s.End)).Children(func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
 				uikit.PrimaryButton(locales.SaveMessagesJson(), saveIcon).Disabled(observeValue(func() bool { return len(p.searchPending) > 0 }).Get).OnClick(act(func() {

@@ -273,6 +273,12 @@ func TestReplayDialogSingleSendRestoresInspectNotification(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitReplay(t, a, tt)
+	// The dialog owns the result until it closes. Inspect remains available
+	// in the notification afterwards, without obscuring the dialog footer.
+	waitForText(t, a, tt, a.replayUI.summary())
+	if err := tt.Click("Close"); err != nil {
+		t.Fatal(err)
+	}
 	waitForText(t, a, tt, "Replayed Capture #1", "Inspect replay")
 	if a.replayUI.done != 1 || a.replayUI.failed != 0 || a.replayUI.canceled != 0 {
 		t.Fatalf("done=%d failed=%d canceled=%d", a.replayUI.done, a.replayUI.failed, a.replayUI.canceled)

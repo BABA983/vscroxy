@@ -187,8 +187,7 @@ func cloneLibraryValue[T any](value T) (T, error) {
 // bytes to the ordinary save-conflict view.
 func (a *app) applyVariableRename() bool {
 	s := &a.variableRename
-	if s.warning != "" {
-		a.warn(s.warning)
+	if s.warning != "" { // The dialog shows it.
 		return false
 	}
 	to := strings.TrimSpace(s.input)
