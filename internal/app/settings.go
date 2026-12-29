@@ -62,7 +62,8 @@ type settings struct {
 	// ShowJSONPath draws the JSON breadcrumb above a response or request
 	// body. Off by default, as Postman keeps no such row; the body menu
 	// still copies the path under the caret.
-	ShowJSONPath bool `json:"showJSONPath,omitempty"`
+	ShowJSONPath     bool `json:"showJSONPath,omitempty"`
+	HideInsightHints bool `json:"hideInsightHints,omitempty"`
 	// SidebarClosed names the sidebar's regions folded away, by the id its
 	// heading toggles, and SidebarPaneHeights the body heights its middle
 	// regions took, by the same ids.
@@ -316,6 +317,7 @@ func sameSettings(x, y settings) bool {
 		x.DiffSplit == y.DiffSplit &&
 		x.SidebarHidden == y.SidebarHidden &&
 		x.ShowJSONPath == y.ShowJSONPath &&
+		x.HideInsightHints == y.HideInsightHints &&
 		slices.Equal(x.SidebarClosed, y.SidebarClosed) &&
 		slices.Equal(x.FavoriteDomains, y.FavoriteDomains) &&
 		maps.Equal(x.SidebarPaneHeights, y.SidebarPaneHeights) &&

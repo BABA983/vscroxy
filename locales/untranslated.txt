@@ -147,6 +147,7 @@ B
 null
 JSON
 HTTP
+ETag
 HIT
 FWD
 TTL

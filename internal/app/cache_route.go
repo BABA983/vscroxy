@@ -52,8 +52,8 @@ func (links *fieldLinks) cacheRoute(d cacheDecision, method string, status int, 
 			}).Children(func() {
 				ui.Column().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 					ui.Icon(icon).Style(s.Width(uikit.IconLarge), s.Height(uikit.IconLarge), s.TextColor(color), s.MarginBottom(gap))
-					uikit.Small(title).Style(s.SingleLine(true), s.Ellipsis("…"), s.FontWeight(uikit.WeightMedium))
-					uikit.Meta(value).Style(s.SingleLine(true), s.Ellipsis("…"), s.TextColor(color))
+					uikit.Small(title).Style(s.MaxWidth(s.Percent(100)), s.FontWeight(uikit.WeightMedium))
+					uikit.Meta(value).Style(s.MaxWidth(s.Percent(100)), s.TextColor(color))
 				})
 			})
 		})
@@ -169,7 +169,7 @@ func (links *fieldLinks) cacheEvidenceView(d cacheDecision) {
 }
 
 func cacheLink(solid, arrows bool, caption string, ink s.Color) {
-	ui.Box().Style(s.Width(s.Percent(15)), s.Height(uikit.HeightBar), s.Align(s.Center), s.Justify(s.Center)).Draw(func(p *ui.Painter, r ui.Rect) {
+	ui.Box().Style(s.Width(s.Percent(15/max(1, uikit.TextScale()))), s.Height(uikit.HeightBar), s.Align(s.Center), s.Justify(s.Center)).Draw(func(p *ui.Painter, r ui.Rect) {
 		step := min(uikit.SpaceXS, r.W/5)
 		if step <= 0 {
 			return

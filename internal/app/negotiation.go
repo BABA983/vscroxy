@@ -149,6 +149,12 @@ func (card *insight) negotiationView(req, res http.Header) {
 		summary[0] = "JSON"
 		card.preview = strings.Join(summary, " · ")
 	}
+	card.sentence = locales.LearnNegotiationMissing()
+	if full != "" {
+		card.sentence = locales.LearnNegotiation(full)
+	} else {
+		card.kind = locales.FindingUnknown()
+	}
 	card.describe(lucide.SlidersHorizontal(), locales.NegotiationTitle(), full, "", ink, func(links *fieldLinks) {
 		cell := func(field, value string) {
 			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(uikit.SpaceXS)).Children(func() {

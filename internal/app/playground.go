@@ -183,6 +183,10 @@ func (a *app) playgroundFollowsLibrary() {
 // openPlayground is the one-button tour: seed the collection if it is gone,
 // start its server, and open its first request in the editor.
 func (a *app) openPlayground() {
+	a.openLesson("")
+}
+
+func (a *app) openLesson(prefix string) {
 	requests := a.playgroundRequests()
 	if len(requests) == 0 {
 		if err := a.seedPlayground(); err != nil {
@@ -204,5 +208,10 @@ func (a *app) openPlayground() {
 		a.fail(locales.PlaygroundName(), err)
 		return
 	}
-	a.openSaved(requests[0].key())
+	for _, r := range requests {
+		if strings.HasPrefix(r.ID, prefix) {
+			a.openSaved(r.key())
+			return
+		}
+	}
 }

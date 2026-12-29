@@ -12,7 +12,6 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	s "github.com/egoist/mygo/style"
-	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
@@ -26,10 +25,6 @@ func (f *finding) body(*fieldLinks) {
 	for _, line := range f.facts {
 		uikit.Small(line).Style(s.Width(s.Fill))
 	}
-	ui.Divider()
-	uikit.BodyStrong(locales.LearnMore())
-	uikit.Small(f.learn).Style(s.Width(s.Fill))
-	uikit.BodyStrong(locales.NextStep(f.next)).Style(s.Width(s.Fill))
 }
 
 func responseFindings(r *capture.Flow, method, target string, req http.Header) []*insight {
@@ -44,7 +39,7 @@ func responseFindings(r *capture.Flow, method, target string, req http.Header) [
 		if r.Status == 429 {
 			title, summary = locales.FindingRate(), locales.FindingLimited()
 		}
-		card := &insight{fields: "Retry-After", finding: f}
+		card := &insight{key: "ratelimit", fields: "Retry-After", finding: f}
 		card.preview = locales.FindingNoWait()
 		for _, name := range quota {
 			card.fields += " " + name
@@ -52,6 +47,7 @@ func responseFindings(r *capture.Flow, method, target string, req http.Header) [
 		}
 		if delay, calculated, ok := inspect.RetryDelay(res, clock); ok {
 			card.preview = locales.FindingWait(strconv.FormatInt(delay, 10))
+			card.sentence = locales.LearnRetry(strconv.Itoa(r.Status), strconv.FormatInt(delay, 10))
 			if calculated {
 				card.fields += " " + source
 				f.facts = append(f.facts, cmp.Or(source, locales.FindingClock())+" · "+clock.Format(time.RFC3339))
@@ -97,7 +93,7 @@ func graphFinding(r *capture.Flow, method, target string, req http.Header) *insi
 			f.kind = locales.FindingInferred()
 		}
 		summary := locales.FindingGraphErrors()
-		card := &insight{fields: "Content-Type", finding: f, preview: "errors · " + strconv.Itoa(g.Errors)}
+		card := &insight{key: "graphql", fields: "Content-Type", finding: f, preview: "errors · " + strconv.Itoa(g.Errors)}
 		if g.Partial {
 			summary = locales.FindingGraphPartial()
 			card.preview = "data + " + card.preview
@@ -132,7 +128,10 @@ func authFinding(r *capture.Flow, req http.Header, status string) *insight {
 		return nil
 	}
 	f := &finding{kind: locales.FindingObserved(), learn: locales.FindingAuthLearn(), next: locales.FindingAuthNext()}
-	card := &insight{fields: challenge, finding: f}
+	card := &insight{key: "auth", fields: challenge, finding: f}
+	if required {
+		card.sentence = locales.LearnAuth(strconv.Itoa(r.Status))
+	}
 	summary := status + " · " + locales.FindingChallenge()
 	ink := s.Palette.Warning
 	if !required {

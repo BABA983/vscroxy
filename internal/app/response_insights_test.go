@@ -13,6 +13,57 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+func TestResponseHintOpensFreshness(t *testing.T) {
+	for _, editor := range []bool{false, true} {
+		a := snapshotApp()
+		headers := http.Header{"Cache-Control": {"max-age=60"}, "Age": {"12"}}
+		a.flows[0].respHeader = headers
+		tt := newTester(t, a.view, 1280, 800)
+		if editor {
+			openEditorResponse(t, tt, a)
+			d := a.requestDocument
+			d.response = &capture.Flow{Method: "GET", Status: 200, ResponseHeader: headers, ResponseBody: "test"}
+			d.responseTab = resViewBody
+			d.responseShown()
+		}
+		step(tt)
+		tt.Frame()
+		if err := tt.Click(locales.LearnFresh("48")); err != nil {
+			t.Fatalf("editor=%v: %v", editor, err)
+		}
+		tt.Frame()
+		if !tt.HasText(locales.LearnWhy()) || !tt.HasText(locales.FindingCalculated()) || !tt.HasText(locales.CacheDecision()) {
+			t.Fatalf("editor=%v: hint did not open the cache explanation", editor)
+		}
+		if err := tt.Click(locales.Back() + " · " + locales.Body()); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		if !tt.HasText(locales.LearnFresh("48")) {
+			t.Fatal("did not return to the body")
+		}
+	}
+}
+
+func TestCacheHintDoesNotAssumeAgeOrStorage(t *testing.T) {
+	r := &capture.Flow{Method: "GET", Status: 200, ResponseHeader: http.Header{}}
+	if _, text := responseLesson(r); text != "" {
+		t.Fatal(text)
+	}
+	r.ResponseHeader.Set("Cache-Control", "max-age=60")
+	if _, text := responseLesson(r); text != locales.LearnLifetime("60") {
+		t.Fatal(text)
+	}
+	r.ResponseHeader.Set("Age", "60")
+	if _, text := responseLesson(r); text != locales.LearnStale("60") {
+		t.Fatal(text)
+	}
+	r.ResponseHeader.Set("Cache-Control", "no-store, max-age=90")
+	if _, text := responseLesson(r); text != locales.LearnStore() {
+		t.Fatal(text)
+	}
+}
+
 func TestResponseHeaderInsightRoundTrip(t *testing.T) {
 	a := workspaceApp()
 	tt := newTester(t, a.view, 1280, 800)

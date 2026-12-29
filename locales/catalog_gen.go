@@ -598,6 +598,702 @@ func (msgs Messages) QuicDiagnose() string {
 	return Catalog.Format(msgs.locale, "quicDiagnose", nil)
 }
 
+// InsightHints says "Response hints"
+// in the language the app shows.
+func InsightHints() string {
+	return Catalog.Say("insightHints", nil)
+}
+
+// InsightHints says "Response hints"
+// in the language of msgs.
+func (msgs Messages) InsightHints() string {
+	return Catalog.Format(msgs.locale, "insightHints", nil)
+}
+
+// InsightHintsHelp says "Show a one-line explanation above the response body. Insights stays available when this is off."
+// in the language the app shows.
+func InsightHintsHelp() string {
+	return Catalog.Say("insightHintsHelp", nil)
+}
+
+// InsightHintsHelp says "Show a one-line explanation above the response body. Insights stays available when this is off."
+// in the language of msgs.
+func (msgs Messages) InsightHintsHelp() string {
+	return Catalog.Format(msgs.locale, "insightHintsHelp", nil)
+}
+
+// LearnWhy says "Why it matters"
+// in the language the app shows.
+func LearnWhy() string {
+	return Catalog.Say("learnWhy", nil)
+}
+
+// LearnWhy says "Why it matters"
+// in the language of msgs.
+func (msgs Messages) LearnWhy() string {
+	return Catalog.Format(msgs.locale, "learnWhy", nil)
+}
+
+// LearnTry says "Try it"
+// in the language the app shows.
+func LearnTry() string {
+	return Catalog.Say("learnTry", nil)
+}
+
+// LearnTry says "Try it"
+// in the language of msgs.
+func (msgs Messages) LearnTry() string {
+	return Catalog.Format(msgs.locale, "learnTry", nil)
+}
+
+// LearnAdd says "Add Playground to try it"
+// in the language the app shows.
+func LearnAdd() string {
+	return Catalog.Say("learnAdd", nil)
+}
+
+// LearnAdd says "Add Playground to try it"
+// in the language of msgs.
+func (msgs Messages) LearnAdd() string {
+	return Catalog.Format(msgs.locale, "learnAdd", nil)
+}
+
+// LearnRead says "Read more ↗"
+// in the language the app shows.
+func LearnRead() string {
+	return Catalog.Say("learnRead", nil)
+}
+
+// LearnRead says "Read more ↗"
+// in the language of msgs.
+func (msgs Messages) LearnRead() string {
+	return Catalog.Format(msgs.locale, "learnRead", nil)
+}
+
+// LearnTerms says "Web glossary"
+// in the language the app shows.
+func LearnTerms() string {
+	return Catalog.Say("learnTerms", nil)
+}
+
+// LearnTerms says "Web glossary"
+// in the language of msgs.
+func (msgs Messages) LearnTerms() string {
+	return Catalog.Format(msgs.locale, "learnTerms", nil)
+}
+
+// LearnFresh says "Estimated freshness left: {value} s"
+// in the language the app shows.
+func LearnFresh(value string) string {
+	return Catalog.Say("learnFresh", map[string]any{"value": value})
+}
+
+// LearnFresh says "Estimated freshness left: {value} s"
+// in the language of msgs.
+func (msgs Messages) LearnFresh(value string) string {
+	return Catalog.Format(msgs.locale, "learnFresh", map[string]any{"value": value})
+}
+
+// LearnStale says "Age has reached the {value} s freshness limit"
+// in the language the app shows.
+func LearnStale(value string) string {
+	return Catalog.Say("learnStale", map[string]any{"value": value})
+}
+
+// LearnStale says "Age has reached the {value} s freshness limit"
+// in the language of msgs.
+func (msgs Messages) LearnStale(value string) string {
+	return Catalog.Format(msgs.locale, "learnStale", map[string]any{"value": value})
+}
+
+// LearnLifetime says "The response sets a freshness limit of {value} s"
+// in the language the app shows.
+func LearnLifetime(value string) string {
+	return Catalog.Say("learnLifetime", map[string]any{"value": value})
+}
+
+// LearnLifetime says "The response sets a freshness limit of {value} s"
+// in the language of msgs.
+func (msgs Messages) LearnLifetime(value string) string {
+	return Catalog.Format(msgs.locale, "learnLifetime", map[string]any{"value": value})
+}
+
+// LearnHit says "A cache reported a hit (HIT)"
+// in the language the app shows.
+func LearnHit() string {
+	return Catalog.Say("learnHit", nil)
+}
+
+// LearnHit says "A cache reported a hit (HIT)"
+// in the language of msgs.
+func (msgs Messages) LearnHit() string {
+	return Catalog.Format(msgs.locale, "learnHit", nil)
+}
+
+// LearnMiss says "A cache reported a miss (MISS)"
+// in the language the app shows.
+func LearnMiss() string {
+	return Catalog.Say("learnMiss", nil)
+}
+
+// LearnMiss says "A cache reported a miss (MISS)"
+// in the language of msgs.
+func (msgs Messages) LearnMiss() string {
+	return Catalog.Format(msgs.locale, "learnMiss", nil)
+}
+
+// LearnTag says "The server sent a version tag (ETag)"
+// in the language the app shows.
+func LearnTag() string {
+	return Catalog.Say("learnTag", nil)
+}
+
+// LearnTag says "The server sent a version tag (ETag)"
+// in the language of msgs.
+func (msgs Messages) LearnTag() string {
+	return Catalog.Format(msgs.locale, "learnTag", nil)
+}
+
+// LearnStore says "no-store tells caches not to save this exchange"
+// in the language the app shows.
+func LearnStore() string {
+	return Catalog.Say("learnStore", nil)
+}
+
+// LearnStore says "no-store tells caches not to save this exchange"
+// in the language of msgs.
+func (msgs Messages) LearnStore() string {
+	return Catalog.Format(msgs.locale, "learnStore", nil)
+}
+
+// LearnCheck says "no-cache requires a check before reuse"
+// in the language the app shows.
+func LearnCheck() string {
+	return Catalog.Say("learnCheck", nil)
+}
+
+// LearnCheck says "no-cache requires a check before reuse"
+// in the language of msgs.
+func (msgs Messages) LearnCheck() string {
+	return Catalog.Format(msgs.locale, "learnCheck", nil)
+}
+
+// LearnPrivate says "private rules out storage in a shared cache"
+// in the language the app shows.
+func LearnPrivate() string {
+	return Catalog.Say("learnPrivate", nil)
+}
+
+// LearnPrivate says "private rules out storage in a shared cache"
+// in the language of msgs.
+func (msgs Messages) LearnPrivate() string {
+	return Catalog.Format(msgs.locale, "learnPrivate", nil)
+}
+
+// LearnPolicyOnly says "These headers don’t tell us whether a cache answered"
+// in the language the app shows.
+func LearnPolicyOnly() string {
+	return Catalog.Say("learnPolicyOnly", nil)
+}
+
+// LearnPolicyOnly says "These headers don’t tell us whether a cache answered"
+// in the language of msgs.
+func (msgs Messages) LearnPolicyOnly() string {
+	return Catalog.Format(msgs.locale, "learnPolicyOnly", nil)
+}
+
+// Learn304 says "304 says the requested version hasn’t changed"
+// in the language the app shows.
+func Learn304() string {
+	return Catalog.Say("learn304", nil)
+}
+
+// Learn304 says "304 says the requested version hasn’t changed"
+// in the language of msgs.
+func (msgs Messages) Learn304() string {
+	return Catalog.Format(msgs.locale, "learn304", nil)
+}
+
+// Learn412 says "412 means a request condition failed"
+// in the language the app shows.
+func Learn412() string {
+	return Catalog.Say("learn412", nil)
+}
+
+// Learn412 says "412 means a request condition failed"
+// in the language of msgs.
+func (msgs Messages) Learn412() string {
+	return Catalog.Format(msgs.locale, "learn412", nil)
+}
+
+// Learn428 says "428 means the server requires a condition"
+// in the language the app shows.
+func Learn428() string {
+	return Catalog.Say("learn428", nil)
+}
+
+// Learn428 says "428 means the server requires a condition"
+// in the language of msgs.
+func (msgs Messages) Learn428() string {
+	return Catalog.Format(msgs.locale, "learn428", nil)
+}
+
+// LearnCondition says "The request included {value} to check the version"
+// in the language the app shows.
+func LearnCondition(value string) string {
+	return Catalog.Say("learnCondition", map[string]any{"value": value})
+}
+
+// LearnCondition says "The request included {value} to check the version"
+// in the language of msgs.
+func (msgs Messages) LearnCondition(value string) string {
+	return Catalog.Format(msgs.locale, "learnCondition", map[string]any{"value": value})
+}
+
+// LearnCookies says "The server asked the client to set {value}"
+// in the language the app shows.
+func LearnCookies(value string) string {
+	return Catalog.Say("learnCookies", map[string]any{"value": value})
+}
+
+// LearnCookies says "The server asked the client to set {value}"
+// in the language of msgs.
+func (msgs Messages) LearnCookies(value string) string {
+	return Catalog.Format(msgs.locale, "learnCookies", map[string]any{"value": value})
+}
+
+// LearnRedirect says "Redirect status sequence: {value}"
+// in the language the app shows.
+func LearnRedirect(value string) string {
+	return Catalog.Say("learnRedirect", map[string]any{"value": value})
+}
+
+// LearnRedirect says "Redirect status sequence: {value}"
+// in the language of msgs.
+func (msgs Messages) LearnRedirect(value string) string {
+	return Catalog.Format(msgs.locale, "learnRedirect", map[string]any{"value": value})
+}
+
+// LearnCoding says "The response reports {value} encoding"
+// in the language the app shows.
+func LearnCoding(value string) string {
+	return Catalog.Say("learnCoding", map[string]any{"value": value})
+}
+
+// LearnCoding says "The response reports {value} encoding"
+// in the language of msgs.
+func (msgs Messages) LearnCoding(value string) string {
+	return Catalog.Format(msgs.locale, "learnCoding", map[string]any{"value": value})
+}
+
+// LearnSaved says "The encoded body was {value} smaller"
+// in the language the app shows.
+func LearnSaved(value string) string {
+	return Catalog.Say("learnSaved", map[string]any{"value": value})
+}
+
+// LearnSaved says "The encoded body was {value} smaller"
+// in the language of msgs.
+func (msgs Messages) LearnSaved(value string) string {
+	return Catalog.Format(msgs.locale, "learnSaved", map[string]any{"value": value})
+}
+
+// LearnNegotiation says "The server sent this variant: {value}"
+// in the language the app shows.
+func LearnNegotiation(value string) string {
+	return Catalog.Say("learnNegotiation", map[string]any{"value": value})
+}
+
+// LearnNegotiation says "The server sent this variant: {value}"
+// in the language of msgs.
+func (msgs Messages) LearnNegotiation(value string) string {
+	return Catalog.Format(msgs.locale, "learnNegotiation", map[string]any{"value": value})
+}
+
+// LearnNegotiationMissing says "The response doesn’t identify the requested variant"
+// in the language the app shows.
+func LearnNegotiationMissing() string {
+	return Catalog.Say("learnNegotiationMissing", nil)
+}
+
+// LearnNegotiationMissing says "The response doesn’t identify the requested variant"
+// in the language of msgs.
+func (msgs Messages) LearnNegotiationMissing() string {
+	return Catalog.Format(msgs.locale, "learnNegotiationMissing", nil)
+}
+
+// LearnCorsYes says "The CORS check passes"
+// in the language the app shows.
+func LearnCorsYes() string {
+	return Catalog.Say("learnCorsYes", nil)
+}
+
+// LearnCorsYes says "The CORS check passes"
+// in the language of msgs.
+func (msgs Messages) LearnCorsYes() string {
+	return Catalog.Format(msgs.locale, "learnCorsYes", nil)
+}
+
+// LearnCorsNo says "The CORS check fails, so a browser would block this"
+// in the language the app shows.
+func LearnCorsNo() string {
+	return Catalog.Say("learnCorsNo", nil)
+}
+
+// LearnCorsNo says "The CORS check fails, so a browser would block this"
+// in the language of msgs.
+func (msgs Messages) LearnCorsNo() string {
+	return Catalog.Format(msgs.locale, "learnCorsNo", nil)
+}
+
+// LearnCorsPlain says "The CORS check passes, unless cookies are included"
+// in the language the app shows.
+func LearnCorsPlain() string {
+	return Catalog.Say("learnCorsPlain", nil)
+}
+
+// LearnCorsPlain says "The CORS check passes, unless cookies are included"
+// in the language of msgs.
+func (msgs Messages) LearnCorsPlain() string {
+	return Catalog.Format(msgs.locale, "learnCorsPlain", nil)
+}
+
+// LearnRange says "The response describes bytes {value}"
+// in the language the app shows.
+func LearnRange(value string) string {
+	return Catalog.Say("learnRange", map[string]any{"value": value})
+}
+
+// LearnRange says "The response describes bytes {value}"
+// in the language of msgs.
+func (msgs Messages) LearnRange(value string) string {
+	return Catalog.Format(msgs.locale, "learnRange", map[string]any{"value": value})
+}
+
+// LearnRangeStatus says "The range headers accompany HTTP {value}"
+// in the language the app shows.
+func LearnRangeStatus(value string) string {
+	return Catalog.Say("learnRangeStatus", map[string]any{"value": value})
+}
+
+// LearnRangeStatus says "The range headers accompany HTTP {value}"
+// in the language of msgs.
+func (msgs Messages) LearnRangeStatus(value string) string {
+	return Catalog.Format(msgs.locale, "learnRangeStatus", map[string]any{"value": value})
+}
+
+// LearnPolicy says "Browser rules in this response: {value}"
+// in the language the app shows.
+func LearnPolicy(value string) string {
+	return Catalog.Say("learnPolicy", map[string]any{"value": value})
+}
+
+// LearnPolicy says "Browser rules in this response: {value}"
+// in the language of msgs.
+func (msgs Messages) LearnPolicy(value string) string {
+	return Catalog.Format(msgs.locale, "learnPolicy", map[string]any{"value": value})
+}
+
+// LearnConnection says "Protocols on the two connections: {value}"
+// in the language the app shows.
+func LearnConnection(value string) string {
+	return Catalog.Say("learnConnection", map[string]any{"value": value})
+}
+
+// LearnConnection says "Protocols on the two connections: {value}"
+// in the language of msgs.
+func (msgs Messages) LearnConnection(value string) string {
+	return Catalog.Format(msgs.locale, "learnConnection", map[string]any{"value": value})
+}
+
+// LearnProtocol says "The server answered over {value}"
+// in the language the app shows.
+func LearnProtocol(value string) string {
+	return Catalog.Say("learnProtocol", map[string]any{"value": value})
+}
+
+// LearnProtocol says "The server answered over {value}"
+// in the language of msgs.
+func (msgs Messages) LearnProtocol(value string) string {
+	return Catalog.Format(msgs.locale, "learnProtocol", map[string]any{"value": value})
+}
+
+// LearnTls says "TLS encrypted this response in transit"
+// in the language the app shows.
+func LearnTls() string {
+	return Catalog.Say("learnTls", nil)
+}
+
+// LearnTls says "TLS encrypted this response in transit"
+// in the language of msgs.
+func (msgs Messages) LearnTls() string {
+	return Catalog.Format(msgs.locale, "learnTls", nil)
+}
+
+// LearnReused says "The proxy reused its connection to the server"
+// in the language the app shows.
+func LearnReused() string {
+	return Catalog.Say("learnReused", nil)
+}
+
+// LearnReused says "The proxy reused its connection to the server"
+// in the language of msgs.
+func (msgs Messages) LearnReused() string {
+	return Catalog.Format(msgs.locale, "learnReused", nil)
+}
+
+// LearnHistory says "Earlier requests to this endpoint: {value}"
+// in the language the app shows.
+func LearnHistory(value string) string {
+	return Catalog.Say("learnHistory", map[string]any{"value": value})
+}
+
+// LearnHistory says "Earlier requests to this endpoint: {value}"
+// in the language of msgs.
+func (msgs Messages) LearnHistory(value string) string {
+	return Catalog.Format(msgs.locale, "learnHistory", map[string]any{"value": value})
+}
+
+// LearnAuth says "HTTP {value} asks for credentials"
+// in the language the app shows.
+func LearnAuth(value string) string {
+	return Catalog.Say("learnAuth", map[string]any{"value": value})
+}
+
+// LearnAuth says "HTTP {value} asks for credentials"
+// in the language of msgs.
+func (msgs Messages) LearnAuth(value string) string {
+	return Catalog.Format(msgs.locale, "learnAuth", map[string]any{"value": value})
+}
+
+// LearnRetry says "HTTP {value} suggests waiting {delay} s"
+// in the language the app shows.
+func LearnRetry(value string, delay string) string {
+	return Catalog.Say("learnRetry", map[string]any{"value": value, "delay": delay})
+}
+
+// LearnRetry says "HTTP {value} suggests waiting {delay} s"
+// in the language of msgs.
+func (msgs Messages) LearnRetry(value string, delay string) string {
+	return Catalog.Format(msgs.locale, "learnRetry", map[string]any{"value": value, "delay": delay})
+}
+
+// WhyCache says "A fresh copy can save a round trip. Age is the reported age when captured. It doesn’t prove a cache hit."
+// in the language the app shows.
+func WhyCache() string {
+	return Catalog.Say("whyCache", nil)
+}
+
+// WhyCache says "A fresh copy can save a round trip. Age is the reported age when captured. It doesn’t prove a cache hit."
+// in the language of msgs.
+func (msgs Messages) WhyCache() string {
+	return Catalog.Format(msgs.locale, "whyCache", nil)
+}
+
+// WhyConditional says "Checking a version can avoid downloading the same data twice or overwriting someone else’s edit."
+// in the language the app shows.
+func WhyConditional() string {
+	return Catalog.Say("whyConditional", nil)
+}
+
+// WhyConditional says "Checking a version can avoid downloading the same data twice or overwriting someone else’s edit."
+// in the language of msgs.
+func (msgs Messages) WhyConditional() string {
+	return Catalog.Format(msgs.locale, "whyConditional", nil)
+}
+
+// WhyCors says "A browser can receive a successful response and still prevent a script on another site from reading it."
+// in the language the app shows.
+func WhyCors() string {
+	return Catalog.Say("whyCors", nil)
+}
+
+// WhyCors says "A browser can receive a successful response and still prevent a script on another site from reading it."
+// in the language of msgs.
+func (msgs Messages) WhyCors() string {
+	return Catalog.Format(msgs.locale, "whyCors", nil)
+}
+
+// WhyCookies says "The browser decides whether to save each cookie and which later requests can carry it. Set-Cookie alone doesn’t pro…"
+// in the language the app shows.
+func WhyCookies() string {
+	return Catalog.Say("whyCookies", nil)
+}
+
+// WhyCookies says "The browser decides whether to save each cookie and which later requests can carry it. Set-Cookie alone doesn’t pro…"
+// in the language of msgs.
+func (msgs Messages) WhyCookies() string {
+	return Catalog.Format(msgs.locale, "whyCookies", nil)
+}
+
+// WhyRedirects says "A redirect can change the destination or the request method. Only a recorded next request confirms the client followe…"
+// in the language the app shows.
+func WhyRedirects() string {
+	return Catalog.Say("whyRedirects", nil)
+}
+
+// WhyRedirects says "A redirect can change the destination or the request method. Only a recorded next request confirms the client followe…"
+// in the language of msgs.
+func (msgs Messages) WhyRedirects() string {
+	return Catalog.Format(msgs.locale, "whyRedirects", nil)
+}
+
+// WhyCompression says "Compression can reduce the bytes sent. Chunking divides a message into pieces without making it smaller."
+// in the language the app shows.
+func WhyCompression() string {
+	return Catalog.Say("whyCompression", nil)
+}
+
+// WhyCompression says "Compression can reduce the bytes sent. Chunking divides a message into pieces without making it smaller."
+// in the language of msgs.
+func (msgs Messages) WhyCompression() string {
+	return Catalog.Format(msgs.locale, "whyCompression", nil)
+}
+
+// WhyNegotiation says "One address can serve several languages or formats. Vary tells a cache which request headers to compare before reusin…"
+// in the language the app shows.
+func WhyNegotiation() string {
+	return Catalog.Say("whyNegotiation", nil)
+}
+
+// WhyNegotiation says "One address can serve several languages or formats. Vary tells a cache which request headers to compare before reusin…"
+// in the language of msgs.
+func (msgs Messages) WhyNegotiation() string {
+	return Catalog.Format(msgs.locale, "whyNegotiation", nil)
+}
+
+// WhyConnection says "Reusing a connection can save setup time. The client and proxy can each make a different choice."
+// in the language the app shows.
+func WhyConnection() string {
+	return Catalog.Say("whyConnection", nil)
+}
+
+// WhyConnection says "Reusing a connection can save setup time. The client and proxy can each make a different choice."
+// in the language of msgs.
+func (msgs Messages) WhyConnection() string {
+	return Catalog.Format(msgs.locale, "whyConnection", nil)
+}
+
+// WhyRange says "Asking for just part of a file can resume a download without starting over."
+// in the language the app shows.
+func WhyRange() string {
+	return Catalog.Say("whyRange", nil)
+}
+
+// WhyRange says "Asking for just part of a file can resume a download without starting over."
+// in the language of msgs.
+func (msgs Messages) WhyRange() string {
+	return Catalog.Format(msgs.locale, "whyRange", nil)
+}
+
+// WhyPolicy says "These rules can limit what a page loads and which sites can embed it. This capture can’t show what a browser enforced."
+// in the language the app shows.
+func WhyPolicy() string {
+	return Catalog.Say("whyPolicy", nil)
+}
+
+// WhyPolicy says "These rules can limit what a page loads and which sites can embed it. This capture can’t show what a browser enforced."
+// in the language of msgs.
+func (msgs Messages) WhyPolicy() string {
+	return Catalog.Format(msgs.locale, "whyPolicy", nil)
+}
+
+// WhyTls says "TLS protects one connection at a time. The proxy can negotiate different settings with the client and the server."
+// in the language the app shows.
+func WhyTls() string {
+	return Catalog.Say("whyTls", nil)
+}
+
+// WhyTls says "TLS protects one connection at a time. The proxy can negotiate different settings with the client and the server."
+// in the language of msgs.
+func (msgs Messages) WhyTls() string {
+	return Catalog.Format(msgs.locale, "whyTls", nil)
+}
+
+// WhyQuic says "HTTP/3 uses QUIC. An offer to use it doesn’t prove that the client switched protocols."
+// in the language the app shows.
+func WhyQuic() string {
+	return Catalog.Say("whyQuic", nil)
+}
+
+// WhyQuic says "HTTP/3 uses QUIC. An offer to use it doesn’t prove that the client switched protocols."
+// in the language of msgs.
+func (msgs Messages) WhyQuic() string {
+	return Catalog.Format(msgs.locale, "whyQuic", nil)
+}
+
+// WhyHistory says "Repeated requests can reveal polling or retries. The timing alone can’t tell us why they were sent."
+// in the language the app shows.
+func WhyHistory() string {
+	return Catalog.Say("whyHistory", nil)
+}
+
+// WhyHistory says "Repeated requests can reveal polling or retries. The timing alone can’t tell us why they were sent."
+// in the language of msgs.
+func (msgs Messages) WhyHistory() string {
+	return Catalog.Format(msgs.locale, "whyHistory", nil)
+}
+
+// TermSNI says "Server Name Indication tells a server which site the client wants during TLS setup, so it can choose the right certif…"
+// in the language the app shows.
+func TermSNI() string {
+	return Catalog.Say("termSNI", nil)
+}
+
+// TermSNI says "Server Name Indication tells a server which site the client wants during TLS setup, so it can choose the right certif…"
+// in the language of msgs.
+func (msgs Messages) TermSNI() string {
+	return Catalog.Format(msgs.locale, "termSNI", nil)
+}
+
+// TermTLS says "Transport Layer Security encrypts data between two endpoints and lets a client check the server’s identity."
+// in the language the app shows.
+func TermTLS() string {
+	return Catalog.Say("termTLS", nil)
+}
+
+// TermTLS says "Transport Layer Security encrypts data between two endpoints and lets a client check the server’s identity."
+// in the language of msgs.
+func (msgs Messages) TermTLS() string {
+	return Catalog.Format(msgs.locale, "termTLS", nil)
+}
+
+// TermQUIC says "QUIC carries independent streams over UDP with encryption built in. HTTP/3 uses it to move requests and responses."
+// in the language the app shows.
+func TermQUIC() string {
+	return Catalog.Say("termQUIC", nil)
+}
+
+// TermQUIC says "QUIC carries independent streams over UDP with encryption built in. HTTP/3 uses it to move requests and responses."
+// in the language of msgs.
+func (msgs Messages) TermQUIC() string {
+	return Catalog.Format(msgs.locale, "termQUIC", nil)
+}
+
+// TermPreflight says "Before some cross-site requests, a browser sends OPTIONS to ask whether the server allows the method and headers."
+// in the language the app shows.
+func TermPreflight() string {
+	return Catalog.Say("termPreflight", nil)
+}
+
+// TermPreflight says "Before some cross-site requests, a browser sends OPTIONS to ask whether the server allows the method and headers."
+// in the language of msgs.
+func (msgs Messages) TermPreflight() string {
+	return Catalog.Format(msgs.locale, "termPreflight", nil)
+}
+
+// TermCORS says "Cross-Origin Resource Sharing lets a server tell a browser which other sites may read its responses."
+// in the language the app shows.
+func TermCORS() string {
+	return Catalog.Say("termCORS", nil)
+}
+
+// TermCORS says "Cross-Origin Resource Sharing lets a server tell a browser which other sites may read its responses."
+// in the language of msgs.
+func (msgs Messages) TermCORS() string {
+	return Catalog.Format(msgs.locale, "termCORS", nil)
+}
+
 // TrafficGroup says "Group by"
 // in the language the app shows.
 func TrafficGroup() string {

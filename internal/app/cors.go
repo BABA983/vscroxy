@@ -110,13 +110,17 @@ func (card *insight) corsView(method, target string, status int, req, res http.H
 		with = with && r.credentialed
 	}
 	verdict, ink := locales.CorsMatch(), s.Palette.Success
+	card.sentence, card.kind = locales.LearnCorsYes(), locales.FindingCalculated()
 	switch {
 	case len(a.rules) == 0:
 		verdict, ink = locales.Unknown(), s.Palette.TextMuted
+		card.sentence, card.kind = "", locales.FindingUnknown()
 	case !plain:
 		verdict, ink = locales.CorsMismatch(), s.Palette.Danger
+		card.sentence = locales.LearnCorsNo()
 	case !with:
 		verdict, ink = locales.CorsDepends(), s.Palette.Warning
+		card.sentence = locales.LearnCorsPlain()
 	}
 	card.describe(globeIcon, "CORS", a.stage, verdict, ink, func(links *fieldLinks) {
 		uikit.Small(a.description).Style(s.Width(s.Fill))

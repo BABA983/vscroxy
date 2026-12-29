@@ -2,6 +2,7 @@ package app
 
 import (
 	"maps"
+	"net/http"
 	"slices"
 	"strconv"
 	"strings"
@@ -404,4 +405,54 @@ var statusDocs = map[int]string{
 // does not know.
 func statusDoc(code int) string {
 	return statusDocs[code]
+}
+
+// Protocol terms live beside the header and status references. Keep them out
+// of headerDocs: that table also feeds header-name completion in the editor.
+var protocolTerms = map[string]func() string{
+	"SNI": locales.TermSNI, "TLS": locales.TermTLS, "QUIC": locales.TermQUIC,
+	"preflight": locales.TermPreflight, "CORS": locales.TermCORS,
+}
+
+func (a *app) glossary(query string) []action {
+	q := strings.ToLower(query)
+	if len(q) < 2 {
+		return nil
+	}
+	var items []action
+	add := func(name, text string) {
+		items = append(items, do("glossary."+name, name+" · "+locales.LearnTerms(), func() {
+			a.termName, a.termText, a.termOpen = name, text, true
+		}))
+	}
+	for name, doc := range protocolTerms {
+		if strings.HasPrefix(strings.ToLower(name), q) {
+			add(name, doc())
+		}
+	}
+	for name, doc := range headerDocs {
+		if strings.HasPrefix(name, q) {
+			if name == "etag" {
+				name = "ETag"
+			} else {
+				name = http.CanonicalHeaderKey(name)
+			}
+			add(name, doc())
+		}
+	}
+	if code, err := strconv.Atoi(strings.TrimPrefix(q, "http ")); err == nil && statusDoc(code) != "" {
+		add("HTTP "+strconv.Itoa(code), statusDoc(code))
+	}
+	return items
+}
+
+func (a *app) termModal() {
+	open := bindField(&a.termOpen)
+	uikit.Modal(open, locales.LearnTerms(), func() {
+		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
+			uikit.DialogTitle(a.termName)
+			uikit.Prose(a.termText).Selectable()
+			uikit.DialogFooter().Children(func() { uikit.PrimaryButton(locales.Close()).AutoFocus().OnClick(func() { open.Set(false) }) })
+		})
+	})
 }

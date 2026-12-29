@@ -56,7 +56,11 @@ func Connections(c capture.ConnInfo, proto string, timing *capture.Timing, req, 
 		return HTTPTopic{}
 	}
 	client, upstream = cmp.Or(client, locales.ReuseMissing()), cmp.Or(upstream, locales.ReuseMissing())
-	topic.Summary = cmp.Or(c.Proto, "?") + " → " + cmp.Or(proto, "?")
+	// The editor's own send has no client leg, so only name what was seen.
+	topic.Summary = cmp.Or(proto, c.Proto, locales.ReuseMissing())
+	if c.Proto != "" && proto != "" {
+		topic.Summary = c.Proto + " → " + proto
+	}
 	topic.Note = locales.ReuseHint()
 	topic.Rules = append([]HTTPRule{
 		{Label: locales.ReuseClient() + " · " + client, Detail: cmp.Or(c.Proto, locales.ReuseMissing()) + " · " + locales.ReuseCount()},

@@ -124,11 +124,11 @@ pm.expect(echo.data).to.eql(echo.method === "POST" ? "tea" : "");`),
 
 2. Only this request skips verification. In More → Settings, turn on TLS verification. Send again. The server signed its own certificate, so trust fails before HTTP. Leave this edit unsaved.
 
-3. In Live, look for CONNECT. It opens an encrypted tunnel. On your own HTTPS traffic, check who issued the certificate when available.`, `1. 发送。传输 HTTP 数据前，双方先通过 TLS 握手商定加密方式，服务器出示证书表明身份。在正文里找到版本和证书名称。
+3. Turn verification off again, send, and open Insights → TLS to see the version, cipher and certificate explained. In Live, look for CONNECT: it opens the encrypted tunnel. On decrypted HTTPS traffic, Insights shows both TLS links.`, `1. 发送。传输 HTTP 数据前，双方先通过 TLS 握手商定加密方式，服务器出示证书表明身份。在正文里找到版本和证书名称。
 
 2. 只有这个请求跳过了验证。在「更多 → 设置」里打开「TLS 验证」，再发送。服务器自己签发的证书不受信任，握手失败，HTTP 请求没能送达。不要保存这次修改。
 
-3. 在「实时」里找 CONNECT，它用来建立隧道，传输加密数据。抓自己的 HTTPS 流量时，如果能看到证书，看看是谁签发的。`),
+3. 关掉验证再发送一次，打开「协议洞察 → TLS」，看看版本、密码套件和证书分别是什么意思。在「实时」里找 CONNECT，它用来建立隧道，传输加密数据。抓到已解密的 HTTPS 流量时，这里会显示两段 TLS 连接。`),
 		Post: b.status("200") + b.test("The local server negotiated TLS", "本机服务器已协商 TLS 版本", `pm.expect(pm.response.json().version).to.include("TLS");
 pm.expect(pm.response.json().certificate).to.eql("Playground");`),
 	})

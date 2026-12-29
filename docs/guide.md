@@ -427,6 +427,24 @@ The footer shows the recording state and listener address. Click the status
 to check the system proxy and HTTPS decryption separately. Pausing recording
 keeps the proxy forwarding traffic.
 
+## Learn from a response
+
+Select a captured request or send one in the editor. Open **Insights** on the
+response bar (the layers button in tight spaces). A hint above **Body** goes
+directly to one topic. The back arrow returns to the body, and the grid opens
+the other topics. Turn hints off in **Settings → General → Response hints**.
+
+For example, `Cache-Control: max-age=60` and `Age: 12` leave an estimated 48
+seconds of freshness at capture time. That calculation doesn’t prove a cache
+hit. Open **Related headers** to check the evidence. The page distinguishes
+what was observed, calculated, inferred or unknown.
+
+**Try it** opens the first matching Playground request without sending it.
+If you removed the Playground, you can add it here. Topics without a lesson
+omit this action. **Read more** opens MDN or the relevant RFC section.
+To look up a term, open the command palette, type `ETag`, `SNI`, `preflight`,
+`QUIC` or a status code such as `304`, select the glossary entry and press Enter.
+
 ## The table
 
 Expand a host in **Domains** to see its busiest paths. Ports stay separate.
@@ -2920,8 +2938,8 @@ header/body switch that imports as Automatic when Postman sets
 requests) uses the nearest folder or collection auth and says which one it is;
 see [Collections, variables and the vault](#collections-variables-and-the-vault).
 
-**Docs** edits the request's Markdown description, which the collection's
-documentation view renders. **Settings** sets its transport choices: a timeout
+**Docs** shows the request's Markdown description, and **Edit** there changes
+it. The collection's documentation view renders it too. **Settings** sets its transport choices: a timeout
 in seconds (0–3600; 0 waits without a request limit), the HTTP version
 (**Auto** negotiates HTTP/1.1 or HTTP/2 with the server; **HTTP/1.1** and
 **HTTP/2** force one through the capture proxy, and **HTTP/2** fails with a

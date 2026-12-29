@@ -54,7 +54,7 @@ func (a *app) captureInsights(f flow, r *capture.Flow, width float32, jump insig
 		history := a.captureSeries(i)
 		cards, req := responseTopics(r)
 		if n := len(history.Points); n > 1 {
-			card := &insight{}
+			card := &insight{key: "history", sentence: locales.LearnHistory(strconv.Itoa(n - 1)), kind: locales.FindingCalculated()}
 			summary := locales.SeriesCounts(strconv.Itoa(history.Repeats), strconv.Itoa(n-1-history.Repeats))
 			card.describe(lucide.Activity(), locales.SeriesTitle(), summary, "", uikit.P.Info, func(*fieldLinks) { a.seriesView(f, history) })
 			cards = append(cards, card)

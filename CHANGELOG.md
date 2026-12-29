@@ -32,6 +32,10 @@ The first public release. Everything below is in this version; the items under
 - Protocol insights for rate limits, authentication challenges, GraphQL
   errors, connection reuse, ranges, preconditions and browser policies.
   Inspect WebSocket control frames, SSE activity and gRPC status and sizes.
+- Learn from real traffic: a one-line hint above a response opens the topic it
+  shows, each topic says why it matters and links a lesson to try, and TLS,
+  QUIC and missing traffic are explained from the connection itself. The
+  command palette looks up terms such as `SNI` and `ETag`.
 
 ### Requests and collections
 
@@ -55,8 +59,9 @@ The first public release. Everything below is in this version; the items under
   Chinese, served by a local server the app runs. It covers every method, body
   and auth type, cookies, response formats, a REST resource, scripts, GraphQL,
   WebSocket, SSE, Socket.IO, gRPC, MQTT and MCP, works offline, and its tests
-  pass in a collection run. A first launch adds it; **Open the
-  Playground** brings it back.
+  pass in a collection run. Its **Learn** folder teaches caching, CORS, cookies,
+  redirects, compression and TLS in seven short lessons. A first launch adds it;
+  **Open the Playground** brings it back.
 
 ### Automation
 

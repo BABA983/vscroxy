@@ -101,6 +101,7 @@ func (a *app) currentSettings() settings {
 		DiffSplit:            a.diffSplit,
 		SidebarHidden:        a.workbench.sidebarHidden,
 		ShowJSONPath:         a.showJSONPath,
+		HideInsightHints:     a.hideInsightHints,
 		SidebarClosed:        a.closedRegions(),
 		FavoriteDomains:      slices.Clone(a.favoriteDomains),
 		SidebarPaneHeights:   a.paneHeightValues(),
@@ -543,6 +544,7 @@ func (a *app) applySettingsPrepared(s settings, prepared *upstream.Config) error
 	a.workbench.captureGroups = slices.Clone(s.CaptureGroups)
 	a.workbench.sidebarHidden = s.SidebarHidden
 	a.showJSONPath = s.ShowJSONPath
+	a.hideInsightHints = s.HideInsightHints
 	a.regions, a.shutRegions = nil, slices.Clone(s.SidebarClosed)
 	a.favoriteDomains = slices.Clone(s.FavoriteDomains)
 	a.paneHeights, a.savedHeights = nil, maps.Clone(s.SidebarPaneHeights)

@@ -20,11 +20,11 @@ func tlsInsight(e *capture.TLSEvidence) *insight {
 	} else if e.Client != nil && e.Server != nil {
 		title, note = locales.TlsPair(), locales.TlsPairNote()
 	}
+	legs := []struct {
+		label string
+		data  *capture.TLSLeg
+	}{{locales.TlsClientLeg(), e.Client}, {locales.TlsServerLeg(), e.Server}, {locales.TlsDirectLeg(), e.Direct}}
 	card.describe(lockIcon, locales.Tls(), title, "", uikit.P.Info, func(*fieldLinks) {
-		legs := []struct {
-			label string
-			data  *capture.TLSLeg
-		}{{locales.TlsClientLeg(), e.Client}, {locales.TlsServerLeg(), e.Server}, {locales.TlsDirectLeg(), e.Direct}}
 		ui.Row().Style(s.Width(s.Fill), s.Gap(uikit.SpaceS), s.Align(s.Stretch)).Children(func() {
 			for _, l := range legs {
 				if l.data == nil {
@@ -32,7 +32,11 @@ func tlsInsight(e *capture.TLSEvidence) *insight {
 				}
 				ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Padding(uikit.SpaceM), s.Gap(uikit.SpaceXS), s.Background(uikit.WashChosen), s.Radius(uikit.RadiusPanel)).Children(func() {
 					uikit.BodyStrong(l.label).Style(s.TextColor(uikit.P.Info))
-					uikit.Small(l.data.Version + " · " + cmp.Or(l.data.ALPN, locales.None()))
+					version := l.data.Version
+					if l.data.ALPN != "" {
+						version += " · " + l.data.ALPN
+					}
+					uikit.Small(version)
 					if l.data.Skipped {
 						uikit.Small(locales.TlsSkipped()).Style(s.TextColor(uikit.P.Warning))
 					}
@@ -40,6 +44,8 @@ func tlsInsight(e *capture.TLSEvidence) *insight {
 			}
 		})
 		uikit.Small(note).Style(s.Width(s.Fill))
+	})
+	card.details = func(*fieldLinks) {
 		for _, l := range legs {
 			leg := l.data
 			if leg == nil {
@@ -80,6 +86,6 @@ func tlsInsight(e *capture.TLSEvidence) *insight {
 				})
 			}
 		}
-	})
+	}
 	return card
 }

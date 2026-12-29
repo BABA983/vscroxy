@@ -501,7 +501,10 @@ type app struct {
 	activeJSONPath activeJSONPath
 	// showJSONPath draws the breadcrumb bar above a JSON body. The path and
 	// the body menu work whether or not it is on.
-	showJSONPath bool
+	showJSONPath       bool
+	hideInsightHints   bool
+	termOpen           bool
+	termName, termText string
 	// responseCrumbs caches the tree the sent response's Outline reads; its
 	// breadcrumb bar is not drawn, but the parse belongs to this one editor.
 	responseCrumbs jsonBreadcrumbs
@@ -1322,6 +1325,7 @@ func newApp() *app {
 			a.rightSidebar.width = rightColumn.clamp(saved.RightSidebarWidth)
 		}
 		a.showJSONPath = saved.ShowJSONPath
+		a.hideInsightHints = saved.HideInsightHints
 		a.regions, a.shutRegions = nil, slices.Clone(saved.SidebarClosed)
 		a.favoriteDomains = slices.Clone(saved.FavoriteDomains)
 		a.paneHeights, a.savedHeights = nil, maps.Clone(saved.SidebarPaneHeights)
@@ -2724,6 +2728,7 @@ func (a *app) windowDialogs() {
 	// A link in an imported description can be clicked while Documentation
 	// is open, so its confirmation has to draw above that modal.
 	a.linkModal()
+	a.termModal()
 	a.aboutModal()
 	a.deleteModal()
 	a.codeModal()

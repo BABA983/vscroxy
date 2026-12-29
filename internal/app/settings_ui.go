@@ -130,6 +130,11 @@ func trayAnimationTitle() string {
 	return locales.AnimateTrayCat()
 }
 
+func (a *app) setInsightHints(on bool) {
+	a.hideInsightHints = !on
+	a.persistSettings()
+}
+
 func (a *app) generalSettings() {
 	uikit.SettingsCardPage(locales.General(), locales.RulesConfigurationFilesAndHelp(), func() {
 		uikit.SettingsCard(locales.Language(), func() {
@@ -193,6 +198,11 @@ func (a *app) generalSettings() {
 					})
 				})
 			}, locales.ProjectFolderHint())
+		})
+		uikit.SettingsCard(locales.ProtocolInsights(), func() {
+			a.settingRow("general.insightHints", locales.InsightHints(), func() ui.Element {
+				return uikit.SettingsSwitch(following(func() bool { return !a.hideInsightHints }, a.setInsightHints), locales.InsightHints())
+			}, locales.InsightHintsHelp())
 		})
 		uikit.SettingsCard(locales.RulesAndConfiguration(), func() {
 			settingsCardRow(locales.DebuggingRules(), func() ui.Element {

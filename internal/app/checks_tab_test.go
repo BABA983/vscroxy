@@ -40,6 +40,11 @@ func TestChecksTabShowsItsCountBesideTheStatusSlot(t *testing.T) {
 			if !tt.HasText("1/2") {
 				t.Fatalf("Checks count missing: %v", tt.Texts())
 			}
+			if width == 1280 {
+				if _, ok := tt.Find("Response pane: Insights"); !ok {
+					t.Fatalf("Checks displaced Insights: %v", tt.Texts())
+				}
+			}
 			status, ok := tt.Find("201 Created")
 			if !ok {
 				t.Fatalf("status missing: %v", tt.Texts())

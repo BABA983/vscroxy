@@ -25,7 +25,7 @@ func (a *app) insightPage(width float32, cards []*insight, req, res http.Header,
 	}
 	var initial *insight
 	for _, card := range cards {
-		if card.title == jump.topic || card.key != "" && card.key == jump.topic {
+		if jump.topic != "" && card.key == jump.topic {
 			initial = card
 			break
 		}
@@ -38,31 +38,21 @@ func (a *app) insightPage(width float32, cards []*insight, req, res http.Header,
 				var charts, tiles []*insight
 				for _, item := range cards {
 					if item.finding != nil {
-						item.highlight(item.title, item.finding.kind, item.summary, item.preview, func() { selected.Set(item) })
+						item.highlight(item.title, item.finding.kind, cmp.Or(item.sentence, item.summary), item.preview, func() { selected.Set(item) })
 					} else if len(item.layers) > 0 || item.decoded > item.wire {
 						charts = append(charts, item)
 					} else {
 						tiles = append(tiles, item)
 					}
 				}
-				if len(charts)+len(tiles) == len(cards) && len(cards) > 1 {
+				if len(charts)+len(tiles) == len(cards) && (len(cards) > 1 || cards[0].sentence != "") {
 					lead := cards[0]
 					for _, item := range cards {
 						if item.ink == s.Palette.Danger || item.ink == s.Palette.Warning && lead.ink != s.Palette.Danger {
 							lead = item
 						}
 					}
-					kind := locales.FindingObserved()
-					if lead.wire > 0 || lead.title == "CORS" {
-						kind = locales.FindingCalculated()
-					}
-					if lead.badge == locales.RedirectProposed() {
-						kind = locales.FindingInferred()
-					}
-					if lead.badge == locales.Unknown() {
-						kind = locales.FindingUnknown()
-					}
-					lead.highlight(locales.LearnMore()+" · "+lead.title, kind, cmp.Or(lead.preview, lead.summary, locales.NegotiationMissing()), lead.badge, func() { selected.Set(lead) })
+					lead.highlight(locales.LearnMore()+" · "+lead.title, cmp.Or(lead.kind, locales.FindingObserved()), cmp.Or(lead.sentence, lead.preview, lead.summary, locales.NegotiationMissing()), lead.badge, func() { selected.Set(lead) })
 				}
 				if len(cards) > 1 && len(charts)+len(tiles) > 0 {
 					uikit.Meta(locales.FindingExplore())
@@ -174,13 +164,17 @@ func (a *app) insightDetail(card *insight, cards []*insight, width float32, req,
 	showing := func() bool { return evidence.Get() != nil }
 	ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightTabs), s.Gap(uikit.SpaceS), s.Padding(0, gap)).Children(func() {
 		if jump.back != nil {
-			uikit.IconButton(locales.Back()+" · "+locales.ResponseHeadersLabel(), locales.ResponseHeadersLabel(), lucide.ArrowLeft()).OnClick(act(jump.back))
+			from := locales.ResponseHeadersLabel()
+			if jump.field == "" {
+				from = locales.Body()
+			}
+			uikit.IconButton(locales.Back()+" · "+from, from, lucide.ArrowLeft()).OnClick(act(jump.back))
 			uikit.RowIconButton(locales.Overview(), locales.Overview(), lucide.LayoutGrid()).OnClick(func() { selected.Set(nil) })
 		} else {
 			uikit.IconButton(locales.Overview(), locales.Overview(), lucide.ArrowLeft()).OnClick(func() { selected.Set(nil) })
 		}
 		uikit.BodyStrong(card.title).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"))
-		if width >= max(380, 240+float32(len(cards))*(uikit.HeightRow+gap)) && len(cards) > 1 {
+		if width >= max(uikit.Scaled(380), uikit.Scaled(240)+float32(len(cards))*(uikit.HeightRow+gap)) && len(cards) > 1 {
 			for _, other := range cards {
 				uikit.RowIconButton(other.title, other.title, other.icon).Checked(other == card).Style(s.When(other == card, s.Background(uikit.WashChosen))).OnClick(func() { selected.Set(other) })
 			}
@@ -213,14 +207,25 @@ func (a *app) insightDetail(card *insight, cards []*insight, width float32, req,
 	// A jump can put a different row under the stationary pointer. Keep the
 	// requested field visible until the reader actually moves over the chart.
 	ui.ScrollView().Hidden(showing).OnPointerMove(func(_, _ float32) { links.previewEnabled.Set(true) }).Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Gap(gap), s.Padding(pad), s.PaddingEnd(max(pad, uikit.ScrollGutter))).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(gap)).Children(func() {
-			ui.Icon(card.icon).Style(s.Width(uikit.IconLarge), s.Height(uikit.IconLarge), s.TextColor(card.ink))
-			uikit.Heading(cmp.Or(card.summary, locales.NegotiationMissing())).Style(s.Grow(1), s.MinWidth(0))
+		kind := cmp.Or(card.kind, locales.FindingObserved())
+		if card.finding != nil {
+			kind = card.finding.kind
+		}
+		uikit.Heading(cmp.Or(card.sentence, card.summary, locales.NegotiationMissing())).Style(s.Width(s.Fill))
+		ui.Row().Style(s.Width(s.Fill), s.Gap(gap), s.Wrap(true)).Children(func() {
+			uikit.Meta(kind).Style(s.TextColor(card.ink))
+			if card.sentence != "" && card.summary != "" && card.summary != locales.CachePolicy() {
+				uikit.Small(card.summary).Style(s.MinWidth(0), s.Shrink(1))
+			}
 			if card.badge != "" {
 				uikit.Badge(card.badge, card.ink)
 			}
 		})
 		card.body(links)
+		a.insightActions(card)
+		if card.details != nil {
+			card.details(links)
+		}
 		links.jump = insightJump{}
 	})
 	if hasFields {

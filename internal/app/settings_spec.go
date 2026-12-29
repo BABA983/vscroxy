@@ -126,6 +126,12 @@ var settingsRegistry = []settingSpec{
 			set: func(a *app, v any) { a.setTrayAnimation(v.(bool)) }},
 	},
 	{
+		id: "general.insightHints", section: settingsGeneral,
+		title: locales.InsightHints, description: locales.InsightHintsHelp,
+		value: settingValue{get: func(a *app) any { return !a.hideInsightHints }, def: true,
+			set: func(a *app, v any) { a.setInsightHints(v.(bool)) }},
+	},
+	{
 		id: "general.attentionSignals", section: settingsGeneral,
 		title: locales.AttentionSignals, description: locales.AttentionSignalsHint,
 		// attentionMode always normalizes the saved empty value to "auto".

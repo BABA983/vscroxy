@@ -184,3 +184,15 @@ func TestQuickAccessPrefixKeepsFuzzyContract(t *testing.T) {
 		t.Fatalf("recent command did not lead the > scope: %v", paletteLabels(recent))
 	}
 }
+
+// Looking up a term must not end below requests that merely contain its
+// letters, yet a request of that very name still comes first.
+func TestPaletteLeadsWithTheExactTerm(t *testing.T) {
+	for name, want := range map[string]string{"Server streaming replies": "SNI · " + locales.LearnTerms(), "SNI": "SNI"} {
+		a := paletteTestApp()
+		a.requests = []savedRequest{{ID: "1", Name: "Sign a request in a script"}, {ID: "2", Name: name}}
+		if got := paletteLabels(a.paletteRankedResults("sni", nil).entries); len(got) < 3 || got[0] != want {
+			t.Errorf("with a request named %q: %q, want %q first", name, got, want)
+		}
+	}
+}

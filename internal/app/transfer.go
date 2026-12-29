@@ -44,6 +44,11 @@ func (card *insight) transferView(r *capture.Flow) {
 		}
 		badge = fmt.Sprintf("%s %.1f%%", action, 100*float64(diff)/float64(decoded))
 	}
+	card.sentence = locales.LearnCoding(summary)
+	if card.decoded > card.wire {
+		card.kind = locales.FindingCalculated()
+		card.sentence = locales.LearnSaved(fmt.Sprintf("%.1f%%", 100*float64(decoded-wire)/float64(decoded)))
+	}
 	card.describe(lucide.ArrowDownToLine(), locales.TransferTitle(), summary, badge, ink, func(links *fieldLinks) {
 		if !compare && wire > 0 && r.ResponseBodyError == "" {
 			uikit.BodyStrong(locales.TransferWire() + " · " + uikit.ByteSize(wire))

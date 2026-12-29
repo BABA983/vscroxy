@@ -17,6 +17,8 @@ import (
 
 type insight struct {
 	key                   string
+	sentence, kind        string
+	details               func(*fieldLinks)
 	icon                  *ui.SVG
 	title, summary, badge string
 	ink                   s.Color
@@ -49,19 +51,23 @@ func (a *app) responseInsights(r *capture.Flow, width float32, jump insightJump)
 	a.insightPage(width, cards, req, r.ResponseHeader, r.Status, jump)
 }
 
-func responseTopics(r *capture.Flow) ([]*insight, http.Header) {
-	method, target, status := r.Method, r.URL, r.Status
-	req, res, steps := r.RequestHeader, r.ResponseHeader, r.Redirects
-	if len(steps) > 0 {
-		last := steps[len(steps)-1]
-		method, target, req = last.Method, last.URL, last.PolicyHeader
+func finalRequest(r *capture.Flow) (string, string, http.Header) {
+	if n := len(r.Redirects); n > 0 {
+		last := r.Redirects[n-1]
+		return last.Method, last.URL, last.PolicyHeader
 	}
-	cache := insight{fields: "Cache-Control Vary ETag If-None-Match If-Modified-Since Last-Modified Expires CDN-Cache-Control Cloudflare-CDN-Cache-Control Surrogate-Control"}
-	transfer := insight{fields: "Content-Encoding Content-Length Transfer-Encoding"}
-	cors := insight{fields: "Origin Access-Control-Request-Method Access-Control-Request-Headers Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Allow-Methods Access-Control-Allow-Headers Access-Control-Max-Age Access-Control-Expose-Headers"}
-	negotiation := insight{fields: "Accept Accept-Language Accept-Encoding Content-Type Content-Language Content-Encoding Vary"}
-	cookie := insight{fields: "Set-Cookie"}
-	redirect := insight{fields: "Location"}
+	return r.Method, r.URL, r.RequestHeader
+}
+
+func responseTopics(r *capture.Flow) ([]*insight, http.Header) {
+	method, target, req := finalRequest(r)
+	status, res, steps := r.Status, r.ResponseHeader, r.Redirects
+	cache := insight{key: "cache", fields: "Cache-Control Vary ETag If-None-Match If-Modified-Since Last-Modified Expires CDN-Cache-Control Cloudflare-CDN-Cache-Control Surrogate-Control"}
+	transfer := insight{key: "compression", fields: "Content-Encoding Content-Length Transfer-Encoding"}
+	cors := insight{key: "cors", fields: "Origin Access-Control-Request-Method Access-Control-Request-Headers Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Allow-Methods Access-Control-Allow-Headers Access-Control-Max-Age Access-Control-Expose-Headers"}
+	negotiation := insight{key: "negotiation", fields: "Accept Accept-Language Accept-Encoding Content-Type Content-Language Content-Encoding Vary"}
+	cookie := insight{key: "cookies", fields: "Set-Cookie"}
+	redirect := insight{key: "redirects", fields: "Location"}
 	cache.cacheDecisionView(method, status, req, res)
 	redirect.redirectView(method, target, status, res, steps)
 	cors.corsView(method, target, status, req, res)
@@ -136,7 +142,7 @@ func responseLinks(r *capture.Flow, navigate func(insightJump)) func(string, str
 			} else {
 				index = 0
 			}
-			open := act(func() { navigate(insightJump{topic: card.title, field: key, index: index}) })
+			open := act(func() { navigate(insightJump{topic: card.key, field: key, index: index}) })
 			title := locales.ProtocolInsights() + " · " + card.title
 			if menu != nil {
 				menu.Item(title).OnClick(open)
@@ -201,6 +207,10 @@ func (card *insight) redirectView(method, target string, status int, res http.He
 		if step.Location != "" {
 			card.hops = append(card.hops, &fieldLink{name: "Location", value: step.Location, response: http.Header{"Location": {step.Location}}, hop: i + 1, status: step.Status})
 		}
+	}
+	card.sentence = locales.LearnRedirect(strings.Join(codes, " → "))
+	if rule != "" {
+		card.kind = locales.FindingInferred()
 	}
 	card.describe(lucide.Route(), locales.Redirects(), strings.Join(codes, " → "), badge, ink, func(links *fieldLinks) {
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
@@ -342,6 +352,7 @@ func (card *insight) cookieScopeView(target string, res http.Header) {
 			scope = locales.CookieDomainScope()
 		}
 	}
+	card.sentence = locales.LearnCookies(locales.CookieCount(len(cookies)))
 	card.describe(cookieIcon, locales.CookieScopeTitle(), scope, life, uikit.P.Info, func(links *fieldLinks) {
 		for i, c := range cookies {
 			if i == 16 {

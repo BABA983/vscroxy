@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/baba983/vscroxy/internal/capture"
@@ -16,11 +17,39 @@ import (
 
 func exchangeTopics(r *capture.Flow, method, target string, req http.Header) []*insight {
 	var cards []*insight
-	add := func(icon *ui.SVG, title string, topic inspect.HTTPTopic) {
+	add := func(key string, icon *ui.SVG, title string, topic inspect.HTTPTopic) {
 		if topic.Summary == "" {
 			return
 		}
-		card := &insight{}
+		card := &insight{key: key}
+		switch key {
+		case "connection":
+			card.sentence = locales.LearnConnection(topic.Summary)
+			if r.Conn.Proto == "" && r.ResponseProto != "" {
+				card.sentence = locales.LearnProtocol(r.ResponseProto)
+			}
+			if r.Timing != nil && r.Timing.Reused {
+				card.sentence = locales.LearnReused()
+			}
+		case "conditional":
+			switch r.Status {
+			case 304:
+				card.sentence = locales.Learn304()
+			case 412:
+				card.sentence = locales.Learn412()
+			case 428:
+				card.sentence = locales.Learn428()
+			default:
+				card.sentence = locales.LearnCondition(topic.Rules[0].Request)
+			}
+		case "range":
+			card.sentence = locales.LearnRangeStatus(strconv.Itoa(r.Status))
+			if span := topic.Span; span != nil {
+				card.sentence = rangeSentence(span)
+			}
+		case "policy":
+			card.sentence = locales.LearnPolicy(strconv.Itoa(len(topic.Rules)))
+		}
 		var names []string
 		for _, rule := range topic.Rules {
 			if rule.Request != "" && rule.Request != rule.Response {
@@ -36,6 +65,8 @@ func exchangeTopics(r *capture.Flow, method, target string, req http.Header) []*
 				byteMap(*topic.Span)
 			}
 			uikit.Small(topic.Note).Style(s.Width(s.Fill), s.TextColor(s.Palette.TextMuted))
+		})
+		card.details = func(links *fieldLinks) {
 			for _, rule := range topic.Rules {
 				f := links.fields(rule.Request, rule.Response)
 				links.row(rule.Label, f, func() {
@@ -45,22 +76,23 @@ func exchangeTopics(r *capture.Flow, method, target string, req http.Header) []*
 					}
 				}, func() { uikit.Small(rule.Detail).Style(s.Width(s.Fill)).Selectable() })
 			}
-		})
+		}
 		cards = append(cards, card)
 	}
 	res := r.ResponseHeader
-	add(lucide.Cable(), locales.ReuseTitle(), inspect.Connections(r.Conn, r.ResponseProto, r.Timing, req, res))
+	add("connection", lucide.Cable(), locales.ReuseTitle(), inspect.Connections(r.Conn, r.ResponseProto, r.Timing, req, res))
 	if e := r.Conn.Security; e != nil && (e.Client != nil || e.Server != nil || e.Direct != nil) {
 		cards = append(cards, tlsInsight(e))
 	}
-	if topic := inspect.QUIC(r.ResponseProto, res); topic.Summary != "" {
-		add(lucide.Network(), locales.QuicTitle(), topic)
-		cards[len(cards)-1].key = "quic"
-	}
-	add(lucide.Ruler(), locales.RangeTitle(), inspect.ByteRanges(method, r.Status, req, res))
-	add(lucide.PanelsTopLeft(), locales.BrowserPolicies(), inspect.BrowserPolicies(target, res))
-	add(lucide.GitCompare(), locales.ConditionTitle(), inspect.Preconditions(method, r.Status, req, res))
+	add("quic", lucide.Network(), locales.QuicTitle(), inspect.QUIC(r.ResponseProto, res))
+	add("range", lucide.Ruler(), locales.RangeTitle(), inspect.ByteRanges(method, r.Status, req, res))
+	add("policy", lucide.PanelsTopLeft(), locales.BrowserPolicies(), inspect.BrowserPolicies(target, res))
+	add("conditional", lucide.GitCompare(), locales.ConditionTitle(), inspect.Preconditions(method, r.Status, req, res))
 	return cards
+}
+
+func rangeSentence(span *inspect.ByteSpan) string {
+	return locales.LearnRange(fmt.Sprintf("%d–%d / %d", span.First, span.Last, span.Total))
 }
 
 func byteMap(span inspect.ByteSpan) {

@@ -329,7 +329,7 @@ func TestFieldInsight(t *testing.T) {
 	if err := chooseMenu(tt, locales.ProtocolInsights()+" · "+locales.TransferTitle()); err != nil {
 		t.Fatal(err)
 	}
-	if d.responseTab != resViewInsights || d.headerJump.field != "Content-Encoding" || d.headerJump.topic != locales.TransferTitle() {
+	if d.responseTab != resViewInsights || d.headerJump.field != "Content-Encoding" || d.headerJump.topic != "compression" {
 		t.Fatal("wrong insight")
 	}
 }

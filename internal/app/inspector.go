@@ -585,6 +585,10 @@ func (a *app) responsePane(f flow, bar *ui.Memo[captureBar]) {
 				}
 				switch tab {
 				case resViewBody:
+					a.responseHint(r, func(key string) {
+						jump = insightJump{topic: key, back: func() { a.inspect.tab[1] = resViewBody }}
+						a.inspect.tab[1] = resViewInsights
+					})
 					a.bodySideView(f, 0)
 				case resViewRaw:
 					a.rawSide(f, 0)
@@ -696,6 +700,10 @@ func paneTitleWidth(title string, dot bool) float32 {
 	return 6 + uikit.SpaceS + paneTextWidth(title, uikit.TextBody, 500)
 }
 
+// Fitting both panes measures the same fixed tab labels many times per
+// selection. Cache only the localized labels, never exchange data or counts.
+var paneTabWidths sync.Map
+
 // paneTabsWidth is the room the tabs take, as uikit lays them out: each tab's
 // padding, its label, its dot or count and the gaps between them. sub measures
 // the underlined second-level row, whose tabs are inset and spaced wider than
@@ -710,7 +718,16 @@ func paneTabsWidth(labels, counts []string, dots []bool, sub bool) float32 {
 		if i > 0 {
 			w += gap
 		}
-		w += 2*inset + paneTextWidth(label, uikit.Scaled(uikit.TextSmall), 400)
+		key := struct {
+			label string
+			size  float32
+		}{label, uikit.Scaled(uikit.TextSmall)}
+		measured, ok := paneTabWidths.Load(key)
+		if !ok {
+			measured = paneTextWidth(label, key.size, 400)
+			paneTabWidths.Store(key, measured)
+		}
+		w += 2*inset + measured.(float32)
 		if i < len(dots) && dots[i] {
 			w += uikit.SpaceXS + uikit.DotSize
 		}
@@ -1503,7 +1520,7 @@ func (a *app) responsePaneHeader(selected *int, sum responseSummary, more []acti
 	}
 	if showTime && compactTime {
 		// Trade the reason phrase for the duration without displacing a tab.
-		statusSlot = uikit.ResponseStatusWidth(strconv.Itoa(sum.status)) + paneTextWidth(sum.duration, uikit.TextSmall, 400) + uikit.SpaceM + uikit.SpaceS
+		statusSlot = uikit.ResponseStatusWidth(strconv.Itoa(sum.status)) + paneTextWidth(sum.duration, uikit.Scaled(uikit.TextSmall), 400) + uikit.SpaceM + uikit.SpaceS
 	} else if showTime {
 		statusSlot += 72
 	}
@@ -1605,6 +1622,9 @@ func (a *app) responsePaneHeader(selected *int, sum responseSummary, more []acti
 	if tools.draw != nil {
 		trailing += uikit.HeightControlSmall + uikit.SpaceXS
 	}
+	captured := selected == &a.inspect.tab[1]
+	insightButton := false
+	toolRow := !inline && before == resViewBody && (tools.view != nil || tools.body != nil)
 	if width > 0 {
 		// A failed check is a result, not a size. Reserve its count before
 		// deciding which views need to move into the overflow menu.
@@ -1618,8 +1638,12 @@ func (a *app) responsePaneHeader(selected *int, sum responseSummary, more []acti
 				break
 			}
 			at := -1
-			// Insights has a second entry in Headers. Keep Timing reachable
-			// directly even when the pane cannot fit all five views.
+			// With Checks, make room for the Insights tab by moving Cookies
+			// first, then Timing. Otherwise Insights has a tools-row shortcut.
+			prefer := resViewInsights
+			if !captured && sum.checks != "" {
+				prefer = resViewCookies
+			}
 			for i, view := range slices.Backward(views) {
 				if view.view == *selected {
 					continue
@@ -1627,7 +1651,7 @@ func (a *app) responsePaneHeader(selected *int, sum responseSummary, more []acti
 				if at < 0 {
 					at = i
 				}
-				if view.view == resViewInsights {
+				if view.view == prefer {
 					at = i
 					break
 				}
@@ -1637,6 +1661,26 @@ func (a *app) responsePaneHeader(selected *int, sum responseSummary, more []acti
 			}
 			dropped := views[at]
 			views = slices.Delete(views, at, at+1)
+			if dropped.view == resViewInsights && sum.status != 0 {
+				// Headers already has a direct Insights control beside search.
+				if before == resViewHeaders {
+					continue
+				}
+				insightButton = true
+				if toolRow {
+					continue
+				}
+				reserve := uikit.HeightRowAction + uikit.SpaceXS
+				if hasStatus && !showTime {
+					compact := uikit.ResponseStatusWidth(strconv.Itoa(sum.status)) + uikit.SpaceM + noteWidth(sum.notes.status)
+					limit += statusSlot - compact
+					statusSlot = compact
+				}
+				extraTrailing += reserve
+				trailing += reserve
+				limit -= reserve
+				continue
+			}
 			more = append([]action{do("response.view", paneMenuLabel(dropped), func() { *selected = dropped.view; changed() }).
 				checked(checkbox(*selected == dropped.view)).in("views")}, more...)
 		}
@@ -1695,7 +1739,6 @@ func (a *app) responsePaneHeader(selected *int, sum responseSummary, more []acti
 		a.inspect.focus = 0
 		changed()
 	})
-	captured := selected == &a.inspect.tab[1]
 	uikit.PaneHeader(func() {
 		if captured && !sum.limited {
 			spare := limit - paneTabsWidth(labels, counts, nil, true)
@@ -1745,6 +1788,9 @@ func (a *app) responsePaneHeader(selected *int, sum responseSummary, more []acti
 		// (the pane header's 8 and the group's 8 of trailing air), and 4
 		// between the actions themselves.
 		ui.Row().Style(s.NoShrink(true), s.Align(s.Center), s.Gap(uikit.SpaceXS)).Children(func() {
+			if insightButton && !toolRow {
+				uikit.RowIconButton(locales.ProtocolInsights(), locales.ProtocolInsights(), layersIcon).OnClick(act(func() { *selected = resViewInsights }))
+			}
 			if inline {
 				ui.Row().Style(s.Gap(uikit.SpaceHair), s.Align(s.Center)).Children(func() {
 					tools.view(false)
@@ -1782,7 +1828,7 @@ func (a *app) responsePaneHeader(selected *int, sum responseSummary, more []acti
 		})
 	})
 	// The body's tools belong to the body view alone.
-	if !inline && before == resViewBody && (tools.view != nil || tools.body != nil) {
+	if toolRow {
 		// The code starts level with the request's beside it.
 		bottom := uikit.SpaceM
 		if tools.reading {
@@ -1791,6 +1837,14 @@ func (a *app) responsePaneHeader(selected *int, sum responseSummary, more []acti
 		ui.Row().Style(s.Height(uikit.HeightTabs), s.NoShrink(true), s.Width(s.Fill), s.Margin(0, 0, bottom, 0), s.Padding(0, uikit.SpaceM, 0, uikit.SpaceS), s.Gap(uikit.SpaceS), s.Align(s.Center)).Children(func() {
 			if tools.view != nil {
 				tools.view(compactView)
+			}
+			if insightButton {
+				open := act(func() { *selected = resViewInsights })
+				if captured && !compactView && width >= uikit.Scaled(360) {
+					uikit.LinkButton(locales.ProtocolInsights()).OnClick(open)
+				} else {
+					uikit.RowIconButton(locales.ProtocolInsights(), locales.ProtocolInsights(), layersIcon).OnClick(open)
+				}
 			}
 			ui.Spacer()
 			if tools.body != nil {
@@ -2215,10 +2269,10 @@ func (a *app) headersSide(f flow, side int, links func(string, string, int, *ui.
 						}
 						uikit.Meta(count).Style(s.FontFeatures("tnum"))
 					}
-					if side == 0 {
-						ui.Spacer()
-						uikit.LinkButton(locales.ProtocolInsights()).OnClick(act(func() { a.inspect.tab[1] = resViewInsights }))
-					}
+				}
+				if side == 0 {
+					ui.Spacer()
+					uikit.LinkButton(locales.ProtocolInsights()).OnClick(act(func() { a.inspect.tab[1] = resViewInsights }))
 				}
 				if hasSensitiveHeader(headers) {
 					label, name := locales.Reveal(), locales.RevealCredentials()

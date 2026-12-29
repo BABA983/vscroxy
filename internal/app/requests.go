@@ -3243,6 +3243,10 @@ func (a *app) responseBody(d *requestDocument, width float32) {
 	}
 	switch d.responseTab {
 	case resViewBody:
+		a.responseHint(d.response, func(key string) {
+			d.headerJump = insightJump{topic: key, back: func() { d.responseTab = resViewBody }}
+			d.responseTab = resViewInsights
+		})
 		var responseFocus ui.Element
 		outline := outlineTarget{key: "draft:response", kind: outlineJSON,
 			crumbs: &a.responseCrumbs, focus: func() { responseFocus.Focus() }}

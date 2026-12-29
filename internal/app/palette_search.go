@@ -745,14 +745,38 @@ func (a *app) paletteHelp(q paletteQuery) paletteSearch {
 // cannot reveal it exists.
 func (a *app) paletteRankedResults(query string, actions []action) paletteSearch {
 	q := splitPaletteQuery(query)
+	if q.scope == paletteMixed || q.scope == paletteCommandsOnly {
+		actions = append(slices.Clip(actions), a.glossary(q.text)...)
+	}
 	switch q.scope {
 	case paletteMixed:
-		return a.paletteRankedMixed(query, actions)
+		result := a.paletteRankedMixed(query, actions)
+		leadExactTerm(result.entries, q.text)
+		return result
 	case paletteHelp:
 		return a.paletteHelp(q)
 	default:
 		return a.paletteRankedScoped(q, actions)
 	}
+}
+
+// leadExactTerm puts the glossary entry for exactly what was typed above the
+// fuzzy matches that would bury it, but below entries of that very name.
+func leadExactTerm(entries []paletteEntry, query string) {
+	term := query + " · " + locales.LearnTerms()
+	if !slices.ContainsFunc(entries, func(e paletteEntry) bool { return strings.EqualFold(e.label, term) }) {
+		return
+	}
+	rank := func(e paletteEntry) int {
+		switch {
+		case strings.EqualFold(e.label, query):
+			return 0
+		case strings.EqualFold(e.label, term):
+			return 1
+		}
+		return 2
+	}
+	slices.SortStableFunc(entries, func(x, y paletteEntry) int { return rank(x) - rank(y) })
 }
 
 // paletteSectionHeader is a category line in the empty palette. It is not a

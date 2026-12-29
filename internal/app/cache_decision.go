@@ -230,6 +230,13 @@ func (card *insight) cacheDecisionView(method string, status int, req, res http.
 			card.layers = e.layers
 		}
 	}
+	card.sentence, card.kind = d.headline(res)
+	if d.summary == locales.CachePolicy() {
+		card.preview = card.sentence
+		if len(d.windows) > 0 {
+			card.preview = locales.CacheLeft(strconv.FormatInt(d.windows[0].left, 10))
+		}
+	}
 	card.describe(layersIcon, locales.CacheDecision(), d.summary, d.outcome, ink, func(links *fieldLinks) {
 		links.cacheRoute(d, method, status, req, res, ink)
 		if len(d.windows) == 0 {
@@ -256,4 +263,38 @@ func (card *insight) cacheDecisionView(method string, status int, req, res http.
 			})
 		}
 	})
+}
+
+func (d cacheDecision) headline(res http.Header) (string, string) {
+	observed := locales.FindingObserved()
+	switch d.summary {
+	case locales.CacheNotModified():
+		return locales.Learn304(), observed
+	case locales.CacheNoStorage():
+		return locales.LearnStore(), observed
+	case locales.CacheCheck():
+		return locales.LearnCheck(), observed
+	case locales.CachePrivateOnly():
+		return locales.LearnPrivate(), observed
+	}
+	if len(d.windows) > 0 && d.windows[0].scope == locales.CachePrivateScope() {
+		w := d.windows[0]
+		if w.left > 0 {
+			return locales.LearnFresh(strconv.FormatInt(w.left, 10)), locales.FindingCalculated()
+		}
+		return locales.LearnStale(strconv.FormatInt(w.lifetime, 10)), locales.FindingCalculated()
+	}
+	switch d.outcome {
+	case "HIT":
+		return locales.LearnHit(), observed
+	case "MISS":
+		return locales.LearnMiss(), observed
+	}
+	if n, ok := cacheLifetime(splitHeaderList(strings.ToLower(strings.Join(res.Values("Cache-Control"), ","))), "max-age"); ok && n >= 0 {
+		return locales.LearnLifetime(strconv.FormatInt(n, 10)), observed
+	}
+	if res.Get("ETag") != "" {
+		return locales.LearnTag(), observed
+	}
+	return locales.LearnPolicyOnly(), locales.FindingUnknown()
 }
