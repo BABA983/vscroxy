@@ -24,15 +24,31 @@ func (a *app) transferSettings(d *requestDocument) request.Settings {
 	return effective
 }
 
-// requestDocsEditor edits the request's Markdown description, which the
-// collection's documentation view renders.
+// requestDocsEditor shows the request's Markdown description to read, or its
+// source to edit. A request without one opens ready to write.
 func (a *app) requestDocsEditor(d *requestDocument) {
+	start := 0
+	if strings.TrimSpace(d.description) == "" {
+		start = 1
+	}
+	mode := ui.NewSignal(start)
 	ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceM)).Children(func() {
-		uikit.Meta(locales.MarkdownShownInTheCollection())
-		uikit.TextArea(bindField(&d.description),
-			locales.RequestDescription()).Placeholder(locales.WhatThisRequestDoesIts()).
-			Style(style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl), style.Grow(1), style.MinHeight(0))
-		uikit.Meta(locales.SavedWithTheRequestAnd())
+		ui.Row().Children(func() { // as wide as its segments
+			uikit.Segmented(mode, locales.Preview(), locales.Edit2()).Label(locales.Docs())
+		})
+		ui.DynamicOn(mode.Get, func(mode int) {
+			if mode == 0 {
+				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
+					a.markdownView(observeField(&d.description).Get)
+				})
+				return
+			}
+			uikit.Meta(locales.MarkdownShownInTheCollection())
+			uikit.TextArea(bindField(&d.description),
+				locales.RequestDescription()).Placeholder(locales.WhatThisRequestDoesIts()).
+				Style(style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl), style.Grow(1), style.MinHeight(0))
+			uikit.Meta(locales.SavedWithTheRequestAnd())
+		})
 	})
 }
 

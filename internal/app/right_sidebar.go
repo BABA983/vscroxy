@@ -519,7 +519,7 @@ func (a *app) rightSidebarCode() {
 			s.codeView = nil
 			uikit.ErrorText(func() string { return snippet.Get().problem })
 		}, func() {
-			first := snippet.Get()
+			first := snippet.Peek()
 			buf := editor.NewBuffer(first.display)
 			if language := codeLanguage(s.codeFormat); language != "" {
 				buf.SetLanguage(editor.LanguageNamed(language))

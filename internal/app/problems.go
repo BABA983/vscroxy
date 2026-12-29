@@ -876,7 +876,8 @@ func (a *app) problemCount() int {
 	if a.uiContext.Load() == nil {
 		return len(a.problemService().Read(markers.Filter{}))
 	}
-	return a.problemIndex().count.Get()
+	// The first read makes the index; only its count is followed.
+	return ui.Untrack(a.problemIndex).count.Get()
 }
 
 // problemsPanelActions are the Problems tab's own controls, at the panel tab

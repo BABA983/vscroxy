@@ -48,7 +48,6 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
-	"github.com/egoist/mygo/ui/markdown"
 	"github.com/egoist/mygo/ui/richtext"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 	"golang.org/x/net/http/httpguts"
@@ -285,22 +284,20 @@ type app struct {
 	progressDialogOpen bool
 	progressDialogID   uint64
 	// docsOpen shows a collection's or folder's read-only documentation;
-	// docsPath is what it covers. docsMarkdown keeps the view's parse.
+	// docsPath is what it covers.
 	docsOpen       bool
 	docsPath       string
-	docsMarkdown   markdown.Options
 	docsSampleLang map[string]int
 	contractCache  *linkedmap.LRUCache[string, contractResult]
 	// aboutOpen shows the About window; aboutTab picks its licenses page.
 	// aboutLicense and aboutNotices are the texts the package ships.
-	aboutOpen     bool
-	aboutTab      int
-	aboutLicense  string
-	aboutNotices  string
-	aboutMarkdown markdown.Options
-	deviceUI      deviceSetup
-	clientUI      clientSetup
-	diagnostics   captureDiagnostics
+	aboutOpen    bool
+	aboutTab     int
+	aboutLicense string
+	aboutNotices string
+	deviceUI     deviceSetup
+	clientUI     clientSetup
+	diagnostics  captureDiagnostics
 
 	apis            []*apiDocument
 	apisPath        string

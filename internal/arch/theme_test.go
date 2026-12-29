@@ -19,7 +19,7 @@ var themeReaders = map[string]string{
 	"app.trafficTableAt":     "derives the table's theme inside ui.Themed, which tracks it",
 	"app.trafficList":        "derives the list's theme inside ui.Themed, which tracks it",
 	"app.outlineSection":     "derives the list's theme inside ui.Themed, which tracks it",
-	"app.markdownOptions":    "Markdown takes a concrete look; the tracked read makes the view again",
+	"app.markdownView":       "Markdown takes a concrete look; the tracked read makes the view again",
 	"uikit.Theme":            "makes the theme",
 	"uikit.Colors":           "gives a theme's own colors to what paints",
 	"uikit.ListTheme":        "derives a theme",

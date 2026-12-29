@@ -14,26 +14,33 @@ import (
 	"github.com/egoist/mygo/ui/markdown"
 )
 
-// markdownOptions follows the window's current theme. Markdown's Theme is a
-// concrete look, so it cannot be left on the app's zero Options when Light and
-// Dark switch while the window is open. Descriptions can come from an imported
+// markdownView renders text and follows it and the window's theme. Markdown's
+// Theme is a concrete look, so the view is made again when Light and Dark
+// switch while the window is open. Descriptions can come from an imported
 // collection, so their links go through the same confirmation as capture.
-func markdownOptions(a *app, opts *markdown.Options) *markdown.Options {
-	c := ui.Current()
-	opts.Theme = uikit.MarkdownTheme(c.Theme())
-	// The anchor the reader last followed: the view scrolls to it as it
-	// changes, so a heading link in the text moves the page.
-	anchor := ui.NewSignal("")
-	opts.Anchor = anchor.Get
-	opts.OnLink = func(dest string) bool {
-		if after, ok := strings.CutPrefix(dest, "#"); ok {
-			anchor.Set(after)
-			return true
-		}
-		a.openCapturedLink(dest)
-		return true
+func (a *app) markdownView(text func() string) {
+	type look struct {
+		text  string
+		theme *ui.Theme
 	}
-	return opts
+	c := ui.Current()
+	ui.DynamicOn(func() look { return look{text(), c.Theme()} }, func(v look) {
+		// The anchor the reader last followed: the view scrolls to it as it
+		// changes, so a heading link in the text moves the page.
+		anchor := ui.NewSignal("")
+		markdown.View(v.text, &markdown.Options{
+			Theme:  uikit.MarkdownTheme(v.theme),
+			Anchor: anchor.Get,
+			OnLink: func(dest string) bool {
+				if after, ok := strings.CutPrefix(dest, "#"); ok {
+					anchor.Set(after)
+					return true
+				}
+				a.openCapturedLink(dest)
+				return true
+			},
+		})
+	})
 }
 
 // openDocs shows the read-only documentation of a collection or folder.
@@ -72,7 +79,7 @@ func (a *app) docsModal() {
 					if strings.TrimSpace(description) == "" {
 						uikit.Hint(locales.NoDescriptionYet(docsLevel(path)))
 					} else {
-						markdown.View(description, markdownOptions(a, &a.docsMarkdown))
+						a.markdownView(func() string { return description })
 					}
 					ui.Divider()
 					uikit.Label(locales.RequestsCount(len(entries)))
@@ -112,7 +119,7 @@ func (a *app) docsEntryView(entry docsEntry) {
 		})
 		uikit.Mono(entry.URL).Style(s.TextColor(s.Palette.TextMuted)).Selectable()
 		if strings.TrimSpace(entry.Description) != "" {
-			markdown.View(entry.Description, markdownOptions(a, &a.docsMarkdown))
+			a.markdownView(func() string { return entry.Description })
 		}
 		uikit.Meta(locales.Auth() + " · " + entry.Auth)
 		if len(entry.Headers) > 0 {

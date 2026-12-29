@@ -1288,7 +1288,7 @@ func snapshotStates(t *testing.T) []snapshot {
 			a.openSaved(a.requests[0].key())
 			a.composeTab = composeTabDocs
 			a.requestDocument.description = "## List projects\n\nReturns the projects in `{{baseUrl}}`.\n\n- `GET /projects`\n- Empty when there are none."
-		}, want: "Request description"},
+		}, want: "Returns the projects in"},
 		{name: "collection-docs", setup: func(a *app) {
 			a.folders = []request.Folder{{Path: "Workspace/API", Description: "## Workspace API\n\nEndpoints for **projects**."}}
 			a.requests[0].Description = "Lists projects.\n\n- `GET /projects`\n- Returns `[]` when empty."

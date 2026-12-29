@@ -16,7 +16,6 @@ import (
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/markdown"
 )
 
 const (
@@ -66,7 +65,7 @@ func (a *app) aboutModal() {
 					if a.aboutNotices == "" {
 						uikit.Hint(locales.AboutNoticesMissing())
 					} else {
-						markdown.View(withoutComments(a.aboutNotices), markdownOptions(a, &a.aboutMarkdown))
+						a.markdownView(func() string { return withoutComments(a.aboutNotices) })
 					}
 				}, func() {
 					row := func(label, value string) {
@@ -83,7 +82,7 @@ func (a *app) aboutModal() {
 					if a.aboutLicense == "" {
 						uikit.Hint(locales.AboutLicenseMissing())
 					} else {
-						markdown.View(a.aboutLicense, markdownOptions(a, &a.aboutMarkdown))
+						a.markdownView(func() string { return a.aboutLicense })
 					}
 				})
 			})
