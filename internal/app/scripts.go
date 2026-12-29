@@ -677,7 +677,7 @@ func (a *app) scriptsPage(active bool) {
 					title, hint, newLabel, base = locales.NoAddons(), locales.AddonsEmptyHint(), locales.NewAddon(), "helpers"
 				}
 				uikit.EmptyState(title, hint, func() {
-					uikit.PrimaryButton(newLabel).OnClick(act(func() { a.newScript(s, base, newScriptText) }))
+					uikit.PrimaryButton(newLabel, plusIcon).OnClick(act(func() { a.newScript(s, base, newScriptText) }))
 				})
 				return
 			}
@@ -870,7 +870,7 @@ func (a *app) scriptEditor(s *scriptStore, name string) {
 			note = locales.UsedByChanges(usedBy)
 		}
 		uikit.Meta(note).Style(style.Grow(1), style.SingleLine(true))
-		save := uikit.TipKeys(uikit.PrimaryButton(locales.Save()), locales.Save(), saveKeys()...)
+		save := uikit.TipKeys(uikit.PrimaryButton(locales.Save(), saveIcon), locales.Save(), saveKeys()...)
 		save.Disabled(derive(func() bool {
 			st.Version() // Follow editor keystrokes between workspace updates.
 			_, modified := a.scriptToSave()
@@ -912,7 +912,7 @@ func (a *app) scriptConsole(name string) {
 	ui.Column().Style(style.Height(150), style.Width(style.Fill), style.BorderWidth(1), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusControl)).Children(func() {
 		ui.Row().Style(style.Height(uikit.HeightRow+4), style.Padding(0, uikit.SpaceM), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			uikit.Label(locales.Console()).Style(style.Grow(1))
-			uikit.CompactButton(locales.Clear()).Disabled(derive(func() bool { return len(lines()) == 0 }).Get).OnClick(act(func() {
+			uikit.CompactButton(locales.Clear(), clearIcon).Disabled(derive(func() bool { return len(lines()) == 0 }).Get).OnClick(act(func() {
 				s.mu.Lock()
 				s.console = slices.DeleteFunc(s.console, func(l scriptLog) bool { return l.script == name })
 				s.mu.Unlock()

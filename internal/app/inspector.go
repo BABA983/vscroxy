@@ -311,7 +311,7 @@ func (a *app) connectDetail(f flow) {
 // that say how much work the exchange took and carried.
 func (a *app) exchangeResult(f flow, compact bool) {
 	status := strconv.Itoa(f.status) + " " + http.StatusText(f.status)
-	if compact && f.conn.error == "" && f.kind == "" {
+	if compact && f.conn.error == "" {
 		status = strconv.Itoa(f.status)
 	}
 	color := f.statusColor()
@@ -553,9 +553,14 @@ func (a *app) responsePane(f flow, bar *ui.Memo[captureBar]) {
 					tools.view = func(compact bool) {
 						a.bodyFormatView(0, compact)
 						if !compact && alternate != "" {
-							uikit.LinkButton(alternate).OnClick(act(func() {
+							change := func() {
 								a.bodyMode[0], a.bodyQuery[0] = mode, ""
-							}))
+							}
+							icon := formatIcon
+							if mode == bodyModeJSON {
+								icon = lucide.ListTree()
+							}
+							bodyToolButton(alternate, alternate, icon, false, false, change)
 						}
 					}
 					tools.body = func() { a.capturedResponseBodyTools(f, pane.shown == "JSON") }
@@ -883,7 +888,7 @@ func (a *app) requestPaneHeader(selected *int, d *requestDocument, everything []
 	// when the whole row leaves room for them; otherwise the 24-point cookie
 	// button keeps the action without repeating the Cookies tab's name.
 	manageLabel := locales.ManageCookies()
-	manageText := paneTextWidth(manageLabel, uikit.Scaled(uikit.TextMeta), 400) + 2*uikit.Scaled(uikit.ControlPaddingXSmall)
+	manageText := paneTextWidth(manageLabel, uikit.Scaled(uikit.TextMeta), 400) + 2*uikit.Scaled(uikit.ControlPaddingXSmall) + uikit.IconInline + uikit.SpaceXS
 	manageWidth := float32(24)
 	allLabels, allCounts, allDots := paneLabelsAndCounts(all)
 	showManageText := paneRoomFor(width, "", false, allLabels, allCounts, allDots, 0).left >= manageText
@@ -989,7 +994,7 @@ func (a *app) requestPaneHeader(selected *int, d *requestDocument, everything []
 			// would leave both in the row, and only the second with a click.
 			var manage ui.Element
 			if showManageText {
-				manage = uikit.LinkButton(manageLabel).Label(manageLabel).Style(s.Height(uikit.HeightControlSmall))
+				manage = uikit.LinkButton(manageLabel, cookieIcon).Label(manageLabel).Style(s.Height(uikit.HeightControlSmall))
 			} else {
 				manage = uikit.RowIconButton(manageLabel, manageLabel, cookieIcon).Style(s.Width(24), s.Height(24))
 			}
@@ -1457,7 +1462,7 @@ func capturedToolsWidth(shown, alternate string) float32 {
 	gap := uikit.SpaceHair
 	width := paneTextWidth(shown, uikit.Scaled(uikit.TextBody), 400) + uikit.IconInline + uikit.SpaceCompact + 2*uikit.SpaceS + 2*uikit.SpaceXS
 	if alternate != "" {
-		width += gap + paneTextWidth(alternate, uikit.Scaled(uikit.TextMeta), 400) + 2*uikit.Scaled(uikit.ControlPaddingXSmall)
+		width += gap + uikit.HeightControlSmall
 	}
 	buttons := 5
 	if shown == "JSON" {
@@ -1843,7 +1848,7 @@ func (a *app) responsePaneHeader(selected *int, sum responseSummary, more []acti
 			if insightButton {
 				open := act(func() { *selected = resViewInsights })
 				if captured && !compactView && width >= uikit.Scaled(360) {
-					uikit.LinkButton(locales.ProtocolInsights()).OnClick(open)
+					uikit.LinkButton(locales.ProtocolInsights(), layersIcon).OnClick(open)
 				} else {
 					uikit.RowIconButton(locales.ProtocolInsights(), locales.ProtocolInsights(), layersIcon).OnClick(open)
 				}
@@ -2274,14 +2279,14 @@ func (a *app) headersSide(f flow, side int, links func(string, string, int, *ui.
 				}
 				if side == 0 {
 					ui.Spacer()
-					uikit.LinkButton(locales.ProtocolInsights()).OnClick(act(func() { a.inspect.tab[1] = resViewInsights }))
+					uikit.LinkButton(locales.ProtocolInsights(), layersIcon).OnClick(act(func() { a.inspect.tab[1] = resViewInsights }))
 				}
 				if hasSensitiveHeader(headers) {
-					label, name := locales.Reveal(), locales.RevealCredentials()
+					label, name, icon := locales.Reveal(), locales.RevealCredentials(), eyeIcon
 					if shown {
-						label, name = locales.Hide(), locales.HideCredentials()
+						label, name, icon = locales.Hide(), locales.HideCredentials(), hideIcon
 					}
-					uikit.Tip(uikit.CompactButton(label).Label(name), locales.CredentialsAreMaskedSoA()).OnClick(act(func() {
+					uikit.Tip(uikit.CompactButton(label, icon).Label(name), locales.CredentialsAreMaskedSoA()).OnClick(act(func() {
 						revealed.Set(!revealed.Peek())
 					}))
 				}

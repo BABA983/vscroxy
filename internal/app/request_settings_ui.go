@@ -225,7 +225,7 @@ func (a *app) requestSettingsEditor(d *requestDocument) {
 			}
 			if !d.settings.IsZero() {
 				ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
-					uikit.LinkButton(locales.UseCollectionDefaults()).OnClick(act(func() {
+					uikit.LinkButton(locales.UseCollectionDefaults(), resetIcon).OnClick(act(func() {
 						d.resetSettings(a)
 					}))
 				})
@@ -549,7 +549,7 @@ func (a *app) folderSettingsEditor(f *folderEditor) {
 				})
 			}
 			if !f.settings.IsZero() {
-				uikit.LinkButton(locales.ClearRequestDefaults()).OnClick(act(func() {
+				uikit.LinkButton(locales.ClearRequestDefaults(), clearIcon).OnClick(act(func() {
 					f.settings = request.Settings{}
 					refreshNumbers()
 				}))

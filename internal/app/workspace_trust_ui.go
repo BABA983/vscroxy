@@ -20,7 +20,7 @@ func (a *app) trustListCard(title string, paths func() []string, empty string) u
 					// the revoke action out of the panel.
 					ui.Row().Style(s.Width(s.Fill), s.Gap(uikit.SpaceM), s.Wrap(true), s.Align(s.Center)).Children(func() {
 						uikit.Mono(dir).Selectable().Style(s.Grow(1), s.MinWidth(0))
-						uikit.CompactButton(locales.RevokeTrust()).OnClick(act(func() { a.revokeTrust(dir) }))
+						uikit.CompactButton(locales.RevokeTrust(), revokeIcon).OnClick(act(func() { a.revokeTrust(dir) }))
 					})
 				})
 			})

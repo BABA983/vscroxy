@@ -4,14 +4,15 @@ use "resources/fonts/Geist-Medium.ttf"
 import "tokens/colors.elyx" as Colors
 import "tokens/sizes.elyx" as Sizes
 import "resources/icons/plus.svg" as plus
+import "resources/icons/send.svg" as send
+import "resources/icons/copy.svg" as copy
 import "resources/marks/spinner.svg" as spinner
 
-// PrimaryButton: the one action a screen or dialog is for. The glyph is
-// hidden, as the Go button takes a label only; a page may show it.
+// PrimaryButton: lead with an inline icon except for dialog answers.
 @variants(primary-hover, primary-pressed, primary-focus, primary-disabled, primary-busy)
 export primary = frame {
   height: Sizes.heights.control,
-  layout: {stack: {align-items: .center, justify-content: .center, item-gap: Sizes.space.s}},
+  layout: {stack: {align-items: .center, justify-content: .center, item-gap: Sizes.space.xs}},
   padding: [1px, Sizes.insets.control, 0px, Sizes.insets.control],
   corner-radius: Sizes.radii.control,
   fill: Colors.colors.primary,
@@ -20,7 +21,7 @@ export primary = frame {
   busy = asset {
     display: .none,
     ignore-stack: .true,
-    left: 18.875px,
+    left: 27.875px,
     top: 5.875px,
     width: 16.25px,
     height: 16.25px,
@@ -29,11 +30,10 @@ export primary = frame {
   }
 
   glyph = asset {
-    display: .none,
     width: Sizes.icons.inline,
     height: Sizes.icons.inline,
     fill: Colors.colors.primary-foreground,
-    contents: plus
+    contents: send
   }
 
   label = text {
@@ -68,6 +68,8 @@ export primary-disabled = frame : primary {
   left: 400px,
   fill: opacity(Colors.colors.primary, 50%),
 
+  glyph { opacity: 0.5 }
+
   label {
     opacity: 0.5
   }
@@ -77,6 +79,8 @@ export primary-disabled = frame : primary {
 export primary-busy = frame : primary {
   left: 500px,
   fill: opacity(Colors.colors.primary, 50%),
+
+  glyph { opacity: 0 }
 
   label {
     opacity: 0
@@ -92,6 +96,8 @@ export primary-busy = frame : primary {
 export destructive = frame : primary {
   top: 48px,
   fill: Colors.colors.danger,
+
+  glyph { display: .none }
 
   label {
     contents: "删除"
@@ -134,18 +140,17 @@ export destructive-disabled = frame : destructive {
 export secondary = frame {
   top: 96px,
   height: Sizes.heights.control,
-  layout: {stack: {align-items: .center, justify-content: .center, item-gap: Sizes.space.s}},
+  layout: {stack: {align-items: .center, justify-content: .center, item-gap: Sizes.space.xs}},
   padding: [1px, 9px, 0px, 9px],
   corner-radius: Sizes.radii.control,
   border: {color: Colors.colors.border, width: Sizes.strokes.hairline},
   children: [glyph, label],
 
   glyph = asset {
-    display: .none,
     width: Sizes.icons.inline,
     height: Sizes.icons.inline,
     fill: Colors.colors.foreground,
-    contents: plus
+    contents: copy
   }
 
   label = text {

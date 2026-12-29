@@ -33,7 +33,7 @@ func (a *app) urlImportPanel(d *importDrafts, preview *ui.Signal[*importPlan]) {
 	})
 	uikit.DialogFooter().Children(func() {
 		uikit.SecondaryButton(locales.Cancel()).OnClick(func() { d.open.Set(false) })
-		uikit.PrimaryButtonBusy(locales.Preview(), busy.Get).Disabled(func() bool { return busy.Get() || strings.TrimSpace(d.url.Get()) == "" }).OnClick(func() {
+		uikit.PrimaryButtonBusy(locales.Preview(), busy.Get, eyeIcon).Disabled(func() bool { return busy.Get() || strings.TrimSpace(d.url.Get()) == "" }).OnClick(func() {
 			raw := strings.TrimSpace(d.url.Peek())
 			load(func(ctx context.Context) (*importPlan, error) {
 				transport := http.DefaultTransport.(*http.Transport).Clone()

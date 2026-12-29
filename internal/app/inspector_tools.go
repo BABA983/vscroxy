@@ -145,7 +145,7 @@ func (a *app) decoderModal() {
 			})
 			uikit.DialogFooter().Children(func() {
 				ui.Row().Disabled(observeValue(func() bool { return u.result == nil || u.image != nil }).Get).Children(func() {
-					uikit.SecondaryButton(locales.CopyResult()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.CopyResult(), copyIcon).OnClick(act(func() {
 						if u.result != nil {
 							c.WriteClipboard(u.result.Buffer.String())
 						}
@@ -153,7 +153,7 @@ func (a *app) decoderModal() {
 				})
 				ui.Spacer()
 				uikit.SecondaryButton(locales.Close()).OnClick(func() { open.Set(false) })
-				uikit.PrimaryButton(locales.Decode()).OnClick(act(func() {
+				uikit.PrimaryButton(locales.Decode(), lucide.Binary()).OnClick(act(func() {
 					decoded, err := inspect.DecodeValue(u.kind, u.input)
 					u.error, u.result, u.fields, u.image, u.mediaType = "", nil, nil, nil, ""
 					if err != nil {
@@ -266,18 +266,14 @@ func (a *app) cookieView(headers http.Header, response bool, reveal *bool, save 
 		if !response {
 			count = locales.CookieCount(len(cookies))
 		}
-		ui.Row().Style(s.Height(uikit.HeightControl), s.Width(s.Fill), s.Padding(0, uikit.SpaceL), s.Gap(uikit.SpaceM), s.Align(s.Center)).Ref(&a.cookieBar).Children(func() {
-			uikit.Small(count).Style(s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+		ui.Row().Style(s.Height(uikit.HeightControl), s.Width(s.Fill), s.Padding(0, uikit.SpaceL), s.Gap(uikit.SpaceXS), s.Align(s.Center)).Ref(&a.cookieBar).Children(func() {
+			uikit.Tip(uikit.Small(count).Style(s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0), s.SingleLine(true)), count)
 
-			// Bare: a link has no chip face; the row's 8-point gap is its only chrome.
-			manage := ui.ButtonBase().Label(locales.ManageCookies()).
-				Style(s.Height(uikit.HeightControlSmall), s.Padding(0), s.Align(s.Center), s.Shrink(0))
-			manage.Children(func() {
-				uikit.Small(locales.ManageCookies()).Style(s.TextColor(s.Palette.Accent), s.SingleLine(true))
-			})
-			manage.OnClick(act(func() {
-				a.openCookies()
-			}))
+			if width < uikit.Scaled(480) {
+				uikit.RowIconButton(locales.ManageCookies(), locales.ManageCookies(), cookieIcon).OnClick(act(a.openCookies))
+			} else {
+				uikit.LinkButton(locales.ManageCookies(), cookieIcon).Style(s.Padding(0), s.NoShrink(true)).OnClick(act(a.openCookies))
+			}
 			ui.Row().Style(s.NoShrink(true)).Disabled(len(cookies) == 0).Children(func() {
 				ui.DynamicOn(observeValue(func() bool { return *reveal }).Get, func(on bool) {
 					label, icon := locales.RevealCookieValues(), lucide.Eye()
@@ -298,7 +294,7 @@ func (a *app) cookieView(headers http.Header, response bool, reveal *bool, save 
 				if save == nil || len(cookies) == 0 {
 					return
 				}
-				uikit.SecondaryButton(locales.SaveCookiesToJar()).Style(s.Height(uikit.HeightControlSmall)).OnClick(act(save))
+				uikit.CompactButton(locales.SaveCookiesToJar(), saveIcon).OnClick(act(save))
 			}
 			switch {
 			case save == nil || len(cookies) == 0:

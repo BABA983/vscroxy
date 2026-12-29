@@ -32,7 +32,7 @@ func ToolbarButton[A ui.BoolValue](label, tip string, active A, keys ...string) 
 // 12-point muted text with no face of its own. The pointer brings a face, and
 // an item that is on keeps its ink so a toggle still reads as on without
 // carrying a second background down the bar.
-func FooterButton[O ui.BoolValue](label, tip string, on O) ui.Element {
+func FooterButton[O ui.BoolValue](label, tip string, on O, icon ...*ui.SVG) ui.Element {
 	b := Tip(ui.ButtonBase().Label(label), tip).Style(
 		s.Height(HeightControlSmall), s.Padding(0, Scaled(ControlPaddingXSmall)), s.Radius(RadiusInner),
 		s.Align(s.Center), s.FontSize(Scaled(TextSmall)), s.TextColor(s.Palette.TextMuted),
@@ -41,7 +41,7 @@ func FooterButton[O ui.BoolValue](label, tip string, on O) ui.Element {
 		s.Pressed(s.Background(P.MutedPressed), s.TextColor(s.Palette.Text)),
 	)
 	b.Children(func() { ui.Text(label).Style(s.FontSize(Scaled(TextSmall))) })
-	return b
+	return leadIcon(b, icon)
 }
 
 // IconButton is an icon-only action at control height: the title bar, a
@@ -79,14 +79,26 @@ const (
 
 // PrimaryButton is the one action a screen or dialog is for. Its face is ink,
 // and green is left to Success so a primary action never signals a pass.
-func PrimaryButton[V ui.StringValue](label V) ui.Element {
-	return PrimaryButtonState(label, ButtonRest)
+// An optional icon leads the label, here as in every button with text.
+func PrimaryButton[V ui.StringValue](label V, icon ...*ui.SVG) ui.Element {
+	return PrimaryButtonState(label, ButtonRest, icon...)
+}
+
+// leadIcon puts a button's optional icon before the label it already has. It
+// takes the label's color, so it dims, hovers and clears with it.
+func leadIcon(b ui.Element, icon []*ui.SVG) ui.Element {
+	if len(icon) == 0 || icon[0] == nil {
+		return b
+	}
+	return b.Style(s.Gap(SpaceXS)).Children(func() {
+		ui.Icon(icon[0]).Style(s.Order(-1), s.Width(IconInline), s.Height(IconInline), s.NoShrink(true))
+	})
 }
 
 // PrimaryButtonState draws the primary button with one of its faces. The
 // constructor still owns the geometry and label; only the theme's accent
 // colors change, so a plate shows exactly what the pointer would.
-func PrimaryButtonState[V ui.StringValue](label V, state ButtonState) ui.Element {
+func PrimaryButtonState[V ui.StringValue](label V, state ButtonState, icon ...*ui.SVG) ui.Element {
 	b := filledRing(ui.PrimaryButton(label)).Style(s.Height(HeightControl), s.Padding(0, Scaled(ControlPaddingX)),
 		s.FontSize(Scaled(TextBody)), s.FontWeight(s.Weight(WeightMedium)), s.Radius(RadiusControl))
 	switch state {
@@ -95,20 +107,20 @@ func PrimaryButtonState[V ui.StringValue](label V, state ButtonState) ui.Element
 	case ButtonPressed:
 		b.Style(s.Background(s.Palette.AccentPressed))
 	}
-	return b
+	return leadIcon(b, icon)
 }
 
 // PrimaryButtonBusy is PrimaryButton while work runs under it: the button is
 // disabled and a spinner turns where its label is. The label keeps its space,
 // so the button is the same width busy or idle.
-func PrimaryButtonBusy[B ui.BoolValue](label string, busy B) ui.Element {
-	return busyButton(PrimaryButton(label), label, busy, s.Palette.AccentText)
+func PrimaryButtonBusy[B ui.BoolValue](label string, busy B, icon ...*ui.SVG) ui.Element {
+	return busyButton(PrimaryButton(label, icon...), label, busy, s.Palette.AccentText)
 }
 
 // SecondaryButtonBusy is SecondaryButton while work runs under it: the same
 // disabled face and spinner as PrimaryButtonBusy, in the text color.
-func SecondaryButtonBusy[B ui.BoolValue](label string, busy B) ui.Element {
-	return busyButton(SecondaryButton(label), label, busy, s.Palette.Text)
+func SecondaryButtonBusy[B ui.BoolValue](label string, busy B, icon ...*ui.SVG) ui.Element {
+	return busyButton(SecondaryButton(label, icon...), label, busy, s.Palette.Text)
 }
 
 // busyButton disables b and turns a spinner where its label is while busy
@@ -133,8 +145,8 @@ func busyButton[B ui.BoolValue](b ui.Element, label string, busy B, ink s.Color)
 //
 // A label that depends on the state is a binding, here as in PrimaryButton and
 // CompactButton. Label on the button changes only its spoken name, not the text.
-func SecondaryButton[V ui.StringValue](label V) ui.Element {
-	return secondary(label, HeightControl, RadiusControl, TextSmall)
+func SecondaryButton[V ui.StringValue](label V, icon ...*ui.SVG) ui.Element {
+	return leadIcon(secondary(label, HeightControl, RadiusControl, TextSmall), icon)
 }
 
 // secondary is the face behind SecondaryButton and CompactButton. The button
@@ -159,8 +171,8 @@ func ChipButton(label, tip string) ui.Element {
 
 // CompactButton is a secondary button for dense rows and bars: the same
 // clear/hairline face at the smaller control height and meta type size.
-func CompactButton[V ui.StringValue](label V) ui.Element {
-	return secondary(label, HeightControlSmall, RadiusInner, TextMeta)
+func CompactButton[V ui.StringValue](label V, icon ...*ui.SVG) ui.Element {
+	return leadIcon(secondary(label, HeightControlSmall, RadiusInner, TextMeta), icon)
 }
 
 // LinkButton is an inline action, such as "Add property": text at the small
@@ -216,8 +228,8 @@ func Kbd(key string) ui.Element {
 // fills with Danger and prints in the palette's canvas text; it belongs in a
 // dialog's footer, not in a row or a menu. A destructive action outside a
 // dialog asks first, or is a menu item.
-func DestructiveButton(label string) ui.Element {
-	return filledRing(ui.PrimaryButton(label)).Style(s.Height(HeightControl), s.Padding(0, Scaled(ControlPaddingX)),
+func DestructiveButton(label string, icon ...*ui.SVG) ui.Element {
+	return leadIcon(filledRing(ui.PrimaryButton(label)), icon).Style(s.Height(HeightControl), s.Padding(0, Scaled(ControlPaddingX)),
 		s.FontSize(Scaled(TextBody)), s.FontWeight(s.Weight(WeightMedium)), s.Radius(RadiusControl),
 		s.Background(P.Danger), s.TextColor(P.PrimaryForeground),
 		s.Hover(s.Background(destructiveHover)), s.Pressed(s.Background(destructivePressed)))

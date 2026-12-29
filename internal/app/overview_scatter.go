@@ -10,6 +10,7 @@ import (
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 type capturePoint struct {
@@ -218,13 +219,13 @@ func scatterRanking(points []capturePoint, coords []ui.Point, selection timeline
 					uikit.Segmented(selection.order, locales.ResponseSize(), locales.Duration()).Label(locales.ScatterTitle())
 					if b.active {
 						uikit.Meta(fmt.Sprint(len(ids)))
-						uikit.CompactButton(locales.Reset()).OnClick(func() { selection.selectBox(scatterBox{}) })
+						uikit.CompactButton(locales.Reset(), resetIcon).OnClick(func() { selection.selectBox(scatterBox{}) })
 					}
 					ui.Spacer()
 					if len(ids) > pageSize {
 						uikit.Meta(fmt.Sprintf("%d/%d", start/pageSize+1, (len(ids)+pageSize-1)/pageSize))
-						uikit.CompactButton("‹").Disabled(start == 0).OnClick(func() { page.Set(start - pageSize) })
-						uikit.CompactButton("›").Disabled(start+pageSize >= len(ids)).OnClick(func() { page.Set(start + pageSize) })
+						uikit.RowIconButton(locales.GoBack(), locales.GoBack(), lucide.ChevronLeft()).Disabled(start == 0).OnClick(func() { page.Set(start - pageSize) })
+						uikit.RowIconButton(locales.GoForward(), locales.GoForward(), statusMoreIcon).Disabled(start+pageSize >= len(ids)).OnClick(func() { page.Set(start + pageSize) })
 					}
 				})
 				if len(ids) == 0 {
@@ -243,7 +244,7 @@ func scatterRanking(points []capturePoint, coords []ui.Point, selection timeline
 							hot.Set(-1)
 						}
 					}).Children(func() {
-						uikit.CompactButton(locales.InspectNumbered(v.id)).OnClick(func() { open(i) })
+						uikit.CompactButton(locales.InspectNumbered(v.id), eyeIcon).OnClick(func() { open(i) })
 						uikit.Tip(uikit.Small(v.path).Style(style.SingleLine(true), style.MinWidth(0), style.Grow(1), style.Basis(0)), v.path)
 						if v.status > 0 {
 							uikit.Meta(fmt.Sprint(v.status)).Style(style.TextColor(ink))

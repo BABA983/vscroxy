@@ -280,9 +280,9 @@ func (a *app) vaultModal() {
 				uikit.DialogFooter().Children(func() {
 					uikit.SecondaryButton(locales.Close()).OnClick(act(func() { v.open = false }))
 					ui.Show(observeField(&v.resetting).Get, func() {
-						uikit.DestructiveButton(locales.DeleteAllSecretsAndStart()).OnClick(act(a.resetVault))
+						uikit.DestructiveButton(locales.DeleteAllSecretsAndStart(), clearIcon).OnClick(act(a.resetVault))
 					}, func() {
-						uikit.SecondaryButton(locales.ResetVault()).OnClick(act(func() { v.resetting = true }))
+						uikit.SecondaryButton(locales.ResetVault(), resetIcon).OnClick(act(func() { v.resetting = true }))
 					})
 				})
 			}, func() {
@@ -309,7 +309,7 @@ func (a *app) vaultModal() {
 						for i := range n {
 							v.rowEditor(i)
 						}
-						uikit.SecondaryButton(locales.AddSecret()).OnClick(act(func() {
+						uikit.SecondaryButton(locales.AddSecret(), plusIcon).OnClick(act(func() {
 							v.rows = append(v.rows, vaultRow{})
 						}))
 					})

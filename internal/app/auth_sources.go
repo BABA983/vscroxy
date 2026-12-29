@@ -26,14 +26,14 @@ func (a *app) authSources(d *requestDocument, from string) {
 			if winner {
 				label = "✓ " + label
 			}
-			link := uikit.LinkButton(label).Style(s.MaxWidth(s.Fill), s.SingleLine(true), s.Ellipsis("…"))
+			link := uikit.LinkButton(label, openIcon).Style(s.MaxWidth(s.Fill), s.SingleLine(true), s.Ellipsis("…"))
 			if winner {
 				link.Label(settingsLabel(f.Path))
 			}
 			uikit.Tip(link, label).OnClick(act(func() { a.openFolder(f.Path) }))
 		}
 		if len(folders) == 0 {
-			uikit.LinkButton(settingsLabel(d.composeCollection)).OnClick(act(func() { a.openFolder(d.composeCollection) }))
+			uikit.LinkButton(settingsLabel(d.composeCollection), settingsIcon).OnClick(act(func() { a.openFolder(d.composeCollection) }))
 		}
 	})
 }

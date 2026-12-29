@@ -537,7 +537,9 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 	if p.rowHeight <= 0 {
 		p.rowHeight = 120
 	}
-	ui.Row().Style(s.Padding(uikit.SpaceXS, uikit.SpaceL, 0, uikit.SpaceL), s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
+	bar := ui.Row().Style(s.Padding(uikit.SpaceXS, uikit.SpaceL, 0, uikit.SpaceL), s.Gap(uikit.SpaceM), s.Align(s.Center))
+	barSize := a.workbench.layoutSize(bar.Size())
+	bar.Children(func() {
 		state := locales.EndNotObserved()
 		if !f.live {
 			state = locales.HistoricalNoEnd()
@@ -550,11 +552,11 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 		}
 		uikit.Tip(uikit.Meta(state).Style(s.FontFeatures("tnum"), s.Grow(1), s.SingleLine(true)), locales.EngineNoCloseCodes(state))
 		ui.DynamicOn(observeField(&p.paused).Get, func(paused bool) {
-			pauseLabel := locales.PauseView()
+			pauseLabel, icon := locales.PauseView(), pauseIcon
 			if paused {
-				pauseLabel = locales.ResumeView()
+				pauseLabel, icon = locales.ResumeView(), resumeIcon
 			}
-			uikit.SecondaryButton(pauseLabel).OnClick(act(func() {
+			uikit.SecondaryButton(pauseLabel, icon).OnClick(act(func() {
 				p.paused = !p.paused
 				if p.paused {
 					p.frozen = slices.Clone(list)
@@ -566,9 +568,9 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 				}
 			}))
 		})
-		uikit.SecondaryButton(locales.ExportMessages()).OnClick(act(func() {
+		paneAction(func() bool { return barSize.Get().Width < uikit.Scaled(480) }, locales.ExportMessages(), exportIcon, func() {
 			p.exportOpen = true
-		}))
+		})
 	})
 	ui.Show(observeField(&p.paused), func() {
 		note := derive(func() string {
@@ -678,7 +680,7 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 				uikit.Tip(uikit.Meta(note).Style(s.FontFeatures("tnum"), s.SingleLine(true)), note)
 				ui.Spacer()
 				ui.Show(observeValue(func() bool { return !p.follow }), func() {
-					uikit.CompactButton(locales.Latest()).OnClick(act(func() {
+					uikit.CompactButton(locales.Latest(), followIcon).OnClick(act(func() {
 						p.follow = true
 					}))
 				})
@@ -825,7 +827,7 @@ func (p *messagePanel) exportModal(a *app, f flow, list []messageView) {
 			uikit.Callout(uikit.CalloutDanger, locales.PayloadsAndUrlsCanContain(), nil)
 			ui.Row().Style(s.Gap(uikit.SpaceM), s.Justify(s.End)).Children(func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
-				uikit.PrimaryButton(locales.SaveMessagesJson()).Disabled(observeValue(func() bool { return len(p.searchPending) > 0 }).Get).OnClick(act(func() {
+				uikit.PrimaryButton(locales.SaveMessagesJson(), saveIcon).Disabled(observeValue(func() bool { return len(p.searchPending) > 0 }).Get).OnClick(act(func() {
 					archive := messageExport{
 						URL: f.url, Protocol: f.kind, StartedAt: f.at, End: f.streamEnd,
 						Paused: p.paused, Query: p.query, Direction: []string{"all", "in", "out"}[p.direction],

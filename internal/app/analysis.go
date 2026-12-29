@@ -115,9 +115,9 @@ func (a *app) replayLinks(f flow) {
 	_, present := a.tally.known[f.replayOf]
 	ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
 		if f.replayOf != 0 {
-			uikit.Tip(uikit.SecondaryButton(locales.ReplayOf(f.replayOf)).Disabled(!present),
+			uikit.Tip(uikit.SecondaryButton(locales.ReplayOf(f.replayOf), openIcon).Disabled(!present),
 				locales.InspectSourceCaptureUnavailableIf()).OnClick(act(func() { a.inspectCapture(f.replayOf) }))
-			uikit.SecondaryButton(locales.CompareWithSource()).Disabled(!present).OnClick(act(func() {
+			uikit.SecondaryButton(locales.CompareWithSource(), compareIcon).Disabled(!present).OnClick(act(func() {
 				a.inspectCapture(f.replayOf)
 				a.chosen.Add(f.id)
 				a.analysis = captureAnalysis{tab: 1}
@@ -155,10 +155,16 @@ func (a *app) analysisDetail(selected []flow) {
 		}
 	})
 	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(style.Palette.Background)).Children(func() {
-		ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceM), style.MinHeight(uikit.HeightControl), style.Align(style.Center), style.Wrap(true)).Children(func() {
-			uikit.Body(locales.RequestsSelected(len(selected))).Style(style.FontFeatures("tnum"), style.FontWeight(500), style.NoWrap(true), style.Grow(1))
+		header := ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceXS), style.MinHeight(uikit.HeightControl), style.Align(style.Center), style.Wrap(true))
+		size := a.workbench.layoutSize(header.Size())
+		header.Children(func() {
+			// The selection bar already shows the count. Keep the tabs and
+			// Inspect together before repeating it in the inspector.
+			ui.Show(func() bool { return size.Get().Width >= uikit.Scaled(520) }, func() {
+				uikit.Body(locales.RequestsSelected(len(selected))).Style(style.FontFeatures("tnum"), style.FontWeight(500), style.NoWrap(true), style.Grow(1))
+			})
 			uikit.Tabs(tab, "", locales.Summary(), locales.CompareTwo(), locales.DiffPool())
-			uikit.PrimaryButton(locales.InspectFocused()).Disabled(len(selected) == 0).OnClick(act(func() {
+			uikit.SecondaryButton(locales.InspectFocused(), eyeIcon).Disabled(len(selected) == 0).OnClick(act(func() {
 				if f, ok := a.current(); ok {
 					a.inspectCapture(f.id)
 				}
@@ -214,7 +220,7 @@ func (a *app) analysisSummary(selected []flow) {
 		slices.SortStableFunc(slowest, func(a, b flow) int { return cmp.Compare(b.millis, a.millis) })
 		for _, f := range slowest[:min(5, len(slowest))] {
 			ui.Row().Style(style.Gap(uikit.SpaceM), style.MinHeight(uikit.HeightRow), style.Align(style.Center)).Children(func() {
-				uikit.SecondaryButton(locales.InspectNumbered(f.id)).OnClick(act(func() { a.inspectCapture(f.id) }))
+				uikit.SecondaryButton(locales.InspectNumbered(f.id), eyeIcon).OnClick(act(func() { a.inspectCapture(f.id) }))
 				uikit.Tip(uikit.Body(f.method+" "+f.host+f.path).Style(style.SingleLine(true), style.Grow(1)), f.url)
 				uikit.Caption(locales.Millis(f.millis)).Style(style.FontFeatures("tnum"), style.FontWeight(500), style.Width(65))
 			})
@@ -280,16 +286,19 @@ func (s *captureAnalysis) compareRows(left, right flow, labels [2]string, split 
 		return compareKey{l.id, r.id, s.part, s.swapped, layoutNow()}
 	}
 	// The toolbar stands outside, so its controls keep the focus.
-	ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
+	bar := ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceXS), style.Align(style.Center), style.Wrap(true))
+	size := bar.Size()
+	compact := func() bool { return size.Get().Width < uikit.Scaled(580) }
+	bar.Children(func() {
 		uikit.SelectLabels(bindField(&s.part), comparisonSections, optionLabel).
-			Label(locales.CompareContent()).Style(style.Width(165), style.Height(uikit.HeightRow), style.Radius(uikit.RadiusControl))
+			Label(locales.CompareContent()).Style(style.Width(uikit.WidthField), style.Height(uikit.HeightControl), style.Radius(uikit.RadiusControl))
 		if open != nil {
-			uikit.SecondaryButton(locales.OpenInDiff()).OnClick(act(open))
+			paneAction(compact, locales.OpenInDiff(), openIcon, open)
 		}
 		swapSidesButton().OnClick(act(func() { s.swapped = !s.swapped }))
 		diffLayoutSwitch(&s.diff)
 		if export != nil {
-			uikit.SecondaryButton(locales.ExportUnifiedDiff()).OnClick(act(export))
+			paneAction(compact, locales.ExportUnifiedDiff(), exportIcon, export)
 		}
 	})
 	ui.DynamicOn(derive(key).Get, func(key compareKey) {
@@ -324,6 +333,14 @@ func (s *captureAnalysis) compareRows(left, right flow, labels [2]string, split 
 		s.diff.Theme = uikit.EditorThemeFor(false)
 		uikit.DiffView(s.diff).Style(uikit.FillHeight(fillTextHeight), style.Width(style.Fill))
 		*split = s.diff.SplitPercent
+	})
+}
+
+func paneAction(compact func() bool, label string, icon *ui.SVG, run func()) {
+	ui.Show(compact, func() {
+		uikit.IconButton(label, label, icon).OnClick(act(run))
+	}, func() {
+		uikit.SecondaryButton(label, icon).OnClick(act(run))
 	})
 }
 

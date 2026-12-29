@@ -15,6 +15,9 @@ import "controls/field.elyx" as Field
 import "blocks/codeView.elyx" as CodeView
 import "resources/icons/circle-x.svg" as circle-x-glyph
 import "resources/icons/cloud.svg" as cloud-glyph
+import "resources/icons/file-input.svg" as file-input-glyph
+import "resources/icons/ban.svg" as ban-glyph
+import "resources/icons/save.svg" as save-glyph
 import "resources/icons/ellipsis.svg" as ellipsis-glyph
 import "resources/icons/plus.svg" as plus-glyph
 import "resources/icons/triangle-alert.svg" as triangle-alert-glyph
@@ -289,7 +292,7 @@ export profiles = frame {
     children: [system, remote],
 
     system = frame : Button.compact {
-      width: 97px,
+      glyph { contents: file-input-glyph }
 
       label {
         contents: "导入系统 hosts…"
@@ -297,7 +300,7 @@ export profiles = frame {
     }
 
     remote = frame : Button.compact {
-      width: 69px,
+      glyph { contents: cloud-glyph }
 
       label {
         contents: "订阅 URL…"
@@ -428,6 +431,7 @@ export profile = frame {
     }
 
     drop = frame : Button.secondary-disabled {
+      glyph { contents: ban-glyph }
 
       label {
         contents: "断开现有连接"
@@ -435,6 +439,7 @@ export profile = frame {
     }
 
     save = frame : Button.primary-disabled {
+      glyph { contents: save-glyph }
 
       label {
         contents: "保存"

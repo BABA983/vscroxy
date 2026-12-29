@@ -240,7 +240,7 @@ type captureBar struct {
 func (a *app) captureBarLayout(f flow) *ui.Memo[captureBar] {
 	gap := uikit.SpaceXS
 	address := ui.ShapeText(f.method+" "+f.url, s.Of(s.Font(uikit.FontMono), s.FontSize(uikit.Scaled(uikit.TextData))), 0).Width
-	edit := paneTextWidth(locales.EditRequest(), uikit.Scaled(uikit.TextSmall), 400) + 2*uikit.Scaled(uikit.ControlPaddingXSmall) + 2*uikit.HairlineWidth
+	edit := paneTextWidth(locales.EditRequest(), uikit.Scaled(uikit.TextSmall), 400) + 2*uikit.Scaled(uikit.ControlPaddingXSmall) + 2*uikit.HairlineWidth + uikit.IconInline + gap
 	// Pin, note, search, copy, connection, detach and the overflow button.
 	base := address + edit + 2*uikit.SpaceL + 6*uikit.HeightControl + uikit.HeightRowAction + 12*gap
 	short := base + paneCountWidth("#"+strconv.Itoa(f.id))
@@ -283,13 +283,13 @@ func (a *app) capturedHeader(f flow, d *requestDocument, bar captureBar) {
 		uikit.MethodLabel(f.method).Style(s.NoShrink(true))
 		uikit.Tip(uikit.Mono(f.url).Selectable().Style(s.SingleLine(true), s.MinWidth(0), s.Grow(1)), f.url)
 		if draft != nil {
-			uikit.SecondaryButton(locales.ViewCaptureDraft()).Style(s.NoShrink(true)).OnClick(act(func() {
+			uikit.SecondaryButton(locales.ViewCaptureDraft(), openIcon).Style(s.NoShrink(true)).OnClick(act(func() {
 				draft.comparing = false
 				a.inlineFlow = f.id
 			}))
 			return
 		}
-		uikit.SecondaryButton(locales.EditRequest()).Style(s.NoShrink(true)).OnClick(act(func() {
+		uikit.SecondaryButton(locales.EditRequest(), requestIcon).Style(s.NoShrink(true)).OnClick(act(func() {
 			if a.liveDocument(f) != nil {
 				a.inlineFlow = f.id
 			}
@@ -350,7 +350,11 @@ func (a *app) capturedHeader(f flow, d *requestDocument, bar captureBar) {
 				if f.status > 0 && a.inspect.pane == inspectorSplit {
 					original += " · " + strconv.Itoa(f.status)
 				}
-				uikit.CompactButton(original).Label(locales.OriginalCapture()).Style(s.NoShrink(true)).OnClick(act(func() { a.inlineFlow = 0 }))
+				label := original
+				if compact {
+					label = locales.OriginalCapture() // The status is in the tip and the list's row.
+				}
+				uikit.Tip(uikit.CompactButton(label, backIcon).Label(locales.OriginalCapture()).Style(s.NoShrink(true)), original).OnClick(act(func() { a.inlineFlow = 0 }))
 				badge := uikit.Badge(locales.CaptureDraftLabel(), s.Palette.Text).Style(s.MarginStart(uikit.SpaceS), s.NoShrink(true))
 				if compact && a.edited(f.id) {
 					uikit.Tip(badge.Label(locales.Edited()), locales.Edited())
@@ -394,7 +398,7 @@ func (a *app) capturedHeader(f flow, d *requestDocument, bar captureBar) {
 					a.exchangeResult(f, compact)
 				}
 				if f.conn.error != "" {
-					uikit.Tip(uikit.SecondaryButton(locales.Explain()), locales.DiagnoseThisConnection()).
+					uikit.Tip(uikit.SecondaryButton(locales.Explain(), diagnoseIcon), locales.DiagnoseThisConnection()).
 						OnClick(act(func() { a.openDiagnostics(&f, diagnoseMac) }))
 				}
 				if d == nil && a.inspect.pane == inspectorSplit && !a.inspectorInWindow {
@@ -412,7 +416,7 @@ func (a *app) capturedHeader(f flow, d *requestDocument, bar captureBar) {
 					tip = locales.CopyOriginalAs() + " / " + locales.CopyCaptureDraft()
 				}
 				copy := uikit.ToolbarButton(copyLabel, tip, false)
-				if bar.short {
+				if bar.short || compact {
 					copy.Style(s.Width(uikit.HeightControl), s.Padding(0), s.Justify(s.Center))
 				}
 				uikit.PopoverMenuButton(copy, func(m *ui.Menu) {
@@ -443,10 +447,10 @@ func (a *app) capturedHeader(f flow, d *requestDocument, bar captureBar) {
 		})
 		if f.kind == "" && a.inspect.pane == inspectorSplit && d == nil {
 			ui.Show(func() bool { return !inline() }, func() {
-				ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightPageRow), s.Padding(0, uikit.SpaceL), s.Gap(uikit.SpaceM), s.Align(s.Center), s.Background(uikit.P.Muted)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightPageRow), s.Padding(0, uikit.SpaceL), s.Gap(uikit.SpaceXS), s.Align(s.Center), s.Background(uikit.P.Muted)).Children(func() {
 					if f.reqFile != "" && draft == nil {
 						uikit.Hint(locales.LargeRequestBodyKeptOn()).Style(s.Grow(1))
-						uikit.Tip(uikit.SecondaryButton(locales.EditRequest()), locales.ReadTheBodyFromDisk()).OnClick(act(func() { a.editCapture(f) }))
+						uikit.Tip(uikit.SecondaryButton(locales.EditRequest(), requestIcon), locales.ReadTheBodyFromDisk()).OnClick(act(func() { a.editCapture(f) }))
 						return
 					}
 					address()
@@ -465,11 +469,11 @@ func (a *app) capturedHeader(f flow, d *requestDocument, bar captureBar) {
 					return
 				}
 				ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightControl), s.Padding(0, uikit.SpaceL), s.Gap(uikit.SpaceXS), s.Align(s.Center)).Children(func() {
-					uikit.SecondaryButton(label).OnClick(act(func() {
+					uikit.SecondaryButton(label, openIcon).OnClick(act(func() {
 						draft.comparing, draft.responseTab = false, resViewBody
 						a.openRequestTab(draft, tabOpen{})
 					}))
-					uikit.SecondaryButton(locales.Compare()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.Compare(), compareIcon).OnClick(act(func() {
 						draft.comparing = true
 						a.openRequestTab(draft, tabOpen{})
 					}))
@@ -536,7 +540,7 @@ func (a *app) capturedDocument(f flow, d *requestDocument) {
 			if narrow {
 				save = uikit.IconButton(locales.SaveToCollection(), locales.SaveThisRequestToA(), saveIcon)
 			} else {
-				save = uikit.SecondaryButton(locales.SaveToCollection())
+				save = uikit.SecondaryButton(locales.SaveToCollection(), saveIcon)
 				uikit.Tip(save, locales.SaveThisRequestToA())
 			}
 			save.Style(s.NoShrink(true))

@@ -424,15 +424,15 @@ func (a *app) noticeActions(n notice, inset float32) {
 		return
 	}
 	markSlot := float32(uikit.HeightRowAction)
-	ui.Row().Style(s.Width(s.Fill), s.PaddingStart(inset), s.PaddingEnd(markSlot), s.Justify(s.End), s.Align(s.Center), s.Gap(uikit.SpaceS)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.PaddingStart(inset), s.PaddingEnd(markSlot), s.Justify(s.End), s.Align(s.Center), s.Gap(uikit.SpaceS), s.Wrap(true)).Children(func() {
 		if hasAlternate {
-			uikit.LinkButton(n.alternate).OnClick(act(func() { a.notificationAlternate(n.id) }))
+			uikit.LinkButton(n.alternate, statusMoreIcon).OnClick(act(func() { a.notificationAlternate(n.id) }))
 		}
 		if n.neverShowAgain != "" {
-			uikit.LinkButton(locales.DontShowAgain()).OnClick(act(func() { a.suppressNotice(n.id) }))
+			uikit.LinkButton(locales.DontShowAgain(), hideIcon).OnClick(act(func() { a.suppressNotice(n.id) }))
 		}
 		if hasAction {
-			uikit.LinkButton(n.action).Style(s.TextColor(s.Palette.Text)).OnClick(act(func() { a.notificationAction(n.id) }))
+			uikit.LinkButton(n.action, statusMoreIcon).Style(s.TextColor(s.Palette.Text)).OnClick(act(func() { a.notificationAction(n.id) }))
 		}
 	})
 }

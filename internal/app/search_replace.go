@@ -8,6 +8,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 // searchReplaceState is VS Code's Search view Replace field and its bulk edit.
@@ -354,7 +355,7 @@ func (a *app) searchPreviewModal() {
 				uikit.DialogFooter().Children(func() {
 					uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { s.open = false }))
 					ui.Spacer()
-					uikit.PrimaryButton(locales.ReplaceAll()).Disabled(checked == 0).OnClick(act(func() { a.applySearchReplace() }))
+					uikit.PrimaryButton(locales.ReplaceAll(), lucide.Replace()).Disabled(checked == 0).OnClick(act(func() { a.applySearchReplace() }))
 				})
 			})
 	})

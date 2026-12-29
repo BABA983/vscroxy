@@ -125,7 +125,7 @@ func (a *app) debugDrafts() {
 	ui.Show(observeValue(func() bool { return x.scope == nil }), func() {
 		ui.Show(observeValue(func() bool { return x.draftKey != "" || x.assetID != "" }), func() {
 			uikit.Meta(locales.OnlyRunsLinkedToThis())
-			uikit.SecondaryButton(locales.ShowAllHistory()).OnClick(act(func() {
+			uikit.SecondaryButton(locales.ShowAllHistory(), sendHistoryIcon).OnClick(act(func() {
 				x.draftKey, x.assetID = "", ""
 			}))
 		})
@@ -135,7 +135,7 @@ func (a *app) debugDrafts() {
 		// The column's own padding does not reach a stretched control, so the
 		// buttons keep the text's edges instead of the panel's.
 		inset := uikit.SpaceXS
-		uikit.SecondaryButton(locales.InspectSourceCapture()).Style(style.Margin(0, inset)).
+		uikit.SecondaryButton(locales.InspectSourceCapture(), eyeIcon).Style(style.Margin(0, inset)).
 			Disabled(derive(func() bool { return a.sourceCaptureIndex() < 0 }).Get).
 			OnClick(act(func() {
 				if index := a.sourceCaptureIndex(); index >= 0 {
@@ -146,7 +146,7 @@ func (a *app) debugDrafts() {
 		ui.Show(derive(func() bool { return a.sourceCaptureIndex() < 0 }), func() {
 			uikit.Meta(locales.OriginalCaptureUnavailableSnapshotRetained())
 		})
-		uikit.SecondaryButton(locales.ShowAllHistory()).Style(style.Margin(0, inset)).OnClick(act(func() {
+		uikit.SecondaryButton(locales.ShowAllHistory(), sendHistoryIcon).Style(style.Margin(0, inset)).OnClick(act(func() {
 			x.scope, x.draftKey = nil, ""
 		}))
 		// A section is a heading and its space, not a rule: the column is one
@@ -165,7 +165,7 @@ func (a *app) debugDrafts() {
 			uikit.Caption(locales.NoOpenDraftsForThis())
 		})
 		ui.For(drafts, func(d *requestDocument) *requestDocument { return d }, func(d *requestDocument) {
-			uikit.Tip(uikit.SecondaryButton(d.title()).Label(derive(func() string { return locales.OpenLinkedDraft(slices.Index(drafts(), d) + 1) }).Get).Value(d.title()), d.composeMethod+" "+d.composeURL).
+			uikit.Tip(uikit.SecondaryButton(d.title(), openIcon).Label(derive(func() string { return locales.OpenLinkedDraft(slices.Index(drafts(), d) + 1) }).Get).Value(d.title()), d.composeMethod+" "+d.composeURL).
 				OnClick(act(func() {
 					a.activateDocument(d)
 					x.open = false

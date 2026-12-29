@@ -153,7 +153,7 @@ func (s *sslRulesEditor) sslRuleSearch() {
 			changed()
 			return true
 		})
-		uikit.SecondaryButton(locales.AddDomain()).OnClick(act(func() {
+		uikit.SecondaryButton(locales.AddDomain(), plusIcon).OnClick(act(func() {
 			s.adding, s.addError, s.focusAdd = true, "", true
 		}))
 	})
@@ -186,7 +186,7 @@ func (s *sslRulesEditor) sslRuleAdd() {
 			})
 			in.Label(locales.AddDomain()).Style(style.Width(style.Fill))
 		})
-		uikit.SecondaryButton(locales.Add()).OnClick(act(func() { s.commitSSLAdd() }))
+		uikit.SecondaryButton(locales.Add(), plusIcon).OnClick(act(func() { s.commitSSLAdd() }))
 	})
 }
 
@@ -310,7 +310,7 @@ func (a *app) sslLocalApps(draft *capture.SSLConfig) {
 			}, func() {
 				ui.Box().Style(style.Grow(1))
 			})
-			uikit.SecondaryButton(locales.AddAppEllipsis()).OnClick(act(a.chooseSSLApp))
+			uikit.SecondaryButton(locales.AddAppEllipsis(), plusIcon).OnClick(act(a.chooseSSLApp))
 		})
 		ui.Show(observeValue(func() bool { return len(draft.Apps) > 0 }).Get, func() {
 			listHeight := derive(func() float32 {

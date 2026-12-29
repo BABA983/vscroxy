@@ -8,6 +8,7 @@ import (
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 type collectionRecordingEditor struct {
@@ -114,7 +115,7 @@ func (a *app) collectionRecordingModal() {
 								nil)
 						})
 						if !isRunning {
-							uikit.SecondaryButton(locales.ReviewRecordedTokenLinks()).
+							uikit.SecondaryButton(locales.ReviewRecordedTokenLinks(), eyeIcon).
 								Disabled(derive(func() bool { s := record(); return s == nil || len(s.evidence) == 0 }).Get).
 								OnClick(act(func() {
 									w.open = false
@@ -145,7 +146,7 @@ func (a *app) collectionRecordingModal() {
 						if len(a.envs) == 0 {
 							uikit.Hint(locales.CreateAnEnvironmentBeforeStarting())
 						}
-						uikit.SecondaryButton(locales.ManageEnvironments()).OnClick(act(func() {
+						uikit.SecondaryButton(locales.ManageEnvironments(), settingsIcon).OnClick(act(func() {
 							w.open = false
 							a.openVars()
 						}))
@@ -169,10 +170,10 @@ func (a *app) collectionRecordingModal() {
 					uikit.Meta(locales.StopDiscardsUnsavedWorkSaved()).Style(style.Grow(1), style.MinWidth(0))
 					uikit.SecondaryButton(locales.Close()).OnClick(act(func() { w.open = false }))
 					if s != nil && s.Active {
-						uikit.PrimaryButton(locales.StopCollectionRecording()).OnClick(act(func() { a.stopCollectionRecording("") }))
+						uikit.PrimaryButton(locales.StopCollectionRecording(), stopIcon).OnClick(act(func() { a.stopCollectionRecording("") }))
 						return
 					}
-					uikit.PrimaryButton(locales.StartCollectionRecording()).
+					uikit.PrimaryButton(locales.StartCollectionRecording(), lucide.CircleDot()).
 						Disabled(derive(func() bool { return running() || !w.reviewed || w.environment == "" }).Get).
 						OnClick(act(func() {
 							err := a.startCollectionRecording(collectionRecordingConfig{Collection: cleanPath(w.collection), Environment: w.environment, Hosts: captureLines(w.hosts), Apps: captureLines(w.apps)})

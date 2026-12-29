@@ -266,6 +266,7 @@ export downloading = frame {
     }
 
     stop = frame : Button.secondary {
+      glyph { display: .none }
 
       label {
         contents: "取消"
@@ -375,6 +376,7 @@ export installing = frame {
     }
 
     stop = frame : Button.secondary-disabled {
+      glyph { display: .none }
 
       label {
         contents: "取消"

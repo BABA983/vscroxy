@@ -92,10 +92,10 @@ func (a *app) docsModal() {
 					}
 				})
 				uikit.DialogFooter().Children(func() {
-					uikit.SecondaryButton(locales.ExportMarkdown()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.ExportMarkdown(), exportIcon).OnClick(act(func() {
 						a.exportDocs(path, description, entries, "md")
 					}))
-					uikit.SecondaryButton(locales.ExportHtml()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.ExportHtml(), exportIcon).OnClick(act(func() {
 						a.exportDocs(path, description, entries, "html")
 					}))
 					uikit.SecondaryButton(locales.Close()).OnClick(act(func() {

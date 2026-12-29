@@ -106,7 +106,7 @@ func (a *app) inspectorWindowView() {
 		ui.Row().Style(s.Height(uikit.HeightBar), s.Padding(0, uikit.SpaceL), s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 			uikit.Glyph(detachIcon)
 			uikit.Body(locales.RequestInspector()).Style(s.Grow(1))
-			uikit.Tip(uikit.SecondaryButton(locales.DockInspector()).Label(locales.DockInspector()), locales.DockInspectorHint()).OnClick(act(func() {
+			uikit.Tip(uikit.SecondaryButton(locales.DockInspector(), rightCloseIcon).Label(locales.DockInspector()), locales.DockInspectorHint()).OnClick(act(func() {
 				a.closeInspectorWindow()
 			}))
 		})

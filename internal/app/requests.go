@@ -1027,9 +1027,9 @@ func (a *app) composeView() {
 		if d == nil {
 			uikit.EmptyState(locales.OpenASavedRequestOr(), locales.KeepDraftsVariablesAndResponses(), func() {
 				ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Justify(style.Center), style.Align(style.Center)).Children(func() {
-					uikit.PrimaryButton(locales.CreateRequest()).OnClick(act(func() { a.openCompose() }))
-					uikit.SecondaryButton(locales.PasteCurl()).OnClick(act(func() { a.openCurlImport() }))
-					uikit.SecondaryButton(locales.OpenPlayground()).OnClick(act(func() { a.openPlayground() }))
+					uikit.PrimaryButton(locales.CreateRequest(), plusIcon).OnClick(act(func() { a.openCompose() }))
+					uikit.SecondaryButton(locales.PasteCurl(), pasteIcon).OnClick(act(func() { a.openCurlImport() }))
+					uikit.SecondaryButton(locales.OpenPlayground(), playgroundIcon).OnClick(act(func() { a.openPlayground() }))
 				})
 			})
 			return
@@ -1351,6 +1351,7 @@ func (a *app) requestDocumentActions(d *requestDocument) ui.Element {
 		})
 		if d.sourceAPI != "" {
 			source := uikit.ToolbarButton(locales.SourceApi(), locales.OpenTheApiThisRequest(), false).Children(func() {
+				ui.Icon(apiIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.Accent))
 				uikit.Body(locales.SourceApi()).Style(style.TextColor(style.Palette.Accent))
 			})
 			source.OnClick(act(func() { a.openAPITab(d.sourceAPI) }))
@@ -1909,9 +1910,9 @@ func (a *app) requestBar(d *requestDocument, more func()) ui.Element {
 				})
 				return
 			}
-			sendLabel := locales.Send()
+			sendLabel, startIcon := locales.Send(), sendIcon
 			if d.protocol == "Socket.IO" || d.protocol == "MQTT" || d.protocol == "MCP" {
-				sendLabel = locales.Connect()
+				sendLabel, startIcon = locales.Connect(), connectIcon
 			}
 			// A capture's inspector beside the list keeps its width for the URL:
 			// a narrower Send, and while sending only Cancel in its place (the
@@ -1934,7 +1935,7 @@ func (a *app) requestBar(d *requestDocument, more func()) ui.Element {
 				x := commandContext{a: a, requestCommandState: a.requestCommands(d)}
 				start := x.action("request.send")
 				text, keys := start.tip()
-				button := uikit.PrimaryButton(sendLabel).Style(style.Width(sendWidth), style.NoShrink(true))
+				button := uikit.PrimaryButton(sendLabel, startIcon).Style(style.MinWidth(sendWidth), style.NoShrink(true))
 				button.Disabled(!start.enabled).OnClick(act(start.run))
 				uikit.TipKeys(button, text, keys...)
 			}
@@ -1955,9 +1956,9 @@ func (a *app) requestBar(d *requestDocument, more func()) ui.Element {
 			if narrow {
 				cancelWidth = 76
 			}
-			label := locales.Cancel()
+			label, cancelIcon := locales.Cancel(), closeIcon
 			if d.protocol == "Socket.IO" || d.protocol == "MQTT" || d.protocol == "MCP" {
-				label = locales.Disconnect()
+				label, cancelIcon = locales.Disconnect(), disconnectIcon
 			}
 			if state.cancelling && !narrow {
 				label = locales.Cancelling()
@@ -1968,7 +1969,7 @@ func (a *app) requestBar(d *requestDocument, more func()) ui.Element {
 			if label == locales.Cancel() {
 				name = locales.CancelSend() // Says what it cancels, beside a dialog's Cancel.
 			}
-			cancel := uikit.SecondaryButton(label).Label(name).Style(style.Width(cancelWidth), style.NoShrink(true))
+			cancel := uikit.SecondaryButton(label, cancelIcon).Label(name).Style(style.MinWidth(cancelWidth), style.NoShrink(true))
 			cancel.Disabled(!stop.enabled).OnClick(act(stop.run))
 			uikit.Tip(cancel, locales.StopWaitingCancellingDoesNot())
 		})
@@ -1994,7 +1995,7 @@ func (x *commandContext) sendSplitButton(width float32) {
 		if send.reason != "" {
 			text, keys = send.reason, nil
 		}
-		main := uikit.PrimaryButton(label).Style(style.Width(width), style.NoShrink(true), style.Radius(uikit.RadiusControl, 0, 0, uikit.RadiusControl))
+		main := uikit.PrimaryButton(label, sendIcon).Style(style.MinWidth(width), style.NoShrink(true), style.Radius(uikit.RadiusControl, 0, 0, uikit.RadiusControl))
 		main.Disabled(!send.enabled)
 		main.OnClick(act(send.run))
 		uikit.TipKeys(main, text, keys...)
@@ -2954,7 +2955,7 @@ func (a *app) requestResponsePane(d *requestDocument, width float32) {
 		if d.responseTab == resViewTests {
 			uikit.Caption(locales.RunnerFailureChecks()).Style(style.TextColor(style.Palette.Danger), style.Padding(uikit.SpaceXS, uikit.SpaceL))
 		} else {
-			uikit.LinkButton(locales.RunnerFailureChecks()).Style(style.TextColor(style.Palette.Danger), style.AlignSelf(style.Start)).OnClick(act(func() {
+			uikit.LinkButton(locales.RunnerFailureChecks(), checkFailIcon).Style(style.TextColor(style.Palette.Danger), style.AlignSelf(style.Start)).OnClick(act(func() {
 				d.comparing, d.responseTab, d.checksFilter = false, resViewTests, checksFailed
 			}))
 		}
@@ -2972,7 +2973,7 @@ func (a *app) requestResponsePane(d *requestDocument, width float32) {
 			ui.Row().Style(style.Width(style.Fill), style.Padding(0, uikit.SpaceL), style.Align(style.Center), style.Gap(uikit.SpaceM)).Children(func() {
 				meaning := statusMeaning(d.response.Status)
 				uikit.Tip(uikit.Caption(meaning).Style(style.TextColor(style.Palette.Warning), style.SingleLine(true), style.Shrink(1), style.MinWidth(0), style.Ellipsis("…")), meaning)
-				uikit.LinkButton(next).OnClick(act(run))
+				uikit.LinkButton(next, openIcon).OnClick(act(run))
 			})
 		} else {
 			uikit.Caption(label).Style(style.TextColor(style.Palette.Warning), style.Padding(uikit.SpaceXS, uikit.SpaceL))
@@ -3120,14 +3121,14 @@ func (a *app) sendFailurePanel(d *requestDocument) {
 		ui.Row().Style(style.Wrap(true), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			switchable := func() bool { return f.tls() && f.host != "" }
 			ui.Show(derive(func() bool { return switchable() && !a.inspectionConfig().AllowsUntrusted(f.host) }), func() {
-				uikit.SecondaryButton(locales.AllowUntrustedCertificateFor(f.host)).OnClick(act(func() { a.allowUntrustedHost(f.host) }))
+				uikit.SecondaryButton(locales.AllowUntrustedCertificateFor(f.host), lucide.ShieldAlert()).OnClick(act(func() { a.allowUntrustedHost(f.host) }))
 			})
 			ui.Show(derive(func() bool {
 				return transport && !requestURLNeedsHost(d.observeURL().Get()) && (!switchable() || a.inspectionConfig().AllowsUntrusted(f.host))
 			}),
 
 				func() {
-					uikit.PrimaryButton(locales.SendAgain()).OnClick(act(func() { a.sendComposed() }))
+					uikit.SecondaryButton(locales.SendAgain(), sendIcon).OnClick(act(func() { a.sendComposed() }))
 				})
 			a.sendFailureActions(d, f)
 		})
@@ -3158,14 +3159,14 @@ func (a *app) sendFailureActions(d *requestDocument, f *sendFailure) {
 	if f != nil && (d.sendOutcome == "Network error" || d.sendOutcome == "Timed out") {
 		switch {
 		case f.kind == sendErrorDNS:
-			uikit.LinkButton(locales.CheckRequestHost()).OnClick(act(d.checkTarget))
+			uikit.LinkButton(locales.CheckRequestHost(), globeIcon).OnClick(act(d.checkTarget))
 		case f.tls():
-			uikit.LinkButton(locales.ReviewRequestTLS()).OnClick(act(func() { d.composeTab = composeTabSettings }))
+			uikit.LinkButton(locales.ReviewRequestTLS(), lockIcon).OnClick(act(func() { d.composeTab = composeTabSettings }))
 		case f.kind == sendErrorTimeout:
-			uikit.LinkButton(locales.ReviewRequestTimeout()).OnClick(act(func() { d.composeTab = composeTabSettings }))
+			uikit.LinkButton(locales.ReviewRequestTimeout(), clockIcon).OnClick(act(func() { d.composeTab = composeTabSettings }))
 		}
 	}
-	uikit.SecondaryButton(locales.OpenConsole()).OnClick(act(func() {
+	uikit.SecondaryButton(locales.OpenConsole(), terminalIcon).OnClick(act(func() {
 		d.comparing = false
 		d.responseTab = resViewConsole
 	}))
@@ -3351,11 +3352,11 @@ func (a *app) responseBody(d *requestDocument, width float32) {
 				uikit.RowIconButton(locales.ProtocolInsights(), locales.ProtocolInsights(), layersIcon).OnClick(act(func() { d.responseTab = resViewInsights }))
 				if hasSensitiveHeader(headers) {
 					ui.DynamicOn(reveal.Get, func(shown bool) {
-						label, name := locales.Reveal(), locales.RevealCredentials()
+						label, name, visibilityIcon := locales.Reveal(), locales.RevealCredentials(), eyeIcon
 						if shown {
-							label, name = locales.Hide(), locales.HideCredentials()
+							label, name, visibilityIcon = locales.Hide(), locales.HideCredentials(), hideIcon
 						}
-						uikit.Tip(uikit.CompactButton(label).Label(name), locales.CredentialsAreMaskedSoA()).
+						uikit.Tip(uikit.CompactButton(label, visibilityIcon).Label(name), locales.CredentialsAreMaskedSoA()).
 							OnClick(func() { reveal.Set(!shown) })
 					})
 				}
@@ -3390,7 +3391,7 @@ func (a *app) responseBody(d *requestDocument, width float32) {
 					total = locales.TotalMsBytes(d.response.Millis, humanBytes(d.response.Bytes))
 				}
 				uikit.Meta(total).Style(style.Grow(1))
-				uikit.CompactButton(locales.InspectTimingInCapture()).Disabled(index < 0).OnClick(act(func() {
+				uikit.CompactButton(locales.InspectTimingInCapture(), captureIcon).Disabled(index < 0).OnClick(act(func() {
 					i := a.sentFlowIndex(d)
 					if i < 0 {
 						return
@@ -3466,7 +3467,7 @@ func (a *app) responseCheckHint(d *requestDocument, width float32) {
 	// has no parent width to fill and would lay the line out at nothing.
 	ui.Row().Style(style.Width(width), style.Height(uikit.HeightRow), style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceS), style.Align(style.Center)).Children(func() {
 		uikit.Body(locales.AddCheckForResponse()).Style(style.TextColor(style.Palette.TextMuted), style.Grow(1), style.MinWidth(0), style.SingleLine(true))
-		uikit.LinkButton(locales.AddCheck()).OnClick(act(func() {
+		uikit.LinkButton(locales.AddCheck(), plusIcon).OnClick(act(func() {
 			d.composeTab = composeTabChecks
 			if d.response.Status != 0 {
 				d.checks.Status = strconv.Itoa(d.response.Status)
@@ -3475,7 +3476,7 @@ func (a *app) responseCheckHint(d *requestDocument, width float32) {
 			// person came here to fill in. The Checks tab builds it next frame.
 			d.checksFocus = true
 		}))
-		uikit.LinkButton(locales.SaveAsExample()).OnClick(act(func() { a.saveExample(d) }))
+		uikit.LinkButton(locales.SaveAsExample(), exampleIcon).OnClick(act(func() { a.saveExample(d) }))
 		uikit.RowIconButton(locales.DismissNotification(), locales.DismissNotification(), closeIcon).OnClick(act(func() {
 			if a.checkHintDismissed == nil {
 				a.checkHintDismissed = map[string]bool{}
@@ -3524,15 +3525,15 @@ func (a *app) checksView(d *requestDocument) {
 	query := ui.NewSignal("")
 	ui.Row().Style(style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
 		uikit.SearchField(query, locales.SearchCheckResults(), locales.SearchCheckResults()).Style(style.Grow(1), style.Basis(uikit.WidthNarrow), style.MinWidth(0))
-		uikit.LinkButton(locales.EditChecks()).OnClick(act(func() { d.composeTab = composeTabChecks }))
-		uikit.LinkButton(locales.PostResponseScript()).OnClick(act(func() {
+		uikit.LinkButton(locales.EditChecks(), editIcon).OnClick(act(func() { d.composeTab = composeTabChecks }))
+		uikit.LinkButton(locales.PostResponseScript(), scriptsIcon).OnClick(act(func() {
 			d.composeTab, d.scriptTab = composeTabScripts, 1
 		}))
 	})
 	ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 		uikit.TabStrip(func() { uikit.Tabs(filter, "", labels...) }).Style(style.Grow(1), style.Height(style.Fill))
 		if failed > 0 {
-			uikit.Tip(uikit.CompactButton(locales.SendAgain()).Style(style.Height(uikit.HeightControl)), locales.RerunFailedChecksTip()).
+			uikit.Tip(uikit.CompactButton(locales.SendAgain(), sendIcon).Style(style.Height(uikit.HeightControl)), locales.RerunFailedChecksTip()).
 				OnClick(act(func() { a.rerunFailedChecks() }))
 		}
 	})
@@ -3615,7 +3616,7 @@ func testResultRow(result request.TestResult, showDiff func(request.TestResult))
 		ui.Row().Style(style.Gap(uikit.SpaceS), style.Align(style.Center)).Children(func() {
 			uikit.Body(name).Style(style.TextColor(color)).Style(style.Grow(1)).Style(style.MinWidth(0))
 			if !result.Pass && result.HasDiff && showDiff != nil {
-				uikit.LinkButton(locales.ShowDiff()).OnClick(act(func() { showDiff(result) }))
+				uikit.LinkButton(locales.ShowDiff(), compareIcon).OnClick(act(func() { showDiff(result) }))
 			}
 		})
 		if !result.Pass && !result.Skipped && (result.Expected != "" || result.Actual != "") {
@@ -3762,10 +3763,10 @@ func (a *app) responsePreview(d *requestDocument, body string) {
 		return
 	}
 	uikit.Hint(locales.NoPreviewFor(cmp.Or(ct, "this body"))).Style(style.Padding(uikit.SpaceXL))
-	uikit.SecondaryButton(locales.ShowAsText()).Style(style.Margin(0, uikit.SpaceL)).OnClick(act(func() {
+	uikit.SecondaryButton(locales.ShowAsText(), lucide.FileText()).Style(style.Margin(0, uikit.SpaceL)).OnClick(act(func() {
 		d.responseView = responseFormatIndex("Pretty")
 	}))
-	uikit.SecondaryButton(locales.ShowAsHex()).Style(style.Margin(0, uikit.SpaceL)).OnClick(act(func() {
+	uikit.SecondaryButton(locales.ShowAsHex(), lucide.Binary()).Style(style.Margin(0, uikit.SpaceL)).OnClick(act(func() {
 		d.responseView = responseFormatIndex("Hex")
 	}))
 }
@@ -3843,7 +3844,7 @@ func (a *app) responseBinaryHeader(d *requestDocument, body string) {
 	ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceM), style.Padding(uikit.SpaceXS, uikit.SpaceL, uikit.SpaceS)).Children(func() {
 		uikit.Meta(locales.BinaryBodySummary(size, contentType)).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Shrink(1))
 		ui.Spacer()
-		uikit.CompactButton(locales.SaveBody()).OnClick(act(func() { a.saveResponseBody(*r) }))
+		uikit.CompactButton(locales.SaveBody(), saveIcon).OnClick(act(func() { a.saveResponseBody(*r) }))
 	})
 	if r.ResponseBodyBinary {
 		if encoding := r.ResponseHeader.Get("Content-Encoding"); encoding != "" {

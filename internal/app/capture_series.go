@@ -116,7 +116,7 @@ func (a *app) seriesView(current flow, history inspect.Series) {
 				if point.ID != current.id {
 					open := locales.CaptureNumber(point.ID)
 					uikit.RowIconButton(open, open, lucide.ArrowUpRight()).OnClick(act(func() { a.seriesAction(current, point.ID, false) }))
-					uikit.CompactButton(locales.Compare()).Label(locales.Compare() + " · " + open).OnClick(act(func() { a.seriesAction(current, point.ID, true) }))
+					uikit.CompactButton(locales.Compare(), compareIcon).Label(locales.Compare() + " · " + open).OnClick(act(func() { a.seriesAction(current, point.ID, true) }))
 				}
 			})
 			if point.Similar {

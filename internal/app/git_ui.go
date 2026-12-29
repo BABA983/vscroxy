@@ -238,7 +238,7 @@ func (a *app) initGit() {
 func (a *app) gitPage(active bool) {
 	ui.Show(observeValue(func() bool { return a.projectDir == "" }), func() {
 		uikit.EmptyState(locales.GitNoProjectFolder(), locales.GitNoProjectFolderHint(), func() {
-			uikit.SecondaryButton(locales.OpenSettings()).OnClick(act(func() {
+			uikit.SecondaryButton(locales.OpenSettings(), settingsIcon).OnClick(act(func() {
 				a.openSettings(0)
 			}))
 		})
@@ -292,7 +292,7 @@ func (a *app) gitBody(active bool) {
 						Key("git-commit-message").
 						Style(s.Height(72)).
 						Disabled(observeValue(func() bool { return a.git.committing }).Get)
-					uikit.PrimaryButton(locales.GitCommitSelected()).
+					uikit.PrimaryButton(locales.GitCommitSelected(), lucide.GitCommitHorizontal()).
 						Disabled(derive(func() bool { return a.git.committing || !a.gitHasSelection() }).Get).
 						OnClick(act(a.commitGit))
 				})
@@ -370,14 +370,14 @@ func gitPatch(text string) *editor.DiffState {
 func (a *app) gitProblem() {
 	title, hint := locales.GitNotInstalled(), locales.GitInstallGitAndRefresh()
 	actions := func() {
-		uikit.SecondaryButton(locales.Refresh()).OnClick(act(a.refreshGit))
+		uikit.SecondaryButton(locales.Refresh(), refreshIcon).OnClick(act(a.refreshGit))
 	}
 	if a.git.problem == "not-a-repo" {
 		title, hint = locales.GitThisFolderIsNotARepository(), locales.GitInitializeOneHereOrChoose()
 		actions = func() {
-			uikit.PrimaryButtonBusy(locales.GitInitializeRepository(), observeValue(func() bool { return a.git.loading }).Get).
+			uikit.PrimaryButtonBusy(locales.GitInitializeRepository(), observeValue(func() bool { return a.git.loading }).Get, gitIcon).
 				OnClick(act(a.initGit))
-			uikit.SecondaryButton(locales.Refresh()).OnClick(act(a.refreshGit))
+			uikit.SecondaryButton(locales.Refresh(), refreshIcon).OnClick(act(a.refreshGit))
 		}
 	}
 	uikit.EmptyState(title, hint, actions)

@@ -133,14 +133,14 @@ func (a *app) certificateSettings() {
 						ui.Show(observeValue(func() bool {
 							return !e.signingClear && (e.signingSaved || e.signingCert != "" || e.signingKey != "")
 						}), func() {
-							uikit.SecondaryButton(locales.UseGeneratedCa()).OnClick(act(func() {
+							uikit.SecondaryButton(locales.UseGeneratedCa(), resetIcon).OnClick(act(func() {
 								e.signingClear, e.signingSaved = true, false
 								e.signingCert, e.signingKey, e.signingSubject = "", "", ""
 								e.dirty = true
 							}))
 						})
 						ui.Show(observeValue(func() bool { return e.signingClear && a.certificates.SigningCA != nil }), func() {
-							uikit.SecondaryButton(locales.KeepCustomCa()).OnClick(act(func() {
+							uikit.SecondaryButton(locales.KeepCustomCa(), checkIcon).OnClick(act(func() {
 								e.signingClear, e.signingSaved = false, true
 								e.signingCert = a.certificates.SigningCA.CertFile
 								e.signingSubject = certs.CertificateSubject(e.signingCert)
@@ -187,9 +187,9 @@ func (a *app) certificateSettings() {
 								uikit.Meta(certificateRowSummary(*row)).Style(s.SingleLine(true))
 							}
 							ui.Show(expanded.Get, func() {
-								uikit.CompactButton(locales.Done()).OnClick(act(func() { e.toggleOpen(row.ID) }))
+								uikit.CompactButton(locales.Done(), checkIcon).OnClick(act(func() { e.toggleOpen(row.ID) }))
 							}, func() {
-								uikit.CompactButton(locales.Edit2()).OnClick(act(func() { e.toggleOpen(row.ID) }))
+								uikit.CompactButton(locales.Edit2(), editIcon).OnClick(act(func() { e.toggleOpen(row.ID) }))
 							})
 							uikit.RowIconButton(locales.Remove(), locales.Remove(), closeIcon).OnClick(act(func() {
 								e.removeRow(row.ID)
@@ -203,7 +203,7 @@ func (a *app) certificateSettings() {
 			})
 			settingsCardBlock("", func() ui.Element {
 				return ui.Row().Children(func() {
-					uikit.SecondaryButton(locales.AddClientCertificate()).OnClick(act(func() { e.addRow() }))
+					uikit.SecondaryButton(locales.AddClientCertificate(), plusIcon).OnClick(act(func() { e.addRow() }))
 				})
 			}, "")
 		})
@@ -241,9 +241,9 @@ func (a *app) certificateSettings() {
 								uikit.Meta(serverCertificateRowSummary(*row)).Style(s.SingleLine(true))
 							}
 							ui.Show(expanded.Get, func() {
-								uikit.CompactButton(locales.Done()).OnClick(act(func() { e.toggleOpen("certificates.server." + row.ID) }))
+								uikit.CompactButton(locales.Done(), checkIcon).OnClick(act(func() { e.toggleOpen("certificates.server." + row.ID) }))
 							}, func() {
-								uikit.CompactButton(locales.Edit2()).OnClick(act(func() { e.toggleOpen("certificates.server." + row.ID) }))
+								uikit.CompactButton(locales.Edit2(), editIcon).OnClick(act(func() { e.toggleOpen("certificates.server." + row.ID) }))
 							})
 							uikit.RowIconButton(locales.Remove(), locales.Remove(), closeIcon).OnClick(act(func() {
 								e.removeServerRow(row.ID)
@@ -257,7 +257,7 @@ func (a *app) certificateSettings() {
 			})
 			settingsCardBlock("", func() ui.Element {
 				return ui.Row().Children(func() {
-					uikit.SecondaryButton(locales.AddServerCertificate()).OnClick(act(func() { e.addServerRow() }))
+					uikit.SecondaryButton(locales.AddServerCertificate(), plusIcon).OnClick(act(func() { e.addServerRow() }))
 				})
 			}, "")
 		})
@@ -284,14 +284,14 @@ func (a *app) certificateSettings() {
 							uikit.IconButton(locales.ChooseFile(), locales.ChooseFile(), lucide.FolderOpen()).OnClick(act(func() {
 								a.chooseCertificateFile(&root.Path, locales.CustomCaFile(), []string{"pem", "crt", "cer"})
 							}))
-							uikit.SecondaryButton(locales.Remove()).OnClick(act(func() { e.removeRoot(i) }))
+							uikit.SecondaryButton(locales.Remove(), clearIcon).OnClick(act(func() { e.removeRoot(i) }))
 						})
 					}, "")
 				}
 			})
 			settingsCardBlock("", func() ui.Element {
 				return ui.Row().Children(func() {
-					uikit.SecondaryButton(locales.AddCaFile()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.AddCaFile(), plusIcon).OnClick(act(func() {
 						e.roots = append(e.roots, certificateRoot{})
 						e.dirty = true
 					}))
@@ -362,12 +362,12 @@ func (a *app) certificateRowFields(row *certificateRow) {
 		switch {
 		case row.Clear:
 			uikit.Hint(locales.SavedPassphraseWillBeRemoved()).Style(s.Grow(1))
-			uikit.SecondaryButton(locales.Keep()).OnClick(act(func() {
+			uikit.SecondaryButton(locales.Keep(), checkIcon).OnClick(act(func() {
 				row.Clear, e.dirty = false, true
 			}))
 		case row.Saved && row.Passphrase == "":
 			uikit.Hint(locales.SavedPassphraseInUse()).Style(s.Grow(1))
-			uikit.SecondaryButton(locales.Clear()).OnClick(act(func() {
+			uikit.SecondaryButton(locales.Clear(), clearIcon).OnClick(act(func() {
 				row.Clear, e.dirty = true, true
 			}))
 		default:
@@ -436,12 +436,12 @@ func (a *app) serverCertificateRowFields(row *serverCertificateRow) {
 		switch {
 		case row.Clear:
 			uikit.Hint(locales.SavedPassphraseWillBeRemoved()).Style(s.Grow(1))
-			uikit.SecondaryButton(locales.Keep()).OnClick(act(func() {
+			uikit.SecondaryButton(locales.Keep(), checkIcon).OnClick(act(func() {
 				row.Clear, e.dirty = false, true
 			}))
 		case row.Saved && row.Passphrase == "":
 			uikit.Hint(locales.SavedPassphraseInUse()).Style(s.Grow(1))
-			uikit.SecondaryButton(locales.Clear()).OnClick(act(func() {
+			uikit.SecondaryButton(locales.Clear(), clearIcon).OnClick(act(func() {
 				row.Clear, e.dirty = true, true
 			}))
 		default:
@@ -473,13 +473,13 @@ func (a *app) certificateFooter() {
 	e := &a.certificateUI
 	uikit.DialogFooter().Style(s.NoShrink(true), s.Padding(uikit.SpaceM, uikit.Space2XL)).Children(func() {
 		uikit.Meta(locales.PassphrasesAreSealedInA()).Style(s.Grow(1), s.MinWidth(0))
-		uikit.SecondaryButton(locales.DiscardChanges()).OnClick(act(func() {
+		uikit.SecondaryButton(locales.DiscardChanges(), resetIcon).OnClick(act(func() {
 			e.loaded, e.dirty, e.problem = false, false, ""
 			// The page reads the persisted settings again at once; it is
 			// not rebuilt as a whole.
 			e.load(a)
 		}))
-		save := uikit.PrimaryButton(locales.SaveCertificates()).Disabled(observeValue(func() bool { return !e.dirty }).Get)
+		save := uikit.PrimaryButton(locales.SaveCertificates(), saveIcon).Disabled(observeValue(func() bool { return !e.dirty }).Get)
 		save.OnClick(act(func() {
 			a.saveCertificates()
 			if !e.loaded {

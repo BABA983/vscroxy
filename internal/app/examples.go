@@ -19,6 +19,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 // newExample keeps the response on screen with the request that got it, as
@@ -137,7 +138,7 @@ func (a *app) openSavedExample(r savedRequest, index int) {
 func (a *app) examplesEditor(d *requestDocument) {
 	ui.Show(observeValue(func() bool { return len(d.examples) == 0 }), func() {
 		uikit.EmptyState(locales.NoExamplesYet(), locales.SendTheRequestThenChoose(), func() {
-			uikit.SecondaryButton(locales.NewExample()).OnClick(act(func() {
+			uikit.SecondaryButton(locales.NewExample(), plusIcon).OnClick(act(func() {
 				d.addExample(d.blankExample())
 			}))
 		})
@@ -214,13 +215,13 @@ func (a *app) examplesEditor(d *requestDocument) {
 					})
 					ui.Row().Style(s.Gap(uikit.SpaceXS), s.Align(s.Center)).Children(func() {
 						uikit.Tip(uikit.Meta(e.Request.Method+" "+e.Request.URL).Style(s.Font(uikit.FontMono), s.SingleLine(true), s.Grow(1), s.MinWidth(0)).Selectable(), e.Request.URL)
-						uikit.Tip(uikit.CompactButton(locales.Mock()).Label(locales.MockThisExample()), locales.AnswerMatchingRequestsWithThis()).
+						uikit.Tip(uikit.CompactButton(locales.Mock(), resumeIcon).Label(locales.MockThisExample()), locales.AnswerMatchingRequestsWithThis()).
 							OnClick(act(func() {
 								if i := exampleIndex(d, id); i >= 0 {
 									a.mockExample(d.value().Request, d.examples[i])
 								}
 							}))
-						uikit.CompactButton(locales.Snapshot()).Label(locales.UseAsSnapshot()).OnClick(act(func() {
+						uikit.CompactButton(locales.Snapshot(), lucide.Camera()).Label(locales.UseAsSnapshot()).OnClick(act(func() {
 							i := exampleIndex(d, id)
 							if i < 0 {
 								return

@@ -375,14 +375,14 @@ func (a *app) socketIOSavedEditor(d *requestDocument) {
 	sent := func() []request.SocketIOMessageDoc { return d.socketIOState().session.sentMessages() }
 	uikit.Meta(locales.SocketIOSavedMessagesHelp())
 	ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Align(style.Center)).Children(func() {
-		uikit.SecondaryButton(locales.AddCurrentEvent()).OnClick(act(func() {
+		uikit.SecondaryButton(locales.AddCurrentEvent(), plusIcon).OnClick(act(func() {
 			d.socketIOConfig.Messages = append(d.socketIOConfig.Messages, request.SocketIOMessageDoc{
 				Event: d.socketIOConfig.Event, Args: d.composeBody,
 				Attachments: d.socketIOConfig.Attachments, WantACK: d.socketIOConfig.WantACK,
 			})
 		}))
 		a.actionButton("request.socketio-emit-saved", locales.EmitSaved())
-		uikit.SecondaryButton(locales.SaveSentMessages()).Disabled(derive(func() bool { return len(sent()) == 0 }).Get).OnClick(act(func() {
+		uikit.SecondaryButton(locales.SaveSentMessages(), saveIcon).Disabled(derive(func() bool { return len(sent()) == 0 }).Get).OnClick(act(func() {
 			if sent := sent(); len(sent) > 0 {
 				d.socketIOConfig.Messages = slices.Clone(sent)
 				a.done(locales.SavedTheSessionMessages(len(sent)))

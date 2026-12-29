@@ -9,6 +9,7 @@ import (
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 // A missing key means the run didn't include the request. A skipped attempt
@@ -62,8 +63,9 @@ func heatPager(title string, page *ui.Signal[int], total int) {
 	last := (total - 1) / heatPage
 	i := page.Peek()
 	uikit.Meta(fmt.Sprintf("%s %d/%d", title, i+1, last+1))
-	uikit.CompactButton("‹").Disabled(i == 0).OnClick(func() { page.Set(i - 1) })
-	uikit.CompactButton("›").Disabled(i == last).OnClick(func() { page.Set(i + 1) })
+	back, next := title+" · "+locales.GoBack(), title+" · "+locales.GoForward()
+	uikit.RowIconButton(back, back, lucide.ChevronLeft()).Disabled(i == 0).OnClick(func() { page.Set(i - 1) })
+	uikit.RowIconButton(next, next, statusMoreIcon).Disabled(i == last).OnClick(func() { page.Set(i + 1) })
 }
 
 func (g failureGrid) view(runs []trendRun, labels map[string]string, request, baseline *ui.Signal[string], hot *ui.Signal[int], current string) {

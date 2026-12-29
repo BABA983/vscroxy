@@ -276,7 +276,7 @@ func (a *app) hostsMenu() {
 	ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center), style.Padding(uikit.SpaceXS, uikit.SpaceM)).Children(func() {
 		uikit.Meta(locales.AppliesToNewConnections()).Style(style.Grow(1), style.SingleLine(true))
 		ui.Row().Disabled(observeValue(func() bool { return a.srv == nil }).Get).Children(func() {
-			uikit.Tip(uikit.CompactButton(locales.DropOpenConnections()), locales.CloseTheClientsOpenConnections()).
+			uikit.Tip(uikit.CompactButton(locales.DropOpenConnections(), disconnectIcon), locales.CloseTheClientsOpenConnections()).
 				OnClick(act(a.dropConnections))
 		})
 	})

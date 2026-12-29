@@ -18,7 +18,7 @@ func pasteCollectionPanel(d *importDrafts, tab *ui.Signal[int], preview *ui.Sign
 	ui.Show(func() bool { return problem.Get() != "" }, func() { uikit.ErrorText(problem.Get) })
 	uikit.DialogFooter().Children(func() {
 		uikit.SecondaryButton(locales.Cancel()).OnClick(func() { d.open.Set(false) })
-		uikit.PrimaryButton(locales.Preview()).Disabled(func() bool { return strings.TrimSpace(d.collection.Get()) == "" }).OnClick(func() {
+		uikit.PrimaryButton(locales.Preview(), eyeIcon).Disabled(func() bool { return strings.TrimSpace(d.collection.Get()) == "" }).OnClick(func() {
 			source := strings.TrimPrefix(d.collection.Peek(), "\ufeff")
 			if fields := strings.Fields(source); len(fields) > 0 && (fields[0] == "curl" || fields[0] == "curl.exe") {
 				d.curl.Set(source)
@@ -121,8 +121,8 @@ func (a *app) importPreview(d *importDrafts, preview *ui.Signal[*importPlan], tr
 	})
 	uikit.DialogFooter().Children(func() {
 		uikit.SecondaryButton(locales.Cancel()).OnClick(func() { d.open.Set(false) })
-		uikit.SecondaryButton(locales.Back()).OnClick(func() { preview.Set(nil) })
-		uikit.PrimaryButton(locales.ImportAction()).Disabled(func() bool {
+		uikit.SecondaryButton(locales.Back(), backIcon).OnClick(func() { preview.Set(nil) })
+		uikit.PrimaryButton(locales.ImportAction(), importIcon).Disabled(func() bool {
 			selected := tree.root.selected.Get()
 			return selected == 0 || selected == skipped.Get() && mode.Get() == 0
 		}).OnClick(act(func() { d.open.Set(false); a.applyImport(tree.selection(), mode.Peek() == 0) }))

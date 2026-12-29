@@ -731,11 +731,11 @@ func (a *app) rulesPage() {
 		ui.Row().Style(style.Height(uikit.HeightPageRow), style.Gap(uikit.SpaceM), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 			uikit.Heading(locales.Rules()).Style(style.Grow(1), style.SingleLine(true))
 			ui.DynamicOn(testVisible.Get, func(shown bool) {
-				label := locales.TestARequest()
+				label, icon := locales.TestARequest(), testIcon
 				if shown {
-					label = locales.Close()
+					label, icon = locales.Close(), closeIcon
 				}
-				uikit.LinkButton(label).OnClick(func() {
+				uikit.LinkButton(label, icon).OnClick(func() {
 					testVisible.Set(!shown)
 					if shown {
 						requestText.Set("")
@@ -750,13 +750,19 @@ func (a *app) rulesPage() {
 					m.Item(filter.label()).Radio(e.filter == filter).OnClick(act(func() { e.filter = filter }))
 				}
 			})
-			uikit.PopoverMenuButton(uikit.PrimaryButton("+ "+locales.NewRule()).Label(locales.NewRule()), a.newRuleMenu)
+			ui.DynamicOn(observeField(&e.open).Get, func(editing bool) {
+				if editing {
+					uikit.PopoverMenuButton(uikit.SecondaryButton(locales.NewRule(), plusIcon), a.newRuleMenu)
+				} else {
+					uikit.PopoverMenuButton(uikit.PrimaryButton(locales.NewRule(), plusIcon), a.newRuleMenu)
+				}
+			})
 		})
 		ui.Show(observeValue(func() bool { return e.filter != ruleFilterAll }).Get, func() {
 			uikit.TextActionRow(uikit.SpaceXS, func() ui.Element {
 				return uikit.Meta(derive(func() string { return locales.RulesShowingOnly(e.filter.label()) }).Get)
 			}, func() {
-				uikit.LinkButton(locales.Clear()).OnClick(act(func() { e.filter = ruleFilterAll }))
+				uikit.LinkButton(locales.Clear(), closeIcon).OnClick(act(func() { e.filter = ruleFilterAll }))
 			})
 		})
 		ui.Show(testVisible.Get, func() {
@@ -819,11 +825,11 @@ func (a *app) rulesPage() {
 			switch empty {
 			case "empty":
 				uikit.EmptyState(locales.RuleEmptyTitle(), locales.RuleEmptyHint(), func() {
-					uikit.PrimaryButton(locales.RuleGoCapture()).OnClick(act(func() { a.openPageTab(pageLive, tabOpen{}) }))
+					uikit.SecondaryButton(locales.RuleGoCapture(), captureIcon).OnClick(act(func() { a.openPageTab(pageLive, tabOpen{}) }))
 				})
 			case "unmatched":
 				uikit.EmptyState(locales.NoMatchingRules(), locales.NoRulesMatch(strings.TrimSpace(e.query)), func() {
-					uikit.PrimaryButton(locales.ClearRuleFilter()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.ClearRuleFilter(), closeIcon).OnClick(act(func() {
 						e.query = ""
 						e.chosen.Clear()
 					}))
@@ -972,9 +978,9 @@ func (a *app) ruleBulkBar() {
 		uikit.TextActionRow(uikit.SpaceS, func() ui.Element {
 			return uikit.Caption(locales.RulesChosen(len(indices)))
 		}, func() {
-			uikit.CompactButton(locales.EnableSelectedRules()).OnClick(act(func() { a.setSelectedRulesDisabled(indices, false) }))
-			uikit.CompactButton(locales.DisableSelectedRules()).OnClick(act(func() { a.setSelectedRulesDisabled(indices, true) }))
-			uikit.CompactButton(locales.DeleteSelectedRules()).OnClick(act(func() { e.deletingSelected = true }))
+			uikit.CompactButton(locales.EnableSelectedRules(), checkIcon).OnClick(act(func() { a.setSelectedRulesDisabled(indices, false) }))
+			uikit.CompactButton(locales.DisableSelectedRules(), closeIcon).OnClick(act(func() { a.setSelectedRulesDisabled(indices, true) }))
+			uikit.CompactButton(locales.DeleteSelectedRules(), clearIcon).OnClick(act(func() { e.deletingSelected = true }))
 		})
 	})
 }
@@ -1198,8 +1204,8 @@ func ruleSection(label string, fields func()) {
 }
 
 // addButton is a quiet action under a section's fields, in line with them.
-func addButton(label string, icon ...*ui.SVG) ui.Element {
-	return uikit.LinkButton(label, icon...).Style(style.PaddingStart(0))
+func addButton(label string, icon *ui.SVG) ui.Element {
+	return uikit.LinkButton(label, icon).Style(style.PaddingStart(0))
 }
 
 // addField shows a field the rule can do without: its menu has those that
@@ -1279,8 +1285,8 @@ func (a *app) ruleDetail() {
 		uikit.ErrorText(observeField(&e.problem).Get).Style(style.MaxLines(3), style.NoShrink(true))
 	})
 	ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center), style.Justify(style.End), style.NoShrink(true)).Children(func() {
-		uikit.SecondaryButton(locales.Cancel()).OnClick(act(a.closeRule))
-		uikit.TipKeys(uikit.PrimaryButton(locales.Save()).Label(locales.SaveRule()), locales.SaveRule(), saveKeys()...).OnClick(act(func() { a.saveRule() }))
+		uikit.SecondaryButton(locales.Cancel(), closeIcon).OnClick(act(a.closeRule))
+		uikit.TipKeys(uikit.PrimaryButton(locales.Save(), saveIcon).Label(locales.SaveRule()), locales.SaveRule(), saveKeys()...).OnClick(act(func() { a.saveRule() }))
 	})
 }
 
@@ -1432,8 +1438,8 @@ func (a *app) ruleFileFields(mono style.Attr) {
 		}))
 		uikit.Tip(in.Element, observeField(&e.draft.Target).Get)
 		ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
-			uikit.SecondaryButton(locales.File2()).OnClick(act(func() { a.browseRuleFile(false) }))
-			uikit.SecondaryButton(locales.Folder()).OnClick(act(func() { a.browseRuleFile(true) }))
+			uikit.SecondaryButton(locales.File2(), fileInputIcon).OnClick(act(func() { a.browseRuleFile(false) }))
+			uikit.SecondaryButton(locales.Folder(), folderIcon).OnClick(act(func() { a.browseRuleFile(true) }))
 		})
 	})
 	ui.DynamicOn(observeField(&e.bodyFile.Path).Get, func(string) {
@@ -1713,7 +1719,7 @@ func (a *app) ruleScriptField() {
 				}))
 			}).Label(locales.RuleScript()).Style(style.Grow(1), style.MinWidth(0))
 			if current != "" && slices.Contains(a.scripts.names, current) {
-				uikit.Tip(uikit.SecondaryButton(locales.EditScript()), locales.DefinesHooks(scriptHooks(&a.scripts, current))).OnClick(act(func() { a.openScript(current) }))
+				uikit.Tip(uikit.SecondaryButton(locales.EditScript(), editIcon), locales.DefinesHooks(scriptHooks(&a.scripts, current))).OnClick(act(func() { a.openScript(current) }))
 			}
 		})
 	})

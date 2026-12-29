@@ -7,6 +7,7 @@ use "resources/fonts/GeistMono-Bold.ttf"
 import "tokens/colors.elyx" as Colors
 import "tokens/sizes.elyx" as Sizes
 import "controls/button.elyx" as Button
+import "resources/icons/maximize-2.svg" as expand-glyph
 import "controls/text.elyx" as Text
 import "controls/segmented.elyx" as Segmented
 import "controls/quietButton.elyx" as QuietButton
@@ -141,6 +142,7 @@ export capture-console = frame {
     children: [only],
 
     only = frame : Button.secondary {
+      glyph { contents: expand-glyph }
 
       label {
         contents: "聚焦检查器"

@@ -187,7 +187,7 @@ func (a *app) environmentControl() {
 				})
 			}
 			ui.Box().Style(style.Height(uikit.HairlineWidth), style.Background(uikit.P.Border), style.Margin(uikit.SpaceXS, 0))
-			uikit.LinkButton(locales.ManageEnvironments()).OnClick(act(func() {
+			uikit.LinkButton(locales.ManageEnvironments(), layersIcon).OnClick(act(func() {
 				open.Set(false)
 				a.openVars()
 			}))
@@ -195,6 +195,7 @@ func (a *app) environmentControl() {
 	}, func() {
 		uikit.ToolbarButton(locales.ManageEnvironments2(), locales.AddAnEnvironmentForRequest(), false).
 			Style(style.Height(uikit.HeightControlSmall), style.TextColor(style.Palette.TextMuted)).Children(func() {
+			ui.Icon(layersIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
 			uikit.Caption(locales.NoEnvironment())
 		}).OnClick(act(a.openVars))
 	})

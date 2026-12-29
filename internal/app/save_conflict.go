@@ -106,14 +106,14 @@ func (a *app) saveConflictModal() {
 					uikit.Hint(locales.OverwriteConfirmDetail())
 					uikit.DialogFooter().Children(func() {
 						uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { s.confirm = false }))
-						uikit.DestructiveButton(locales.OverwriteFile()).OnClick(act(func() { a.overwriteSaveConflict() }))
+						uikit.DestructiveButton(locales.OverwriteFile(), saveIcon).OnClick(act(func() { a.overwriteSaveConflict() }))
 					})
 					return
 				}
 				a.saveConflictDiff(s)
 				uikit.DialogFooter().Children(func() {
 					uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { s.open = false }))
-					uikit.PrimaryButton(locales.OverwriteWithDraft()).OnClick(act(func() { s.confirm = true }))
+					uikit.PrimaryButton(locales.OverwriteWithDraft(), saveIcon).OnClick(act(func() { s.confirm = true }))
 				})
 			})
 		})

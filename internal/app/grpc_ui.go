@@ -469,7 +469,7 @@ func (a *app) grpcResponse(d *requestDocument) {
 				uikit.Tabs(tab, locales.GrpcResponse(), locales.MessagesTab(), locales.Metadata(), locales.Status())
 			}).Style(style.Grow(1), style.Height(style.Fill))
 			if d.response != nil {
-				uikit.SecondaryButton(locales.SaveAsExample()).OnClick(act(func() {
+				uikit.SecondaryButton(locales.SaveAsExample(), exampleIcon).OnClick(act(func() {
 					a.saveExample(d)
 				}))
 			}
@@ -670,10 +670,10 @@ func (a *app) grpcSavedMessages(d *requestDocument, g *grpcDocument) {
 	sent := g.session.sentMessages()
 	uikit.Meta(locales.GrpcSavedMessagesHelp())
 	ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Align(style.Center)).Children(func() {
-		uikit.SecondaryButton(locales.AddCurrentMessage()).OnClick(act(func() {
+		uikit.SecondaryButton(locales.AddCurrentMessage(), plusIcon).OnClick(act(func() {
 			d.grpcConfig.Messages = append(d.grpcConfig.Messages, d.composeBody)
 		}))
-		uikit.SecondaryButton(locales.SaveSentMessages()).Disabled(derive(func() bool {
+		uikit.SecondaryButton(locales.SaveSentMessages(), saveIcon).Disabled(derive(func() bool {
 			return len(d.grpcState().session.sentMessages()) == 0
 		}).Get).OnClick(act(func() {
 			sent := d.grpcState().session.sentMessages()

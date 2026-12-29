@@ -137,7 +137,7 @@ func (a *app) codeModal() {
 				}
 				uikit.DialogFooter().Children(func() {
 					uikit.SecondaryButton(locales.Close()).OnClick(act(func() { s.open = false }))
-					copyButton := uikit.PrimaryButton(locales.Copy()).OnClick(act(func() {
+					copyButton := uikit.PrimaryButton(locales.Copy(), copyIcon).OnClick(act(func() {
 						c.WriteClipboard(s.view.Buffer.String())
 						a.done(locales.CopiedCode(language))
 					}))

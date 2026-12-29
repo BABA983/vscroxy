@@ -244,16 +244,17 @@ func (a *app) actionButton(id, label string) ui.Element {
 }
 
 // Share presentation only. A click resolves its target in the current context.
-func (a *app) globalActionButton(id, label string, button func(string) ui.Element) ui.Element {
+func (a *app) globalActionButton(id, label string, button func(string, ...*ui.SVG) ui.Element) ui.Element {
 	type presentation struct {
 		visible, enabled bool
 		tip              string
 		shortcut         shortcut
+		icon             *ui.SVG
 	}
 	state := derive(func() presentation {
 		x := a.globalAction(id)
 		tip, _ := x.tip()
-		return presentation{x.id != "", x.enabled, tip, x.shortcut}
+		return presentation{x.id != "", x.enabled, tip, x.shortcut, x.buttonIcon()}
 	})
 	initial := state.Peek()
 	if !initial.visible {
@@ -263,7 +264,7 @@ func (a *app) globalActionButton(id, label string, button func(string) ui.Elemen
 	if key := initial.shortcut.String(); key != "" {
 		keys = []string{key}
 	}
-	b := uikit.TipKeys(button(label), func() string { return state.Get().tip }, keys...)
+	b := uikit.TipKeys(button(label, initial.icon), func() string { return state.Get().tip }, keys...)
 	b.Disabled(func() bool { return !state.Get().enabled })
 	b.OnClick(act(func() { a.runAction(id) }))
 	return b

@@ -290,7 +290,7 @@ func (a *app) forwardModal() {
 			uikit.DialogFooter().Children(func() {
 				ui.Spacer()
 				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
-				uikit.PrimaryButton(locales.SaveRule()).Disabled(func() bool { return sent.Get() == "" }).OnClick(save)
+				uikit.PrimaryButton(locales.SaveRule(), saveIcon).Disabled(func() bool { return sent.Get() == "" }).OnClick(save)
 			})
 		})
 	})
@@ -304,8 +304,10 @@ func (a *app) forwardTunnelModal() {
 		host := decryptHostName(a.forward.source.host)
 		decrypted := a.inspectionConfig().Decrypts(host)
 		text, label, run := locales.ForwardEncrypted(host), locales.DecryptHost(host), func() { a.decryptHost(host) }
+		icon := unlockIcon
 		if decrypted {
 			text, label, run = locales.ForwardDecrypted(host), locales.DropOpenConnections(), a.dropConnections
+			icon = disconnectIcon
 		}
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(locales.ForwardTitle())
@@ -314,7 +316,7 @@ func (a *app) forwardTunnelModal() {
 			uikit.DialogFooter().Children(func() {
 				ui.Spacer()
 				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
-				uikit.PrimaryButton(label).OnClick(act(func() {
+				uikit.PrimaryButton(label, icon).OnClick(act(func() {
 					open.Set(false)
 					run()
 				}))

@@ -207,7 +207,7 @@ func (a *app) importReportModal() {
 			})
 			uikit.DialogFooter().Children(func() {
 				if r.review != "" {
-					uikit.PrimaryButton(locales.ReviewCollection()).OnClick(act(func() {
+					uikit.PrimaryButton(locales.ReviewCollection(), collectionsIcon).OnClick(act(func() {
 						r.open = false
 						a.openSaved(r.review)
 					}))

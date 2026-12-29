@@ -456,7 +456,7 @@ func (a *app) mqttSubscriptionsTab(d *requestDocument, u *mqttDocument) {
 	// The count stays one line: a row with no room for it beside the three
 	// actions wraps it below them rather than breaking "2 active" in two.
 	ui.Row().Style(style.Gap(uikit.SpaceM), style.GapY(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
-		uikit.LinkButton(locales.AddTopic()).OnClick(act(func() {
+		uikit.LinkButton(locales.AddTopic(), plusIcon).OnClick(act(func() {
 			u.appendTopic(c1)
 		}))
 		a.actionButton("request.mqtt-subscribe", locales.SubscribeListed())
@@ -565,18 +565,17 @@ func (a *app) mqttPublishTab(d *requestDocument, u *mqttDocument) {
 			}
 			changed()
 		})
-		ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
-			uikit.Select(pick, labels).Label(locales.SavedMqttMessage()).Style(style.Width(180))
-			uikit.CompactButton(locales.New()).OnClick(act(func() {
+		ui.Row().Style(style.Gap(uikit.SpaceXS), style.Align(style.Center), style.Wrap(true)).Children(func() {
+			uikit.Select(pick, labels).Label(locales.SavedMqttMessage()).Style(style.Grow(1), style.Basis(uikit.WidthNarrow), style.MinWidth(0))
+			uikit.IconButton(locales.New(), locales.New(), plusIcon).OnClick(act(func() {
 				u.newMessage()
 			}))
-			uikit.CompactButton(locales.Save()).OnClick(act(func() {
+			uikit.IconButton(locales.Save(), locales.Save(), saveIcon).OnClick(act(func() {
 				u.saveMessage(c1)
 			}))
-			uikit.CompactButton(locales.Delete()).OnClick(act(func() {
+			uikit.IconButton(locales.Delete(), locales.Delete(), clearIcon).OnClick(act(func() {
 				u.deleteMessage(c1)
 			}))
-			ui.Spacer()
 			a.primaryActionButton("request.mqtt-publish", locales.Publish())
 		})
 		uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceXL)).Children(func() {

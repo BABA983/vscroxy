@@ -743,11 +743,11 @@ func (a *app) runnerModal() {
 				caption := uikit.Caption(text).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.TextColor(ink))
 				uikit.Tip(caption, text)
 				ui.Show(observeValue(func() bool { return len(r.data) > 0 || r.dataProblem != "" }).Get, func() {
-					uikit.SecondaryButton(locales.Remove()).Label(locales.RemoveDataFile()).Disabled(observeField(&r.running).Get).OnClick(act(func() {
+					uikit.SecondaryButton(locales.Remove(), closeIcon).Label(locales.RemoveDataFile()).Disabled(observeField(&r.running).Get).OnClick(act(func() {
 						r.data, r.dataName, r.iterations, r.dataProblem = nil, "", "1", ""
 					}))
 				})
-				uikit.Tip(uikit.SecondaryButton(locales.DataFile()), locales.CsvWithAHeaderRow()).Disabled(observeField(&r.running).Get).OnClick(act(func() { a.chooseRunnerData() }))
+				uikit.Tip(uikit.SecondaryButton(locales.DataFile(), fileInputIcon), locales.CsvWithAHeaderRow()).Disabled(observeField(&r.running).Get).OnClick(act(func() { a.chooseRunnerData() }))
 			})
 			ui.Row().Style(style.Grow(1), style.MinHeight(0), style.BorderWidth(1), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusControl), style.Align(style.Stretch)).Children(func() {
 				ui.Column().Style(style.Width(300)).Children(func() {
@@ -772,7 +772,7 @@ func (a *app) runnerModal() {
 									return locales.ClearSelection()
 								}
 								return locales.SelectRunnable()
-							}).Disabled(derive(func() bool { return r.running || selection.Get().visible == 0 }).Get).OnClick(act(func() {
+							}, lucide.ListChecks()).Disabled(derive(func() bool { return r.running || selection.Get().visible == 0 }).Get).OnClick(act(func() {
 								n := selection.Get()
 								for i := range r.steps {
 									if matches(r.steps[i].request) {
@@ -818,7 +818,7 @@ func (a *app) runnerModal() {
 						})
 						ui.Show(observeValue(func() bool { return len(r.steps) == 0 }).Get, func() {
 							uikit.EmptyState(locales.NoSavedRequests(), locales.ChooseACollectionWithSaved(), func() {
-								uikit.SecondaryButton(locales.OpenPlayground()).OnClick(act(func() { a.openPlayground() }))
+								uikit.SecondaryButton(locales.OpenPlayground(), playgroundIcon).OnClick(act(func() { a.openPlayground() }))
 							})
 						})
 					})
@@ -941,7 +941,7 @@ func (a *app) runnerModal() {
 						}
 						ui.Row().Style(style.Padding(uikit.SpaceM, uikit.SpaceM, 0, uikit.SpaceM), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 							uikit.Label(locales.IterationName(row.iteration, row.name)).Style(style.FontFeatures("tnum"), style.Grow(1), style.SingleLine(true))
-							uikit.CompactButton(locales.InspectRetainedRun()).Disabled(row.recordID == 0).OnClick(act(func() { a.inspectRunnerRow(row) }))
+							uikit.CompactButton(locales.InspectRetainedRun(), openIcon).Disabled(row.recordID == 0).OnClick(act(func() { a.inspectRunnerRow(row) }))
 						})
 						detail := row.summary
 						if row.failed && row.failure.label() != "" {
@@ -966,23 +966,23 @@ func (a *app) runnerModal() {
 				return locales.RequestsSelected(selection.Get().selected)
 			}).Get), locales.RunResultsLimitTip())
 			ui.Row().Style(style.Gap(uikit.SpaceM), style.Justify(style.End)).Children(func() {
-				uikit.SecondaryButton(locales.RunReport()).Disabled(observeValue(func() bool { return r.running || len(r.history) == 0 }).Get).OnClick(act(a.openRunReport))
+				uikit.SecondaryButton(locales.RunReport(), overviewIcon).Disabled(observeValue(func() bool { return r.running || len(r.history) == 0 }).Get).OnClick(act(a.openRunReport))
 				ui.Spacer()
-				uikit.SecondaryButton(locales.LoadTest()).Disabled(derive(func() bool { return r.running || a.remoteRunActive() }).Get).OnClick(act(func() { a.openLoadRunner() }))
+				uikit.SecondaryButton(locales.LoadTest(), networkIcon).Disabled(derive(func() bool { return r.running || a.remoteRunActive() }).Get).OnClick(act(func() { a.openLoadRunner() }))
 				ui.Show(observeValue(func() bool { return !r.running }).Get, func() {
-					uikit.Tip(uikit.SecondaryButton(locales.RerunFailed()).Disabled(derive(func() bool {
+					uikit.Tip(uikit.SecondaryButton(locales.RerunFailed(), refreshIcon).Disabled(derive(func() bool {
 						return !slices.ContainsFunc(r.rows, func(row runnerRow) bool { return row.failed && row.requestKey != "" }) || a.loadRunner.running || a.remoteRunActive()
 					}).Get), locales.RerunFailedRunnerTip()).OnClick(act(func() { a.rerunFailedRequests() }))
 				})
 				uikit.SecondaryButton(locales.Close()).OnClick(act(func() { r.open = false }))
 				ui.Show(observeField(&r.running).Get, func() {
-					uikit.PrimaryButton(locales.CancelRun()).OnClick(act(func() {
+					uikit.PrimaryButton(locales.CancelRun(), stopIcon).OnClick(act(func() {
 						r.cancelled = true
 						r.cancel()
 						r.status = locales.StoppingStatus()
 					}))
 				}, func() {
-					uikit.PrimaryButton(locales.RunCollection()).Disabled(derive(func() bool {
+					uikit.PrimaryButton(locales.RunCollection(), resumeIcon).Disabled(derive(func() bool {
 						return r.dataProblem != "" || a.loadRunner.running || a.remoteRunActive() || selection.Get().selected == 0
 					}).Get).OnClick(act(func() { a.startRunner() }))
 				})

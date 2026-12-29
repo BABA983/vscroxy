@@ -96,14 +96,14 @@ func (a *app) rewriteForm() {
 			ui.OnCleanup(func() { run = func(bool) {} })
 			ui.Column().Style(style.Width(style.Fill), style.NoShrink(true), style.Gap(uikit.SpaceM)).Children(func() { previewPanel(preview, again) })
 		}, func() {
-			ui.Row().Children(func() { addButton(locales.RuleTry()).OnClick(func() { trying.Set(true) }) })
+			ui.Row().Children(func() { addButton(locales.RuleTry(), testIcon).OnClick(func() { trying.Set(true) }) })
 		})
 	}
 	if d.raw {
 		ruleSection("YAML", func() {
 			a.rewriteYAML(field(&d.text))
 			ui.Row().Children(func() {
-				addButton(locales.Copy()).OnClick(act(func() {
+				addButton(locales.Copy(), copyIcon).OnClick(act(func() {
 					text := d.text
 					a.copyText("YAML", func() (string, error) { return text, nil })
 				}))

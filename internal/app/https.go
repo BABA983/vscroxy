@@ -143,15 +143,16 @@ func (a *app) certificateBanner() {
 	}).Get
 
 	ui.Show(show, func() {
-		ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center), style.Background(uikit.WashStatus(style.Palette.Warning))).Children(func() {
-			ui.Icon(warningIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.Warning))
-			uikit.Caption(locales.HttpsStaysEncryptedWithoutTrust()).
-				Style(style.TextColor(style.Palette.Warning), style.Grow(1), style.SingleLine(true))
-			uikit.CompactButton(locales.InstallCertificate()).OnClick(act(func() {
+		ui.Row().Style(style.MinHeight(uikit.HeightControl), style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center), style.Background(uikit.WashStatus(style.Palette.Warning))).Children(func() {
+			ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Gap(uikit.SpaceS)).Children(func() {
+				uikit.FirstLineIcon(warningIcon, uikit.IconInline, uikit.TextMeta, uikit.LineMeta).Style(style.TextColor(style.Palette.Warning))
+				uikit.Caption(locales.HttpsStaysEncryptedWithoutTrust()).Style(style.TextColor(style.Palette.Warning), style.Grow(1), style.MinWidth(0))
+			})
+			uikit.CompactButton(locales.InstallCertificate(), trustIcon).OnClick(act(func() {
 				a.openSettings(2)
 				a.checkCertificate(false)
 			}))
-			uikit.IconButton(locales.DismissCertificateBanner(), locales.DismissCertificateBanner(), closeIcon).OnClick(act(func() {
+			uikit.RowIconButton(locales.DismissCertificateBanner(), locales.DismissCertificateBanner(), closeIcon).OnClick(act(func() {
 				a.certBannerOff = true
 			}))
 		})
@@ -244,13 +245,13 @@ func (a *app) httpsSettings() {
 						return s.checking || s.cert == nil || s.checked && s.err == nil
 					}).Get
 
-					uikit.Tip(uikit.PrimaryButton(locales.InstallTrust()), locales.TrustTheLocalCaOn()).Disabled(installDisabled).OnClick(act(func() {
+					uikit.Tip(uikit.PrimaryButton(locales.InstallTrust(), trustIcon), locales.TrustTheLocalCaOn()).Disabled(installDisabled).OnClick(act(func() {
 						a.checkCertificate(true)
 					}))
-					uikit.SecondaryButtonBusy(locales.CheckAgain(), observeValue(func() bool { return a.certificate.checking }).Get).OnClick(act(func() {
+					uikit.SecondaryButtonBusy(locales.CheckAgain(), observeValue(func() bool { return a.certificate.checking }).Get, refreshIcon).OnClick(act(func() {
 						a.checkCertificate(false)
 					}))
-					uikit.Tip(uikit.SecondaryButton(locales.ShowCertificate()), a.caPath).Disabled(a.caPath == "").OnClick(act(func() {
+					uikit.Tip(uikit.SecondaryButton(locales.ShowCertificate(), folderIcon), a.caPath).Disabled(a.caPath == "").OnClick(act(func() {
 						a.revealCA()
 					}))
 				})
@@ -272,7 +273,7 @@ func (a *app) httpsSettings() {
 			}, locales.DecryptEveryNewHttpsConnection())
 			a.settingBlock("https.domains", locales.DomainsAndApps(), func() ui.Element {
 				return ui.Row().Style(style.Gap(uikit.SpaceL), style.Align(style.Center)).Children(func() {
-					uikit.SecondaryButton(locales.ManageDomains()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.ManageDomains(), editIcon).OnClick(act(func() {
 						a.sslOpen = true
 					}))
 					uikit.Tip(uikit.Hint(summary).Style(style.SingleLine(true), style.Shrink(1), style.MinWidth(0)), summary)
@@ -283,7 +284,7 @@ func (a *app) httpsSettings() {
 			excludedSummary := joined(excluded)
 			a.settingBlock("https.neverDecrypt", locales.NeverDecrypt(), func() ui.Element {
 				return ui.Row().Style(style.Gap(uikit.SpaceL), style.Align(style.Center)).Children(func() {
-					uikit.SecondaryButton(locales.ManageExclusions()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.ManageExclusions(), editIcon).OnClick(act(func() {
 						a.sslRules.tab = 1
 						a.sslOpen = true
 					}))
@@ -293,7 +294,7 @@ func (a *app) httpsSettings() {
 			allowedSummary := joined(allowed)
 			a.settingBlock("https.allowUntrusted", locales.AllowUntrustedUpstream(), func() ui.Element {
 				return ui.Row().Style(style.Gap(uikit.SpaceL), style.Align(style.Center)).Children(func() {
-					uikit.SecondaryButton(locales.ManageExceptions()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.ManageExceptions(), editIcon).OnClick(act(func() {
 						a.sslRules.tab = 2
 						a.sslOpen = true
 					}))
@@ -304,7 +305,7 @@ func (a *app) httpsSettings() {
 		uikit.SettingsCard(locales.Wireshark(), func() {
 			a.settingBlock("https.keyLog", locales.TlsKeyLog(), func() ui.Element {
 				return ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Align(style.Center)).Children(func() {
-					uikit.SecondaryButton(locales.TlsKeyLog2()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.TlsKeyLog2(), fileInputIcon).OnClick(act(func() {
 						a.openKeyLog()
 					}))
 					uikit.Tip(uikit.Mono(cmp.Or(a.keyLogPath, locales.Off())).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.MaxWidth(260)), a.keyLogPath)
@@ -464,8 +465,8 @@ func (a *app) connectPanel(f flow) {
 				if !failed {
 					if shape.decrypt {
 						ui.Row().Style(style.Gap(uikit.SpaceS), style.Align(style.Center)).Children(func() {
-							ui.Icon(checkIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.Success))
-							uikit.Caption(locales.DecryptingNewConnectionsTo(f.host)).Style(style.TextColor(style.Palette.Success))
+							uikit.FirstLineIcon(checkIcon, uikit.IconInline, uikit.TextMeta, uikit.LineMeta).Style(style.TextColor(style.Palette.Success))
+							uikit.Caption(locales.DecryptingNewConnectionsTo(f.host)).Style(style.TextColor(style.Palette.Success), style.Grow(1), style.MinWidth(0))
 						})
 					} else {
 						uikit.Caption(locales.NewConnectionsToHostDecrypted(f.host)).Style(style.TextColor(style.Palette.TextMuted))
@@ -480,17 +481,17 @@ func (a *app) connectPanel(f flow) {
 					switch {
 					case failed:
 						if f.conn.errorStage == "TLS client" {
-							uikit.PrimaryButton(locales.InstallCertificate()).OnClick(act(func() { a.openSettings(2) }))
-							uikit.SecondaryButton(locales.SetUpAClient()).OnClick(act(a.openClientSetup))
+							uikit.PrimaryButton(locales.InstallCertificate(), trustIcon).OnClick(act(func() { a.openSettings(2) }))
+							uikit.SecondaryButton(locales.SetUpAClient(), clientIcon).OnClick(act(a.openClientSetup))
 						}
 						record()
 					default:
 						x := a.decryptHostAction(f.host)
 						var button ui.Element
 						if shape.decrypt {
-							button = uikit.SecondaryButton(x.label)
+							button = uikit.SecondaryButton(x.label, lockIcon)
 						} else {
-							button = uikit.PrimaryButton(x.label)
+							button = uikit.PrimaryButton(x.label, unlockIcon)
 						}
 						// The rule names a domain, but this tunnel is this
 						// host and port: name it in full, and follow the
@@ -506,7 +507,7 @@ func (a *app) connectPanel(f flow) {
 						// An open tunnel keeps the rules it was made with;
 						// only a new connection is decrypted.
 						if shape.decrypt && a.srv != nil && a.srv.Running() {
-							uikit.Tip(uikit.SecondaryButton(locales.DropOpenConnections()), locales.CloseTheClientsOpenConnections()).OnClick(act(func() {
+							uikit.Tip(uikit.SecondaryButton(locales.DropOpenConnections(), disconnectIcon), locales.CloseTheClientsOpenConnections()).OnClick(act(func() {
 								a.dropConnections()
 							}))
 						}

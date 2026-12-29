@@ -405,12 +405,12 @@ func (a *app) experimentsView(inline bool) {
 		ui.Row().Style(style.Height(uikit.HeightTabs), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			uikit.DialogTitle(a.experimentsTitle()).Style(style.Grow(1))
 			uikit.Tip(uikit.Glyph(infoIcon).Style(style.TextColor(style.Palette.TextMuted)), locales.PrivateLocalSnapshotsMayContain())
-			uikit.SecondaryButton(locales.ClearHistory()).
+			uikit.SecondaryButton(locales.ClearHistory(), clearIcon).
 				Disabled(observeValue(func() bool { return s.readOnly || len(s.log.Records) == 0 }).Get).
 				OnClick(act(func() { s.clearing = true }))
 			// The page closes with its tab; only the dialog needs a button.
 			if !inline {
-				uikit.SecondaryButton(locales.Close()).OnClick(act(func() { s.open = false }))
+				uikit.IconButton(locales.Close(), locales.Close(), closeIcon).OnClick(act(func() { s.open = false }))
 			}
 		})
 		ui.Show(observeValue(func() bool { return s.problem != "" }), func() {
@@ -430,7 +430,7 @@ func (a *app) experimentsView(inline bool) {
 				ui.Show(derive(func() bool { return len(runs()) == 0 }), func() {
 					ui.Show(filtered, func() {
 						uikit.Hint(locales.NoRunsMatchFilters())
-						uikit.CompactButton(locales.ClearFilters()).OnClick(act(s.resetFilters))
+						uikit.CompactButton(locales.ClearFilters(), resetIcon).OnClick(act(s.resetFilters))
 					}, func() { uikit.Hint(locales.SendARequestToRecord()) })
 				})
 				uikit.DataList(runs, func(r experimentRecord) int { return r.ID }, func(r experimentRecord, row ui.ListRow) {
@@ -587,13 +587,13 @@ func (a *app) experimentRunDetail(r *experimentRecord) {
 		uikit.Meta(derive(func() string { return a.experimentRecordOutcome(r.ID) }).Get)
 	})
 	ui.Row().Style(style.Gap(uikit.SpaceXS), style.Wrap(true), style.Align(style.Center)).Children(func() {
-		uikit.PrimaryButton(locales.OpenAsDraft()).OnClick(act(func() {
+		uikit.PrimaryButton(locales.OpenAsDraft(), requestIcon).OnClick(act(func() {
 			a.openRecord(*r)
 			s.open = false
 		}))
-		uikit.SecondaryButton(locales.SaveToCollection()).OnClick(act(func() { a.saveRunCopy(*r) }))
+		uikit.SecondaryButton(locales.SaveToCollection(), saveIcon).OnClick(act(func() { a.saveRunCopy(*r) }))
 		s.favoriteButton(r.ID)
-		uikit.SecondaryButton(locales.SetBaseline()).OnClick(act(func() {
+		uikit.SecondaryButton(locales.SetBaseline(), pinIcon).OnClick(act(func() {
 			s.setBaseline(r.ID)
 		}))
 		uikit.MoreMenu(locales.RunActions(), func(m *ui.Menu) {
@@ -622,7 +622,7 @@ func (a *app) experimentRunDetail(r *experimentRecord) {
 	})
 	ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
 		uikit.Input(bindField(&s.note)).Placeholder(locales.WhatDidThisAttemptTest()).Label(locales.ExperimentNote()).Style(style.Grow(1))
-		uikit.SecondaryButton(locales.SaveNote()).OnClick(act(func() {
+		uikit.SecondaryButton(locales.SaveNote(), saveIcon).OnClick(act(func() {
 			if rec := s.record(r.ID); rec != nil {
 				rec.Note = s.note
 			}

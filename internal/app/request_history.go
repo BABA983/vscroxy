@@ -43,7 +43,7 @@ func historyFilters(status, source *ui.Signal[string]) {
 func emptyHistory(status, source *string, hint string) {
 	ui.Show(observeValue(func() bool { return *status != "" || *source != "" }), func() {
 		uikit.Hint(locales.NoRunsMatchFilters())
-		uikit.CompactButton(locales.ClearFilters()).OnClick(act(func() { *status, *source = "", "" }))
+		uikit.CompactButton(locales.ClearFilters(), resetIcon).OnClick(act(func() { *status, *source = "", "" }))
 	}, func() {
 		uikit.Hint(hint)
 	})
@@ -242,15 +242,15 @@ func (a *app) historyResponse(d *requestDocument, r *experimentRecord, c history
 			if f := r.Exchange; f != nil && f.Status != 0 {
 				uikit.StatusPill(strconv.Itoa(f.Status), uikit.P.StatusColor(f.Status))
 			}
-			uikit.Tip(uikit.CompactButton(locales.OpenAsDraft()), locales.OpenThisRunAsA()).OnClick(act(func() {
+			uikit.Tip(uikit.CompactButton(locales.OpenAsDraft(), requestIcon), locales.OpenThisRunAsA()).OnClick(act(func() {
 				a.openRecord(*r)
 			}))
 		})
-		ui.Row().Style(s.Padding(uikit.SpaceXS, uikit.SpaceL), s.Gap(uikit.SpaceS)).Children(func() {
-			uikit.Tip(uikit.CompactButton(locales.ShowLatestResponse()), locales.BackToThisRequestS()).OnClick(act(func() {
+		ui.Row().Style(s.Padding(uikit.SpaceXS, uikit.SpaceL), s.Gap(uikit.SpaceS), s.Align(s.Center), s.Wrap(true)).Children(func() {
+			uikit.Tip(uikit.CompactButton(locales.ShowLatestResponse(), backIcon), locales.BackToThisRequestS()).OnClick(act(func() {
 				d.selectRun(0)
 			}))
-			uikit.Tip(uikit.CompactButton(locales.RunDetails()), locales.NotesBaselineAndComparisonIn()).OnClick(act(func() {
+			uikit.Tip(uikit.CompactButton(locales.RunDetails(), infoIcon), locales.NotesBaselineAndComparisonIn()).OnClick(act(func() {
 				a.openSendHistory(d)
 				a.experiments.pick(r.ID)
 			}))
@@ -258,31 +258,31 @@ func (a *app) historyResponse(d *requestDocument, r *experimentRecord, c history
 			ui.Spacer()
 			bodyToolButton(locales.FindInText(), locales.FindInText(), searchIcon, false, false, func() { d.historyReader.Run(editor.Find) })
 		})
-		ui.Row().Style(s.Padding(uikit.SpaceXS, uikit.SpaceL), s.Gap(uikit.SpaceS), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Padding(uikit.SpaceXS, uikit.SpaceL), s.Gap(uikit.SpaceS), s.Align(s.Center), s.Wrap(true)).Children(func() {
 			uikit.CompactButton(func() string {
 				if showRequest.Get() {
 					return locales.Response()
 				}
 				return locales.Request()
-			}).OnClick(act(func() { showRequest.Set(!showRequest.Peek()) }))
+			}, lucide.ArrowRightLeft()).OnClick(act(func() { showRequest.Set(!showRequest.Peek()) }))
 			if c.baseline == r.ID {
 				uikit.Badge(locales.Baseline(), s.Palette.TextMuted)
 			} else {
-				uikit.CompactButton(locales.SetBaseline()).OnClick(act(func() { a.experiments.setBaseline(r.ID) }))
+				uikit.CompactButton(locales.SetBaseline(), pinIcon).OnClick(act(func() { a.experiments.setBaseline(r.ID) }))
 			}
 			other := c.baseline
 			if other == 0 || other == r.ID {
 				other = cmp.Or(c.older, c.newer)
 			}
 			if other != 0 {
-				uikit.CompactButton(locales.CompareRuns() + fmt.Sprintf(" #%d", other)).OnClick(act(func() {
+				uikit.CompactButton(locales.CompareRuns()+fmt.Sprintf(" #%d", other), compareIcon).OnClick(act(func() {
 					if left := a.experiments.record(other); left != nil {
 						a.compareTwo(runTarget(*left), runTarget(*r))
 					}
 				}))
 			}
 			summary := r.displaySummary()
-			uikit.Tip(uikit.Meta(summary).Style(s.MinWidth(0), s.Grow(1), s.SingleLine(true), s.Ellipsis("…")), summary)
+			uikit.Tip(uikit.Meta(summary).Style(s.MaxWidth(s.Fill), s.SingleLine(true), s.Ellipsis("…")), summary)
 		})
 		ui.DynamicOn(showRequest.Get, func(show bool) {
 			var text, label string

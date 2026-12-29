@@ -190,7 +190,7 @@ func (a *app) apiView() {
 	if d == nil {
 		uikit.EmptyState(locales.FromTrafficToAnApi(), locales.SaveCapturedRequestsInA(), func() {
 			uikit.Hint(locales.OrCreateOrImportA())
-			uikit.SecondaryButton(locales.CreateApi()).OnClick(act(a.newAPI))
+			uikit.SecondaryButton(locales.CreateApi(), plusIcon).OnClick(act(a.newAPI))
 		})
 		return
 	}
@@ -210,24 +210,24 @@ func (a *app) apiView() {
 	ui.Column().Key(d.spec.ID).Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
 		ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, uikit.SpaceL), s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 			uikit.Body(derive(func() string { return d.title() }).Get).Style(s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
-			uikit.SecondaryButton(locales.Validate()).OnClick(act(func() { d.validate() }))
+			uikit.SecondaryButton(locales.Validate(), successIcon).OnClick(act(func() { d.validate() }))
 			if d.spec.Collection != "" {
-				uikit.SecondaryButton(locales.Sync()).OnClick(act(func() { a.openAPISync(d) }))
+				uikit.SecondaryButton(locales.Sync(), refreshIcon).OnClick(act(func() { a.openAPISync(d) }))
 			}
-			uikit.SecondaryButton(locales.Export()).Label(locales.ExportOpenapi()).
+			uikit.SecondaryButton(locales.Export(), exportIcon).Label(locales.ExportOpenapi()).
 				Disabled(derive(func() bool { _, valid := state(); return !valid }).Get).
 				OnClick(act(func() { a.exportOpenAPI(d) }))
-			uikit.SecondaryButton(locales.CreateCollection2()).Label(locales.CreateCollectionFromOpenapi()).
+			uikit.SecondaryButton(locales.CreateCollection2(), plusIcon).Label(locales.CreateCollectionFromOpenapi()).
 				Disabled(derive(func() bool { _, valid := state(); return !valid }).Get).
 				OnClick(act(func() { a.importOpenAPICollection(d.parsed, d.title(), nil, "") }))
 			// On the endpoint reader the one primary action is opening the
 			// operation as a request. Saving belongs to the source tabs.
 			ui.DynamicOn(observeField(&d.tab).Get, func(tab int) {
 				if tab == 0 {
-					uikit.SecondaryButton(locales.SaveApi()).OnClick(act(func() { a.saveAPI(d) }))
+					uikit.SecondaryButton(locales.SaveApi(), saveIcon).OnClick(act(func() { a.saveAPI(d) }))
 					return
 				}
-				uikit.PrimaryButton(locales.SaveApi()).OnClick(act(func() { a.saveAPI(d) }))
+				uikit.PrimaryButton(locales.SaveApi(), saveIcon).OnClick(act(func() { a.saveAPI(d) }))
 			})
 		})
 		uikit.Caption(derive(func() string {
@@ -265,7 +265,7 @@ func (a *app) apiView() {
 					}
 					return locales.ApiDraftSource(cmp.Or(d.spec.Collection, locales.Saved()))
 				}).Get).Style(s.Grow(1))
-				uikit.SecondaryButton(locales.GenerateNewDraft()).OnClick(act(func() { a.generateAPI(d.spec.Collection) }))
+				uikit.SecondaryButton(locales.GenerateNewDraft(), requestIcon).OnClick(act(func() { a.generateAPI(d.spec.Collection) }))
 			})
 		}
 		ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, uikit.SpaceXS), s.Align(s.Center),
@@ -287,7 +287,7 @@ func (a *app) apiView() {
 					return
 				}
 				uikit.EmptyState(locales.EndpointsUnavailable(), cmp.Or(d.problem, locales.ValidateTheEditedSourceTo()), func() {
-					uikit.SecondaryButton(locales.EditOpenapi()).OnClick(act(func() { d.tab = 1 }))
+					uikit.SecondaryButton(locales.EditOpenapi(), editIcon).OnClick(act(func() { d.tab = 1 }))
 				})
 			case 1:
 				current, _ := state()
@@ -352,7 +352,7 @@ func (a *app) apiEndpoints(d *apiDocument) {
 				ui.Row().Style(s.Height(uikit.HeightTabs), s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 					uikit.MethodLabel(endpoint.method)
 					uikit.Heading(endpoint.path).Style(s.Font(uikit.FontMono), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
-					uikit.Tip(uikit.PrimaryButton(locales.OpenInRequests()).Style(s.Width(uikit.WidthField)), locales.UsesTheFirstEffectiveServer()).
+					uikit.Tip(uikit.PrimaryButton(locales.OpenInRequests(), openIcon).Style(s.Width(uikit.WidthField)), locales.UsesTheFirstEffectiveServer()).
 						OnClick(act(func() { a.openAPIRequest(d, endpoint) }))
 				})
 				if summary := cmp.Or(endpoint.op.Summary, endpoint.op.OperationID); summary != "" && summary != endpoint.method+" "+endpoint.path {
@@ -677,7 +677,7 @@ func (a *app) apiGenerationModal() {
 			})
 			uikit.DialogFooter().Children(func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { a.apiGenerateOpen = false }))
-				uikit.PrimaryButton(locales.GenerateDraft()).OnClick(act(func() {
+				uikit.PrimaryButton(locales.GenerateDraft(), requestIcon).OnClick(act(func() {
 					a.generateAPI(a.apiCollection)
 					a.apiGenerateOpen = false
 				}))

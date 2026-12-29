@@ -547,7 +547,7 @@ func (a *app) captureToolbar(listWidth float32) {
 			room -= uikit.WidthWide - uikit.WidthField
 		}
 		if inlineRule() {
-			room -= uikit.WidthField
+			room -= uikit.WidthField + uikit.IconInline + uikit.SpaceXS
 		}
 		if c.activity.active() {
 			room -= uikit.WidthField
@@ -794,7 +794,10 @@ func (a *app) captureToolbar(listWidth float32) {
 			})
 			ui.Show(inlineRule, func() {
 				button := uikit.ToolbarButton(locales.SearchCreateRule(), "", false).Style(style.NoShrink(true))
-				button.Children(func() { uikit.Caption(locales.SearchCreateRule()) })
+				button.Style(style.Gap(uikit.SpaceXS)).Children(func() {
+					ui.Icon(rulesIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
+					uikit.Caption(locales.SearchCreateRule())
+				})
 				button.OnClick(createRule)
 			})
 			// The strip and its type control are chosen from the bar's width

@@ -50,7 +50,7 @@ func (a *app) checksEditor(d *requestDocument) {
 				return
 			}
 			preview := ui.NewSignal(false)
-			uikit.CompactButton(locales.PreviewLastResponse()).OnClick(func() { preview.Set(true) })
+			uikit.CompactButton(locales.PreviewLastResponse(), eyeIcon).OnClick(func() { preview.Set(true) })
 			ui.Show(preview, func() {
 				uikit.Hint(locales.PreviewChecksOnly())
 				for _, result := range key.checks.Evaluate(*key.response) {
@@ -151,7 +151,7 @@ func (a *app) checksSnapshot(d *requestDocument) {
 				})
 		})
 	ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
-		uikit.SecondaryButton(locales.LearnSnapshotVary()).OnClick(act(func() { a.learnSnapshotVary(d) }))
-		uikit.SecondaryButton(locales.RemoveSnapshot()).OnClick(act(func() { d.checks.Snapshot = nil }))
+		uikit.SecondaryButton(locales.LearnSnapshotVary(), hintIcon).OnClick(act(func() { a.learnSnapshotVary(d) }))
+		uikit.SecondaryButton(locales.RemoveSnapshot(), clearIcon).OnClick(act(func() { d.checks.Snapshot = nil }))
 	})
 }

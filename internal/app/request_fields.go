@@ -173,7 +173,7 @@ func (a *app) paramsEditor(d *requestDocument) {
 			ui.Row().Style(style.Align(style.Center)).Children(func() {
 				uikit.Small(locales.QueryParams())
 				ui.Spacer()
-				uikit.LinkButton(locales.KeyValueEdit()).OnClick(func() { bulk.Set(false) })
+				uikit.LinkButton(locales.KeyValueEdit(), lucide.Table2()).OnClick(func() { bulk.Set(false) })
 			})
 			uikit.Hint(locales.BulkQueryHint())
 			previous := d.queryRows
@@ -191,7 +191,7 @@ func (a *app) paramsEditor(d *requestDocument) {
 				caption = locales.QueryParams()
 			}
 			a.requestFieldsEditor(&d.queryRows, fieldsOptions{collection: d.composeCollection, caption: caption,
-				headerEnd: func() { uikit.LinkButton(locales.BulkEdit()).OnClick(func() { bulk.Set(true) }) },
+				headerEnd: func() { uikit.LinkButton(locales.BulkEdit(), editIcon).OnClick(func() { bulk.Set(true) }) },
 				key:       "parameter", focus: d.unicodeHandle, description: true, measure: &d.fieldTablePane, seen: &d.fieldTableWidth,
 				onChange: update}, locales.Parameter())
 		})
@@ -1047,7 +1047,7 @@ func (a *app) headerEditor(d *requestDocument) {
 			ui.Row().Style(style.Height(uikit.HeightControl), style.Align(style.Center)).Children(func() {
 				uikit.Small(locales.RequestHeadersLabel()).Style(style.TextColor(style.Palette.Text))
 				ui.Spacer()
-				uikit.LinkButton(locales.KeyValueEdit()).OnClick(act(func() { a.toggleHeaderBulk(d) }))
+				uikit.LinkButton(locales.KeyValueEdit(), lucide.Table2()).OnClick(act(func() { a.toggleHeaderBulk(d) }))
 			})
 			// The editor keeps the block verbatim; the marker reads the raw text
 			// rather than its soft-wrapped display.
@@ -1110,7 +1110,7 @@ func (a *app) headerEditor(d *requestDocument) {
 			func(string) {
 				generated := preview.Peek()
 				bulkEdit := func() {
-					uikit.LinkButton(locales.BulkEdit()).OnClick(act(func() { a.toggleHeaderBulk(d) }))
+					uikit.LinkButton(locales.BulkEdit(), editIcon).OnClick(act(func() { a.toggleHeaderBulk(d) }))
 				}
 				options := fieldsOptions{secret: true, description: true, collection: d.composeCollection, header: true,
 					measure: &d.fieldTablePane, seen: &d.fieldTableWidth, key: "header", focus: d.unicodeHandle, onChange: d.commitHeaderRows}
@@ -1260,7 +1260,7 @@ func (a *app) authEditor(d *requestDocument) {
 	kind := d.bindAuthType()
 	uikit.PaneScroll().Style(style.Grow(1), style.MinHeight(0), style.Gap(uikit.SpaceL)).Children(func() {
 		columns := func() ui.Element {
-			if a.editorPaneWidthAt(a.editorReqPane, draftPercent) < 460 {
+			if a.editorPaneWidthAt(a.editorReqPane, draftPercent) < uikit.WidthFieldWide+uikit.WidthWide+uikit.WidthField {
 				return ui.Column().Style(style.Width(style.Fill), style.Gap(uikit.SpaceL))
 			}
 			return ui.Row().Style(style.Width(style.Fill), style.Gap(uikit.SpaceM), style.Align(style.Start))
@@ -1271,7 +1271,7 @@ func (a *app) authEditor(d *requestDocument) {
 					uikit.Label(locales.AuthType())
 					ui.Spacer()
 					ui.Show(func() bool { return kind.Get() != request.AuthInherit }, func() {
-						back := uikit.LinkButton(locales.UseParentAuth())
+						back := uikit.LinkButton(locales.UseParentAuth(), resetIcon)
 						back.OnClick(act(func() { d.setAuthType(request.AuthInherit) }))
 					}, func() {
 						uikit.Badge(locales.Inherited(), style.Palette.TextMuted)

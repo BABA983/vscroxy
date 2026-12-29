@@ -13,6 +13,7 @@ import (
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 type libraryKind uint8
@@ -659,7 +660,7 @@ func (a *app) moveToModal() {
 			uikit.Select(selected, choices).Label(locales.MoveDestination()).Style(style.Width(style.Fill))
 			uikit.DialogFooter().Children(func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
-				uikit.PrimaryButton(locales.Move()).OnClick(act(func() { a.commitMoveTo() }))
+				uikit.PrimaryButton(locales.Move(), lucide.FolderInput()).OnClick(act(func() { a.commitMoveTo() }))
 			})
 		})
 	})

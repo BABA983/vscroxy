@@ -223,9 +223,9 @@ func (a *app) insightActions(card *insight) {
 	}
 	ui.Row().Style(s.Width(s.Fill), s.Gap(uikit.SpaceM), s.Wrap(true)).Children(func() {
 		if label != "" {
-			uikit.CompactButton(label).OnClick(act(func() { a.openLesson(prefix) }))
+			uikit.CompactButton(label, hintIcon).OnClick(act(func() { a.openLesson(prefix) }))
 		}
-		uikit.LinkButton(locales.LearnRead()).OnClick(func() { ui.Current().OpenURL(reading.url) })
+		uikit.LinkButton(locales.LearnRead(), openIcon).OnClick(func() { ui.Current().OpenURL(reading.url) })
 	})
 	if card.finding != nil {
 		uikit.BodyStrong(locales.LearnMore())

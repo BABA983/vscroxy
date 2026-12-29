@@ -185,11 +185,11 @@ func (a *app) insightDetail(card *insight, cards []*insight, width float32, req,
 				caption = locales.FindingEvidence()
 			}
 			ui.DynamicOn(showing, func(show bool) {
-				label := caption
+				label, icon := caption, eyeIcon
 				if show {
-					label = locales.Back()
+					label, icon = locales.Back(), backIcon
 				}
-				uikit.CompactButton(label).Style(s.MinWidth(paneTextWidth(caption, uikit.TextSmall, 500) + 2*gap)).OnClick(func() {
+				uikit.CompactButton(label, icon).Style(s.MinWidth(paneTextWidth(caption, uikit.TextSmall, 500) + 2*gap + uikit.IconInline + uikit.SpaceXS)).OnClick(func() {
 					if show {
 						evidence.Set(nil)
 					} else {

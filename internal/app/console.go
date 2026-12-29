@@ -319,7 +319,7 @@ func (a *app) consolePanelActions() {
 			m.Item(consoleLevelLabel(level)).Checked(level == p.level).OnClick(act(func() { p.level = l }))
 		}
 	}).Label(locales.ConsoleLevelFilter())
-	uikit.Tip(uikit.CompactButton(locales.Clear()), locales.Clear()).
+	uikit.Tip(uikit.CompactButton(locales.Clear(), clearIcon), locales.Clear()).
 		Disabled(observeValue(func() bool { return len(p.entries) == 0 }).Get).
 		OnClick(act(func() { p.entries, p.expanded = nil, nil }))
 	copy := uikit.RowIconButton(locales.CopyAllLogs(), locales.CopyAllLogs(), lucide.Copy()).

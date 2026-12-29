@@ -646,7 +646,7 @@ func (a *app) systemProxySettings() {
 							ui.Show(derive(busy).Get, func() {
 								uikit.Spinner(locales.SystemProxy())
 							}, func() {
-								uikit.SecondaryButton(locales.CheckAgain()).OnClick(act(func() { a.checkSystemProxy(true) }))
+								uikit.SecondaryButton(locales.CheckAgain(), refreshIcon).OnClick(act(func() { a.checkSystemProxy(true) }))
 							})
 						})
 						detailLine := uikit.Small(derive(func() string {
@@ -681,7 +681,7 @@ func (a *app) systemProxySettings() {
 					Style(style.Height(64), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl)).
 					Disabled(observeValue(func() bool { return !a.systemProxyBypassSet }).Get)
 				ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
-					uikit.SecondaryButton(locales.SaveBypassList()).OnClick(act(a.saveSystemProxyBypass))
+					uikit.SecondaryButton(locales.SaveBypassList(), saveIcon).OnClick(act(a.saveSystemProxyBypass))
 					uikit.Hint(locales.RestoredWhenTheSystemProxy())
 				})
 			})

@@ -12,6 +12,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 // Group is one section of the catalog.
@@ -232,7 +233,7 @@ func (g *Gallery) catalog(inDrawer bool) {
 			})
 			if inDrawer {
 				ui.Spacer()
-				uikit.SecondaryButton("Close").OnClick(func() { g.catalogOpen.Set(false) })
+				uikit.SecondaryButton("Close", lucide.X()).OnClick(func() { g.catalogOpen.Set(false) })
 			}
 		})
 		ui.ScrollView().Style(style.Grow(1), style.Padding(0, uikit.SpaceM, uikit.SpaceL, uikit.SpaceM)).Children(func() {
@@ -264,10 +265,10 @@ func (g *Gallery) bar(entry *Entry) {
 		if entry != nil && entry.Group == "screens" {
 			ui.Show(g.catalogOpen,
 				func() {
-					uikit.SecondaryButton("Hide catalog").OnClick(func() { g.catalogOpen.Set(false) })
+					uikit.SecondaryButton("Hide catalog", lucide.PanelLeftClose()).OnClick(func() { g.catalogOpen.Set(false) })
 				},
 				func() {
-					uikit.SecondaryButton("Catalog").OnClick(func() { g.catalogOpen.Set(true) })
+					uikit.SecondaryButton("Catalog", lucide.PanelLeftOpen()).OnClick(func() { g.catalogOpen.Set(true) })
 				})
 		}
 		ui.Spacer()

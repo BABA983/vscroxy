@@ -31,6 +31,7 @@ import "blocks/formRow.elyx" as FormRow
 import "blocks/keyValueTable.elyx" as KeyValueTable
 import "blocks/ruleRow.elyx" as RuleRow
 import "resources/icons/globe.svg" as globe-glyph
+import "resources/icons/file-input.svg" as file-input-glyph
 
 // One long English sample for every kind of component.
 export english = frame {
@@ -127,6 +128,7 @@ export english = frame {
   primary = frame : Button.primary {
     left: 40px,
     top: 124px,
+    glyph { contents: globe-glyph }
 
     label {
       contents: "Start capturing with the system proxy"
@@ -161,6 +163,7 @@ export english = frame {
   compact = frame : Button.compact {
     left: 640px,
     top: 124px,
+    glyph { contents: file-input-glyph }
 
     label {
       contents: "Import the system hosts file…"
@@ -610,8 +613,7 @@ export english = frame {
     head {
 
       title {
-        contents: "Delete 3 requests from the shared collection?",
-        line-height: Sizes.line-heights.body
+        contents: "Delete 3 requests and their saved examples from the shared collection?"
       }
     }
 

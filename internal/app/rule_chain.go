@@ -60,7 +60,7 @@ func (a *app) ruleChain(f flow) {
 						uikit.Meta(strconv.Itoa(i + 1))
 						uikit.Tip(uikit.Body(text).Style(style.Grow(1), style.MinWidth(0)), text)
 						if a.linkedRule(text) >= 0 {
-							uikit.LinkButton(locales.ChainRule()).OnClick(act(func() {
+							uikit.LinkButton(locales.ChainRule(), rulesIcon).OnClick(act(func() {
 								if idx := a.linkedRule(text); idx >= 0 {
 									open.Set(false)
 									a.ruleUI.filter, a.ruleUI.query = ruleFilterAll, ""
@@ -74,7 +74,7 @@ func (a *app) ruleChain(f flow) {
 			})
 			ui.Row().Style(style.Align(style.Center)).Children(func() {
 				if a.diffBaseline && f.status > 0 {
-					uikit.SecondaryButton(locales.ChainDiff()).OnClick(act(func() { open.Set(false); a.inspect.pane = inspectorDiff }))
+					uikit.SecondaryButton(locales.ChainDiff(), compareIcon).OnClick(act(func() { open.Set(false); a.inspect.pane = inspectorDiff }))
 				}
 				ui.Spacer()
 				uikit.PrimaryButton(locales.Close()).OnClick(func() { open.Set(false) })

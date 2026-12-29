@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/baba983/vscroxy/locales"
 )
 
 func TestOverviewScatter(t *testing.T) {
@@ -202,7 +204,7 @@ func TestOverviewRankingPageSurvivesInspection(t *testing.T) {
 	}
 	click("Overview")
 	click("Duration")
-	click("›")
+	click(locales.GoForward())
 	click("Inspect #8")
 	first, last := a.views.activeView().rows.Visible()
 	if a.pickedID != 8 || a.picked < first || a.picked >= last {

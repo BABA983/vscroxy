@@ -13,6 +13,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 const unicodeDiagnosticSource = "unicode"
@@ -184,7 +185,7 @@ func (a *app) installUnicodeHover(state *editor.State) {
 				continue
 			}
 			panel.Children(func() {
-				uikit.SecondaryButton(label).OnClick(act(func() {
+				uikit.SecondaryButton(label, lucide.Replace()).OnClick(act(func() {
 					state.Buffer.Edit(editor.Edit{Start: start, End: end, Text: replacement})
 				}))
 			})

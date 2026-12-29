@@ -14,6 +14,7 @@ import "controls/field.elyx" as Field
 import "resources/icons/arrow-right-left.svg" as arrow-right-left-glyph
 import "resources/icons/ellipsis.svg" as ellipsis-glyph
 import "resources/icons/plus.svg" as plus-glyph
+import "resources/icons/save.svg" as save-glyph
 import "resources/icons/replace.svg" as replace-glyph
 import "resources/icons/x.svg" as x-glyph
 
@@ -377,6 +378,7 @@ export forward = frame {
     children: [cancel, save],
 
     cancel = frame : Button.secondary {
+      glyph { contents: x-glyph }
 
       label {
         contents: "取消"
@@ -384,6 +386,7 @@ export forward = frame {
     }
 
     save = frame : Button.primary {
+      glyph { contents: save-glyph }
 
       label {
         contents: "保存"
@@ -566,6 +569,7 @@ export content = frame {
     children: [cancel, save],
 
     cancel = frame : Button.secondary {
+      glyph { contents: x-glyph }
 
       label {
         contents: "取消"
@@ -573,6 +577,7 @@ export content = frame {
     }
 
     save = frame : Button.primary {
+      glyph { contents: save-glyph }
 
       label {
         contents: "保存"

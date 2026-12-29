@@ -199,7 +199,7 @@ func (a *app) jsonQueryModal() {
 			uikit.Meta(locales.SafeSubsetNoModulesExternal()).Style(s.Width(s.Fill))
 			uikit.DialogFooter().Children(func() {
 				ui.Row().Disabled(func() bool { state.Get(); return u.job.result == nil }).Children(func() {
-					uikit.SecondaryButton(locales.CopyResults()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.CopyResults(), copyIcon).OnClick(act(func() {
 						if u.job.result != nil {
 							c.WriteClipboard(u.job.result.Buffer.String())
 						}
@@ -207,14 +207,14 @@ func (a *app) jsonQueryModal() {
 				})
 				ui.Spacer()
 				ui.Show(func() bool { state.Get(); return u.job.answers != nil }, func() {
-					uikit.SecondaryButton(locales.CancelQuery()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.CancelQuery(), closeIcon).OnClick(act(func() {
 						u.job.stop()
 						u.job.problem = locales.QueryCancelled()
 						u.job.refresh()
 					}))
 				})
 				uikit.SecondaryButton(locales.Close()).OnClick(func() { open.Set(false) })
-				uikit.PrimaryButton(locales.RunQuery()).OnClick(act(func() {
+				uikit.PrimaryButton(locales.RunQuery(), resumeIcon).OnClick(act(func() {
 					source, dialect, expression := u.source, u.dialect, u.expression
 					u.job.start(c.Post, func(ctx context.Context) inspectionResult {
 						input, err := source.read(ctx)
@@ -273,7 +273,7 @@ func (a *app) jsonQueryPanel(side int, narrow func() bool) {
 		ui.Row().Style(s.Gap(uikit.SpaceXS), s.Align(s.Center)).Children(func() {
 			uikit.Select(dialect, []string{"JSONPath", "jq"}).Label(locales.QueryDialect()).Style(s.Width(uikit.WidthNarrow))
 			ui.Spacer()
-			uikit.PrimaryButton(locales.RunQuery()).OnClick(act(func() {
+			uikit.PrimaryButton(locales.RunQuery(), resumeIcon).OnClick(act(func() {
 				a.runTreeQuery(u)
 			}))
 		})
@@ -301,14 +301,14 @@ func (a *app) jsonQueryPanel(side int, narrow func() bool) {
 					}))
 				}
 			}).Style(s.Grow(1))
-			uikit.SecondaryButton(locales.Delete()).Disabled(observeValue(func() bool { return u.saved == "" }).Get).OnClick(act(func() {
+			uikit.SecondaryButton(locales.Delete(), clearIcon).Disabled(observeValue(func() bool { return u.saved == "" }).Get).OnClick(act(func() {
 				a.deleteQuery(u.saved)
 				u.saved = ""
 			}))
 		})
 		ui.Row().Style(s.Gap(uikit.SpaceXS), s.Align(s.Center)).Children(func() {
 			uikit.Input(bindField(&u.name)).Placeholder(locales.Name()).Label(locales.QueryName()).Style(s.Width(uikit.WidthPicker))
-			uikit.SecondaryButton(locales.Save()).Disabled(observeValue(func() bool { return u.name == "" || u.expression == "" }).Get).OnClick(act(func() {
+			uikit.SecondaryButton(locales.Save(), saveIcon).Disabled(observeValue(func() bool { return u.name == "" || u.expression == "" }).Get).OnClick(act(func() {
 				if a.saveQuery(u.name, u.dialect, u.expression) {
 					u.saved, u.name = strings.TrimSpace(u.name), ""
 				}

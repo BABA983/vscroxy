@@ -167,8 +167,8 @@ func (s *transferTree) view() {
 	ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceM)).Children(func() {
 		uikit.BodyStrong(func() string { return locales.SelectedOfTotal(s.root.selected.Get(), s.root.total) })
 		ui.Spacer()
-		uikit.SecondaryButton(locales.PasteSelectAll()).OnClick(func() { s.root.set(true) })
-		uikit.SecondaryButton(locales.ClearSelection()).OnClick(func() { s.root.set(false) })
+		uikit.SecondaryButton(locales.PasteSelectAll(), selectAllIcon).OnClick(func() { s.root.set(true) })
+		uikit.SecondaryButton(locales.ClearSelection(), clearSelectionIcon).OnClick(func() { s.root.set(false) })
 	})
 	if s.root.total == 0 {
 		uikit.Hint(locales.PasteCollectionEmpty())

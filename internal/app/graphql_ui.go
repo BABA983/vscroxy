@@ -333,7 +333,7 @@ func (a *app) graphqlSchemaRow(d *requestDocument) {
 			case g.parsedError != "":
 				statusText, statusTip, statusDanger = locales.SchemaInvalid(), g.parsedError, true
 			}
-			status := uikit.Meta(statusText).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"))
+			status := uikit.Meta(statusText).Style(s.SingleLine(true), s.NoShrink(true))
 			if statusDanger {
 				status.Style(s.TextColor(s.Palette.Danger))
 			}
@@ -344,14 +344,15 @@ func (a *app) graphqlSchemaRow(d *requestDocument) {
 			if schema != nil && d.graphql.SchemaSource == d.composeURL {
 				fetchLabel = locales.RefreshSchema()
 			}
-			uikit.SecondaryButtonBusy(fetchLabel, g.loading != nil).Disabled(g.loading != nil || d.composeWaiting).
-				OnClick(act(func() { a.fetchGraphQLSchema(d) }))
-			uikit.SecondaryButtonBusy(locales.LoadSchema(), g.loading != nil).
-				OnClick(act(func() { a.chooseGraphQLSchema(d) }))
+			ui.Row().Style(s.Gap(uikit.SpaceS), s.Wrap(true)).Children(func() {
+				uikit.SecondaryButtonBusy(fetchLabel, g.loading != nil, refreshIcon).Disabled(g.loading != nil || d.composeWaiting).
+					OnClick(act(func() { a.fetchGraphQLSchema(d) }))
+				uikit.SecondaryButtonBusy(locales.LoadSchema(), g.loading != nil, fileInputIcon).
+					OnClick(act(func() { a.chooseGraphQLSchema(d) }))
+			})
 			if opsErr == nil {
 				switch {
 				case len(ops) > 1:
-					uikit.Meta(locales.Operation())
 					names := make([]string, len(ops))
 					for i, op := range ops {
 						names[i] = op.Name
@@ -367,7 +368,10 @@ func (a *app) graphqlSchemaRow(d *requestDocument) {
 							changed()
 						}
 					})
-					uikit.Select(sig, names).Label(locales.GraphqlOperation()).Style(s.Width(170))
+					ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
+						uikit.Meta(locales.Operation())
+						uikit.Select(sig, names).Label(locales.GraphqlOperation()).Style(s.Width(uikit.WidthField))
+					})
 				case len(ops) == 1 && d.graphql.OperationName != "" && !matchesSaved:
 					uikit.Tip(uikit.Meta(locales.SelectOperation()), locales.TheSavedOperationNoLonger())
 				case len(ops) == 1 && ops[0].Name != "":
@@ -378,7 +382,7 @@ func (a *app) graphqlSchemaRow(d *requestDocument) {
 			}
 			if d.graphqlTab == 1 {
 				validChoice := len(ops) == 1 || matchesSaved
-				uikit.Tip(uikit.SecondaryButton(locales.GenerateVariables()).Disabled(
+				uikit.Tip(uikit.SecondaryButton(locales.GenerateVariables(), formatIcon).Disabled(
 					g.loading != nil || schema == nil || strings.TrimSpace(d.graphql.Variables) != "" || !validChoice).
 					OnClick(act(func() { a.generateGraphQLVariables(d, schema, ops) })), locales.FillAnEmptyVariablesEditor())
 			}

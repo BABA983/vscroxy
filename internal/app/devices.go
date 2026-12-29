@@ -222,12 +222,12 @@ func (a *app) deviceAskModal() {
 				uikit.Body(locales.DeviceNotAllowed(request.addr))
 				uikit.Hint(locales.DeviceAskTimeout())
 				uikit.DialogFooter().Children(func() {
-					uikit.SecondaryButton(locales.Deny()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.Deny(), closeIcon).OnClick(act(func() {
 						a.answerDeviceAsk(lan.VerdictDeny)
 						open.Set(false)
 					}))
 					ui.Spacer()
-					uikit.PrimaryButton(locales.Allow()).OnClick(act(func() {
+					uikit.PrimaryButton(locales.Allow(), checkIcon).OnClick(act(func() {
 						a.answerDeviceAsk(lan.VerdictAllow)
 						open.Set(false)
 					}))
@@ -264,7 +264,7 @@ func (a *app) devicesModal() {
 					ui.Show(connected, func() {
 						uikit.Hint(locales.ProxyAddress())
 						uikit.Heading(d.gateway.Addr()).Style(s.Font(uikit.FontMono))
-						uikit.SecondaryButton(locales.CopyProxyAddress()).OnClick(func() {
+						uikit.SecondaryButton(locales.CopyProxyAddress(), copyIcon).OnClick(func() {
 							c.Clipboard().SetText(d.gateway.Addr())
 						})
 						if a.srv != nil && a.srv.SOCKSAddr() != "" {
@@ -276,7 +276,7 @@ func (a *app) devicesModal() {
 						uikit.Hint(locales.OpenOnYourDeviceTo())
 						certificateURL := "http://" + d.gateway.CertificateAddr() + "/" + brand.CACertDownload
 						uikit.Mono(certificateURL)
-						uikit.SecondaryButton(locales.CopyCertificateUrl()).OnClick(func() {
+						uikit.SecondaryButton(locales.CopyCertificateUrl(), copyIcon).OnClick(func() {
 							c.Clipboard().SetText(certificateURL)
 						})
 						uikit.Meta(locales.PublicCertificateOnlyTheSigning())
@@ -330,7 +330,7 @@ func (a *app) devicesModal() {
 							}
 						})
 					})
-					uikit.SecondaryButton(locales.ConfigureHttpsInspection()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.ConfigureHttpsInspection(), lockIcon).OnClick(act(func() {
 						d.open, a.sslOpen = false, true
 					}))
 				})
@@ -345,11 +345,11 @@ func (a *app) devicesModal() {
 					uikit.Meta(locales.OffByDefaultOnEvery())
 				})
 				ui.Spacer()
-				uikit.SecondaryButton(locales.Diagnose()).OnClick(act(func() {
+				uikit.SecondaryButton(locales.Diagnose(), diagnoseIcon).OnClick(act(func() {
 					d.open = false
 					a.openDiagnostics(nil, diagnoseDevice)
 				}))
-				uikit.SecondaryButton(locales.LocalClientSetup()).OnClick(act(func() {
+				uikit.SecondaryButton(locales.LocalClientSetup(), clientIcon).OnClick(act(func() {
 					d.open = false
 					a.openClientSetup()
 				}))
@@ -357,9 +357,9 @@ func (a *app) devicesModal() {
 					d.open = false
 				}))
 				ui.Show(connected, func() {
-					uikit.SecondaryButton(locales.DisableDeviceAccess()).OnClick(act(a.disableDevices))
+					uikit.SecondaryButton(locales.DisableDeviceAccess(), disconnectIcon).OnClick(act(a.disableDevices))
 				}, func() {
-					uikit.PrimaryButton(locales.EnableDeviceAccess()).
+					uikit.PrimaryButton(locales.EnableDeviceAccess(), deviceIcon).
 						Disabled(derive(func() bool { return a.srv == nil || !d.consent || d.ip == "" || strings.TrimSpace(d.allowed) == "" }).Get).
 						OnClick(act(a.enableDevices))
 				})

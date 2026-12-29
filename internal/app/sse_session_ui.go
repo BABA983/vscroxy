@@ -111,7 +111,7 @@ func (a *app) sseModal() {
 						Style(style.Grow(1), style.MinWidth(0), style.Font(uikit.FontMono)).
 						Disabled(derive(func() bool { _, f, _, _ := snapshot(); return !f }).Get)
 					ui.Show(finished, func() {
-						uikit.PrimaryButton(locales.ConnectSse()).
+						uikit.PrimaryButton(locales.ConnectSse(), connectIcon).
 							Disabled(derive(func() bool {
 								return a.srv == nil || !a.srv.Running() || strings.TrimSpace(s.url) == ""
 							}).Get).
@@ -120,8 +120,8 @@ func (a *app) sseModal() {
 						// A live session has no primary action: Stop is the
 						// way out, Reconnect is the exception. Only a finished
 						// session offers Connect/Reconnect as the main action.
-						uikit.SecondaryButton(locales.Reconnect()).OnClick(act(func() { start(true) }))
-						uikit.PrimaryButton(locales.StopSse()).OnClick(act(func() {
+						uikit.SecondaryButton(locales.Reconnect(), refreshIcon).OnClick(act(func() { start(true) }))
+						uikit.PrimaryButton(locales.StopSse(), stopIcon).OnClick(act(func() {
 							if s.session != nil {
 								s.session.stop()
 							}
@@ -143,7 +143,7 @@ func (a *app) sseModal() {
 						_, _, events, evicted := snapshot()
 						return messageCount(len(events), evicted)
 					}).Get).Style(style.FontFeatures("tnum")), locales.Latest200Events64Kib())
-					uikit.SecondaryButton(locales.LatestEvent()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.LatestEvent(), followIcon).OnClick(act(func() {
 						if list != nil {
 							list.ScrollToEnd()
 						}
@@ -243,7 +243,7 @@ func (a *app) sseModal() {
 				// Enabled for the event the pane is about, not for the reader
 				// the pane makes: that lands a binding after the choice, and
 				// a click in between found the button still disabled.
-				copyShown := uikit.SecondaryButton(locales.CopyShownSseData()).Disabled(derive(func() bool {
+				copyShown := uikit.SecondaryButton(locales.CopyShownSseData(), copyIcon).Disabled(derive(func() bool {
 					if s.reader != nil {
 						return false
 					}
@@ -260,7 +260,7 @@ func (a *app) sseModal() {
 						ui.Current().WriteClipboard(s.reader.Buffer.String())
 					}
 				})
-				uikit.SecondaryButton(locales.StopClose()).OnClick(act(func() {
+				uikit.SecondaryButton(locales.StopClose(), stopIcon).OnClick(act(func() {
 					if s.session != nil {
 						s.session.stop()
 					}

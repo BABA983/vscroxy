@@ -54,7 +54,7 @@ func (a *app) captureRewriteModal() {
 							ui.Row().Style(style.Align(style.Center)).Children(func() {
 								uikit.BodyStrong(locales.CaptureRewriteOld())
 								ui.Spacer()
-								uikit.LinkButton(locales.RemoveCondition()).OnClick(func() {
+								uikit.LinkButton(locales.RemoveCondition(), closeIcon).OnClick(func() {
 									d.when = d.when[:i]
 									show.Set(false)
 									refresh()
@@ -90,13 +90,13 @@ func (a *app) captureRewriteModal() {
 				})
 			})
 			uikit.DialogFooter().Children(func() {
-				uikit.LinkButton(locales.CaptureRewriteFull()).OnClick(act(func() {
+				uikit.LinkButton(locales.CaptureRewriteFull(), rulesIcon).OnClick(act(func() {
 					a.rewriteOpen = false
 					a.openRules()
 				}))
 				ui.Spacer()
 				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
-				uikit.PrimaryButton(locales.SaveRule()).OnClick(save)
+				uikit.PrimaryButton(locales.SaveRule(), saveIcon).OnClick(save)
 			})
 		})
 	})

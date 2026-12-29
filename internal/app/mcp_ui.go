@@ -254,10 +254,14 @@ func mcpSchemaValue(property map[string]any) any {
 func (a *app) mcpEditor(d *requestDocument) {
 	u := d.mcpState()
 	width := a.editorPaneWidthAt(a.editorReqPane, draftPercent)
-	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-		protocolTabRow(&u.tab, locales.McpEditorTabPrefix(), []string{
-			locales.Connection(), locales.Tools(), locales.Resources(), locales.Prompts(), locales.RequestHeadersLabel(), locales.Auth(),
-		}, width)
+	pane := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Ref(&a.editorReqPane)
+	pane.Children(func() {
+		key, measured := paneWidth(a.workbench.layoutSize(pane.Size()), width)
+		ui.DynamicOn(key, func(int) {
+			protocolTabRow(&u.tab, locales.McpEditorTabPrefix(), []string{
+				locales.Connection(), locales.Tools(), locales.Resources(), locales.Prompts(), locales.RequestHeadersLabel(), locales.Auth(),
+			}, measured())
+		})
 		ui.Show(observeValue(func() bool { return u.problem != "" }).Get, func() {
 			uikit.ErrorText(observeField(&u.problem).Get).Style(style.MaxHeight(55), style.Padding(0, uikit.SpaceL))
 		})
@@ -439,7 +443,7 @@ func (a *app) mcpToolsEditor(d *requestDocument, u *mcpDocument, s mcpSnapshot) 
 			uikit.Tip(uikit.Meta(tool.Annotations).Style(style.SingleLine(true)), locales.ToolAnnotations())
 		}
 		tab := bindField(&u.toolTab)
-		ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Gap(uikit.SpaceS), style.Align(style.Center), style.Wrap(true)).Children(func() {
 			uikit.Tabs(tab, "MCP tool", locales.Arguments(), locales.InputSchema())
 			ui.Spacer()
 			if shape.tab == 0 {

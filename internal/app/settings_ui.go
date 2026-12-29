@@ -167,7 +167,7 @@ func (a *app) generalSettings() {
 			trusted, untrusted := a.trustLists()
 			settingsCardRow(locales.WorkspaceTrust(), func() ui.Element {
 				return ui.Row().Children(func() {
-					uikit.SecondaryButton(locales.ManageWorkspaceTrust()).OnClick(act(a.openWorkspaceTrust))
+					uikit.SecondaryButton(locales.ManageWorkspaceTrust(), trustIcon).OnClick(act(a.openWorkspaceTrust))
 				})
 			}, locales.WorkspaceTrustHint()+" "+locales.ProjectDecisionCount(len(trusted), len(untrusted)))
 		})
@@ -193,7 +193,7 @@ func (a *app) generalSettings() {
 						})
 						field.Label(locales.ProjectFolder()).Style(style.MinWidth(260), style.Grow(1))
 						if a.projectDir != "" {
-							uikit.SecondaryButton(locales.UseDefaultFolder()).OnClick(act(func() { a.setProjectDir("") }))
+							uikit.SecondaryButton(locales.UseDefaultFolder(), resetIcon).OnClick(act(func() { a.setProjectDir("") }))
 						}
 					})
 				})
@@ -207,18 +207,18 @@ func (a *app) generalSettings() {
 		uikit.SettingsCard(locales.RulesAndConfiguration(), func() {
 			settingsCardRow(locales.DebuggingRules(), func() ui.Element {
 				return ui.Row().Children(func() {
-					uikit.SecondaryButton(locales.ManageRules()).OnClick(act(a.openRules))
+					uikit.SecondaryButton(locales.ManageRules(), rulesIcon).OnClick(act(a.openRules))
 				})
 			}, locales.MapRewriteBlockOrDelay())
 			settingsCardRow(locales.Configuration(), func() ui.Element {
 				return ui.Row().Children(func() {
-					uikit.SecondaryButton(locales.ReloadConfiguration()).OnClick(act(a.reloadConfig))
+					uikit.SecondaryButton(locales.ReloadConfiguration(), refreshIcon).OnClick(act(a.reloadConfig))
 				})
 			}, locales.ReadRulesScriptsHostProfiles())
 			settingsCardRow(locales.BackUpAndShare(), func() ui.Element {
 				return ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
-					uikit.SecondaryButton(locales.Export()).OnClick(act(a.chooseConfigExport))
-					uikit.SecondaryButton(locales.ImportText()).OnClick(act(a.chooseConfigImport))
+					uikit.SecondaryButton(locales.Export(), exportIcon).OnClick(act(a.chooseConfigExport))
+					uikit.SecondaryButton(locales.ImportText(), importIcon).OnClick(act(a.chooseConfigImport))
 				})
 			}, locales.OneFileWithTheSettings())
 		})
@@ -233,7 +233,7 @@ func (a *app) generalSettings() {
 					for _, host := range hosts {
 						uikit.Mono(host).Selectable()
 					}
-					uikit.SecondaryButton(locales.ClearTrustedLinkHosts()).Disabled(len(hosts) == 0).OnClick(act(func() {
+					uikit.SecondaryButton(locales.ClearTrustedLinkHosts(), clearIcon).Disabled(len(hosts) == 0).OnClick(act(func() {
 						a.trustedLinkHosts = nil
 						a.persistSettings()
 						a.done(locales.TrustedLinkHostsCleared())
@@ -260,7 +260,7 @@ func (a *app) generalSettings() {
 						}
 					}
 					ui.Spacer()
-					uikit.SecondaryButton(locales.ResetDismissedNotices()).Disabled(len(ids) == 0).
+					uikit.SecondaryButton(locales.ResetDismissedNotices(), resetIcon).Disabled(len(ids) == 0).
 						OnClick(act(func() { a.resetSetting("general.dismissedNotices") }))
 				})
 			}, locales.DismissedNoticesHint())
@@ -268,7 +268,7 @@ func (a *app) generalSettings() {
 		uikit.SettingsCard(locales.Help(), func() {
 			a.settingRow("general.setupGuide", locales.SetupGuide(), func() ui.Element {
 				return ui.Row().Children(func() {
-					uikit.SecondaryButton(locales.ShowSetupGuide()).Disabled(a.guide).OnClick(act(a.openGuide))
+					uikit.SecondaryButton(locales.ShowSetupGuide(), guideIcon).Disabled(a.guide).OnClick(act(a.openGuide))
 				})
 			}, locales.CapturingTrustingTheCertificateAnd())
 		})
@@ -282,7 +282,7 @@ func (a *app) generalSettings() {
 			}, locales.CheckForUpdatesHint())
 			settingsCardRow(locales.CheckForUpdatesNow(), func() ui.Element {
 				return ui.Row().Children(func() {
-					uikit.SecondaryButton(locales.CheckForUpdatesNow()).OnClick(act(a.manualUpdateCheck))
+					uikit.SecondaryButton(locales.CheckForUpdatesNow(), refreshIcon).OnClick(act(a.manualUpdateCheck))
 				})
 			}, locales.CheckForUpdatesNowHint())
 		})
@@ -290,7 +290,7 @@ func (a *app) generalSettings() {
 			settingsCardRow(locales.Version(), func() ui.Element {
 				return ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 					uikit.Meta(version.String())
-					uikit.SecondaryButton(locales.AboutVscroxy()).OnClick(act(a.openAbout))
+					uikit.SecondaryButton(locales.AboutVscroxy(), infoIcon).OnClick(act(a.openAbout))
 				})
 			}, locales.AboutLicenseLine())
 			a.dataFolderRow()
@@ -372,7 +372,7 @@ func (a *app) proxySettings() {
 					ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Align(style.Center)).Children(func() {
 						uikit.Input(bindField(&a.proxyPortInput)).Placeholder(locales.Automatic()).Label(locales.ProxyPort()).
 							Style(style.Width(100)).Invalid(observeValue(func() bool { return a.proxyPortProblem != "" }).Get)
-						uikit.SecondaryButton(locales.SaveForNextLaunch()).OnClick(act(a.saveProxyPort))
+						uikit.SecondaryButton(locales.SaveForNextLaunch(), saveIcon).OnClick(act(a.saveProxyPort))
 						restartPendingWhen(func() bool { return a.proxyPort != a.launchPort })
 					})
 					ui.Show(observeValue(func() bool { return a.proxyPortProblem != "" }).Get, func() {
@@ -393,7 +393,7 @@ func (a *app) captureSettings() {
 	list := func(label string, text func() string, count func(int) string, about string, open *bool) ui.Element {
 		return settingsCardRow(label, func() ui.Element {
 			return ui.Row().Style(style.Gap(uikit.SpaceL), style.Align(style.Center)).Children(func() {
-				uikit.SecondaryButton(label + "…").OnClick(act(func() { *open = true }))
+				uikit.SecondaryButton(label+"…", editIcon).OnClick(act(func() { *open = true }))
 				uikit.Hint(derive(func() string {
 					if n := len(splitHosts(text())); n > 0 {
 						return count(n)
@@ -532,12 +532,12 @@ func (a *app) deviceSettings() {
 		uikit.SettingsCard(locales.Access(), func() {
 			settingsCardRow(locales.OtherDevices(), func() ui.Element {
 				return ui.Row().Children(func() {
-					uikit.SecondaryButton(locales.ConnectADevice()).OnClick(act(a.openDevices))
+					uikit.SecondaryButton(locales.ConnectADevice(), deviceIcon).OnClick(act(a.openDevices))
 				})
 			}, locales.PhonesAndComputersOnYour())
 			settingsCardRow(locales.ThisComputer(), func() ui.Element {
 				return ui.Row().Children(func() {
-					uikit.SecondaryButton(locales.SetUpALocalClient()).OnClick(act(a.openClientSetup))
+					uikit.SecondaryButton(locales.SetUpALocalClient(), clientIcon).OnClick(act(a.openClientSetup))
 				})
 			}, locales.PointOneProgramAtThe())
 		})

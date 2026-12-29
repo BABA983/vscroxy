@@ -82,7 +82,7 @@ func (a *app) toolsPageContent(active bool) {
 				// The way back is a row inside the page, its word on the page's
 				// left line.
 				ui.Row().Style(style.Height(uikit.HeightTabs), style.NoShrink(true), style.Align(style.Center), style.Padding(0, uikit.SpaceXS)).Children(func() {
-					uikit.LinkButton("‹ " + locales.Rules()).OnClick(act(a.openRules))
+					uikit.LinkButton(locales.Rules(), backIcon).OnClick(act(a.openRules))
 				})
 			}
 			ui.Row().Style(style.Grow(1), style.MinHeight(0), style.Align(style.Stretch)).Children(func() {
@@ -147,8 +147,8 @@ func (a *app) hostProfilesPage() {
 		})
 		a.profileList()
 		ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true)).Children(func() {
-			uikit.Tip(uikit.CompactButton(locales.ImportSystemHosts()), locales.CopySystemHosts(hosts.SystemFile())).OnClick(act(a.importSystemHosts))
-			uikit.Tip(uikit.CompactButton(locales.SubscribeToUrl()), locales.AProfileFetchedFromA()).OnClick(act(func() {
+			uikit.Tip(uikit.CompactButton(locales.ImportSystemHosts(), importIcon), locales.CopySystemHosts(hosts.SystemFile())).OnClick(act(a.importSystemHosts))
+			uikit.Tip(uikit.CompactButton(locales.SubscribeToUrl(), subscribeIcon), locales.AProfileFetchedFromA()).OnClick(act(func() {
 				a.newProfile("Subscription", "", "https://")
 				h.nameFor, h.urlFor = "", ""
 			}))
@@ -165,11 +165,11 @@ func (a *app) hostProfilesPage() {
 		}).Get, func(i int) {
 			if i < 0 || i >= len(h.set.Profiles) {
 				uikit.EmptyState(locales.NoHostProfiles(), locales.PointHostsAtOtherMachines(), func() {
-					ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
-						uikit.PrimaryButton(locales.NewProfile()).OnClick(act(func() {
+					ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true)).Children(func() {
+						uikit.PrimaryButton(locales.NewProfile(), plusIcon).OnClick(act(func() {
 							a.newProfile("Default", "# address host…, or host = address; add @ App to limit a line to an app\n", "")
 						}))
-						uikit.SecondaryButton(locales.ImportSystemHosts()).OnClick(act(a.importSystemHosts))
+						uikit.SecondaryButton(locales.ImportSystemHosts(), importIcon).OnClick(act(a.importSystemHosts))
 					})
 				})
 				return
@@ -361,7 +361,7 @@ func (a *app) profileEditor(i int) {
 				}
 				in := uikit.Input(url).Placeholder("https://example.com/hosts")
 				uikit.Committed(in, apply)
-				uikit.SecondaryButtonBusy(locales.Refresh(), derive(func() bool { return h.fetching[p.Name] }).Get).OnClick(act(apply))
+				uikit.SecondaryButtonBusy(locales.Refresh(), derive(func() bool { return h.fetching[p.Name] }).Get, refreshIcon).OnClick(act(apply))
 				in.Label(locales.SubscriptionUrl()).Style(style.Font(uikit.FontMono), style.Grow(1))
 				uikit.Meta(derive(func() string { return profileFreshness(p, h.fetching[p.Name]) }).Get).Style(style.SingleLine(true))
 			})
@@ -418,13 +418,13 @@ func (a *app) profileEditor(i int) {
 		if p.URL != "" {
 			note = locales.SubscriptionReadOnly()
 		}
-		uikit.Tip(uikit.Meta(note).Style(style.Grow(1), style.SingleLine(true)), note)
+		uikit.Meta(note).Style(style.Grow(1), style.MinWidth(0))
 		ui.Row().Disabled(a.srv == nil).Children(func() {
-			uikit.Tip(uikit.SecondaryButton(locales.DropOpenConnections()), locales.CloseTheClientsOpenConnections()).OnClick(act(a.dropConnections))
+			uikit.Tip(uikit.SecondaryButton(locales.DropOpenConnections(), disconnectIcon), locales.CloseTheClientsOpenConnections()).OnClick(act(a.dropConnections))
 		})
 		ui.Show(observeValue(func() bool { return p.URL == "" }).Get, func() {
 			ui.Row().Disabled(derive(func() bool { _, modified := a.profileToSave(); return !modified }).Get).Children(func() {
-				save := uikit.TipKeys(uikit.PrimaryButton(locales.Save()), locales.Save(), saveKeys()...)
+				save := uikit.TipKeys(uikit.PrimaryButton(locales.Save(), saveIcon), locales.Save(), saveKeys()...)
 				save.OnClick(act(func() { a.saveProfile(i) }))
 			})
 		})

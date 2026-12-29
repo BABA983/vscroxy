@@ -366,7 +366,7 @@ func (a *app) replayModal() {
 			})
 			uikit.DialogFooter().Children(func() {
 				ui.Show(observeValue(func() bool { return r.cancel != nil }), func() {
-					uikit.SecondaryButton(locales.StopReplay()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.StopReplay(), closeIcon).OnClick(act(func() {
 						r.stopped = true
 						r.cancel()
 					}))
@@ -374,7 +374,7 @@ func (a *app) replayModal() {
 				uikit.SecondaryButton(locales.Close()).OnClick(act(func() {
 					r.open = false
 				}))
-				uikit.PrimaryButton(locales.SendReplays()).
+				uikit.PrimaryButton(locales.SendReplays(), sendIcon).
 					Disabled(derive(func() bool {
 						_, problem := r.settings()
 						valid := problem == "" && timeoutProblem() == ""

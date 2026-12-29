@@ -50,11 +50,11 @@ func (a *app) runReportView() {
 				})
 			})
 			ui.Row().Style(style.Gap(uikit.SpaceM)).Disabled(observeValue(func() bool { return r.running || len(r.history) == 0 }).Get).Children(func() {
-				uikit.Tip(uikit.SecondaryButton(locales.ExportHtml()), locales.RunnerExportScope()).OnClick(func() { a.exportRunReport(locales.ExportHtml(), "html", r.report.HTML) })
-				uikit.Tip(uikit.SecondaryButton(locales.ExportRunJSON()), locales.RunnerExportScope()).OnClick(func() { a.exportRunReport(locales.ExportRunJSON(), "json", r.report.JSON) })
-				uikit.Tip(uikit.SecondaryButton(locales.ExportRunJUnit()), locales.RunnerExportScope()).OnClick(func() { a.exportRunReport(locales.ExportRunJUnit(), "xml", r.report.JUnit) })
+				uikit.Tip(uikit.SecondaryButton(locales.ExportHtml(), exportIcon), locales.RunnerExportScope()).OnClick(func() { a.exportRunReport(locales.ExportHtml(), "html", r.report.HTML) })
+				uikit.Tip(uikit.SecondaryButton(locales.ExportRunJSON(), exportIcon), locales.RunnerExportScope()).OnClick(func() { a.exportRunReport(locales.ExportRunJSON(), "json", r.report.JSON) })
+				uikit.Tip(uikit.SecondaryButton(locales.ExportRunJUnit(), exportIcon), locales.RunnerExportScope()).OnClick(func() { a.exportRunReport(locales.ExportRunJUnit(), "xml", r.report.JUnit) })
 			})
-			uikit.PrimaryButton(locales.CollectionRunner()).OnClick(act(func() {
+			uikit.PrimaryButton(locales.CollectionRunner(), resumeIcon).OnClick(act(func() {
 				if r.iterations == "" {
 					r.prepare(a.requests)
 				}
@@ -126,13 +126,13 @@ func (a *app) manageReports(tab *ui.Signal[int]) {
 	ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceM)).Children(func() {
 		uikit.BodyStrong(locales.ReportKeep())
 		uikit.Select(limit, []string{"5", "10", "20", "50"}).Label(locales.ReportKeep()).Style(style.Width(3 * uikit.HeightRow))
-		uikit.PrimaryButton(locales.Apply()).Disabled(derive(func() bool { return limit.Get() == strconv.Itoa(cmp.Or(r.reportLimit, defaultPastRuns)) }).Get).OnClick(func() {
+		uikit.SecondaryButton(locales.Apply(), checkIcon).Disabled(derive(func() bool { return limit.Get() == strconv.Itoa(cmp.Or(r.reportLimit, defaultPastRuns)) }).Get).OnClick(func() {
 			keep, _ := strconv.Atoi(limit.Get())
 			remove := max(0, n-keep)
 			change(locales.ReportTrim(remove), 0, remove, keep)
 		})
 		ui.Spacer()
-		uikit.DestructiveButton(locales.ReportClear()).Disabled(n == 0).OnClick(func() {
+		uikit.DestructiveButton(locales.ReportClear(), clearIcon).Disabled(n == 0).OnClick(func() {
 			change(locales.ReportClear(), 0, n, r.reportLimit)
 		})
 	})
@@ -149,8 +149,8 @@ func (a *app) manageReports(tab *ui.Signal[int]) {
 				ui.Show(derive(func() bool { return r.viewKey == strconv.Itoa(i) }).Get, func() { uikit.Badge(locales.Current(), uikit.P.Primary) })
 				uikit.Body(run.label).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
 				uikit.Meta(reportTime(run.report.DurationMillis))
-				uikit.CompactButton(locales.Open()).OnClick(act(func() { r.showRun(i); r.picked = 0; tab.Set(0) }))
-				uikit.CompactButton(locales.Delete2()).OnClick(func() { change(locales.DeleteConfirm(run.label), i, i+1, r.reportLimit) })
+				uikit.CompactButton(locales.Open(), openIcon).OnClick(act(func() { r.showRun(i); r.picked = 0; tab.Set(0) }))
+				uikit.CompactButton(locales.Delete2(), clearIcon).OnClick(func() { change(locales.DeleteConfirm(run.label), i, i+1, r.reportLimit) })
 			})
 		}
 	})
@@ -365,7 +365,7 @@ func (a *app) reportResults(report runner.Report, rows []runnerRow) {
 						uikit.Body(entry.Phase + " · " + entry.Kind + " · " + entry.Text).Selectable()
 					}
 					if row.recordID != 0 {
-						uikit.SecondaryButton(locales.InspectRetainedRun()).OnClick(act(func() { a.inspectRunnerRow(row) }))
+						uikit.SecondaryButton(locales.InspectRetainedRun(), openIcon).OnClick(act(func() { a.inspectRunnerRow(row) }))
 					}
 				})
 			})

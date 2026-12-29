@@ -704,7 +704,7 @@ func (a *app) configImportDialog() {
 				cancel := uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { in.open = false }))
 				cancel.Disabled(observeField(&in.importing).Get)
 				ui.Row().Disabled(derive(func() bool { return in.importing || !chosen() }).Get).Children(func() {
-					uikit.PrimaryButtonBusy(locales.Replace(), observeField(&in.importing).Get).
+					uikit.PrimaryButtonBusy(locales.Replace(), observeField(&in.importing).Get, importIcon).
 						OnClick(act(func() {
 							var selected [3]bool
 							for i := range parts {

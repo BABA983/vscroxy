@@ -81,7 +81,7 @@ func (a *app) linkModal() {
 			}
 			uikit.DialogFooter().Children(func() {
 				if !blocked {
-					uikit.PrimaryButton(locales.OpenExternalLink()).AutoFocus().OnClick(act(func() {
+					uikit.PrimaryButton(locales.OpenExternalLink(), openIcon).AutoFocus().OnClick(act(func() {
 						if trust.Get() && p.target.trustKey != "" && !slices.Contains(a.trustedLinkHosts, p.target.trustKey) {
 							a.trustedLinkHosts = append(a.trustedLinkHosts, p.target.trustKey)
 							a.persistSettings()
@@ -92,7 +92,7 @@ func (a *app) linkModal() {
 						c.OpenURL(target)
 					}))
 				}
-				uikit.SecondaryButton(locales.CopyLink()).OnClick(act(func() {
+				uikit.SecondaryButton(locales.CopyLink(), copyIcon).OnClick(act(func() {
 					c.WriteClipboard(p.raw)
 					a.done(locales.LinkCopied())
 				}))

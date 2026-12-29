@@ -817,7 +817,7 @@ func (a *app) valueEditPopover() {
 				if common := commonValues[v.path]; len(common) > 0 {
 					ui.Row().Style(style.Gap(uikit.SpaceXS)).Children(func() {
 						for _, text := range common {
-							uikit.CompactButton(text).OnClick(func() {
+							uikit.CompactButton(text, checkIcon).OnClick(func() {
 								v.text = text
 								save()
 							})
@@ -841,9 +841,9 @@ func (a *app) valueEditPopover() {
 				}
 				ui.Show(func() bool { return problem.Get() != "" }, func() { uikit.ErrorText(problem.Get) })
 				ui.Row().Style(style.Width(style.Fill), style.Align(style.Center)).Children(func() {
-					uikit.LinkButton(locales.ValueEditMore()).OnClick(try(a.openFullRewrite))
+					uikit.LinkButton(locales.ValueEditMore(), rulesIcon).OnClick(try(a.openFullRewrite))
 					ui.Spacer()
-					uikit.PrimaryButton(locales.SaveRule()).OnClick(save)
+					uikit.PrimaryButton(locales.SaveRule(), saveIcon).OnClick(save)
 				})
 			})
 		})
@@ -997,7 +997,7 @@ func (a *app) jsonEditModal() {
 			uikit.DialogFooter().Children(func() {
 				uikit.Tip(uikit.Meta(status.Get).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true)).Role(ui.RoleStatus), status.Get)
 				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
-				uikit.PrimaryButton(locales.SaveRule()).Disabled(func() bool { return !ready.Get() }).OnClick(act(func() {
+				uikit.PrimaryButton(locales.SaveRule(), saveIcon).Disabled(func() bool { return !ready.Get() }).OnClick(act(func() {
 					if err := a.saveJSONEdit(); err != nil {
 						problem.Set(err.Error())
 					}

@@ -391,7 +391,7 @@ func (v *captureViews) groupHeader(a *app, group int, view *captureView) {
 			uikit.Caption(locales.CaptureGroup(group + 1)).Style(style.FontWeight(500))
 			uikit.Meta(derive(func() string { return v.label(v.index(view)) }).Get).Style(style.Grow(1), style.SingleLine(true))
 			if !key.focused {
-				uikit.LinkButton(locales.FocusCaptureGroup(group + 1)).OnClick(act(func() { v.focusCaptureGroup(a, group) }))
+				uikit.LinkButton(locales.FocusCaptureGroup(group+1), eyeIcon).OnClick(act(func() { v.focusCaptureGroup(a, group) }))
 			}
 			if key.focused && key.split {
 				uikit.RowIconButton(locales.CloseCaptureGroup(), locales.CloseSecondCaptureView(), closeIcon).
@@ -642,10 +642,10 @@ func (a *app) captureTableRegionFor(view *captureView) {
 			ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, uikit.SpaceM), style.Gap(uikit.SpaceS), style.Align(style.Center), style.Background(uikit.P.Muted)).Children(func() {
 				uikit.Small(derive(func() string { return locales.SelectedCount(chosen.Len()) }).Get).Style(style.FontWeight(600), style.Grow(1))
 				ui.Show(derive(func() bool { return chosen.Len() == 2 }), func() {
-					uikit.CompactButton(selectionLabel(locales.Compare(), 2)).Disabled(derive(func() bool { return !pick(a.actions(), "compare.two").enabled }).Get).
+					uikit.CompactButton(selectionLabel(locales.Compare(), 2), compareIcon).Disabled(derive(func() bool { return !pick(a.actions(), "compare.two").enabled }).Get).
 						OnClick(act(func() { a.runAction("compare.two") }))
 				})
-				copyButton := uikit.CompactButton(derive(func() string { return selectionLabel(locales.Copy(), chosen.Len()) }).Get)
+				copyButton := uikit.CompactButton(derive(func() string { return selectionLabel(locales.Copy(), chosen.Len()) }).Get, copyIcon)
 				uikit.PopoverMenuButton(copyButton, func(m *ui.Menu) {
 					if !a.views.split || a.views.activeView() == view {
 						actionMenu(m, a.captureCopyActions(a.selectedFlows()))

@@ -85,6 +85,39 @@ func TestTunnelTabsFitLongClient(t *testing.T) {
 	}
 }
 
+func TestSideInspectorKeepsStreamActions(t *testing.T) {
+	a := workspaceApp()
+	f := &a.flows[0]
+	f.kind, f.status, f.process = "ws", http.StatusSwitchingProtocols, "Google Chrome Helper (Renderer)"
+	a.inspect.pane = inspectorMessages
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Frame()
+	step(tt)
+	for _, name := range []string{locales.ConnectionDetails(), locales.DetachInspector(), locales.InspectorOptions()} {
+		if r, ok := tt.Find(name); !ok || r.W == 0 || r.X+r.W > 1280-uikit.SpaceS {
+			t.Errorf("%q runs off the inspector: %+v", name, r)
+		}
+	}
+}
+
+func TestSideInspectorBodyToolsFit(t *testing.T) {
+	a := workspaceApp()
+	tt := newTester(t, a.view, 1280, 800)
+	for _, lang := range []string{"en", "zh-Hans"} {
+		setLocale(t, tt, lang)
+		for _, width := range []float32{1024, 1280, 1440} {
+			tt.Resize(width, 800)
+			step(tt)
+			tt.Frame()
+			for _, name := range []string{locales.JsonTreeView(), locales.WrapBodyLines(), locales.FindInText(), locales.CopyShownBody(), locales.SaveBody()} {
+				if r, ok := tt.Find(name); !ok || r.W == 0 || r.X+r.W > width-uikit.SpaceS {
+					t.Errorf("%s at %v: %q runs off the response toolbar: %+v", lang, width, name, r)
+				}
+			}
+		}
+	}
+}
+
 func TestCaptureReadingRoom(t *testing.T) {
 	a := workspaceApp()
 	a.workbench.layout = "bottom"
@@ -178,7 +211,7 @@ func TestCaptureLongAddressKeepsItsRow(t *testing.T) {
 	step(tt)
 	url, ok := tt.Find(a.flows[0].url)
 	next, found := tt.Find(locales.NextCapture())
-	if !ok || !found || url.Y < next.Y+next.H || url.W < 900 {
+	if !ok || !found || url.Y < next.Y+next.H || url.W < 880 {
 		t.Fatalf("long URL squeezed by actions: %+v %+v", url, next)
 	}
 }

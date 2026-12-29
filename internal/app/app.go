@@ -1094,7 +1094,7 @@ func newApp() *app {
 		filter:        "all",
 		sidebarChoice: "all",
 		icons:         make(map[string]ui.ImageSource),
-		sidebarWidth:  220,
+		sidebarWidth:  leftColumn.usual,
 		// The first frame is laid out before the window has a width; a
 		// usual one starts the width-keyed panes at their shapes rather
 		// than remaking them from zero.
@@ -2997,13 +2997,13 @@ func (a *app) panel() {
 	ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinWidth(0), style.MinHeight(0)).Children(func() {
 		ui.Show(observeValue(func() bool { return a.errText != "" && (a.srv == nil || !a.srv.Running()) }), func() {
 			uikit.Callout(uikit.CalloutDanger, derive(func() string { return locales.ProxyUnavailable(a.errText) }).Get, func() {
-				uikit.SecondaryButton(locales.DiagFixProxySettings()).OnClick(act(func() { a.openSettings(1) }))
+				uikit.SecondaryButton(locales.DiagFixProxySettings(), settingsIcon).OnClick(act(func() { a.openSettings(1) }))
 			}).Style(style.Padding(uikit.SpaceM, uikit.SpaceL))
 		})
 		ui.Show(observeValue(func() bool { return a.requestsProblem != "" || a.envsProblem != "" }), func() {
 			ui.Column().Style(style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceXS)).Children(func() {
 				uikit.Callout(uikit.CalloutDanger, locales.LocalAssetsProtectedSavingDisabled(), func() {
-					uikit.SecondaryButton(locales.ReloadLocalAssets()).OnClick(act(a.loadRequestAssets))
+					uikit.SecondaryButton(locales.ReloadLocalAssets(), refreshIcon).OnClick(act(a.loadRequestAssets))
 				})
 				for _, problem := range []string{a.requestsProblem, a.envsProblem} {
 					if problem != "" {
@@ -3144,7 +3144,7 @@ func (a *app) breakpointBody(c *ui.Context) {
 		ui.Row().Style(style.Width(style.Fill), style.Align(style.Center)).Children(func() {
 			uikit.DialogTitle(a.breakpointTitle())
 			ui.Spacer()
-			uikit.CompactButton(locales.ReleaseBreakpoints()).OnClick(act(func() {
+			uikit.CompactButton(locales.ReleaseBreakpoints(), resumeIcon).OnClick(act(func() {
 				a.breakOn = false
 				if a.srv != nil {
 					a.srv.SetBreak(false)
@@ -3166,7 +3166,7 @@ func (a *app) breakpointBody(c *ui.Context) {
 						return locales.FieldsView()
 					}
 					return locales.Raw()
-				}).Get).OnClick(act(a.toggleRaw))
+				}).Get, lucide.Code()).OnClick(act(a.toggleRaw))
 				ui.Row().Style(style.Grow(1))
 				uikit.Meta(locales.BreakWaitLabel())
 				wait := ui.NewSignal(a.bpWait)
@@ -3742,11 +3742,11 @@ func (a *app) collectionsEmptyState() {
 	ui.Column().Style(style.Padding(uikit.SpaceXL, uikit.SpaceL), style.Gap(uikit.SpaceM)).Children(func() {
 		uikit.Body(locales.NoSavedRequestsYet()).Style(style.TextColor(uikit.P.MutedForeground))
 		ui.Column().Style(style.Gap(uikit.SpaceXS), style.Align(style.Start)).Children(func() {
-			uikit.PrimaryButton(locales.NewRequest()).OnClick(act(a.openCompose))
-			uikit.LinkButton(locales.NewCollectionMenu()).OnClick(act(func() { a.newFolderIn("") }))
-			uikit.LinkButton(locales.ImportText()).OnClick(act(a.openImportCenter))
-			uikit.LinkButton(locales.PasteCurl()).OnClick(act(a.openCurlImport))
-			uikit.LinkButton(locales.OpenPlayground()).OnClick(act(a.openPlayground))
+			uikit.PrimaryButton(locales.NewRequest(), plusIcon).OnClick(act(a.openCompose))
+			uikit.LinkButton(locales.NewCollectionMenu(), collectionsIcon).OnClick(act(func() { a.newFolderIn("") }))
+			uikit.LinkButton(locales.ImportText(), importIcon).OnClick(act(a.openImportCenter))
+			uikit.LinkButton(locales.PasteCurl(), pasteIcon).OnClick(act(a.openCurlImport))
+			uikit.LinkButton(locales.OpenPlayground(), playgroundIcon).OnClick(act(a.openPlayground))
 		})
 	})
 }
@@ -4014,7 +4014,7 @@ func (a *app) relatedSourceRows(apps bool, parent string) {
 		})
 	})
 	ui.Show(derive(func() bool { return len(*rows) > limit.Get() }).Get, func() {
-		uikit.LinkButton(more).OnClick(func() { limit.Set(limit.Peek() + page) })
+		uikit.LinkButton(more, chevronIcon).OnClick(func() { limit.Set(limit.Peek() + page) })
 	})
 }
 
@@ -4132,7 +4132,7 @@ func (a *app) sourcePathRows(host string) {
 		})
 	})
 	ui.Show(func() bool { return len(paths.Get()) > limit.Get() }, func() {
-		uikit.LinkButton(locales.MoreSourcePaths()).OnClick(func() { limit.Set(limit.Peek() + page) })
+		uikit.LinkButton(locales.MoreSourcePaths(), chevronIcon).OnClick(func() { limit.Set(limit.Peek() + page) })
 	})
 }
 
@@ -4424,24 +4424,24 @@ func (a *app) emptyCapture(view *captureView) {
 				// still reading bodies should not encourage clearing its filters.
 				button := uikit.PrimaryButton[string]
 				if key.problem != "" {
-					button(locales.EditCaptureSearch()).OnClick(a.groupAction(view, func() { a.search.Focus() }))
+					button(locales.EditCaptureSearch(), searchIcon).OnClick(a.groupAction(view, func() { a.search.Focus() }))
 					button = uikit.SecondaryButton
 				}
 				if (note == "" || failure) && key.restore {
-					button(locales.RestoreMatchingFilters()).OnClick(a.groupAction(view, func() { a.views.restoreMatch(a) }))
+					button(locales.RestoreMatchingFilters(), resetIcon).OnClick(a.groupAction(view, func() { a.views.restoreMatch(a) }))
 					button = uikit.SecondaryButton
 				}
 				if note != "" {
 					button = uikit.SecondaryButton
 				}
-				button(locales.ShowAllRequests()).OnClick(a.groupAction(view, func() { a.views.resetFilters(a) }))
-				uikit.SecondaryButton(locales.EditFilters()).OnClick(a.groupAction(view, a.openFilter))
+				button(locales.ShowAllRequests(), trafficIcon).OnClick(a.groupAction(view, func() { a.views.resetFilters(a) }))
+				uikit.SecondaryButton(locales.EditFilters(), filterIcon).OnClick(a.groupAction(view, a.openFilter))
 			})
 			return
 		}
 		if key.running && key.paused {
 			capturePrompt(locales.RecordingPaused(), locales.PausedCaptureHint(), func() {
-				uikit.PrimaryButton(locales.ResumeCapture()).OnClick(act(func() { a.setRecordingPaused(false) }))
+				uikit.PrimaryButton(locales.ResumeCapture(), resumeIcon).OnClick(act(func() { a.setRecordingPaused(false) }))
 			})
 			return
 		}
@@ -4451,9 +4451,9 @@ func (a *app) emptyCapture(view *captureView) {
 					uikit.Tip(uikit.Mono(a.errText).Style(style.FontSize(uikit.Scaled(uikit.TextMeta)), style.SingleLine(true), style.MaxWidth(560), style.Ellipsis("…")), a.errText)
 					ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Justify(style.Center)).Children(func() {
 						if !key.unavailable {
-							uikit.PrimaryButton(locales.StartCapture()).OnClick(func() { go guarded(a.startCapture) })
+							uikit.PrimaryButton(locales.StartCapture(), captureIcon).OnClick(func() { go guarded(a.startCapture) })
 						}
-						uikit.SecondaryButton(locales.DiagnoseCapture()).OnClick(act(func() { a.openDiagnostics(nil, diagnoseMac) }))
+						uikit.SecondaryButton(locales.DiagnoseCapture(), diagnoseIcon).OnClick(act(func() { a.openDiagnostics(nil, diagnoseMac) }))
 					})
 				})
 			})
@@ -4461,10 +4461,10 @@ func (a *app) emptyCapture(view *captureView) {
 		}
 		if !key.running {
 			capturePrompt(locales.CaptureIsStopped(), "", func() {
-				uikit.PrimaryButton(locales.StartCapture()).Disabled(key.unavailable).OnClick(func() {
+				uikit.PrimaryButton(locales.StartCapture(), captureIcon).Disabled(key.unavailable).OnClick(func() {
 					go guarded(func() { a.startCapture() })
 				})
-				uikit.Tip(uikit.SecondaryButton(locales.SetUpAClient()), locales.CopyAProcessScopedProxy()).OnClick(act(a.openClientSetup))
+				uikit.Tip(uikit.SecondaryButton(locales.SetUpAClient(), clientIcon), locales.CopyAProcessScopedProxy()).OnClick(act(a.openClientSetup))
 			})
 			return
 		}
@@ -4475,14 +4475,14 @@ func (a *app) emptyCapture(view *captureView) {
 			setup = uikit.SecondaryButton
 		}
 		capturePrompt(title, hint, func() {
-			uikit.Tip(setup(locales.SetUpAClient()), locales.CopyAProcessScopedProxy()).OnClick(act(a.openClientSetup))
-			uikit.SecondaryButton(locales.OpenPlayground()).OnClick(act(a.openPlayground))
+			uikit.Tip(setup(locales.SetUpAClient(), clientIcon), locales.CopyAProcessScopedProxy()).OnClick(act(a.openClientSetup))
+			uikit.SecondaryButton(locales.OpenPlayground(), playgroundIcon).OnClick(act(a.openPlayground))
 			if key.cleared && key.guide {
-				uikit.LinkButton(locales.ShowSetupGuide()).OnClick(act(a.openGuide))
+				uikit.LinkButton(locales.ShowSetupGuide(), guideIcon).OnClick(act(a.openGuide))
 			}
 			ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Justify(style.Center), style.Wrap(true)).Children(func() {
 				uikit.Meta(locales.RequestStillMissing())
-				uikit.LinkButton(locales.DiagnoseCapture()).OnClick(act(func() { a.openDiagnostics(nil, diagnoseMac) }))
+				uikit.LinkButton(locales.DiagnoseCapture(), diagnoseIcon).OnClick(act(func() { a.openDiagnostics(nil, diagnoseMac) }))
 			})
 		})
 	})
@@ -6166,7 +6166,7 @@ func (a *app) varsModal() {
 								a.editEnvironment(a.varsChoice)
 								changed()
 							})
-							uikit.SecondaryButton(locales.NewEnvironment()).OnClick(act(func() { a.editEnvironment("") }))
+							uikit.SecondaryButton(locales.NewEnvironment(), plusIcon).OnClick(act(func() { a.editEnvironment("") }))
 						})
 					})
 					uikit.FormRow(locales.EnvironmentName(), "", "", func() {
@@ -6178,13 +6178,13 @@ func (a *app) varsModal() {
 			ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 				ui.Spacer()
 				ui.Show(derive(func() bool { return anyCurrent(a.varsRows) }), func() {
-					uikit.Tip(uikit.SecondaryButton(locales.PersistAllCurrent()), locales.WriteNonSensitiveCurrentValues()).OnClick(act(func() {
+					uikit.Tip(uikit.SecondaryButton(locales.PersistAllCurrent(), persistIcon), locales.WriteNonSensitiveCurrentValues()).OnClick(act(func() {
 						persisted, skipped := persistAllCurrent(a.varsRows)
 						if skipped > 0 {
 							a.inform(locales.PersistedValues(persisted, skipped))
 						}
 					}))
-					uikit.Tip(uikit.SecondaryButton(locales.ResetAllCurrent()), locales.DropEveryLocalOverrideAnd()).OnClick(act(func() {
+					uikit.Tip(uikit.SecondaryButton(locales.ResetAllCurrent(), resetIcon), locales.DropEveryLocalOverrideAnd()).OnClick(act(func() {
 						resetAllCurrent(a.varsRows)
 					}))
 				})
@@ -6204,11 +6204,11 @@ func (a *app) varsModal() {
 				}),
 
 					func() {
-						uikit.SecondaryButton(locales.Delete2()).OnClick(act(func() {
+						uikit.SecondaryButton(locales.Delete2(), clearIcon).OnClick(act(func() {
 							a.varsDeleteName, a.varsDeleteOpen = a.varsChoice, true
 						}))
 					})
-				uikit.Tip(uikit.SecondaryButton(locales.ExportAsPostman()), locales.WritesTheInitialValuesShown()).OnClick(act(a.exportPostmanVariables))
+				uikit.Tip(uikit.SecondaryButton(locales.ExportAsPostman(), exportIcon), locales.WritesTheInitialValuesShown()).OnClick(act(a.exportPostmanVariables))
 				ui.Spacer()
 				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
 				uikit.PrimaryButton(locales.Save()).Disabled(observeValue(func() bool { return a.envsProblem != "" }).Get).OnClick(act(a.saveVars))
@@ -6484,7 +6484,7 @@ func (a *app) keyLogModal() {
 			})
 			uikit.DialogFooter().Children(func() {
 				ui.Show(observeValue(func() bool { return a.keyLogPath != "" }), func() {
-					uikit.SecondaryButton(locales.TurnOff()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.TurnOff(), closeIcon).OnClick(act(func() {
 						a.setKeyLog("")
 						open.Set(false)
 					}))

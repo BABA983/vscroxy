@@ -363,7 +363,7 @@ func (a *app) mcpConsentModal() {
 			ui.Spacer().Style(style.Height(uikit.SpaceM))
 			uikit.DialogFooter().Children(func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
-				uikit.PrimaryButton(locales.StartServer()).OnClick(act(a.approveMCPConsent))
+				uikit.PrimaryButton(locales.StartServer(), resumeIcon).OnClick(act(a.approveMCPConsent))
 			})
 		})
 	})

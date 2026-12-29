@@ -199,7 +199,7 @@ func (p *protoInspector) controls(a *app, registry *protoInspector) {
 					}
 					uikit.Combobox(bindField(&p.name), options).Label(locales.ProtobufMessageType()).Style(s.Grow(1), s.MinWidth(0))
 				})
-			uikit.SecondaryButton(locales.Schema()).Style(s.Shrink(0)).OnClick(act(func() {
+			uikit.SecondaryButton(locales.Schema(), apiIcon).Style(s.Shrink(0)).OnClick(act(func() {
 				registry.open = true
 			}))
 		}), locales.AutoResolvesHttpGrpcMethods())
@@ -207,13 +207,13 @@ func (p *protoInspector) controls(a *app, registry *protoInspector) {
 	})
 	ui.Show(observeValue(func() bool { return p.url != "" && p.name != "" && p.name != "Auto" }), func() {
 		ui.Row().Style(s.Padding(0, uikit.SpaceL, uikit.SpaceXS, uikit.SpaceL), s.Gap(uikit.SpaceM), s.Wrap(true)).Children(func() {
-			uikit.SecondaryButton(locales.SaveForThisUrl()).OnClick(act(func() {
+			uikit.SecondaryButton(locales.SaveForThisUrl(), saveIcon).OnClick(act(func() {
 				if a.saveProtoTypeRule(p.url, p.name) {
 					a.done(locales.SavedProtobufTypeForUrl())
 				}
 			}))
 			ui.Show(derive(func() bool { return a.protoTypeRuleFor(p.url) != "" }), func() {
-				uikit.SecondaryButton(locales.ForgetUrlRule()).OnClick(act(func() {
+				uikit.SecondaryButton(locales.ForgetUrlRule(), clearIcon).OnClick(act(func() {
 					a.forgetProtoTypeRule(p.url)
 				}))
 			})
@@ -383,7 +383,7 @@ func (p *protoInspector) modal(a *app) {
 				ui.Row().Style(s.Gap(uikit.SpaceM)).Children(func() {
 					uikit.Input(bindField(&p.source)).Placeholder(locales.ProtoFileExample()).
 						Label(locales.SchemaFile()).Style(s.Grow(1), s.MinWidth(0))
-					uikit.SecondaryButton(locales.Browse()).Disabled(observeField(&p.loading).Get).OnClick(act(func() {
+					uikit.SecondaryButton(locales.Browse(), folderIcon).Disabled(observeField(&p.loading).Get).OnClick(act(func() {
 						if a.win == nil {
 							return
 						}
@@ -408,7 +408,7 @@ func (p *protoInspector) modal(a *app) {
 				})
 			})
 			uikit.DialogFooter().Children(func() {
-				uikit.SecondaryButton(locales.ClearSchema()).Disabled(observeValue(func() bool { return p.schema == nil || p.loading }).Get).OnClick(act(func() {
+				uikit.SecondaryButton(locales.ClearSchema(), clearIcon).Disabled(observeValue(func() bool { return p.schema == nil || p.loading }).Get).OnClick(act(func() {
 					err := error(nil)
 					if p.store != "" {
 						err = os.Remove(p.store)
@@ -421,7 +421,7 @@ func (p *protoInspector) modal(a *app) {
 					}
 				}))
 				uikit.SecondaryButton(locales.Close()).OnClick(act(func() { p.open = false }))
-				uikit.PrimaryButton(locales.LoadSchema2()).Disabled(derive(func() bool {
+				uikit.PrimaryButton(locales.LoadSchema2(), fileInputIcon).Disabled(derive(func() bool {
 					return p.loading || strings.TrimSpace(p.source) == ""
 				}).Get).OnClick(act(func() { p.loadSchema(a) }))
 			})

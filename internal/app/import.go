@@ -374,7 +374,7 @@ func (a *app) collectionSaveModal() {
 			uikit.DialogFooter().Children(func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
 				saveDisabled := derive(func() bool { return cleanPath(name.Get()) == "" && len(s.flows) != 1 }).Get
-				uikit.PrimaryButton(locales.SaveRequests()).Disabled(saveDisabled).OnClick(act(func() {
+				uikit.PrimaryButton(locales.SaveRequests(), saveIcon).Disabled(saveDisabled).OnClick(act(func() {
 					open.Set(false)
 					a.saveFlowsToCollection(s.flows, name.Get(), perHost.Get())
 				}))

@@ -359,11 +359,11 @@ func (a *app) overviewView() {
 						uikit.Segmented(scope, locales.Session(), locales.Filtered(), locales.Selection())
 						ui.Spacer()
 						disabled := stats.captures == 0
-						uikit.SecondaryButton(locales.CopyReport()).Disabled(disabled).OnClick(act(func() {
+						uikit.SecondaryButton(locales.CopyReport(), copyIcon).Disabled(disabled).OnClick(act(func() {
 							c.Clipboard().SetText(a.overviewReport(stats))
 							a.done(locales.CopiedReport())
 						}))
-						uikit.SecondaryButton(locales.ExportMarkdownReport()).Disabled(disabled).OnClick(act(func() {
+						uikit.SecondaryButton(locales.ExportMarkdownReport(), exportIcon).Disabled(disabled).OnClick(act(func() {
 							a.exportOverviewReport(stats)
 						}))
 					})
@@ -404,7 +404,7 @@ func overviewBody(all, stats overviewStats, selection timelineSelection, scope s
 		ui.Row().Style(style.Align(style.Center), style.MinHeight(uikit.HeightControl), style.Gap(uikit.SpaceM)).Children(func() {
 			uikit.Meta(scope).Style(style.FontFeatures("tnum"), style.MinWidth(0), style.SingleLine(true))
 			ui.Show(func() bool { return selection.box.Get().active || !stats.window.from.IsZero() }, func() {
-				uikit.CompactButton(locales.ClearFilters()).OnClick(selection.clearFilters)
+				uikit.CompactButton(locales.ClearFilters(), resetIcon).OnClick(selection.clearFilters)
 			})
 		})
 		labels := []string{locales.Captures(), locales.ResponseBytesLabel(), locales.Errors(), locales.IncompleteBodiesLabel()}
@@ -594,7 +594,7 @@ func overviewTraffic(stats overviewStats, selection timelineSelection, label str
 			}).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.TextAlign(style.Center))
 			uikit.Meta(stats.interval(0, n-1).until.Local().Format(format))
 			if !window.Peek().from.IsZero() {
-				uikit.CompactButton(locales.Reset()).OnClick(func() {
+				uikit.CompactButton(locales.Reset(), resetIcon).OnClick(func() {
 					selection.start.Set(0)
 					window.Set(overviewWindow{})
 				})
@@ -617,7 +617,7 @@ func overviewDiagnostics(stats overviewStats, inspect func(overviewRequest)) {
 			}
 			for _, row := range stats.slowest {
 				ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceM)).Children(func() {
-					uikit.CompactButton(locales.InspectNumbered(row.id)).OnClick(act(func() { inspect(row) }))
+					uikit.CompactButton(locales.InspectNumbered(row.id), eyeIcon).OnClick(act(func() { inspect(row) }))
 					uikit.Tip(uikit.Body(row.label).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.Ellipsis("…")), row.label)
 					uikit.BodyStrong(locales.Millis(row.millis)).Style(style.NoShrink(true), style.FontFeatures("tnum"))
 				})
@@ -638,7 +638,7 @@ func overviewDiagnostics(stats overviewStats, inspect func(overviewRequest)) {
 						ui.Box().Style(style.Height(style.Fill), style.Width(style.Percent(100*float32(group.count)/float32(stats.errors))), style.Background(uikit.P.Danger))
 					})
 					uikit.BodyStrong(fmt.Sprint(group.count)).Style(style.FontFeatures("tnum"))
-					uikit.Tip(uikit.CompactButton(locales.InspectNumbered(group.latest.id)), group.latest.label).OnClick(act(func() { inspect(group.latest) }))
+					uikit.Tip(uikit.CompactButton(locales.InspectNumbered(group.latest.id), eyeIcon), group.latest.label).OnClick(act(func() { inspect(group.latest) }))
 				})
 			}
 		})

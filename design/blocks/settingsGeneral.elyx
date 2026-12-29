@@ -14,6 +14,7 @@ import "controls/quietButton.elyx" as QuietButton
 import "controls/field.elyx" as Field
 import "controls/surface.elyx" as Surface
 import "resources/icons/ellipsis.svg" as ellipsis-glyph
+import "resources/icons/lock.svg" as lock-glyph
 
 // Settings, General: the first cards. The window cuts the last one off.
 export page = frame {
@@ -272,6 +273,7 @@ export page = frame {
         }
 
         control = frame : Button.secondary {
+          glyph { contents: lock-glyph }
 
           label {
             contents: "管理工作区信任…"

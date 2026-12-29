@@ -136,6 +136,7 @@ export side = frame {
     }
 
     edit = frame : Button.secondary {
+      glyph { contents: arrow-up-right-glyph }
 
       label {
         contents: "编辑请求"
@@ -229,7 +230,7 @@ export side = frame {
       cookies = frame : Button.link {
 
         glyph {
-          display: .none
+          contents: cookie-glyph
         }
 
         label {
@@ -470,7 +471,7 @@ export side = frame {
       tree = frame : Button.link {
 
         glyph {
-          display: .none
+          contents: braces-glyph
         }
 
         label {
@@ -653,6 +654,7 @@ export side-wide = frame {
     }
 
     edit = frame : Button.secondary {
+      glyph { contents: arrow-up-right-glyph }
 
       label {
         contents: "编辑请求"
@@ -765,7 +767,7 @@ export side-wide = frame {
       cookies = frame : Button.link {
 
         glyph {
-          display: .none
+          contents: cookie-glyph
         }
 
         label {
@@ -1013,7 +1015,7 @@ export side-wide = frame {
       tree = frame : Button.link {
 
         glyph {
-          display: .none
+          contents: braces-glyph
         }
 
         label {
@@ -1163,6 +1165,7 @@ export under = frame {
     }
 
     edit = frame : Button.secondary {
+      glyph { contents: arrow-up-right-glyph }
 
       label {
         contents: "编辑请求"
@@ -1557,7 +1560,7 @@ export under = frame {
         tree = frame : Button.link {
 
           glyph {
-            display: .none
+            contents: braces-glyph
           }
 
           label {

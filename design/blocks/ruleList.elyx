@@ -16,6 +16,7 @@ import "resources/icons/ellipsis.svg" as ellipsis-glyph
 import "resources/icons/eye-off.svg" as eye-off-glyph
 import "resources/icons/file-input.svg" as file-input-glyph
 import "resources/icons/octagon-pause.svg" as octagon-pause-glyph
+import "resources/icons/plus.svg" as plus-glyph
 
 export header = frame {
   left: 0px,
@@ -34,7 +35,7 @@ export header = frame {
   test = frame : Button.link {
 
     glyph {
-      display: .none
+      contents: file-input-glyph
     }
 
     label {
@@ -50,9 +51,10 @@ export header = frame {
   }
 
   add = frame : Button.primary {
+    glyph { contents: plus-glyph }
 
     label {
-      contents: "+ 新建规则"
+      contents: "新建规则"
     }
   }
 }

@@ -296,8 +296,8 @@ func (a *app) loadRunnerModal() {
 			ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 				uikit.Meta(locales.CloseKeepsRunningQuitCancels()).Style(s.Grow(1))
 				uikit.SecondaryButton(locales.Close()).OnClick(func() { open.Set(false) })
-				uikit.SecondaryButton(locales.Stop()).Disabled(observeValue(func() bool { return !r.running || r.stopping }).Get).OnClick(act(a.stopLoadRunner))
-				uikit.PrimaryButtonBusy(locales.StartLoadTest(), busy).Disabled(derive(func() bool {
+				uikit.SecondaryButton(locales.Stop(), stopIcon).Disabled(observeValue(func() bool { return !r.running || r.stopping }).Get).OnClick(act(a.stopLoadRunner))
+				uikit.PrimaryButtonBusy(locales.StartLoadTest(), busy, resumeIcon).Disabled(derive(func() bool {
 					return r.running || a.runner.running || a.remoteRunActive() || len(a.requests) == 0
 				}).Get).OnClick(act(a.startLoadRunner))
 			})

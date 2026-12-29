@@ -111,7 +111,7 @@ func (a *app) agentsSettings() {
 		a.agentsTerminalSettings()
 		ui.Row().Children(func() {
 			c := ui.Current()
-			uikit.LinkButton(locales.LearnMore()).OnClick(act(func() {
+			uikit.LinkButton(locales.LearnMore(), openIcon).OnClick(act(func() {
 				c.OpenURL("https://github.com/" + update.Repository + "/blob/main/docs/automation.md#connect-an-ai-agent")
 			}))
 		})
@@ -184,9 +184,9 @@ func (a *app) agentsMCPSettings() {
 				}
 				if !key.found {
 					ui.Row().Style(s.Gap(uikit.SpaceM)).Children(func() {
-						uikit.LinkButton(locales.CheckAgain()).OnClick(act(func() { a.agents.mcpChecked = false }))
+						uikit.LinkButton(locales.CheckAgain(), refreshIcon).OnClick(act(func() { a.agents.mcpChecked = false }))
 						c := ui.Current()
-						uikit.LinkButton(locales.DownloadRelease()).OnClick(act(func() {
+						uikit.LinkButton(locales.DownloadRelease(), importIcon).OnClick(act(func() {
 							c.OpenURL("https://github.com/" + update.Repository + "/releases")
 						}))
 					})
@@ -303,30 +303,30 @@ func (a *app) agentSkillSettings() {
 		status, installable := a.currentAgentSkill()
 		if !installable {
 			uikit.SettingsCardRow(locales.AgentSkill(), "", func() {
-				uikit.SecondaryButton(locales.Copy()).OnClick(act(copySkill))
+				uikit.SecondaryButton(locales.Copy(), copyIcon).OnClick(act(copySkill))
 			})
 			return
 		}
 		switch status.state {
 		case skillMissing:
 			uikit.SettingsCardRow(locales.AgentSkill(), "", func() {
-				uikit.SecondaryButton(locales.AgentSkillInstall()).OnClick(act(install))
+				uikit.SecondaryButton(locales.AgentSkillInstall(), importIcon).OnClick(act(install))
 			})
 		case skillCurrent:
 			uikit.SettingsCardRow(locales.AgentSkill(), locales.AgentSkillInstalled(shortenHome(status.path)), func() {
-				uikit.LinkButton(locales.Copy()).OnClick(act(copySkill))
+				uikit.LinkButton(locales.Copy(), copyIcon).OnClick(act(copySkill))
 			})
 		case skillOlder:
 			uikit.SettingsCardRow(locales.AgentSkill(), locales.AgentSkillOlder(), func() {
-				uikit.SecondaryButton(locales.AgentSkillUpdate()).OnClick(act(install))
+				uikit.SecondaryButton(locales.AgentSkillUpdate(), refreshIcon).OnClick(act(install))
 			})
 		case skillModified:
 			uikit.SettingsCardRow(locales.AgentSkill(), locales.AgentSkillModified(), func() {
-				uikit.SecondaryButton(locales.AgentSkillReplace()).OnClick(act(install))
+				uikit.SecondaryButton(locales.AgentSkillReplace(), refreshIcon).OnClick(act(install))
 			})
 		default:
 			uikit.SettingsCardRow(locales.AgentSkill(), locales.AgentSkillUnreadable(), func() {
-				uikit.LinkButton(locales.Copy()).OnClick(act(copySkill))
+				uikit.LinkButton(locales.Copy(), copyIcon).OnClick(act(copySkill))
 			})
 		}
 	})
@@ -352,9 +352,9 @@ func (a *app) agentsTerminalSettings() {
 					uikit.Hint(locales.CliExecutableMissing())
 					uikit.CodeBlock("go build -o bin/"+brand.CLIName+" ./cmd/"+brand.CLIName, nil, nil)
 					ui.Row().Style(s.Gap(uikit.SpaceM)).Children(func() {
-						uikit.LinkButton(locales.CheckAgain()).OnClick(act(func() { a.agents.cliChecked = false }))
+						uikit.LinkButton(locales.CheckAgain(), refreshIcon).OnClick(act(func() { a.agents.cliChecked = false }))
 						c := ui.Current()
-						uikit.LinkButton(locales.DownloadRelease()).OnClick(act(func() {
+						uikit.LinkButton(locales.DownloadRelease(), importIcon).OnClick(act(func() {
 							c.OpenURL("https://github.com/" + update.Repository + "/releases")
 						}))
 					})

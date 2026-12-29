@@ -446,7 +446,7 @@ func (a *app) cliSettingsRow() {
 			}).Get).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
 			ui.DynamicOn(present.Get, func(installed bool) {
 				if !installed {
-					uikit.SecondaryButton(locales.InstallCliInPath()).
+					uikit.SecondaryButton(locales.InstallCliInPath(), importIcon).
 						Disabled(observeValue(func() bool { return s.busy || s.missing }).Get).
 						OnClick(act(a.startCLIInstall))
 					return
@@ -454,7 +454,7 @@ func (a *app) cliSettingsRow() {
 				if s.installer.packageOwned(s.installed) {
 					return
 				}
-				uikit.SecondaryButton(locales.UninstallCli()).
+				uikit.SecondaryButton(locales.UninstallCli(), clearIcon).
 					Disabled(observeField(&s.busy).Get).
 					OnClick(act(a.startCLIUninstall))
 			})

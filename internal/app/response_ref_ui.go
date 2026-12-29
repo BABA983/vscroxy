@@ -90,10 +90,10 @@ func (a *app) responseRefPlanView(w *tokenLinkPreview) {
 	uikit.Body(locales.ConsumerRequestsLabel(strings.Join(names, ", "))).Style(s.Wrap(true))
 	uikit.Hint(locales.ExistingScriptsAreKeptClear())
 	uikit.Checkbox(bindField(&w.refReviewed), locales.ReviewedResponseReferences())
-	uikit.SecondaryButton(locales.BackToResponseReferences()).OnClick(act(func() {
+	uikit.SecondaryButton(locales.BackToResponseReferences(), backIcon).OnClick(act(func() {
 		w.refPlan, w.refReviewed, w.refError = nil, false, ""
 	}))
-	uikit.PrimaryButton(locales.ApplyResponseReferences()).Disabled(observeValue(func() bool { return !w.refReviewed }).Get).OnClick(act(func() {
+	uikit.PrimaryButton(locales.ApplyResponseReferences(), checkIcon).Disabled(observeValue(func() bool { return !w.refReviewed }).Get).OnClick(act(func() {
 		if err := a.applyResponseRefs(w.refPlan); err != nil {
 			w.refError = err.Error()
 			return
@@ -116,7 +116,7 @@ func (a *app) responseRefSuggestions(w *tokenLinkPreview) {
 			uikit.Mono(responseRefExpression(name, suggestion.Path)).Style(s.Wrap(true))
 			uikit.Meta(locales.MaskedResponseValue(len(suggestion.token)))
 			uikit.Meta(locales.ExactValueMatchTokenCapture())
-			uikit.SecondaryButton(locales.PreviewResponseReference()).OnClick(act(func() {
+			uikit.SecondaryButton(locales.PreviewResponseReference(), eyeIcon).OnClick(act(func() {
 				p, err := a.planResponseRefs(w, i)
 				if err != nil {
 					w.refError = err.Error()

@@ -829,8 +829,8 @@ func (a *app) captureFailure(cn conn) {
 				uikit.Hint(locales.CaptureCheckPort())
 			}
 			ui.Row().Style(s.Wrap(true), s.Align(s.Center), s.Gap(uikit.SpaceM)).Children(func() {
-				uikit.PrimaryButton(locales.ViewConnectionRecord()).OnClick(act(func() { a.inspect.pane = inspectorConnection }))
-				uikit.LinkButton(locales.CopyError()).OnClick(act(func() {
+				uikit.PrimaryButton(locales.ViewConnectionRecord(), upstreamIcon).OnClick(act(func() { a.inspect.pane = inspectorConnection }))
+				uikit.LinkButton(locales.CopyError(), copyIcon).OnClick(act(func() {
 					c.WriteClipboard(cn.error)
 					a.done(locales.CopiedTheRecordedError())
 				}))
@@ -1003,9 +1003,9 @@ func (a *app) previewBody(f flow, body string, side int) {
 		a.htmlPreview(key, body, side)
 	default:
 		uikit.Hint(locales.NoPreviewFor(cmp.Or(ct, "this body"))).Style(s.Padding(uikit.SpaceXL))
-		uikit.SecondaryButton(locales.ShowAsText()).Style(s.Margin(0, uikit.SpaceL)).
+		uikit.SecondaryButton(locales.ShowAsText(), lucide.Code()).Style(s.Margin(0, uikit.SpaceL)).
 			OnClick(act(func() { a.bodyMode[side] = bodyModePretty }))
-		uikit.SecondaryButton(locales.ShowAsHex()).Style(s.Margin(0, uikit.SpaceL)).
+		uikit.SecondaryButton(locales.ShowAsHex(), lucide.Binary()).Style(s.Margin(0, uikit.SpaceL)).
 			OnClick(act(func() { a.bodyMode[side] = bodyModeHex }))
 	}
 }
@@ -1037,10 +1037,10 @@ func (a *app) imagePreviewView(bmp *ui.Bitmap, problem string, onText, onHex fun
 	if problem != "" {
 		uikit.Hint(problem).Style(s.Padding(uikit.SpaceXL))
 		if onText != nil {
-			uikit.SecondaryButton(locales.ShowAsText()).Style(s.Margin(0, uikit.SpaceL)).OnClick(act(onText))
+			uikit.SecondaryButton(locales.ShowAsText(), lucide.Code()).Style(s.Margin(0, uikit.SpaceL)).OnClick(act(onText))
 		}
 		if onHex != nil {
-			uikit.SecondaryButton(locales.ShowAsHex()).Style(s.Margin(0, uikit.SpaceL)).OnClick(act(onHex))
+			uikit.SecondaryButton(locales.ShowAsHex(), lucide.Binary()).Style(s.Margin(0, uikit.SpaceL)).OnClick(act(onHex))
 		}
 		return
 	}
@@ -1311,11 +1311,14 @@ func (a *app) jsonBody(side int, source *flow) {
 	narrow := func() bool { return cmp.Or(size.Get().Width, a.paneWidth()) < 620 }
 	bar.Children(func() {
 		ui.Show(func() bool { return panel.Get() && narrow() }, func() {
-			uikit.LinkButton(locales.JsonTreeView()).OnClick(func() { panel.Set(false) })
+			uikit.LinkButton(locales.JsonTreeView(), lucide.ListTree()).OnClick(func() { panel.Set(false) })
 			ui.Spacer()
 		}, func() { a.jsonTreeToolbar(side) })
 		label := locales.InlineJSONQuery()
-		uikit.ToolbarButton(label, label, panel.Get).OnClick(func() { panel.Set(!panel.Peek()) }).Children(func() { uikit.Caption(label) })
+		uikit.ToolbarButton(label, label, panel.Get).Style(s.Gap(uikit.SpaceXS)).OnClick(func() { panel.Set(!panel.Peek()) }).Children(func() {
+			ui.Icon(searchIcon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline))
+			uikit.Caption(label)
+		})
 	})
 	if stop := a.jsonTrees[side].stop; stop != "" {
 		uikit.Meta(stop).Style(s.Padding(0, uikit.SpaceL, uikit.SpaceM))
@@ -1480,7 +1483,7 @@ func (a *app) binaryBodyLine(f flow, side int, body string) {
 			Style(s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Shrink(1))
 		ui.Spacer()
 		if side == 0 {
-			uikit.CompactButton(locales.SaveBody()).OnClick(act(func() {
+			uikit.CompactButton(locales.SaveBody(), saveIcon).OnClick(act(func() {
 				a.saveResponseBody(capture.Flow{Status: f.status, ResponseBody: f.resBody,
 					ResponseBodyFile: f.resFile, ResponseBodySize: f.resSize, ResponseBodyError: f.resError})
 			}))

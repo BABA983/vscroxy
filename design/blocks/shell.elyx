@@ -197,6 +197,7 @@ export footer = frame {
   }
 
   console = frame : QuietButton.footer {
+    glyph { contents: braces-glyph }
 
     label {
       contents: "控制台"
@@ -310,6 +311,7 @@ export footer-tools = frame {
   }
 
   console = frame : QuietButton.footer {
+    glyph { contents: braces-glyph }
 
     label {
       contents: "控制台"
@@ -1676,6 +1678,7 @@ export bottom-panel = frame {
     }
 
     clear = frame : Button.compact-disabled {
+      glyph { contents: x-glyph }
 
       label {
         contents: "清除"

@@ -197,10 +197,10 @@ func (a *app) tokenLinksModal() {
 						}
 						return state
 					}).Get).Style(style.Grow(1), style.MinWidth(0))
-					uikit.SecondaryButton(locales.CloseTokenLinks()).OnClick(act(w.close))
+					uikit.SecondaryButton(locales.CloseTokenLinks(), closeIcon).OnClick(act(w.close))
 					ui.Show(observeValue(func() bool { return !w.busy && w.problem == "" && !w.applied && len(w.analysis.Links) > 0 }).Get, func() {
 						ui.Show(observeValue(func() bool { return w.plan == nil }).Get, func() {
-							uikit.PrimaryButton(locales.ReviewTokenLinkChanges()).OnClick(act(func() {
+							uikit.PrimaryButton(locales.ReviewTokenLinkChanges(), eyeIcon).OnClick(act(func() {
 								p, err := a.planTokenLink(w, w.active, w.config)
 								if err != nil {
 									w.applyError = err.Error()
@@ -209,8 +209,8 @@ func (a *app) tokenLinksModal() {
 								}
 							}))
 						}, func() {
-							uikit.SecondaryButton(locales.BackToTokenEvidence()).OnClick(act(func() { w.plan, w.applyError, w.reviewed = nil, "", false }))
-							uikit.PrimaryButton(locales.ApplyTokenLink()).Disabled(observeValue(func() bool { return !w.reviewed }).Get).OnClick(act(func() {
+							uikit.SecondaryButton(locales.BackToTokenEvidence(), backIcon).OnClick(act(func() { w.plan, w.applyError, w.reviewed = nil, "", false }))
+							uikit.PrimaryButton(locales.ApplyTokenLink(), checkIcon).Disabled(observeValue(func() bool { return !w.reviewed }).Get).OnClick(act(func() {
 								if err := a.applyTokenLink(w.plan); err != nil {
 									w.applyError = err.Error()
 									return
@@ -265,7 +265,7 @@ func (a *app) tokenLinkEvidence(w *tokenLinkPreview) {
 			uikit.Body(locales.ConsumersLabel(strings.Join(ids, ", "))).Style(style.Wrap(true))
 			uikit.Meta(locales.ExactValueMatchTokenCapture())
 			if len(w.analysis.Links) > 1 {
-				uikit.SecondaryButton(locales.SelectTokenLink(i + 1)).Disabled(observeValue(func() bool { return w.active == i }).Get).
+				uikit.SecondaryButton(locales.SelectTokenLink(i+1), layersIcon).Disabled(observeValue(func() bool { return w.active == i }).Get).
 					OnClick(act(func() { w.active = i }))
 			}
 		})

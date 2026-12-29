@@ -72,6 +72,7 @@ type diagnosticCheck struct {
 	state   checkState
 	detail  []string
 	fix     string
+	fixIcon *ui.SVG
 	run     func()
 	failure *flow // a recorded connection failure, explained in place
 }
@@ -123,7 +124,7 @@ func (a *app) diagnosticChecks(target *url.URL) []diagnosticCheck {
 	}
 	checks := make([]diagnosticCheck, 0, 5)
 
-	listener := diagnosticCheck{title: locales.DiagListener(), fix: locales.DiagFixProxySettings(), run: func() { a.openSettings(1) }}
+	listener := diagnosticCheck{title: locales.DiagListener(), fix: locales.DiagFixProxySettings(), fixIcon: settingsIcon, run: func() { a.openSettings(1) }}
 	switch {
 	case running:
 		listener.state, listener.result, listener.fix = checkPass, locales.ListeningAddr(cmp.Or(addr, locales.ThisApp())), ""
@@ -132,7 +133,7 @@ func (a *app) diagnosticChecks(target *url.URL) []diagnosticCheck {
 		listener.detail = []string{locales.DiagPortHeld()}
 	default:
 		listener.state, listener.result = checkFail, locales.CaptureIsStopped()
-		listener.fix = locales.StartCapture()
+		listener.fix, listener.fixIcon = locales.StartCapture(), captureIcon
 		listener.run = func() { go a.startCapture() }
 		listener.detail = []string{locales.DiagStartToListen()}
 	}
@@ -155,7 +156,7 @@ func (a *app) diagnosticChecks(target *url.URL) []diagnosticCheck {
 				proxy.state = checkWarn
 				proxy.result = locales.PointsAtThisAppBut()
 				proxy.detail = append([]string{locales.DiagClosedPort()}, proxy.detail...)
-				proxy.fix = locales.DiagFixStopSystemProxy()
+				proxy.fix, proxy.fixIcon = locales.DiagFixStopSystemProxy(), disconnectIcon
 				proxy.run = func() { a.setSystemProxy(false) }
 			} else {
 				proxy.state = checkWait
@@ -164,11 +165,12 @@ func (a *app) diagnosticChecks(target *url.URL) []diagnosticCheck {
 		case s.check.Status == system.ProxyMatches:
 			proxy.state = checkPass
 		default:
-			proxy.state, proxy.fix = checkFail, locales.TurnOnSystemProxy()
+			proxy.state, proxy.fix, proxy.fixIcon = checkFail, locales.TurnOnSystemProxy(), upstreamIcon
 			proxy.run = func() { a.setSystemProxy(true) }
 		}
 	case diagnoseDevice:
-		proxy.title, proxy.fix, proxy.run = locales.DiagDeviceAccess(), locales.DiagFixDeviceSetup(), func() { a.openDevices() }
+		proxy.title, proxy.fix, proxy.fixIcon = locales.DiagDeviceAccess(), locales.DiagFixDeviceSetup(), deviceIcon
+		proxy.run = func() { a.openDevices() }
 		if !running {
 			proxy.state = checkWait
 			proxy.result = locales.WaitingForCaptureToStart()
@@ -187,7 +189,8 @@ func (a *app) diagnosticChecks(target *url.URL) []diagnosticCheck {
 			}
 		}
 	default:
-		proxy.title, proxy.fix, proxy.run = locales.DiagProcessProxy(), locales.DiagFixClientSetup(), func() { a.openClientSetup() }
+		proxy.title, proxy.fix, proxy.fixIcon = locales.DiagProcessProxy(), locales.DiagFixClientSetup(), clientIcon
+		proxy.run = func() { a.openClientSetup() }
 		proxy.result = locales.SetByTheProcessItself()
 		proxy.detail = []string{locales.DiagClientSetupHint()}
 	}
@@ -210,7 +213,7 @@ func (a *app) diagnosticChecks(target *url.URL) []diagnosticCheck {
 		case s.cert != nil && s.err == nil:
 			cert.state = checkPass
 		default:
-			cert.state, cert.fix = checkFail, locales.DiagFixInstallCa()
+			cert.state, cert.fix, cert.fixIcon = checkFail, locales.DiagFixInstallCa(), trustIcon
 			cert.run = func() { a.checkCertificate(true) }
 			cert.detail = []string{locales.DiagOwnTrustStores()}
 		}
@@ -219,7 +222,7 @@ func (a *app) diagnosticChecks(target *url.URL) []diagnosticCheck {
 		if a.srv != nil {
 			fingerprint := fmt.Sprintf("%X", sha256.Sum256(a.srv.CACertificate()))
 			cert.detail = []string{locales.DiagCaFingerprint(fingerprint)}
-			cert.fix = locales.DiagFixCopyFingerprint()
+			cert.fix, cert.fixIcon = locales.DiagFixCopyFingerprint(), copyIcon
 			cert.run = func() {
 				ui.Current().Clipboard().SetText(fingerprint)
 				a.done(locales.CopiedCaFingerprint())
@@ -236,7 +239,7 @@ func (a *app) diagnosticChecks(target *url.URL) []diagnosticCheck {
 		decrypt.state, decrypt.result = checkPass, locales.IsDecryptedOnNewConnections(target.Hostname())
 	default:
 		decrypt.state, decrypt.result = checkFail, locales.IsNotInDecryptionList(target.Hostname())
-		decrypt.fix = locales.DiagFixDecryptHost()
+		decrypt.fix, decrypt.fixIcon = locales.DiagFixDecryptHost(), unlockIcon
 		host := target.Hostname()
 		decrypt.run = func() { a.decryptHost(host) }
 	}
@@ -280,7 +283,8 @@ func (a *app) trafficCheck(target *url.URL, https bool) diagnosticCheck {
 	}
 	inspect := func(f *flow) {
 		id := f.id
-		check.fix, check.run = locales.InspectNumbered(id), func() { a.inspectCapture(id) }
+		check.fix, check.fixIcon = locales.InspectNumbered(id), eyeIcon
+		check.run = func() { a.inspectCapture(id) }
 	}
 	if !running {
 		// The count belongs to this run, but a failure that Explain was
@@ -407,8 +411,8 @@ func (a *app) diagnosticsView() {
 					}))
 				uikit.SecondaryButtonBusy(locales.CheckAgain(), observeValue(func() bool {
 					return a.systemProxy.checking || a.systemProxy.applying || a.certificate.checking
-				}).Get).OnClick(act(a.refreshDiagnostics))
-				uikit.SecondaryButton(locales.ExportDiagnostics()).OnClick(act(func() {
+				}).Get, refreshIcon).OnClick(act(a.refreshDiagnostics))
+				uikit.SecondaryButton(locales.ExportDiagnostics(), exportIcon).OnClick(act(func() {
 					if u, err := url.Parse(strings.TrimSpace(d.target)); err == nil {
 						a.chooseDiagnosticsExport(u)
 					}
@@ -513,7 +517,7 @@ func (a *app) diagnosticRow(i int, check diagnosticCheck, primary, expanded bool
 					if primary {
 						button = uikit.PrimaryButton
 					}
-					button(check.fix).OnClick(act(func() {
+					button(check.fix, check.fixIcon).OnClick(act(func() {
 						if check.run != nil {
 							check.run()
 						}
@@ -563,11 +567,11 @@ func (a *app) explainFailure(f flow) {
 		uikit.Body(e.steps)
 		if host := cleanSendHost(f.host); host != "" && f.conn.errorStage == "TLS upstream" && classifyTLSText(strings.ToLower(f.conn.error)) == sendErrorTLSUnknownAuthority {
 			uikit.Hint(locales.AllowUntrustedUpstreamHint())
-			uikit.SecondaryButton(locales.AllowUntrustedCertificateFor(host)).OnClick(act(func() { a.allowUntrustedHost(host) }))
+			uikit.SecondaryButton(locales.AllowUntrustedCertificateFor(host), warningIcon).OnClick(act(func() { a.allowUntrustedHost(host) }))
 		}
 		ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			uikit.Meta(locales.ReviewUrlsAddressesAndRaw()).Style(style.Grow(1))
-			uikit.SecondaryButton(locales.CopyDiagnostics()).OnClick(act(func() {
+			uikit.SecondaryButton(locales.CopyDiagnostics(), copyIcon).OnClick(act(func() {
 				c.Clipboard().SetText(f.connectionDiagnostics())
 				a.done(locales.CopiedConnectionDiagnostics())
 			}))

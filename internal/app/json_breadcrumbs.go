@@ -162,7 +162,7 @@ func (a *app) jsonPathBar(crumbs *jsonBreadcrumbs, key string, view *editor.Stat
 					if last {
 						uikit.DataBody(crumb.Label).Current(ui.CurrentPage).Style(s.Shrink(1))
 					} else {
-						uikit.LinkButton(crumb.Label).OnClick(jump)
+						uikit.LinkButton(crumb.Label, formatIcon).OnClick(jump)
 					}
 					menu := func(m *ui.Menu) {
 						if len(crumb.Siblings) == 0 {
@@ -183,7 +183,8 @@ func (a *app) jsonPathBar(crumbs *jsonBreadcrumbs, key string, view *editor.Stat
 							m.Item(locales.JsonBreadcrumbMore(jsonc.BreadcrumbSiblingLimit)).Disabled(true)
 						}
 					}
-					uikit.PopoverMenuButton(uikit.LinkButton("▾").Label(locales.JsonBreadcrumbSiblingFor(crumb.Label)), menu)
+					label := locales.JsonBreadcrumbSiblingFor(crumb.Label)
+					uikit.PopoverMenuButton(uikit.RowIconButton(label, label, chevronIcon), menu)
 				}
 			})
 		})

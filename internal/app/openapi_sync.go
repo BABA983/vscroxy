@@ -312,7 +312,7 @@ func (a *app) apiSyncModal(d *apiDocument) {
 			})
 			uikit.DialogFooter().Children(func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { s.open = false }))
-				uikit.PrimaryButton(locales.Apply()).
+				uikit.PrimaryButton(locales.Apply(), checkIcon).
 					Disabled(derive(func() bool { return s.problem != "" || a.noAPISyncChange(d) }).Get).
 					OnClick(act(func() {
 						if err := a.applyOpenAPISync(d, s.plan); err != nil {

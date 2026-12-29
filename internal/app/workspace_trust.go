@@ -198,9 +198,9 @@ func (a *app) trustPromptModal() {
 				uikit.DialogTitle(locales.WorkspaceTrustPrompt())
 				uikit.Callout(uikit.CalloutWarning, locales.WorkspaceTrustPromptDetail(dir), nil)
 				uikit.DialogFooter().Children(func() {
-					uikit.SecondaryButton(locales.DontTrust()).OnClick(act(func() { a.answerTrust(false) }))
+					uikit.SecondaryButton(locales.DontTrust(), revokeIcon).OnClick(act(func() { a.answerTrust(false) }))
 					ui.Spacer()
-					uikit.PrimaryButton(locales.Trust()).OnClick(act(func() { a.answerTrust(true) }))
+					uikit.PrimaryButton(locales.Trust(), trustIcon).OnClick(act(func() { a.answerTrust(true) }))
 				})
 			})
 		})

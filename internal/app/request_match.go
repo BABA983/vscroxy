@@ -232,11 +232,11 @@ func (a *app) capturedRequestLink(f flow, d *requestDocument) bool {
 									uikit.Tip(uikit.Meta(locales.CollectionPath(cmp.Or(r.Collection, locales.Unfiled()))).Style(s.SingleLine(true)), r.Collection)
 									uikit.Tip(uikit.Mono(cmp.Or(r.Method, "GET")+" "+r.URL).Style(s.SingleLine(true)), r.URL)
 									ui.Row().Style(s.Gap(uikit.SpaceM), s.Wrap(true)).Children(func() {
-										uikit.SecondaryButton(locales.OpenRequest()).Label(locales.OpenRequestNamed(r.Name)).OnClick(act(func() {
+										uikit.SecondaryButton(locales.OpenRequest(), openIcon).Label(locales.OpenRequestNamed(r.Name)).OnClick(act(func() {
 											a.matchUI.open = false
 											a.openSaved(r.key())
 										}))
-										uikit.SecondaryButton(locales.SaveResponseAsExample()).Label(locales.SaveResponseAsExampleNamed(r.Name)).
+										uikit.SecondaryButton(locales.SaveResponseAsExample(), exampleIcon).Label(locales.SaveResponseAsExampleNamed(r.Name)).
 											Disabled(f.status == 0 || f.resError != "").OnClick(act(func() {
 											if a.saveCapturedExample(f, r.key()) {
 												a.matchUI.open = false

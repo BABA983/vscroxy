@@ -98,7 +98,7 @@ func (a *app) localImportPanel(d *importDrafts, preview *ui.Signal[*importPlan])
 	row := func(folder bool, icon *ui.SVG, title, detail, button string) {
 		ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceXL), style.Padding(uikit.SpaceXL),
 			style.Radius(uikit.RadiusCard), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Border)).Children(func() {
-			ui.Icon(icon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(uikit.P.MutedForeground))
+			uikit.FirstLineIcon(icon, uikit.IconInline, uikit.TextBody, uikit.LineBody).Style(style.TextColor(uikit.P.MutedForeground))
 			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(uikit.SpaceS)).Children(func() {
 				uikit.BodyStrong(title)
 				uikit.Hint(detail)
@@ -112,7 +112,7 @@ func (a *app) localImportPanel(d *importDrafts, preview *ui.Signal[*importPlan])
 					}
 				})
 			})
-			uikit.SecondaryButton(button).Disabled(busy.Get).Style(style.NoShrink(true)).OnClick(func() {
+			uikit.SecondaryButton(button, folderIcon).Disabled(busy.Get).Style(style.NoShrink(true)).OnClick(func() {
 				a.chooseImport(folder, func(item localImport) { locked.Set(false); password.Set(""); problem.Set(""); d.local.Set(&item) })
 			})
 		})
@@ -130,7 +130,7 @@ func (a *app) localImportPanel(d *importDrafts, preview *ui.Signal[*importPlan])
 	})
 	uikit.DialogFooter().Children(func() {
 		uikit.SecondaryButton(locales.Cancel()).OnClick(func() { d.open.Set(false) })
-		uikit.PrimaryButtonBusy(locales.Preview(), busy.Get).Disabled(func() bool { return busy.Get() || d.local.Get() == nil || needsPassword() && password.Get() == "" }).OnClick(func() {
+		uikit.PrimaryButtonBusy(locales.Preview(), busy.Get, eyeIcon).Disabled(func() bool { return busy.Get() || d.local.Get() == nil || needsPassword() && password.Get() == "" }).OnClick(func() {
 			item := d.local.Peek()
 			secret := password.Peek()
 			load(func(ctx context.Context) (*importPlan, error) {

@@ -7,6 +7,7 @@ use "resources/fonts/GeistMono-Bold.ttf"
 import "tokens/colors.elyx" as Colors
 import "tokens/sizes.elyx" as Sizes
 import "controls/button.elyx" as Button
+import "resources/icons/x.svg" as x-glyph
 import "controls/text.elyx" as Text
 
 // ActivityStrip: the last five minutes, stacked by status in 14 points,
@@ -452,9 +453,10 @@ export strip = frame {
       opacity: 0,
 
       label {
-        contents: "清除 ×",
+        contents: "清除",
         font-size: Sizes.type-sizes.meta
       }
+      glyph { contents: x-glyph }
     }
   }
 
@@ -953,9 +955,10 @@ export strip-brushed = frame {
       padding: [0px, 5px],
 
       label {
-        contents: "清除 ×",
+        contents: "清除",
         font-size: Sizes.type-sizes.meta
       }
+      glyph { contents: x-glyph }
     }
   }
 
@@ -1407,9 +1410,10 @@ export strip-focus = frame {
       opacity: 0,
 
       label {
-        contents: "清除 ×",
+        contents: "清除",
         font-size: Sizes.type-sizes.meta
       }
+      glyph { contents: x-glyph }
     }
   }
 

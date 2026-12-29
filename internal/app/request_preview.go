@@ -277,7 +277,7 @@ func (a *app) sentPreview(d *requestDocument, resolved previewRequest, safeTarge
 	if retained >= 0 {
 		label += " · " + locales.RecordedWireExchange()
 	}
-	uikit.LinkButton(label).Style(style.AlignSelf(style.Start)).OnClick(act(func() {
+	uikit.LinkButton(label, captureIcon).Style(style.AlignSelf(style.Start)).OnClick(act(func() {
 		if current, saved := a.previewWire(d); current >= 0 {
 			a.inspectCapture(a.flows[current].id)
 		} else if saved >= 0 {

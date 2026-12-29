@@ -12,6 +12,7 @@ import "resources/icons/circle-alert.svg" as circle-alert-glyph
 import "resources/icons/circle-check.svg" as circle-check-glyph
 import "resources/icons/info.svg" as info-glyph
 import "resources/icons/triangle-alert.svg" as triangle-alert-glyph
+import "resources/icons/history.svg" as history-glyph
 
 // Callout: an icon in its kind's ink and a sentence, with no face of its own.
 @variants(success, warning, danger)
@@ -23,7 +24,7 @@ export info = frame {
   children: [slot, label, action],
 
   slot = frame {
-    height: 22px,
+    height: 20px,
     layout: {stack: {align-items: .center, item-gap: 0px}},
     children: [glyph],
 
@@ -44,7 +45,7 @@ export info = frame {
     display: .none,
 
     glyph {
-      display: .none
+      contents: history-glyph
     }
 
     label {

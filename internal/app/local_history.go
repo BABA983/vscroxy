@@ -186,7 +186,7 @@ func (a *app) historyModal() {
 					uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() {
 						v.confirm = false
 					}))
-					uikit.PrimaryButton(locales.RestoreVersion()).OnClick(act(func() {
+					uikit.PrimaryButton(locales.RestoreVersion(), restoreIcon).OnClick(act(func() {
 						a.restoreHistory()
 					}))
 				})
@@ -206,7 +206,7 @@ func (a *app) historyModal() {
 				})
 				uikit.DialogFooter().Children(func() {
 					uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
-					uikit.PrimaryButton(locales.RestoreVersionEllipsis()).Disabled(observeValue(func() bool { return len(v.entries) == 0 }).Get).OnClick(act(func() {
+					uikit.PrimaryButton(locales.RestoreVersionEllipsis(), restoreIcon).Disabled(observeValue(func() bool { return len(v.entries) == 0 }).Get).OnClick(act(func() {
 						v.confirm = true
 					}))
 				})

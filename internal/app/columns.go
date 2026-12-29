@@ -351,7 +351,7 @@ func (a *app) columnModal() {
 			})
 			uikit.DialogFooter().Children(func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { a.columnOpen = false }))
-				add := uikit.PrimaryButton(locales.AddColumn2()).OnClick(act(func() {
+				add := uikit.PrimaryButton(locales.AddColumn2(), plusIcon).OnClick(act(func() {
 					if n := name(); n != "" && problem() == "" {
 						a.setCustomColumns(append(slices.Clone(a.customColumns), customColumn{Source: draft.Source, Name: n}))
 						a.columnOpen = false

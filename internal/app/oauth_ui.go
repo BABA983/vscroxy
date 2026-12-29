@@ -13,6 +13,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 // oauthState is the access token fetch in progress, if any, and the last
@@ -56,7 +57,7 @@ func (a *app) oauthFields(auth *request.Auth, collection string) {
 	})
 
 	ui.Field(locales.GrantType(), func() {
-		uikit.SelectLabels(grant, request.Grants, optionLabel).Style(style.Width(uikit.WidthWide))
+		uikit.SelectLabels(grant, request.Grants, optionLabel).Style(style.Width(style.Fill), style.MaxWidth(uikit.WidthWide))
 	})
 	ui.Show(interactive, func() {
 		ui.Field(locales.AuthorizationUrl(), func() {
@@ -137,9 +138,9 @@ func (a *app) oauthFields(auth *request.Auth, collection string) {
 		uikit.Caption(derive(func() string { text, _ := status(); return text }).Get).Selectable().Style(
 			style.Dynamic(func() style.Attr { _, color := status(); return style.TextColor(color) }),
 		)
-		ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
 			ui.Show(derive(busy), func() {
-				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { a.oauth.cancel() }))
+				uikit.SecondaryButton(locales.Cancel(), closeIcon).OnClick(act(func() { a.oauth.cancel() }))
 			})
 			disabled := derive(func() bool {
 				if _, _, err := a.oauthConfig(*auth, collection); err != nil {
@@ -148,12 +149,12 @@ func (a *app) oauthFields(auth *request.Auth, collection string) {
 				return busy()
 			}).Get
 
-			uikit.SecondaryButton(locales.ClearToken()).Disabled(disabled).OnClick(act(func() {
+			uikit.SecondaryButton(locales.ClearToken(), clearIcon).Disabled(disabled).OnClick(act(func() {
 				in, cfg, _ := a.oauthConfig(*auth, collection)
 				in.Tokens.Clear(cfg)
 				a.oauth.problem = ""
 			}))
-			uikit.SecondaryButton(locales.GetNewAccessToken()).Disabled(disabled).OnClick(act(func() {
+			uikit.SecondaryButton(locales.GetNewAccessToken(), lucide.KeyRound()).Disabled(disabled).OnClick(act(func() {
 				in, cfg, _ := a.oauthConfig(*auth, collection)
 				a.newAccessToken(in, cfg)
 			}))
@@ -223,10 +224,10 @@ func (a *app) savedOAuthTokens() {
 						ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 							uikit.Meta(derive(func() string { return tokenStatus(tok) }).Get).Style(style.Grow(1), style.SingleLine(true))
 							busy := observeValue(func() bool { return a.oauth.key == tok.Key && a.oauth.busy }).Get
-							uikit.SecondaryButton(locales.Refresh()).Disabled(busy).OnClick(act(func() {
+							uikit.SecondaryButton(locales.Refresh(), refreshIcon).Disabled(busy).OnClick(act(func() {
 								a.refreshSavedToken(tok.Key)
 							}))
-							uikit.SecondaryButton(locales.Delete()).Disabled(busy).OnClick(act(func() {
+							uikit.SecondaryButton(locales.Delete(), clearIcon).Disabled(busy).OnClick(act(func() {
 								a.deleteSavedToken(tok.Key)
 							}))
 						})

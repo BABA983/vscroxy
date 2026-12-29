@@ -327,7 +327,8 @@ func (a *app) curlImportPanel(d *importDrafts) {
 				ui.Spacer()
 				if len(requests) > 1 {
 					for i, label := range []string{locales.PasteSelectAll(), locales.ClearSelection()} {
-						uikit.SecondaryButton(label).OnClick(func() {
+						icon := []*ui.SVG{selectAllIcon, clearSelectionIcon}[i]
+						uikit.SecondaryButton(label, icon).OnClick(func() {
 							for _, s := range selected {
 								s.Set(i == 0)
 							}
@@ -344,7 +345,7 @@ func (a *app) curlImportPanel(d *importDrafts) {
 		}
 		uikit.DialogFooter().Children(func() {
 			uikit.SecondaryButton(locales.Cancel()).OnClick(func() { d.open.Set(false) })
-			uikit.PrimaryButton(locales.ImportRequest()).
+			uikit.PrimaryButton(locales.ImportRequest(), importIcon).
 				Disabled(func() bool { return strings.TrimSpace(source) == "" || err == nil && count() == 0 }).
 				OnClick(act(func() {
 					if err != nil {

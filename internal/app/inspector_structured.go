@@ -119,7 +119,7 @@ func (s *structuredInspector) view(a *app, source inspectionBody, contentType st
 					} else if !part.File {
 						uikit.Hint(locales.BinaryEncodedOrNonUtf()).Style(style.Width(style.Fill))
 					}
-					uikit.SecondaryButton(locales.SavePart()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.SavePart(), saveIcon).OnClick(act(func() {
 						a.saveMultipartPart(source, contentType, i)
 					}))
 				})

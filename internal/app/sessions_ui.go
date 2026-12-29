@@ -91,9 +91,9 @@ func (a *app) sessionsView() {
 func (a *app) sessionsEmpty() {
 	ui.Column().Style(style.Grow(1), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
 		uikit.EmptyState(locales.Sessions(), locales.OpenASessionFileOr(), func() {
-			uikit.PrimaryButton(locales.OpenSession()).OnClick(act(func() { a.openSession() }))
+			uikit.PrimaryButton(locales.OpenSession(), clockIcon).OnClick(act(func() { a.openSession() }))
 			save := a.sessionSaveAction()
-			uikit.Tip(uikit.SecondaryButton(save.label).Disabled(!save.enabled), save.hint()).
+			uikit.Tip(uikit.SecondaryButton(save.label, saveIcon).Disabled(!save.enabled), save.hint()).
 				OnClick(act(func() {
 					if a.sessionSaveAction().enabled {
 						a.saveSession()
@@ -124,7 +124,9 @@ func (a *app) sessionsComparison(item *savedSession) {
 	if item == nil || s.left == nil || len(item.data.Flows) == 0 {
 		return
 	}
-	uikit.CompactButton(locales.BackToSession()).OnClick(act(func() { s.comparing = false }))
+	ui.Row().Style(style.Padding(uikit.SpaceM)).Children(func() {
+		uikit.CompactButton(locales.BackToSession(), backIcon).OnClick(act(func() { s.comparing = false }))
+	})
 	left, right := *s.left, item.data.Flows[min(item.picked, len(item.data.Flows)-1)].flow()
 	left.id, right.id = 1, 2
 	s.comparison.compare(left, right, [2]string{s.leftLabel, item.data.Title}, &a.diffSplit, nil, nil)
@@ -132,7 +134,7 @@ func (a *app) sessionsComparison(item *savedSession) {
 
 func savedOverview(item *savedSession) {
 	ui.Row().Style(style.Align(style.Center), style.Gap(uikit.SpaceL), style.Padding(uikit.SpaceM)).Children(func() {
-		uikit.CompactButton(locales.BackToSession()).OnClick(act(func() { item.overview = false }))
+		uikit.CompactButton(locales.BackToSession(), backIcon).OnClick(act(func() { item.overview = false }))
 		uikit.BodyStrong(item.data.Title).Style(style.SingleLine(true), style.MinWidth(0), style.Grow(1))
 		uikit.Meta(locales.HistoricalReadOnlyPayloads())
 	})
@@ -189,7 +191,7 @@ func (a *app) sessionsOpen(item *savedSession) {
 		})
 		ui.Row().Style(style.NoShrink(true), style.Gap(uikit.SpaceS), style.Align(style.Center)).Children(func() {
 			uikit.Meta(locales.HistoricalReadOnlyPayloads())
-			uikit.CompactButton(locales.ExportSession()).OnClick(act(func() {
+			uikit.CompactButton(locales.ExportSession(), exportIcon).OnClick(act(func() {
 				data, err := json.Marshal(item.data)
 				if err != nil {
 					s.problem = err.Error()
@@ -198,7 +200,7 @@ func (a *app) sessionsOpen(item *savedSession) {
 				a.reviewExport(locales.ExportSession2(), brand.Name+"-session.json", data, []string{locales.HistoryShareScope(len(item.data.Flows))})
 			}))
 			confirm := ui.NewSignal(false)
-			uikit.Tip(uikit.CompactButton(locales.ReproBundle()), locales.ReproBundleTip()).
+			uikit.Tip(uikit.CompactButton(locales.ReproBundle(), exportIcon), locales.ReproBundleTip()).
 				OnClick(func() { confirm.Set(true) })
 			uikit.ConfirmDialog(confirm, func() uikit.ConfirmOptions {
 				return uikit.ConfirmOptions{
@@ -274,7 +276,7 @@ func (a *app) sessionExchanges(item *savedSession) {
 		ui.Row().Style(style.Align(style.Center)).Children(func() {
 			uikit.Meta(derive(func() string { return locales.ExchangesCount(len(item.data.Flows)) }).Get)
 			ui.Spacer()
-			uikit.CompactButton(locales.SavedSessionOverview()).OnClick(act(func() { item.overview = true }))
+			uikit.CompactButton(locales.SavedSessionOverview(), overviewIcon).OnClick(act(func() { item.overview = true }))
 		})
 		uikit.DataList(collectionValues(func() []int { return sessionExchangeRows(item) }), func(i int) int { return i }, func(i int, row ui.ListRow) {
 			a.sessionExchangeRow(item, i)
@@ -340,12 +342,12 @@ func (a *app) sessionDetail(item *savedSession) {
 			s.comparison = captureAnalysis{}
 		}
 		ui.Show(observeValue(func() bool { return s.left != nil }).Get, func() {
-			uikit.PrimaryButton(locales.CompareWithBase()).OnClick(act(func() {
+			uikit.PrimaryButton(locales.CompareWithBase(), compareIcon).OnClick(act(func() {
 				s.comparing, s.comparison = true, captureAnalysis{}
 			}))
-			uikit.SecondaryButton(locales.SetAsComparisonBase()).OnClick(act(func() { useAsLeft() }))
+			uikit.SecondaryButton(locales.SetAsComparisonBase(), pinIcon).OnClick(act(func() { useAsLeft() }))
 		}, func() {
-			uikit.PrimaryButton(locales.SetAsComparisonBase()).OnClick(act(func() { useAsLeft() }))
+			uikit.PrimaryButton(locales.SetAsComparisonBase(), pinIcon).OnClick(act(func() { useAsLeft() }))
 		})
 		uikit.MoreMenu(locales.SessionActions(), func(m *ui.Menu) {
 			label := locales.Pin()

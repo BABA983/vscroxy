@@ -30,12 +30,12 @@ func (a *app) renameModal() {
 				},
 				func(checked int) {
 					uikit.DialogFooter().Children(func() {
-						uikit.SecondaryButton(locales.Back()).OnClick(act(func() {
+						uikit.SecondaryButton(locales.Back(), backIcon).OnClick(act(func() {
 							s.preview, s.problem, s.warning = false, "", ""
 						}))
 						ui.Spacer()
 						uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { s.open = false }))
-						uikit.PrimaryButton(locales.ApplyRename()).
+						uikit.PrimaryButton(locales.ApplyRename(), checkIcon).
 							Disabled(s.warning != "" || checked == 0).
 							OnClick(act(func() { a.applyVariableRename() }))
 					})
@@ -52,7 +52,7 @@ func (a *app) renameModal() {
 				uikit.Hint(locales.VariableScopeExplanation())
 				uikit.DialogFooter().Children(func() {
 					uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { s.open = false }))
-					uikit.PrimaryButton(locales.ReviewRename()).OnClick(act(a.prepareVariableRename))
+					uikit.PrimaryButton(locales.ReviewRename(), eyeIcon).OnClick(act(a.prepareVariableRename))
 				})
 			})
 		})

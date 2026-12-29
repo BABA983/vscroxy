@@ -103,6 +103,7 @@ export save = frame {
     children: [no, back-out, yes],
 
     no = frame : Button.secondary {
+      glyph { display: .none }
 
       label {
         contents: "不保存"
@@ -112,6 +113,7 @@ export save = frame {
     back-out = frame : cancel {}
 
     yes = frame : Button.primary {
+      glyph { display: .none }
 
       label {
         contents: "保存"
@@ -220,6 +222,7 @@ export modal = frame {
     children: [no, yes],
 
     no = frame : Button.secondary {
+      glyph { display: .none }
 
       label {
         contents: "取消"

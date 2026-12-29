@@ -46,7 +46,7 @@ func TestCompareScreenshots(t *testing.T) {
 			tt.SetDark(dark)
 			tt.SetScale(2)
 			tt.Frame()
-			if err := tt.Click(locales.Compare()); err != nil {
+			if err := tt.Click(selectionLabel(locales.Compare(), 2)); err != nil {
 				t.Fatal(err)
 			}
 			waitAppSignal(t, a, func() bool { return a.compare.ready }, func() { tt.Frame() },

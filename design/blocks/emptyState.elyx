@@ -10,6 +10,8 @@ import "controls/button.elyx" as Button
 import "controls/text.elyx" as Text
 import "controls/kbd.elyx" as Kbd
 import "resources/icons/layout-list.svg" as layout-list-glyph
+import "resources/icons/globe.svg" as globe-glyph
+import "resources/icons/monitor-smartphone.svg" as devices-glyph
 import "resources/icons/send.svg" as send-glyph
 
 // EmptyState: a 16-point icon with no frame, a heading, a hint and the
@@ -49,6 +51,7 @@ export empty = frame {
     children: [primary, secondary],
 
     primary = frame : Button.primary {
+      glyph { contents: globe-glyph }
 
       label {
         contents: "打开系统代理"
@@ -56,6 +59,7 @@ export empty = frame {
     }
 
     secondary = frame : Button.secondary {
+      glyph { contents: devices-glyph }
 
       label {
         contents: "客户端设置"

@@ -216,14 +216,16 @@ func (a *app) variableTipBody(tip ui.Element, marks []variableMark, mask bool, s
 func (a *app) variableLinks(collection, name string, set variableSet, closeCard func()) {
 	h, known := set.hint(name)
 	target := variableTarget{Name: name, Collection: collection, Scope: scopeFromString(h.Scope), Defined: known}
-	link := func(label string, run func()) { uikit.LinkButton(label).OnClick(act(func() { closeCard(); run() })) }
-	ui.Row().Style(s.Gap(uikit.SpaceM)).Children(func() {
+	link := func(label string, icon *ui.SVG, run func()) {
+		uikit.LinkButton(label, icon).OnClick(act(func() { closeCard(); run() }))
+	}
+	ui.Row().Style(s.Gap(uikit.SpaceS), s.Wrap(true)).Children(func() {
 		if edit := a.scopeEditor(h.Scope, name); edit != nil {
-			link(locales.Definition(), edit)
+			link(locales.Definition(), openIcon, edit)
 		}
-		link(locales.FindAllReferences(), func() { a.openVariableReferences(target) })
+		link(locales.FindAllReferences(), searchIcon, func() { a.openVariableReferences(target) })
 		if known && !h.Dynamic && !h.Vault {
-			link(locales.VariableImpact(), func() { a.openVariableImpact(target) })
+			link(locales.VariableImpact(), upstreamIcon, func() { a.openVariableImpact(target) })
 		}
 	})
 	if !known && !strings.HasPrefix(name, "vault:") {
@@ -232,7 +234,7 @@ func (a *app) variableLinks(collection, name string, set variableSet, closeCard 
 				uikit.Meta(p.label)
 				continue
 			}
-			link(p.label, func() {
+			link(p.label, plusIcon, func() {
 				if _, exists := a.variableHint(collection, name); exists {
 					return
 				}

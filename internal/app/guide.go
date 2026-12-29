@@ -20,6 +20,7 @@ import (
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 // guideChoices bounds the apps and domains step 3 lists: the busiest first.
@@ -155,7 +156,7 @@ func (a *app) setupGuide() {
 	ui.DynamicOn(inputs.Get, func(g guideInputs) {
 		done, current := g.done, g.current
 		ui.ScrollView().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(uikit.Space3XL, uikit.SpaceXL)).Children(func() {
-			ui.Column().Style(style.Width(520), style.MaxWidth(520), style.AlignSelf(style.Center), style.Gap(uikit.SpaceL)).Label(locales.SetupGuide()).Children(func() {
+			ui.Column().Style(style.Width(style.Fill), style.MaxWidth(uikit.SettingsWidth), style.AlignSelf(style.Center), style.Gap(uikit.SpaceL)).Label(locales.SetupGuide()).Children(func() {
 				a.guideRequestCard()
 				ui.Column().Style(style.Width(style.Fill), style.BorderWidth(1), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusPanel), style.Background(uikit.P.Background)).Children(func() {
 					ui.Row().Style(style.Width(style.Fill), style.Padding(uikit.SpaceL, uikit.SpaceXL)).Children(func() {
@@ -177,7 +178,7 @@ func (a *app) setupGuide() {
 							uikit.Meta(locales.CapturedSoFar(n))
 						}
 						ui.Spacer()
-						uikit.LinkButton(locales.SkipGuide()).OnClick(act(a.closeGuide))
+						uikit.LinkButton(locales.SkipGuide(), closeIcon).OnClick(act(a.closeGuide))
 					})
 				})
 			})
@@ -191,8 +192,8 @@ func (a *app) guideRequestCard() {
 		uikit.BodyStrong(locales.SendYourFirstRequest())
 		uikit.Hint(locales.OpenPlaygroundNoSetup())
 		ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true)).Children(func() {
-			uikit.PrimaryButton(locales.NewRequest()).OnClick(act(a.openCompose))
-			uikit.SecondaryButton(locales.OpenPlayground()).OnClick(act(a.openPlayground))
+			uikit.SecondaryButton(locales.NewRequest(), plusIcon).OnClick(act(a.openCompose))
+			uikit.SecondaryButton(locales.OpenPlayground(), playgroundIcon).OnClick(act(a.openPlayground))
 		})
 	})
 }
@@ -214,16 +215,17 @@ func (a *app) guideBanner() {
 						uikit.Caption(fmt.Sprint(current + 1)).Style(style.FontWeight(style.Weight(500)))
 					})
 					uikit.BodyStrong(locales.StepTitle(current+1, steps[current].title)).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
-					a.guidePrimary(current)
-					label := locales.ShowSteps()
+					label, icon := locales.ShowSteps(), chevronIcon
 					if g.expanded {
-						label = locales.HideSteps()
+						label, icon = locales.HideSteps(), lucide.ChevronUp()
+					} else {
+						a.guidePrimary(current)
 					}
-					uikit.LinkButton(label).OnClick(func() {
+					uikit.LinkButton(label, icon).OnClick(func() {
 						a.guideExpanded = !a.guideExpanded
 						changed()
 					})
-					uikit.LinkButton(locales.SkipGuide()).OnClick(act(a.closeGuide))
+					uikit.LinkButton(locales.SkipGuide(), closeIcon).OnClick(act(a.closeGuide))
 				})
 				if g.expanded {
 					ui.Divider()
@@ -253,15 +255,15 @@ func (a *app) guidePrimary(step int) {
 		if a.srv == nil || !a.srv.Running() {
 			// The step is called Start capturing, so its main action starts
 			// capture; Diagnostics stays available beside it in the full step.
-			uikit.PrimaryButton(locales.StartCapture()).Disabled(a.srv == nil).OnClick(act(func() {
+			uikit.PrimaryButton(locales.StartCapture(), captureIcon).Disabled(a.srv == nil).OnClick(act(func() {
 				go guarded(func() { a.startCapture() })
 			}))
 			return
 		}
-		uikit.PrimaryButton(locales.CaptureOneAppOnly()).OnClick(act(a.openClientSetup))
+		uikit.PrimaryButton(locales.CaptureOneAppOnly(), clientIcon).OnClick(act(a.openClientSetup))
 	case 1:
 		s := &a.certificate
-		uikit.PrimaryButton(locales.InstallAndTrust()).Disabled(s.checking).OnClick(act(func() {
+		uikit.PrimaryButton(locales.InstallAndTrust(), trustIcon).Disabled(s.checking).OnClick(act(func() {
 			a.checkCertificate(true)
 		}))
 	}
@@ -328,8 +330,8 @@ func (a *app) guideCapture() {
 			// The step is called Start capturing, so its main action starts
 			// capture; Diagnostics stays available beside it.
 			a.guidePrimary(0)
-			uikit.SecondaryButton(locales.DiagFixProxySettings()).OnClick(act(func() { a.openSettings(1) }))
-			uikit.SecondaryButton(locales.DiagnoseCapture()).OnClick(act(func() {
+			uikit.SecondaryButton(locales.DiagFixProxySettings(), settingsIcon).OnClick(act(func() { a.openSettings(1) }))
+			uikit.SecondaryButton(locales.DiagnoseCapture(), diagnoseIcon).OnClick(act(func() {
 				a.openDiagnostics(nil, diagnoseMac)
 			}))
 		})
@@ -342,10 +344,10 @@ func (a *app) guideCapture() {
 	s := &a.systemProxy
 	ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Align(style.Center)).Children(func() {
 		a.guidePrimary(0)
-		uikit.SecondaryButtonBusy(locales.TurnOnSystemProxy(), s.applying).Disabled(s.applying || s.checking).OnClick(act(func() {
+		uikit.SecondaryButtonBusy(locales.TurnOnSystemProxy(), s.applying, upstreamIcon).Disabled(s.applying || s.checking).OnClick(act(func() {
 			a.setSystemProxy(true)
 		}))
-		uikit.LinkButton(locales.DiagnoseCapture()).OnClick(act(func() { a.openDiagnostics(nil, diagnoseMac) }))
+		uikit.SecondaryButton(locales.DiagnoseCapture(), diagnoseIcon).OnClick(act(func() { a.openDiagnostics(nil, diagnoseMac) }))
 	})
 	if s.checked || s.applying {
 		status, color := a.systemProxyStatus()
@@ -363,7 +365,7 @@ func (a *app) guideCertificate() {
 			// Until the check verifies trust, the Diagnostics page shows why
 			// and offers the same install fix.
 			if s.checked && (s.cert == nil || s.err != nil) {
-				uikit.SecondaryButton(locales.Diagnose()).OnClick(act(func() {
+				uikit.SecondaryButton(locales.Diagnose(), diagnoseIcon).OnClick(act(func() {
 					a.openDiagnostics(nil, diagnoseMac)
 				}))
 			}
@@ -371,11 +373,11 @@ func (a *app) guideCertificate() {
 		uikit.Caption(status).Style(style.TextColor(color))
 		a.guideCertificateRow(locales.Ios(), func() {
 			if runtime.GOOS == "darwin" {
-				uikit.LinkButton(locales.Simulator()).OnClick(act(func() {
+				uikit.LinkButton(locales.Simulator(), deviceIcon).OnClick(act(func() {
 					a.openClientSetupTarget(clientTargetIOS)
 				}))
 			}
-			uikit.LinkButton(locales.DeviceEllipsis()).OnClick(act(func() {
+			uikit.LinkButton(locales.DeviceEllipsis(), deviceIcon).OnClick(act(func() {
 				a.deviceUI.platform = 0
 				a.openDevices()
 			}))
@@ -383,12 +385,12 @@ func (a *app) guideCertificate() {
 		a.guideCertificateRow(locales.Android(), func() {
 			// The Android target lists every adb device, including the emulator,
 			// so one action covers both.
-			uikit.LinkButton(locales.DeviceOrEmulatorEllipsis()).OnClick(act(func() {
+			uikit.LinkButton(locales.DeviceOrEmulatorEllipsis(), deviceIcon).OnClick(act(func() {
 				a.openClientSetupTarget(clientTargetAndroid)
 			}))
 		})
 		a.guideCertificateRow(locales.Firefox(), func() {
-			uikit.LinkButton(locales.SetUpEllipsis()).OnClick(act(func() {
+			uikit.LinkButton(locales.SetUpEllipsis(), clientIcon).OnClick(act(func() {
 				a.openClientSetupTarget(clientTargetFirefox)
 			}))
 		})
@@ -401,7 +403,7 @@ func (a *app) guideCertificate() {
 				{locales.Java(), "Java"},
 			} {
 				runtime := tool.runtime
-				uikit.LinkButton(tool.label).OnClick(act(func() {
+				uikit.LinkButton(tool.label, terminalIcon).OnClick(act(func() {
 					if runtime == clientTargetJava {
 						a.openClientSetupTarget(clientTargetJava)
 					} else {

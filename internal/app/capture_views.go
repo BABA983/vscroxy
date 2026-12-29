@@ -1720,7 +1720,7 @@ func (v *captureViews) filterModal(a *app) {
 				})), v.statusDetail())
 			}
 			ui.Row().Style(style.Gap(uikit.SpaceM), style.Justify(style.End)).Children(func() {
-				uikit.SecondaryButton(locales.Clear()).OnClick(act(func() {
+				uikit.SecondaryButton(locales.Clear(), resetIcon).OnClick(act(func() {
 					v.editStatus, v.editHeader, v.editBody = "", "", ""
 					v.editTriage = captureTriage{}
 					v.editMatch = "All (AND)"
@@ -1728,13 +1728,13 @@ func (v *captureViews) filterModal(a *app) {
 					v.filterOpen = false
 				}))
 				ui.Spacer()
-				uikit.SecondaryButton(locales.SaveFilter()).Disabled(func() bool { return issue.Get() != "" }).OnClick(act(func() {
+				uikit.SecondaryButton(locales.SaveFilter(), saveIcon).Disabled(func() bool { return issue.Get() != "" }).OnClick(act(func() {
 					v.commitFilter(a)
 					v.filterOpen = false
 					v.openSaved(a)
 				}))
 				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { v.filterOpen = false }))
-				uikit.PrimaryButton(locales.Apply()).Disabled(func() bool { return issue.Get() != "" }).
+				uikit.PrimaryButton(locales.Apply(), checkIcon).Disabled(func() bool { return issue.Get() != "" }).
 					OnClick(act(func() {
 						v.commitFilter(a)
 						v.filterOpen = false
@@ -1799,14 +1799,14 @@ func (v *captureViews) savedModal(a *app) {
 				name := f.Name
 				ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 					uikit.Tip(uikit.Body(name).Style(style.Grow(1), style.SingleLine(true)), name)
-					uikit.CompactButton(locales.Apply()).Label(locales.ApplyNamed(strconv.Quote(name))).
+					uikit.CompactButton(locales.Apply(), checkIcon).Label(locales.ApplyNamed(strconv.Quote(name))).
 						OnClick(act(func() { v.applySaved(a, name) }))
-					uikit.CompactButton(locales.Rename()).Label(locales.RenameNamed(strconv.Quote(name))).
+					uikit.CompactButton(locales.Rename(), editIcon).Label(locales.RenameNamed(strconv.Quote(name))).
 						OnClick(act(func() {
 							v.renaming = name
 							v.savedName = name
 						}))
-					uikit.CompactButton(locales.Delete()).Label(locales.DeleteNamed(strconv.Quote(name))).
+					uikit.CompactButton(locales.Delete(), clearIcon).Label(locales.DeleteNamed(strconv.Quote(name))).
 						OnClick(act(func() { v.deleteSaved(a, name) }))
 				})
 			})
@@ -1828,9 +1828,9 @@ func (v *captureViews) savedModal(a *app) {
 					v.renaming = ""
 				}))
 				ui.Show(observeValue(func() bool { return v.renaming != "" }), func() {
-					uikit.SecondaryButton(locales.RenameFilter()).OnClick(act(func() { v.renameSaved(a) }))
+					uikit.SecondaryButton(locales.RenameFilter(), editIcon).OnClick(act(func() { v.renameSaved(a) }))
 				})
-				uikit.PrimaryButton(locales.SaveFilter2()).OnClick(act(func() { v.saveCurrent(a) }))
+				uikit.PrimaryButton(locales.SaveFilter2(), saveIcon).OnClick(act(func() { v.saveCurrent(a) }))
 			})
 		})
 	})
@@ -1863,7 +1863,7 @@ func (v *captureViews) renameViewModal() {
 			})
 			ui.Row().Style(style.Gap(uikit.SpaceM), style.Justify(style.End)).Children(func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { v.renamingView = -1 }))
-				uikit.PrimaryButton(locales.Rename()).OnClick(act(func() { v.nameView("") }))
+				uikit.PrimaryButton(locales.Rename(), editIcon).OnClick(act(func() { v.nameView("") }))
 			})
 		})
 	})

@@ -167,7 +167,7 @@ func (a *app) socketModal() {
 					uikit.Callout(uikit.CalloutDanger, observeField(&s.problem).Get, nil)
 				})
 				ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
-					uikit.Tip(uikit.SecondaryButton(locales.SendSavedMessages()).Disabled(derive(func() bool {
+					uikit.Tip(uikit.SecondaryButton(locales.SendSavedMessages(), sendIcon).Disabled(derive(func() bool {
 						return state() != "Connected" || len(s.saved) == 0 || s.sendingAll || s.sending
 					}).Get), locales.SavedMessagesHelp()).OnClick(act(func() {
 						s.sendingAll, s.problem = true, ""
@@ -191,7 +191,7 @@ func (a *app) socketModal() {
 							})
 						})
 					}))
-					uikit.Tip(uikit.SecondaryButton(locales.SaveSentMessages()).Disabled(derive(func() bool {
+					uikit.Tip(uikit.SecondaryButton(locales.SaveSentMessages(), saveIcon).Disabled(derive(func() bool {
 						return s.document == nil || len(s.session.sentMessages()) == 0
 					}).Get), locales.SavedMessagesHelp()).OnClick(act(func() {
 						if sent := s.session.sentMessages(); len(sent) > 0 {
@@ -203,9 +203,9 @@ func (a *app) socketModal() {
 					uikit.Meta(derive(func() string { return locales.SavedMessagesCount(len(s.saved)) }).Get)
 					ui.Spacer()
 					ui.Show(derive(active).Get, func() {
-						uikit.SecondaryButton(locales.Disconnect()).OnClick(act(func() { s.session.disconnect() }))
+						uikit.SecondaryButton(locales.Disconnect(), disconnectIcon).OnClick(act(func() { s.session.disconnect() }))
 					}, func() {
-						uikit.Tip(uikit.PrimaryButton(locales.Connect()).Disabled(derive(func() bool { return !canConnect() }).Get), locales.SocketConnectTip()).
+						uikit.Tip(uikit.PrimaryButton(locales.Connect(), connectIcon).Disabled(derive(func() bool { return !canConnect() }).Get), locales.SocketConnectTip()).
 							OnClick(act(connect))
 					})
 				})
@@ -224,7 +224,7 @@ func (a *app) socketModal() {
 									return locales.SendBinary()
 								}
 								return locales.SendText()
-							}).Get).Disabled(derive(func() bool { return state() != "Connected" || s.sending }).Get)
+							}).Get, sendIcon).Disabled(derive(func() bool { return state() != "Connected" || s.sending }).Get)
 							send.OnClick(act(func() {
 								kind, data, err := websocket.TextMessage, []byte(s.message), error(nil)
 								switch s.encoding {
@@ -268,7 +268,7 @@ func (a *app) socketModal() {
 								_, events, evicted := snapshot()
 								return messageCount(len(events), evicted)
 							}).Get), locales.Latest200Events64Kib2())
-							uikit.SecondaryButton(locales.LatestMessage()).OnClick(act(func() {
+							uikit.SecondaryButton(locales.LatestMessage(), followIcon).OnClick(act(func() {
 								if list != nil {
 									list.ScrollToEnd()
 								}
@@ -366,7 +366,7 @@ func (a *app) socketModal() {
 					})
 			})
 			uikit.DialogFooter().Children(func() {
-				uikit.SecondaryButton(locales.CopyShownPayload()).Disabled(observeValue(func() bool { return s.reader == nil || s.viewMode == 2 }).Get).OnClick(func() {
+				uikit.SecondaryButton(locales.CopyShownPayload(), copyIcon).Disabled(observeValue(func() bool { return s.reader == nil || s.viewMode == 2 }).Get).OnClick(func() {
 					if s.reader != nil {
 						ui.Current().WriteClipboard(s.reader.Buffer.String())
 					}
@@ -376,7 +376,7 @@ func (a *app) socketModal() {
 						return locales.Close()
 					}
 					return locales.DisconnectClose()
-				}).Get).OnClick(act(func() {
+				}).Get, closeIcon).OnClick(act(func() {
 					s.session.disconnect()
 					s.open = false
 				}))

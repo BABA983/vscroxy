@@ -232,7 +232,7 @@ func (a *app) exportModal() {
 					s.open = false
 				}))
 				ui.DynamicOn(derive(s.saveLabel).Get, func(label string) {
-					uikit.PrimaryButton(label).Disabled(derive(func() bool { return !s.reviewed || s.har != nil && len(s.har[s.scope].entries) == 0 }).Get).OnClick(act(func() {
+					uikit.PrimaryButton(label, exportIcon).Disabled(derive(func() bool { return !s.reviewed || s.har != nil && len(s.har[s.scope].entries) == 0 }).Get).OnClick(act(func() {
 						job := *s
 						if job.har != nil && job.scope == harChosen {
 							job.file = brand.Name + "-chosen.har"

@@ -111,7 +111,7 @@ func (g *Gallery) Close() {
 // builds, with no capture server and no settings on disk.
 func galleryApp() *app {
 	a := &app{
-		filter: "all", sidebarWidth: 220, tablePercent: 56,
+		filter: "all", sidebarWidth: leftColumn.usual, tablePercent: 56,
 		collectionOpen: make(map[string]*ui.Signal[bool]), icons: make(map[string]ui.ImageSource),
 		detailFor: -1, frames: make(map[int][]frame), workbench: desktopWorkbench{layout: "right"},
 		sort: ui.SortOrder{Column: "id"}, chosen: ui.NewSet[int](),

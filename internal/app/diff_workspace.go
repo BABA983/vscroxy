@@ -170,7 +170,7 @@ func (a *app) diffWorkspaceEmpty(flows []flow, selected bool) {
 		uikit.Body(locales.DiffEmptyStepOne())
 		uikit.Body(locales.DiffEmptyStepTwo())
 		if selected {
-			uikit.PrimaryButton(locales.AddSelectedRows()).OnClick(act(func() {
+			uikit.PrimaryButton(locales.AddSelectedRows(), plusIcon).OnClick(act(func() {
 				s.addToPool(a.selectedFlows())
 				ts := a.poolFlows()
 				if len(ts) >= 2 {
@@ -180,7 +180,7 @@ func (a *app) diffWorkspaceEmpty(flows []flow, selected bool) {
 		}
 		uikit.Hint(locales.DiffPoolCount(len(flows)))
 		if len(flows) > 0 {
-			uikit.SecondaryButton(locales.ClearPool()).OnClick(act(func() {
+			uikit.SecondaryButton(locales.ClearPool(), clearIcon).OnClick(act(func() {
 				s.pool, s.poolLeft, s.poolRight = nil, "", ""
 				s.diffTextKey = ""
 			}))
@@ -353,7 +353,7 @@ func (a *app) diffWorkspace(left, right flow) {
 				s.swapped = false
 				s.diffTextKey = ""
 			}))
-			uikit.SecondaryButton(locales.ExportUnifiedDiff()).OnClick(func() {
+			uikit.SecondaryButton(locales.ExportUnifiedDiff(), exportIcon).OnClick(func() {
 				a.exportWorkspaceDiff(left, right)
 			})
 		})

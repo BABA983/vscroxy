@@ -63,14 +63,17 @@ func poolLabel(f flow) string {
 func (a *app) diffPool(selected []flow) {
 	s := &a.analysis
 	pool := collectionValues(func() []flow { return a.poolFlows() })
-	ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center), style.Wrap(true)).Children(func() {
+	bar := ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceXS), style.Align(style.Center), style.Wrap(true))
+	size := a.workbench.layoutSize(bar.Size())
+	compact := func() bool { return size.Get().Width < uikit.Scaled(480) }
+	bar.Children(func() {
 		uikit.Meta(derive(func() string { return locales.DiffPoolCount(len(pool())) }).Get).Style(style.Grow(1))
-		uikit.SecondaryButton(locales.OpenInDiff()).OnClick(act(func() { a.openDiffTabPool() }))
-		uikit.Tip(uikit.SecondaryButton(locales.AddToDiffPool()).Disabled(derive(func() bool { return len(pool()) == diffPoolLimit }).Get), locales.DiffPoolLimit(diffPoolLimit)).
+		paneAction(compact, locales.OpenInDiff(), openIcon, a.openDiffTabPool)
+		uikit.Tip(uikit.SecondaryButton(locales.AddToDiffPool(), plusIcon).Disabled(derive(func() bool { return len(pool()) == diffPoolLimit }).Get), locales.DiffPoolLimit(diffPoolLimit)).
 			OnClick(act(func() { s.addToPool(selected) }))
-		uikit.SecondaryButton(locales.ClearPool()).OnClick(act(func() {
+		paneAction(compact, locales.ClearPool(), clearIcon, func() {
 			s.pool, s.poolLeft, s.poolRight = nil, "", ""
-		}))
+		})
 	})
 	ui.Show(derive(func() bool { return len(pool()) < 2 }), func() {
 		uikit.Hint(locales.DiffPoolNeedsTwo()).Style(style.Padding(uikit.SpaceXL))

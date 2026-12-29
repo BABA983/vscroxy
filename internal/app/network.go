@@ -433,7 +433,7 @@ func (a *app) networkModal() {
 						names = append(names, p.Name)
 					}
 					ui.Row().Style(s.Gap(uikit.SpaceM)).Children(func() {
-						uikit.SecondaryButton(locales.NewPreset()).OnClick(act(func() { n.selectPreset("") }))
+						uikit.SecondaryButton(locales.NewPreset(), plusIcon).OnClick(act(func() { n.selectPreset("") }))
 						uikit.SelectLabels(selection, names, func(name string) string {
 							if name == "" {
 								return locales.ChooseACustomPreset()
@@ -450,16 +450,16 @@ func (a *app) networkModal() {
 			ui.Show(observeField(&n.deleting), func() {
 				uikit.Meta(derive(func() string { return locales.DeleteConditionConfirm(n.editing) }).Get)
 				ui.Row().Style(s.Gap(uikit.SpaceM), s.Justify(s.End)).Children(func() {
-					uikit.SecondaryButton(locales.CancelDelete()).OnClick(act(func() { n.deleting = false }))
-					uikit.SecondaryButton(locales.ConfirmDelete()).OnClick(act(func() { a.deleteNetworkPreset(n.editing) }))
+					uikit.SecondaryButton(locales.CancelDelete(), closeIcon).OnClick(act(func() { n.deleting = false }))
+					uikit.SecondaryButton(locales.ConfirmDelete(), clearIcon).OnClick(act(func() { a.deleteNetworkPreset(n.editing) }))
 				})
 			}, func() {
 				ui.Row().Style(s.Gap(uikit.SpaceM)).Children(func() {
-					uikit.SecondaryButton(locales.CopyActiveConditions()).OnClick(act(func() { n.draft = newNetworkDraft(a.throttle) }))
-					uikit.SecondaryButton(locales.Delete()).Disabled(observeValue(func() bool { return n.editing == "" }).Get).OnClick(act(func() { n.deleting = true }))
+					uikit.SecondaryButton(locales.CopyActiveConditions(), copyIcon).OnClick(act(func() { n.draft = newNetworkDraft(a.throttle) }))
+					uikit.SecondaryButton(locales.Delete(), clearIcon).Disabled(observeValue(func() bool { return n.editing == "" }).Get).OnClick(act(func() { n.deleting = true }))
 					ui.Spacer()
 					uikit.SecondaryButton(locales.Close()).OnClick(act(func() { n.open = false }))
-					uikit.PrimaryButton(locales.SaveApply()).OnClick(act(func() {
+					uikit.PrimaryButton(locales.SaveApply(), saveIcon).OnClick(act(func() {
 						p, err := n.draft.value()
 						if err != nil {
 							a.networkProblem(locales.CouldNotSaveNetworkPreset(), err)

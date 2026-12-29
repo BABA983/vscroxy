@@ -384,7 +384,7 @@ func (a *app) footer() {
 		// breakpoint or a throttle is on everywhere.
 		a.footerTools()
 		tab := a.bottomPanel().tab
-		uikit.FooterButton(locales.Console(), locales.ToggleConsoleTip(), func() bool { return tab.Get() == bottomConsole }).
+		uikit.FooterButton(locales.Console(), locales.ToggleConsoleTip(), func() bool { return tab.Get() == bottomConsole }, terminalIcon).
 			OnClick(a.toggleConsole)
 		ui.Spacer()
 		// A Window progress task takes its place in the status bar, before
@@ -736,7 +736,9 @@ func (a *app) footerToolsNow() {
 			footerChipRow(chip)
 		}
 		if rest := chips[show:]; len(rest) > 0 {
-			b := uikit.FooterButton(footerMoreLabel(len(rest)), locales.HiddenTools(), false)
+			b := uikit.FooterButton(footerMoreLabel(len(rest)), locales.HiddenTools(), false).Style(style.Gap(uikit.SpaceXS)).Children(func() {
+				ui.Icon(chevronIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
+			})
 			uikit.PopoverMenuButton(b, func(m *ui.Menu) {
 				var items []action
 				for _, chip := range rest {
@@ -756,6 +758,7 @@ func (a *app) footerRoom() float32 {
 	padding, gap := 2*uikit.SpaceL, uikit.SpaceM
 	room := a.windowWidth - padding - 4*gap
 	room -= paneTextWidth(a.footerCountsText(), uikit.TextSmall, 400)
+	room -= uikit.IconInline + uikit.SpaceXS + paneTextWidth(locales.Console(), uikit.TextSmall, 400) + 2*uikit.Scaled(uikit.ControlPaddingXSmall)
 	// The proxy state and its pause switch at the start, the notifications
 	// at the end.
 	room -= uikit.WidthPicker + uikit.HeightRowAction + uikit.HeightControl + 2*gap
@@ -770,7 +773,7 @@ func footerChipWidth(chip footerChip) float32 {
 
 // footerMoreWidth is how wide the count of folded tools is.
 func footerMoreWidth(n int) float32 {
-	return paneTextWidth(footerMoreLabel(n), uikit.TextSmall, 400) + 2*uikit.SpaceM
+	return paneTextWidth(footerMoreLabel(n), uikit.TextSmall, 400) + 2*uikit.Scaled(uikit.ControlPaddingXSmall) + uikit.IconInline + uikit.SpaceXS
 }
 
 func footerMoreLabel(n int) string { return fmt.Sprintf("+%d", n) }

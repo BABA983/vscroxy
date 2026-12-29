@@ -11,6 +11,9 @@ import "controls/text.elyx" as Text
 import "controls/toggle.elyx" as Toggle
 import "controls/field.elyx" as Field
 import "resources/icons/case-sensitive.svg" as case-sensitive-glyph
+import "resources/icons/file-input.svg" as file-input-glyph
+import "resources/icons/folder.svg" as folder-glyph
+import "resources/icons/x.svg" as x-glyph
 import "resources/icons/regex.svg" as regex-glyph
 import "resources/icons/whole-word.svg" as whole-word-glyph
 
@@ -102,6 +105,7 @@ export input-action = frame {
   }
 
   file = frame : Button.secondary {
+    glyph { contents: file-input-glyph }
 
     label {
       contents: "文件"
@@ -109,6 +113,7 @@ export input-action = frame {
   }
 
   folder = frame : Button.secondary {
+    glyph { contents: folder-glyph }
 
     label {
       contents: "文件夹"
@@ -132,7 +137,7 @@ export text-action = frame {
   clear = frame : Button.link {
 
     glyph {
-      display: .none
+      contents: x-glyph
     }
 
     label {

@@ -120,14 +120,14 @@ func previewPanel(state *ui.Signal[*rewritePreview], run func(bool)) {
 			}
 			ui.Spacer()
 			if p.history {
-				label := locales.RewriteCurrent()
+				label, icon := locales.RewriteCurrent(), captureIcon
 				if p.running {
-					label = locales.Cancel()
+					label, icon = locales.Cancel(), closeIcon
 				}
-				uikit.LinkButton(label).OnClick(func() { run(false) })
+				uikit.LinkButton(label, icon).OnClick(func() { run(false) })
 			}
 			if !p.history || !p.running {
-				uikit.SecondaryButton(locales.RewriteHistory()).OnClick(func() { run(true) })
+				uikit.SecondaryButton(locales.RewriteHistory(), sendHistoryIcon).OnClick(func() { run(true) })
 			}
 		})
 		uikit.Meta(locales.RewriteOffline())

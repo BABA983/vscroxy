@@ -249,12 +249,12 @@ func (a *app) rightSidebarVariables() {
 				uikit.Tip(uikit.DataMeta(row.Name).Style(style.MinWidth(0), style.SingleLine(true)), row.Name)
 				if undefined {
 					uikit.Tip(uikit.Meta(locales.NotDefinedInAnyScope()).Style(style.TextColor(style.Palette.Warning), style.SingleLine(true), style.Grow(1), style.MinWidth(0)), locales.NotDefinedInAnyScope())
-					uikit.LinkButton(locales.Add()).OnClick(act(func() { a.addVariableFromSidebar(row.Name) }))
+					uikit.LinkButton(locales.Add(), plusIcon).OnClick(act(func() { a.addVariableFromSidebar(row.Name) }))
 					return
 				}
 				ui.Spacer()
 				if edit := a.scopeEditor(hint.Scope, row.Name); edit != nil {
-					uikit.LinkButton(locales.EditScope()).Label(locales.EditVariableNamed(row.Name)).OnClick(act(edit))
+					uikit.LinkButton(locales.EditScope(), editIcon).Label(locales.EditVariableNamed(row.Name)).OnClick(act(edit))
 				}
 			})
 			if undefined {
@@ -294,7 +294,7 @@ func (a *app) rightSidebarVariables() {
 				uikit.Caption(group.label).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
 				uikit.Meta(fmt.Sprint(len(group.hints))).Style(style.FontFeatures("tnum"), style.NoShrink(true))
 				if group.edit != nil {
-					uikit.LinkButton(locales.EditScope()).OnClick(act(func() { group.edit() }))
+					uikit.LinkButton(locales.EditScope(), editIcon).OnClick(act(func() { group.edit() }))
 				}
 			})
 			row.OnClick(act(func() {
@@ -539,7 +539,7 @@ func (a *app) rightSidebarCode() {
 			})
 			requestCodeEditor(s.codeView).Style(style.Grow(1), style.MinHeight(0))
 			ui.Show(func() bool { v := snippet.Get(); return v.display != v.copy }, func() {
-				uikit.SecondaryButton(locales.CodeCopyShown()).OnClick(act(func() {
+				uikit.SecondaryButton(locales.CodeCopyShown(), copyIcon).OnClick(act(func() {
 					text := snippet.Get().display
 					a.copyText(locales.CodeCopyShown(), func() (string, error) { return text, nil })
 				}))

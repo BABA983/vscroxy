@@ -210,7 +210,9 @@ func (a *app) focusBar(group *captureView) {
 				end := ui.Box().Style(style.Width(uikit.HairlineWidth), style.Height(uikit.HairlineWidth))
 				ui.Watch(func() int { return len(labels()) }, func(_, _ int) { end.ScrollIntoView(ui.ScrollIntoViewOptions{NearestContainer: true}) })
 			})
-			ui.Show(temporary, func() { uikit.CompactButton(locales.FocusIntoView()).OnClick(a.groupAction(group, a.promoteFocus)) })
+			ui.Show(temporary, func() {
+				uikit.CompactButton(locales.FocusIntoView(), filterIcon).OnClick(a.groupAction(group, a.promoteFocus))
+			})
 			uikit.RowIconButton(locales.Clear(), locales.Clear(), closeIcon).OnClick(a.groupAction(group, func() { a.trimFocus(0) }))
 		})
 	})

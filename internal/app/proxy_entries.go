@@ -203,7 +203,7 @@ func (a *app) socksSettings() {
 		})
 		settingsCardBlock("", func() ui.Element {
 			return ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
-				uikit.SecondaryButton(locales.SaveSocks5Settings()).OnClick(act(func() { a.saveSOCKS() }))
+				uikit.SecondaryButton(locales.SaveSocks5Settings(), saveIcon).OnClick(act(func() { a.saveSOCKS() }))
 				ui.DynamicOn(derive(func() bool { return a.socksEntry() != a.launchSOCKS }).Get, restartPending)
 			})
 		}, "")
@@ -423,7 +423,7 @@ func (a *app) reverseProxySettings() {
 							})
 							uikit.SettingsSwitch(enabled, locales.ReverseProxyOnPort(strconv.Itoa(r.Port)))
 							uikit.Tip(uikit.Mono(r.Target).Style(s.SingleLine(true), s.MaxWidth(280), s.TextColor(s.Palette.TextMuted)), r.Target)
-							uikit.SecondaryButton(locales.Edit()).OnClick(act(func() { a.openReverseProxy(r.ID) }))
+							uikit.SecondaryButton(locales.Edit(), editIcon).OnClick(act(func() { a.openReverseProxy(r.ID) }))
 							uikit.MoreMenu(locales.ReverseProxyActions(), func(m *ui.Menu) {
 								actionMenu(m, []action{do("proxy.reverse.remove", locales.Remove(), func() { a.removeReverseProxy(r.ID) }).in("danger")})
 							})
@@ -437,7 +437,7 @@ func (a *app) reverseProxySettings() {
 		})
 		settingsCardBlock("", func() ui.Element {
 			return ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
-				uikit.SecondaryButton(locales.AddReverseProxy()).OnClick(act(func() { a.openReverseProxy("") }))
+				uikit.SecondaryButton(locales.AddReverseProxy(), plusIcon).OnClick(act(func() { a.openReverseProxy("") }))
 				ui.Show(observeValue(func() bool { return a.reverseProblem != "" }), func() {
 					uikit.ErrorText(observeField(&a.reverseProblem).Get)
 				})

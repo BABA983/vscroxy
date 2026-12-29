@@ -231,7 +231,7 @@ func (a *app) trafficList(view *captureView, visible func() []int, picked *ui.Si
 		} else {
 			ui.Box().Style(s.Grow(1))
 		}
-		uikit.CompactButton(locales.TrafficTable()).OnClick(a.groupAction(view, func() { *p = trafficPresentation{} }))
+		uikit.CompactButton(locales.TrafficTable(), trafficIcon).OnClick(a.groupAction(view, func() { *p = trafficPresentation{} }))
 	})
 	// A Shift range can cross disclosure rows. Never send those keys to bulk actions.
 	if mode.group != trafficFlat {

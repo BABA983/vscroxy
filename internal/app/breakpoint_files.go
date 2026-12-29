@@ -29,8 +29,8 @@ func (a *app) syncBreakpointBodyFile() {
 // (raw bytes when it could not be decoded) for an outside editor.
 func (a *app) breakpointFileActions() {
 	ui.Row().Style(s.Gap(uikit.SpaceS), s.Wrap(true)).Children(func() {
-		uikit.SecondaryButton(locales.ReplaceBodyFromFile()).OnClick(act(a.chooseBreakpointBodyFile))
-		uikit.SecondaryButton(locales.SaveBodyToFile()).OnClick(act(a.saveBreakpointBodyToFile))
+		uikit.SecondaryButton(locales.ReplaceBodyFromFile(), fileInputIcon).OnClick(act(a.chooseBreakpointBodyFile))
+		uikit.SecondaryButton(locales.SaveBodyToFile(), saveIcon).OnClick(act(a.saveBreakpointBodyToFile))
 	})
 	// The choice a reader makes shows here, and goes when the text changes
 	// under it: the key is the chosen path, so the hint is remade for it.

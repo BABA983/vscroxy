@@ -460,7 +460,7 @@ func (a *app) upstreamSettingsGroup() {
 	card := uikit.SettingsCard(locales.Upstream2(), func() {
 		ui.Show(observeValue(func() bool { return a.upstreamCfg.Disabled }).Get, func() {
 			settingsCardRow(locales.UpstreamOff(), func() ui.Element {
-				return uikit.SecondaryButton(locales.EnableUpstream()).Disabled(observeField(&u.saving).Get).OnClick(act(a.enableUpstream))
+				return uikit.SecondaryButton(locales.EnableUpstream(), upstreamIcon).Disabled(observeField(&u.saving).Get).OnClick(act(a.enableUpstream))
 			}, "")
 		})
 		ui.Show(observeValue(func() bool { return a.upstreamProblem != "" }).Get, func() {
@@ -474,7 +474,7 @@ func (a *app) upstreamSettingsGroup() {
 						}
 						uikit.Callout(kind, observeField(&a.upstreamProblem).Get, nil).Style(s.Grow(1))
 						if !loading {
-							uikit.SecondaryButton(locales.Retry()).OnClick(act(a.retryUpstreamNow))
+							uikit.SecondaryButton(locales.Retry(), refreshIcon).OnClick(act(a.retryUpstreamNow))
 						}
 					})
 				})
@@ -512,7 +512,7 @@ func (a *app) upstreamSettingsGroup() {
 						ui.Divider()
 					}
 					uikit.Hint(locales.NtlmProxyHint())
-					uikit.SecondaryButton(locales.AddCredentials()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.AddCredentials(), plusIcon).OnClick(act(func() {
 						u.credentials = append(u.credentials, upstreamCredentialRow{Auth: upstream.AuthBasic})
 						u.dirty = true
 					}))
@@ -528,9 +528,9 @@ func (a *app) upstreamSettingsGroup() {
 		})
 		settingsCardBlock("", func() ui.Element {
 			return ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
-				uikit.PrimaryButtonBusy(locales.SaveUpstream(), observeField(&u.saving).Get).OnClick(act(a.saveUpstream))
+				uikit.PrimaryButtonBusy(locales.SaveUpstream(), observeField(&u.saving).Get, saveIcon).OnClick(act(a.saveUpstream))
 				ui.Show(observeField(&u.dirty).Get, func() {
-					uikit.SecondaryButton(locales.DiscardChanges()).Disabled(observeField(&u.saving).Get).OnClick(act(func() {
+					uikit.SecondaryButton(locales.DiscardChanges(), resetIcon).Disabled(observeField(&u.saving).Get).OnClick(act(func() {
 						u.loaded, u.dirty, u.problem = false, false, ""
 						u.load(a)
 					}))
@@ -579,7 +579,7 @@ func (a *app) upstreamCredentialRow(u *upstreamEditor, i int) {
 			workstation := uikit.Input(bindField(&row.Workstation)).Placeholder(locales.Workstation()).Label(locales.Workstation()).Style(s.Width(110))
 			workstation.OnChange(act(func() { u.dirty = true }))
 		})
-		uikit.SecondaryButton(locales.Remove()).OnClick(act(func() {
+		uikit.SecondaryButton(locales.Remove(), clearIcon).OnClick(act(func() {
 			u.credentials = append(u.credentials[:i], u.credentials[i+1:]...)
 			u.dirty = true
 		}))
@@ -590,12 +590,12 @@ func (a *app) upstreamCredentialRow(u *upstreamEditor, i int) {
 				switch {
 				case clear:
 					uikit.Hint(locales.SavedPasswordWillBeRemoved())
-					uikit.SecondaryButton(locales.Keep()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.Keep(), checkIcon).OnClick(act(func() {
 						row.Clear, u.dirty = false, true
 					}))
 				case row.Saved && row.Password == "":
 					uikit.Hint(locales.SavedPasswordInUse())
-					uikit.SecondaryButton(locales.Clear()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.Clear(), clearIcon).OnClick(act(func() {
 						row.Clear, u.dirty = true, true
 					}))
 				}

@@ -171,7 +171,7 @@ func timingDiagnosis(samples []timingSample, selectPhase func(string)) {
 					return locales.TrendClose()
 				}
 				return locales.TrendWhy()
-			}).OnClick(func() { open.Set(!open.Peek()) })
+			}, infoIcon).OnClick(func() { open.Set(!open.Peek()) })
 		})
 		if phase.name != "" {
 			ui.Row().Style(s.Wrap(true), s.Align(s.Center), s.Gap(uikit.SpaceS)).Children(func() {
@@ -180,7 +180,7 @@ func timingDiagnosis(samples []timingSample, selectPhase func(string)) {
 				} else {
 					uikit.Meta(locales.TimingPhase())
 				}
-				uikit.CompactButton(timingPhaseName(phase.name) + "  ↘").OnClick(func() { selectPhase(phase.name) })
+				uikit.CompactButton(timingPhaseName(phase.name), clockIcon).OnClick(func() { selectPhase(phase.name) })
 				uikit.Small(span(phase.before, phase.now))
 			})
 		}

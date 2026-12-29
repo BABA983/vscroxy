@@ -90,7 +90,7 @@ func (a *app) exportCenterModal() {
 				uikit.Hint(locales.ExportCenterHint())
 				uikit.DialogFooter().Children(func() {
 					uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
-					uikit.PrimaryButton(locales.ExportCenterReview()).Disabled(func() bool {
+					uikit.PrimaryButton(locales.ExportCenterReview(), eyeIcon).Disabled(func() bool {
 						_, review := a.exportScope(selection())
 						return review == nil
 					}).OnClick(act(func() {
@@ -138,7 +138,7 @@ func (a *app) batchExportPanel(open *ui.Signal[bool], tree *transferTree) {
 		}
 		uikit.DialogFooter().Children(func() {
 			uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
-			uikit.PrimaryButton(label).Disabled(func() bool {
+			uikit.PrimaryButton(label, exportIcon).Disabled(func() bool {
 				if tree.root.selected.Get() == 0 {
 					return true
 				}

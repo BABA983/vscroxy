@@ -50,7 +50,7 @@ func (a *app) clientSetupModal() {
 				ui.Show(observeValue(func() bool { return s.tab == 0 && s.target == clientTargetJava && s.javaConfirm }), func() {
 					uikit.Hint(locales.ReplaceOnlyThisAppS()).Style(style.Grow(1))
 					uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { s.javaConfirm = false }))
-					clientActionButton(locales.ImportCa(), running()).
+					clientActionButton(locales.ImportCa(), importIcon, running()).
 						Disabled(derive(func() bool { return a.srv == nil || !a.srv.Running() }).Get).
 						OnClick(act(func() {
 							s.javaConfirm = false
@@ -58,18 +58,18 @@ func (a *app) clientSetupModal() {
 						}))
 				})
 				ui.Show(observeValue(func() bool { return !(s.tab == 0 && s.target == clientTargetJava && s.javaConfirm) }), func() {
-					uikit.SecondaryButton(locales.PhoneTabletSetup()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.PhoneTabletSetup(), deviceIcon).OnClick(act(func() {
 						s.open = false
 						a.openDevices()
 					}))
-					uikit.SecondaryButton(locales.Diagnose()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.Diagnose(), diagnoseIcon).OnClick(act(func() {
 						s.open = false
 						a.diagnostics.target = s.url
 						a.openDiagnostics(nil, diagnoseProcess)
 					}))
 					uikit.SecondaryButton(locales.Close()).OnClick(act(func() { s.open = false }))
 					ui.Show(derive(func() bool { return a.srv == nil || !a.srv.Running() }), func() {
-						uikit.PrimaryButton(locales.StartCapture()).
+						uikit.PrimaryButton(locales.StartCapture(), captureIcon).
 							Disabled(observeValue(func() bool { return a.srv == nil }).Get).
 							OnClick(act(func() { go guarded(func() { a.startCapture() }) }))
 					})
@@ -82,13 +82,13 @@ func (a *app) clientSetupModal() {
 // clientActionButton is the one action a panel offers while capture runs. With
 // capture stopped the footer's Start capture owns the primary face, so a
 // panel action is secondary and disabled until the listener exists.
-func clientActionButton(label string, running bool) ui.Element {
+func clientActionButton(label string, icon *ui.SVG, running bool) ui.Element {
 	// A panel action hugs its label: a column would otherwise stretch it to
 	// the card's width, which reads as a second full-width field.
 	if running {
-		return uikit.PrimaryButton(label).Style(style.AlignSelf(style.Start))
+		return uikit.PrimaryButton(label, icon).Style(style.AlignSelf(style.Start))
 	}
-	return uikit.SecondaryButton(label).Style(style.AlignSelf(style.Start))
+	return uikit.SecondaryButton(label, icon).Style(style.AlignSelf(style.Start))
 }
 
 func (a *app) clientSetupBadge() {
@@ -185,7 +185,7 @@ func (a *app) clientTerminalPanel(p clientsetup.Proxy, running bool) {
 	} else {
 		uikit.Meta(locales.SslCABundleNote(p.BundlePath))
 	}
-	clientActionButton(locales.OpenTerminal(), running).Disabled(!running).OnClick(act(a.openProxiedTerminal))
+	clientActionButton(locales.OpenTerminal(), terminalIcon, running).Disabled(!running).OnClick(act(a.openProxiedTerminal))
 	uikit.Meta(locales.NodeExtraCaCertsAdds())
 }
 
@@ -205,7 +205,7 @@ func (a *app) clientContainerPanel(p clientsetup.Proxy, running bool) {
 	} else {
 		uikit.Meta(locales.ContainerCaMounted())
 	}
-	clientActionButton(locales.InterceptContainer(), running).
+	clientActionButton(locales.InterceptContainer(), captureIcon, running).
 		Disabled(derive(func() bool { return !running || strings.TrimSpace(s.container) == "" }).Get).
 		OnClick(act(a.openInterceptContainer))
 	uikit.Meta(locales.ContainerLimitations())
@@ -215,7 +215,7 @@ func (a *app) clientChromePanel(p clientsetup.Proxy, running bool) {
 	addr := cmp.Or(p.Addr, "127.0.0.1:7890")
 	uikit.Hint(locales.OpensChromeWithATemporary())
 	uikit.Code("--user-data-dir=<temporary profile>\n--proxy-server=http://" + addr).Style(style.MaxLines(2)).Selectable()
-	clientActionButton(locales.OpenChrome(), running).Disabled(!running).OnClick(act(a.openProxiedChrome))
+	clientActionButton(locales.OpenChrome(), openIcon, running).Disabled(!running).OnClick(act(a.openProxiedChrome))
 	switch runtime.GOOS {
 	case "linux":
 		uikit.Meta(locales.ChromeOnLinuxReadsNss())
@@ -223,7 +223,7 @@ func (a *app) clientChromePanel(p clientsetup.Proxy, running bool) {
 			c := ui.Current()
 			command := fmt.Sprintf(`certutil -A -d "sql:$HOME/.local/share/pki/nssdb" -n %s -t 'C,,' -i %s`, brand.Name, clientsetup.POSIXQuote(p.CAPath))
 			uikit.Code(command).Selectable()
-			uikit.SecondaryButton(locales.Copy()).OnClick(func() { c.WriteClipboard(command) })
+			uikit.SecondaryButton(locales.Copy(), copyIcon).OnClick(func() { c.WriteClipboard(command) })
 		}
 	default:
 		uikit.Meta(locales.ChromeUsesThisSystemS())
@@ -234,7 +234,7 @@ func (a *app) clientFirefoxPanel(p clientsetup.Proxy, running bool) {
 	addr := cmp.Or(p.Addr, "127.0.0.1:7890")
 	uikit.Hint(locales.OpensFirefoxWithATemporary())
 	uikit.Code("network.proxy.type=1 · HTTP/SSL " + addr + "\nsecurity.enterprise_roots.enabled=true").Style(style.MaxLines(2)).Selectable()
-	clientActionButton(locales.OpenFirefox(), running).Disabled(!running).OnClick(act(a.openProxiedFirefox))
+	clientActionButton(locales.OpenFirefox(), openIcon, running).Disabled(!running).OnClick(act(a.openProxiedFirefox))
 	if runtime.GOOS == "windows" {
 		uikit.Meta(locales.FirefoxUsesTheWindowsRoot())
 	} else {
@@ -258,7 +258,7 @@ func (a *app) clientAndroidPanel(p clientsetup.Proxy, running bool) {
 		} else {
 			uikit.Meta(locales.NoAndroidDeviceOrEmulator())
 		}
-		uikit.SecondaryButton(locales.Refresh()).OnClick(act(func() {
+		uikit.SecondaryButton(locales.Refresh(), refreshIcon).OnClick(act(func() {
 			s.androidLoaded = false
 			a.loadAndroidDevices()
 		}))
@@ -273,25 +273,25 @@ func (a *app) clientAndroidPanel(p clientsetup.Proxy, running bool) {
 	}
 	_, applied := s.androidApplied[s.androidSerial]
 	ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true)).Children(func() {
-		clientActionButton(locales.SetProxy(), running).
+		clientActionButton(locales.SetProxy(), upstreamIcon, running).
 			Disabled(observeValue(func() bool { return !running || s.androidSerial == "" || s.androidPending }).Get).
 			OnClick(act(a.applyAndroidProxy))
-		uikit.SecondaryButton(locales.UndoProxy()).
+		uikit.SecondaryButton(locales.UndoProxy(), resetIcon).
 			Disabled(observeValue(func() bool { return s.androidSerial == "" || !applied && p.Addr == "" }).Get).
 			OnClick(act(a.clearAndroidProxy))
-		uikit.SecondaryButton(locales.ForgetSavedProxy()).Disabled(!applied).OnClick(act(a.forgetAndroidProxy))
-		uikit.SecondaryButton(locales.CopyCaToDevice()).
+		uikit.SecondaryButton(locales.ForgetSavedProxy(), clearIcon).Disabled(!applied).OnClick(act(a.forgetAndroidProxy))
+		uikit.SecondaryButton(locales.CopyCaToDevice(), copyIcon).
 			Disabled(observeValue(func() bool { return !running || s.androidSerial == "" }).Get).
 			OnClick(act(a.pushAndroidCA))
-		uikit.SecondaryButton(locales.InstallSystemCa()).
+		uikit.SecondaryButton(locales.InstallSystemCa(), trustIcon).
 			Disabled(observeValue(func() bool { return !running || s.androidSerial == "" || s.androidPending }).Get).
 			OnClick(act(a.installAndroidSystemCA))
-		uikit.SecondaryButton(locales.NetworkSecurityConfig()).OnClick(act(func() { s.androidSnippet = !s.androidSnippet }))
+		uikit.SecondaryButton(locales.NetworkSecurityConfig(), settingsIcon).OnClick(act(func() { s.androidSnippet = !s.androidSnippet }))
 	})
 	uikit.Meta(locales.UsesAdbReverseSo127())
 	if s.androidSnippet {
 		ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
-			uikit.SecondaryButton(locales.CopySnippet()).OnClick(act(func() {
+			uikit.SecondaryButton(locales.CopySnippet(), copyIcon).OnClick(act(func() {
 				c.WriteClipboard(clientsetup.AndroidNetworkSecurityConfig())
 				a.done(locales.CopiedTheNetworkSecurityConfig())
 			}))
@@ -310,7 +310,7 @@ func (a *app) clientIOSPanel(p clientsetup.Proxy, running bool) {
 	}
 	uikit.Hint(locales.AddsThePublicCaTo())
 	uikit.Code("xcrun simctl keychain booted add-root-cert " + cmp.Or(p.CAPath, "<CA>")).Style(style.MaxLines(2)).Selectable()
-	clientActionButton(locales.InstallCaInBootedSimulator(), running).Disabled(!running).OnClick(act(a.installSimulatorCA))
+	clientActionButton(locales.InstallCaInBootedSimulator(), trustIcon, running).Disabled(!running).OnClick(act(a.installSimulatorCA))
 }
 
 func (a *app) clientJavaPanel(p clientsetup.Proxy, running bool) {
@@ -346,11 +346,11 @@ func (a *app) clientJavaPanel(p clientsetup.Proxy, running bool) {
 	uikit.Tip(uikit.Meta(locales.Truststore(keystore)).Style(style.Font(uikit.FontMono), style.MaxLines(2)).Selectable(), keystore)
 	uikit.Code(command).Style(style.MaxLines(8)).Selectable()
 	ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true)).Children(func() {
-		uikit.SecondaryButton(locales.CopyCommands()).OnClick(act(func() {
+		uikit.SecondaryButton(locales.CopyCommands(), copyIcon).OnClick(act(func() {
 			c.WriteClipboard(command)
 			a.done(locales.CopiedKeytoolCommands())
 		}))
-		clientActionButton(locales.ImportText(), running).Disabled(!running).OnClick(act(func() {
+		clientActionButton(locales.ImportText(), importIcon, running).Disabled(!running).OnClick(act(func() {
 			s.javaConfirm = true
 		}))
 	})
@@ -370,7 +370,7 @@ func (a *app) clientElectronPanel(p clientsetup.Proxy, running bool) {
 	uikit.FormRow(locales.App(), "", "", func() {
 		ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			uikit.Input(bindField(&s.electronPath)).Placeholder(locales.ElectronAppExample()).Style(style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(uikit.WidthField)).Label(locales.ElectronApp())
-			uikit.SecondaryButton(locales.ChooseApp()).OnClick(act(func() {
+			uikit.SecondaryButton(locales.ChooseApp(), folderIcon).OnClick(act(func() {
 				if a.win == nil {
 					return
 				}
@@ -395,7 +395,7 @@ func (a *app) clientElectronPanel(p clientsetup.Proxy, running bool) {
 	})
 	addr := cmp.Or(p.Addr, "127.0.0.1:7890")
 	uikit.Code("--proxy-server=http://" + addr).Style(style.MaxLines(1)).Selectable()
-	clientActionButton(locales.LaunchWithProxy(), running).
+	clientActionButton(locales.LaunchWithProxy(), openIcon, running).
 		Disabled(derive(func() bool { return !running || strings.TrimSpace(s.electronPath) == "" }).Get).
 		OnClick(act(a.launchElectronApp))
 	uikit.Meta(locales.NeverDisablesCertificateVerificationCertificate())
@@ -429,7 +429,7 @@ func (a *app) clientSetupExamples() {
 					uikit.Body(locales.ProxyListener(cmp.Or(addr, locales.NotRunning())))
 					uikit.Meta(locales.TheExampleTrustsOnlyThe())
 					example := clientExample(key.runtime, addr, p.CAPath, key.url)
-					clientActionButton(locales.CopyClientExample(), running).Disabled(addr == "" || p.CAPath == "").OnClick(act(func() {
+					clientActionButton(locales.CopyClientExample(), copyIcon, running).Disabled(addr == "" || p.CAPath == "").OnClick(act(func() {
 						c.WriteClipboard(example)
 						a.done(locales.CopiedClientSetup(key.runtime))
 					}))

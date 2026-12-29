@@ -170,13 +170,13 @@ func (a *app) breakTemplates() {
 						a.saveBreakTemplate(name)
 					}
 				}))
-				save := uikit.CompactButton(locales.Save()).OnClick(act(func() {
+				save := uikit.CompactButton(locales.Save(), saveIcon).OnClick(act(func() {
 					if name := strings.TrimSpace(a.bpName); name != "" {
 						a.saveBreakTemplate(name)
 					}
 				}))
 				save.Disabled(derive(func() bool { return strings.TrimSpace(a.bpName) == "" || a.breakpointError() != "" }).Get)
-				uikit.CompactButton(locales.Cancel()).OnClick(act(func() { a.bpSaving = false }))
+				uikit.CompactButton(locales.Cancel(), closeIcon).OnClick(act(func() { a.bpSaving = false }))
 				return
 			}
 			// A menu appears with the first template of the phase.
@@ -204,7 +204,7 @@ func (a *app) breakTemplates() {
 						},
 					).Style(s.Height(uikit.HeightRow)).Label(locales.BreakpointTemplate()), locales.FillThisWithSaved(phase))
 				}
-				save := uikit.CompactButton(locales.SaveAsTemplate()).Disabled(derive(func() bool { return a.breakpointError() != "" }).Get).
+				save := uikit.CompactButton(locales.SaveAsTemplate(), saveIcon).Disabled(derive(func() bool { return a.breakpointError() != "" }).Get).
 					OnClick(act(func() { a.bpSaving, a.bpName = true, a.bpTemplate }))
 				uikit.Tip(save, locales.KeepThisAsEdited(phase))
 			})

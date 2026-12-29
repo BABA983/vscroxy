@@ -102,6 +102,7 @@ export editor = frame {
     }
 
     save = frame : Button.secondary {
+      glyph { contents: save-glyph }
 
       label {
         contents: "保存"
@@ -648,6 +649,7 @@ export editor-stacked = frame {
     }
 
     save = frame : Button.secondary {
+      glyph { contents: save-glyph }
 
       label {
         contents: "保存"

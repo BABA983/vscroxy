@@ -969,7 +969,7 @@ func (a *app) cookieUndoRow() {
 		uikit.TextActionRow(uikit.SpaceS, func() ui.Element {
 			return uikit.Caption(derive(func() string { return locales.DeletedCookiesForDomain(pending.domain) }).Get)
 		}, func() {
-			uikit.LinkButton(locales.Undo()).OnClick(act(a.undoCookieDomain))
+			uikit.LinkButton(locales.Undo(), resetIcon).OnClick(act(a.undoCookieDomain))
 		}).Style(style.Padding(uikit.SpaceS, uikit.SpaceL), style.Radius(uikit.RadiusInner), style.Background(uikit.P.Window), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Border))
 	})
 }
@@ -1030,7 +1030,7 @@ func (a *app) cookiesModal() {
 							// cookie below it would replace what is being typed.
 							ui.Show(observeValue(func() bool { return !m.editing }), func() {
 								uikit.EmptyState(locales.NoCookiesYet(), locales.NoCookiesYetHint(), func() {
-									uikit.PrimaryButton(locales.AddCookie()).OnClick(act(func() {
+									uikit.PrimaryButton(locales.AddCookie(), plusIcon).OnClick(act(func() {
 										a.startCookieAdd(a.cookieDialogHost())
 									}))
 								})
@@ -1068,7 +1068,7 @@ func (a *app) cookiesModal() {
 			})
 			uikit.DialogFooter().Children(func() {
 				ui.Row().Style(style.NoShrink(true)).Disabled(derive(func() bool { return len(a.requestCookies().snapshot()) == 0 }).Get).Children(func() {
-					uikit.SecondaryButton(locales.ClearAllCookies()).OnClick(act(func() {
+					uikit.SecondaryButton(locales.ClearAllCookies(), clearIcon).OnClick(act(func() {
 						m.confirm = true
 					}))
 				})
@@ -1149,12 +1149,12 @@ func (a *app) cookieEditForm() {
 			uikit.Hint(locales.CookieLineHint())
 			ui.Row().Style(style.Width(style.Fill), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 				ui.Show(observeValue(func() bool { return m.editKey != "" }), func() {
-					uikit.SecondaryButton(locales.Delete()).OnClick(act(a.deleteEditedCookie))
+					uikit.SecondaryButton(locales.Delete(), clearIcon).OnClick(act(a.deleteEditedCookie))
 				})
 				ui.Spacer()
-				uikit.SecondaryButton(locales.Cancel()).OnClick(act(a.cancelCookieEdit))
+				uikit.SecondaryButton(locales.Cancel(), closeIcon).OnClick(act(a.cancelCookieEdit))
 				ui.Row().Style(style.NoShrink(true)).Disabled(derive(func() bool { return strings.TrimSpace(m.draft) == "" }).Get).Children(func() {
-					uikit.PrimaryButton(locales.Save()).OnClick(act(a.saveCookieDraft))
+					uikit.PrimaryButton(locales.Save(), saveIcon).OnClick(act(a.saveCookieDraft))
 				})
 			})
 		})

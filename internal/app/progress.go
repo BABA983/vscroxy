@@ -377,7 +377,7 @@ func (a *app) progressStatus() {
 				}).Get).Style(s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.SingleLine(true))
 			})
 			ui.Show(derive(func() bool { return a.progressSnapshot(progressWindow).cancellable }), func() {
-				uikit.FooterButton(locales.Cancel(), locales.Cancel(), false).OnClick(act(func() {
+				uikit.RowIconButton(locales.Cancel(), locales.Cancel(), closeIcon).OnClick(act(func() {
 					a.cancelProgress(a.progressSnapshot(progressWindow).id)
 				}))
 			})

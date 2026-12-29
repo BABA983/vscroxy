@@ -208,7 +208,7 @@ func (a *app) settingsSearchField(query *ui.Signal[string]) {
 		}
 	})
 	ui.Show(func() bool { return query.Get() != "" }, func() {
-		uikit.SecondaryButton(locales.Clear()).KeepFocus().OnClick(act(func() { a.settingsQuery = "" }))
+		uikit.SecondaryButton(locales.Clear(), closeIcon).KeepFocus().OnClick(act(func() { a.settingsQuery = "" }))
 	})
 }
 

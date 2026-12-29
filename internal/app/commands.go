@@ -10,6 +10,7 @@ import (
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 // Request commands share the same preconditions in the toolbar, menus and
@@ -433,6 +434,47 @@ func (x *commandContext) action(id string) action {
 	return globalCommands().byID[id].resolve(x)
 }
 
+// buttonIcon covers both named commands and the protocol sources. Menus opt
+// into a column of icons separately with withIcon, one whole menu at a time.
+func (x action) buttonIcon() *ui.SVG {
+	switch x.id {
+	case "request.save":
+		return saveIcon
+	case "view.focus-inspector":
+		if x.label == locales.BackToList() {
+			return backIcon
+		}
+		return lucide.Maximize2()
+	case "request.mcp-refresh":
+		return refreshIcon
+	case "request.mcp-fill-args":
+		return formatIcon
+	case "request.mcp-call":
+		return toolsIcon
+	case "request.mcp-read":
+		return lucide.BookOpen()
+	case "request.mcp-prompt":
+		return noteIcon
+	case "request.mcp-cancel", "request.grpc-cancel-discovery":
+		return closeIcon
+	case "request.grpc-import":
+		return importIcon
+	case "request.grpc-reflect":
+		return searchIcon
+	case "request.grpc-finish":
+		return checkIcon
+	case "request.grpc-send-message", "request.mqtt-publish", "request.socketio-emit", "request.socketio-emit-saved":
+		return sendIcon
+	case "request.socketio-ack":
+		return lucide.Reply()
+	case "request.mqtt-subscribe":
+		return lucide.BellPlus()
+	case "request.mqtt-unsubscribe":
+		return lucide.BellOff()
+	}
+	return x.icon
+}
+
 func registerGlobalCommands() *commandRegistry {
 	r := newCommandRegistry()
 	// The inspected capture's row actions precede the app-wide ones.
@@ -853,7 +895,7 @@ func registerGlobalCommands() *commandRegistry {
 	r.add("view.layout-reset", locales.ResetDesktopLayout, func(x *commandContext) {
 		a, w := x.a, &x.a.workbench
 		w.layout, w.sidebarHidden, w.focused, w.sidePercent = "right", false, false, 64
-		a.sidebarWidth, a.tablePercent = 220, 44
+		a.sidebarWidth, a.tablePercent = leftColumn.usual, 44
 		a.rightSidebar.width = 280
 		a.restorePanelLayout(settings{})
 		for _, seam := range a.bottom.seams {

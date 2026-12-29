@@ -534,7 +534,7 @@ func (a *app) compareModal() {
 						if raw {
 							label, tip = locales.CompareRaw(), locales.CompareRawTip()
 						}
-						uikit.Tip(uikit.SecondaryButton(label), tip).OnClick(act(func() { s.raw = !s.raw }))
+						uikit.Tip(uikit.SecondaryButton(label, formatIcon), tip).OnClick(act(func() { s.raw = !s.raw }))
 					})
 					swapSidesButton().OnClick(act(func() { s.swapped = !s.swapped }))
 					diffLayoutSwitch(&s.diff)

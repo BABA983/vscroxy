@@ -171,11 +171,6 @@ func stateRow(state string, sample func()) {
 	})
 }
 
-// link is the kit's LinkButton, which paints its own label.
-func link(label string) ui.Element {
-	return uikit.LinkButton(label)
-}
-
 // addLink is the LinkButton with the same plus a table's add row uses.
 func addLink(label string) ui.Element {
 	return uikit.LinkButton(label, lucide.Plus())
@@ -222,33 +217,40 @@ func (k *components) textPlate() {
 
 func (k *components) buttonPlate() {
 	stateRow("Rest", func() {
-		uikit.PrimaryButton("Send")
-		uikit.SecondaryButton("Copy as cURL")
-		uikit.CompactButton("Copy")
+		uikit.PrimaryButton("Send", lucide.Send())
+		uikit.SecondaryButton("Copy as cURL", lucide.Copy())
+		uikit.CompactButton("Copy", lucide.Copy())
 		addLink("Add property")
 	})
 	// The plate draws the pointer faces itself, so they are visible before the
 	// pointer arrives; the export still puts the pointer on Hover.
-	stateRow("Hover", func() { labelled(uikit.PrimaryButtonState("Send", uikit.ButtonHover), hoverButtons) })
-	stateRow("Pressed", func() { uikit.PrimaryButtonState("Send", uikit.ButtonPressed) })
-	stateRow("Focus", func() { labelled(uikit.PrimaryButton("Send"), focusButtons) })
+	stateRow("Hover", func() { labelled(uikit.PrimaryButtonState("Send", uikit.ButtonHover, lucide.Send()), hoverButtons) })
+	stateRow("Pressed", func() { uikit.PrimaryButtonState("Send", uikit.ButtonPressed, lucide.Send()) })
+	stateRow("Focus", func() { labelled(uikit.PrimaryButton("Send", lucide.Send()), focusButtons) })
+	stateRow("Busy", func() { uikit.PrimaryButtonBusy("Send", true, lucide.Send()) })
 	stateRow("Link", func() {
 		addLink("Add property")
-		link("Reset to the saved value")
+		uikit.LinkButton("Reset to the saved value", lucide.RotateCcw())
 	})
 	stateRow("Disabled", func() {
-		uikit.PrimaryButton("Send").Disabled(true)
-		uikit.SecondaryButton("Copy as cURL").Disabled(true)
-		uikit.CompactButton("Copy").Disabled(true)
+		uikit.PrimaryButton("Send", lucide.Send()).Disabled(true)
+		uikit.SecondaryButton("Copy as cURL", lucide.Copy()).Disabled(true)
+		uikit.CompactButton("Copy", lucide.Copy()).Disabled(true)
 		addLink("Add property").Disabled(true)
 	})
-	caption("Three heights: 28 for forms, toolbars, the one primary action and the outlined secondary button, 22 for inline actions, chips and the footer. A secondary button is clear until a 7% ink hover; focus needs the keyboard (Tab). No loading state: the kit has none, so a screen disables the button and shows progress beside it.")
+	caption("Use an icon with a label or an icon alone. Only answers in a dialog footer use text alone. A busy button keeps its width while the spinner replaces both the icon and the label.")
 }
 
 func (k *components) quietPlate() {
+	breakpoints := func(label string, on bool) ui.Element {
+		return uikit.ToolbarButton(label, "Pause matching requests", on).Children(func() {
+			ui.Icon(lucide.OctagonPause()).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
+			ui.Text(label)
+		})
+	}
 	stateRow("Rest", func() {
-		uikit.ToolbarButton("Breakpoints", "Pause matching requests", false).Children(func() { ui.Text("Breakpoints") })
-		uikit.FooterButton("Clear", "Clear the capture", false)
+		breakpoints("Breakpoints", false)
+		uikit.FooterButton("Clear", "Clear the capture", false, lucide.Trash())
 		uikit.IconButton("Settings", "Settings", lucide.Settings())
 		uikit.ChipButton("Commands", "Search every action").Children(func() {
 			ui.Icon(lucide.Search()).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.TextMuted))
@@ -260,21 +262,17 @@ func (k *components) quietPlate() {
 	})
 	tipRoom()
 	stateRow("Hover", func() {
-		labelled(uikit.ToolbarButton("Breakpoints", "Pause matching requests", false).Children(func() {
-			ui.Text("Breakpoints")
-		}), hoverQuiet)
+		labelled(breakpoints("Breakpoints", false), hoverQuiet)
 	})
 	stateRow("Pressed", func() {
-		uikit.ToolbarButton("Breakpoints", "Pause matching requests", false).Children(func() { ui.Text("Breakpoints") })
+		breakpoints("Breakpoints", false)
 	})
 	stateRow("Focus", func() {
-		labelled(uikit.ToolbarButton("Breakpoints", "Pause matching requests", false).Children(func() {
-			ui.Text("Breakpoints")
-		}), focusQuiet)
+		labelled(breakpoints("Breakpoints", false), focusQuiet)
 	})
 	stateRow("On", func() {
-		uikit.ToolbarButton("Breakpoints on", "Pause matching requests", true).Children(func() { ui.Text("Breakpoints on") })
-		uikit.FooterButton("Auto-follow", "Follow the newest request", true)
+		breakpoints("Breakpoints on", true)
+		uikit.FooterButton("Auto-follow", "Follow the newest request", true, lucide.ArrowDown())
 		uikit.SidebarButton("Show all domains", "", lucide.ChevronRight(), false)
 	})
 	stateRow("Selected", func() {
@@ -283,10 +281,10 @@ func (k *components) quietPlate() {
 		})
 	})
 	stateRow("Disabled", func() {
-		ui.Row().Disabled(true).Style(style.Gap(uikit.SpaceM)).Children(func() {
-			uikit.ToolbarButton("Breakpoints", "Unavailable", false).Children(func() { ui.Text("Breakpoints") })
+		ui.Row().Disabled(true).Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
+			breakpoints("Breakpoints", false)
 			uikit.IconButton("Settings", "Unavailable", lucide.Settings())
-			uikit.CompactButton("Copy")
+			uikit.CompactButton("Copy", lucide.Copy())
 		})
 	})
 	caption("A row button has no face at rest or under the pointer, as a macOS list row: it only shows the press.")
@@ -299,13 +297,13 @@ func (k *components) actionRowsPlate() {
 				uikit.InputActionRow(path, func(in *ui.TextInputElement) {
 					in.Placeholder("Response path").Label(name + " path").Style(style.Font(uikit.FontMono))
 				}, func() {
-					uikit.SecondaryButton("File").OnClick(func() { path.Set("response.json") })
-					uikit.SecondaryButton("Folder").OnClick(func() { path.Set("/projects/storefront/fixtures/responses/catalog/") })
+					uikit.SecondaryButton("File", lucide.FileInput()).OnClick(func() { path.Set("response.json") })
+					uikit.SecondaryButton("Folder", lucide.Folder()).OnClick(func() { path.Set("/projects/storefront/fixtures/responses/catalog/") })
 				})
 				uikit.TextActionRow(uikit.SpaceS, func() ui.Element {
 					return uikit.BodyStrong(path)
 				}, func() {
-					uikit.LinkButton("Clear").Disabled(func() bool { return path.Get() == "" }).OnClick(func() { path.Set("") })
+					uikit.LinkButton("Clear", lucide.X()).Disabled(func() bool { return path.Get() == "" }).OnClick(func() { path.Set("") })
 				})
 			})
 		})
@@ -439,7 +437,7 @@ func (k *components) menuPlate() {
 	})
 	tipRoom()
 	stateRow("Tooltip", func() {
-		labelled(uikit.Tip(uikit.SecondaryButton("Hover for a tip"), "Copy as cURL · Ctrl+C").Style(style.Width(180)), hoverMenus)
+		labelled(uikit.Tip(uikit.SecondaryButton("Hover for a tip", lucide.Copy()), "Copy as cURL · Ctrl+C").Style(style.Width(180)), hoverMenus)
 	})
 	caption("A menu is an 8-point canvas panel on the three-layer shadow-popover; its rows are 28 points with 4-point corners and a 7% ink highlight. The shortcut is a Kbd, not plain muted text. A tooltip waits for the pointer.")
 }
@@ -499,13 +497,13 @@ func (k *components) kbdPlate() {
 func (k *components) tooltipPlate() {
 	tipRoom()
 	stateRow("Text", func() {
-		uikit.Tip(uikit.SecondaryButton("Hover for a tip"), "Captured traffic appears here once the proxy is on.").Style(style.Width(uikit.WidthWide))
+		uikit.Tip(uikit.SecondaryButton("Hover for a tip", lucide.Info()), "Captured traffic appears here once the proxy is on.").Style(style.Width(uikit.WidthWide))
 	})
 	stateRow("Shortcut", func() {
-		labelled(uikit.TipKeys(uikit.SecondaryButton("Hide sidebar"), "Hide sidebar", "⌘", "B"), hoverTooltip)
+		labelled(uikit.TipKeys(uikit.SecondaryButton("Hide sidebar", lucide.PanelLeftClose()), "Hide sidebar", "⌘", "B"), hoverTooltip)
 	})
 	stateRow("Long URL", func() {
-		uikit.Tip(uikit.SecondaryButton("Hover a long URL"), "https://api.example.com/v1/projects?include=members&page=2&per_page=50").Style(style.Width(uikit.WidthWide))
+		uikit.Tip(uikit.SecondaryButton("Hover a long URL", lucide.Globe()), "https://api.example.com/v1/projects?include=members&page=2&per_page=50").Style(style.Width(uikit.WidthWide))
 	})
 	caption("A tip is a square canvas panel on the three-layer shadow-popover, 4×2 of padding: 12-point text at the normal ink, up to 450 wide, with a shortcut as muted text (⌘B). It waits 120ms and does not wait again when the pointer moves to its neighbour.")
 }
@@ -742,8 +740,8 @@ func (k *components) emptyPlate() {
 		ui.Column().Style(style.Width(520), style.Height(240), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Radius(uikit.RadiusPanel)).Children(func() {
 			uikit.EmptyState("No requests yet", "Enable the system proxy to start capturing.", func() {
 				ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
-					uikit.PrimaryButton("Enable system proxy")
-					uikit.SecondaryButton("Client setup")
+					uikit.PrimaryButton("Enable system proxy", lucide.Globe())
+					uikit.SecondaryButton("Client setup", lucide.MonitorSmartphone())
 				})
 			})
 		})
@@ -769,7 +767,7 @@ func (k *components) panelPlate() {
 		})
 	})
 	stateRow("Modal", func() {
-		labelled(uikit.SecondaryButton("Open dialog"), hoverPanels).OnClick(func() { k.open.Set(true) })
+		labelled(uikit.SecondaryButton("Open dialog", lucide.ArrowUpRight()), hoverPanels).OnClick(func() { k.open.Set(true) })
 		uikit.Modal(k.open, "Delete 3 requests?", func() {
 			uikit.DialogColumn(uikit.DialogSmall).Children(func() {
 				uikit.DialogTitle("Delete 3 requests?")
@@ -781,7 +779,7 @@ func (k *components) panelPlate() {
 		})
 	})
 	stateRow("Focus", func() {
-		labelled(uikit.SecondaryButton("Open dialog"), focusPanels)
+		labelled(uikit.SecondaryButton("Open dialog", lucide.ArrowUpRight()), focusPanels)
 	})
 	caption("Modal adds the 35% scrim, the focus trap and Escape; the column, title and footer are the kit's. The dialog is 16-point cornered on the dialog shadow.")
 }
@@ -792,7 +790,7 @@ func (k *components) dialogPlate() {
 	// dialog already open.
 	open := ui.NewSignal(false)
 	stateRow("Confirm", func() {
-		labelled(uikit.SecondaryButton("Open dialog"), "Open dialog").OnClick(func() { open.Set(true) })
+		labelled(uikit.SecondaryButton("Open dialog", lucide.ArrowUpRight()), "Open dialog").OnClick(func() { open.Set(true) })
 		uikit.ConfirmDialog(open, func() uikit.ConfirmOptions {
 			return uikit.ConfirmOptions{
 				Title:     "Save changes to Draft A?",
@@ -925,10 +923,10 @@ func (k *components) toastPlate() {
 		c.AddToast(ui.Toast{Title: "The proxy stopped", Description: "Port 7890 is in use.", Type: "error", Timeout: -1})
 	}
 	stateRow("Add", func() {
-		labelled(uikit.SecondaryButton("Show a toast"), hoverToasts).OnClick(func() {
+		labelled(uikit.SecondaryButton("Show a toast", lucide.Bell()), hoverToasts).OnClick(func() {
 			c.AddToast(ui.Toast{Title: "Saved to the collection", Type: "success"})
 		})
-		labelled(uikit.SecondaryButton("Show an error"), focusToasts).OnClick(func() {
+		labelled(uikit.SecondaryButton("Show an error", lucide.CircleAlert()), focusToasts).OnClick(func() {
 			c.AddToast(ui.Toast{Title: "The request failed", Description: "dial tcp: connection refused", Type: "error"})
 		})
 	})
@@ -1046,7 +1044,7 @@ func (k *components) feedbackPlate() {
 			uikit.Callout(uikit.CalloutSuccess, "The certificate is trusted by this system.", nil)
 			uikit.Callout(uikit.CalloutWarning, "The export contains 3 unredacted headers.", nil)
 			uikit.Callout(uikit.CalloutDanger, "The proxy could not bind 127.0.0.1:7890.", func() {
-				uikit.LinkButton("Try again")
+				uikit.LinkButton("Try again", lucide.RotateCcw())
 			})
 		})
 	})
@@ -1056,7 +1054,7 @@ func (k *components) feedbackPlate() {
 		uikit.Badge("5xx", uikit.P.Danger)
 	})
 	stateRow("Busy", func() {
-		uikit.PrimaryButton("Save")
-		uikit.PrimaryButtonBusy("Save", true)
+		uikit.PrimaryButton("Save", lucide.Save())
+		uikit.PrimaryButtonBusy("Save", true, lucide.Save())
 	})
 }

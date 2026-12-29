@@ -63,7 +63,7 @@ func (a *app) envQuickLookButton() {
 					ui.Box().Style(style.Height(uikit.HairlineWidth), style.Margin(uikit.SpaceM, 0, uikit.SpaceM, 0), style.Background(uikit.P.Border))
 					a.envQuickLookGlobals()
 					if a.page == pageRequest && a.requestDocument != nil {
-						uikit.LinkButton(locales.VariablesInRequest()).OnClick(act(func() {
+						uikit.LinkButton(locales.VariablesInRequest(), formatIcon).OnClick(act(func() {
 							s.open = false
 							a.showRightSidebarVariables()
 						}))
@@ -85,7 +85,7 @@ func (a *app) envQuickLookActive() {
 	header.Children(func() {
 		uikit.Label(locales.ActiveEnvironment()).Style(style.SingleLine(true))
 		ui.Spacer()
-		uikit.LinkButton(locales.Edit()).OnClick(act(func() {
+		uikit.LinkButton(locales.Edit(), editIcon).OnClick(act(func() {
 			s.open = false
 			a.openVars()
 		}))
@@ -109,7 +109,7 @@ func (a *app) envQuickLookActive() {
 					})()
 				})
 			} else {
-				uikit.SecondaryButton(locales.ManageEnvironments2()).OnClick(act(func() {
+				uikit.SecondaryButton(locales.ManageEnvironments2(), settingsIcon).OnClick(act(func() {
 					s.open = false
 					a.openVars()
 				}))
@@ -130,7 +130,7 @@ func (a *app) envQuickLookGlobals() {
 	header.Children(func() {
 		uikit.Label(locales.Globals()).Style(style.SingleLine(true))
 		ui.Spacer()
-		uikit.LinkButton(locales.Edit()).OnClick(act(func() {
+		uikit.LinkButton(locales.Edit(), editIcon).OnClick(act(func() {
 			s.open = false
 			a.editGlobals()
 			a.varsOpen = true
