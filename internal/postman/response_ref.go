@@ -16,7 +16,7 @@ import (
 // responseRefMarker is written into generated Postman pre-request scripts so
 // an import can report that the script is still a script, not a native
 // response reference.
-const responseRefMarker = "vscroxy response reference:"
+const responseRefMarker = brand.Name + " response reference:"
 
 type exportedResponseRef struct {
 	name     string

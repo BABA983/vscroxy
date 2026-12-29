@@ -32,7 +32,7 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-const configFormat = "vscroxy-config"
+const configFormat = brand.ConfigFormat
 
 // configBundle is an exported configuration. A Map Local rule's file is in
 // Mocks, and its Target is "mocks/" and the name it has there.

@@ -4,7 +4,7 @@
 // RENAME CHECKLIST. A rename must touch:
 //   - the constants in this package;
 //   - mygo.json's identifier (BundleID): changing it orphans every existing
-//     keychain item, so it needs a vault migration after release;
+//     keychain item;
 //   - third_party/go-mitmproxy/cert's CA constants, which this package mirrors
 //     because that patched dependency is a separate Go module; its proxy header
 //     names if HeaderPrefix changes;
@@ -16,19 +16,10 @@
 //     skills/vscroxy/SKILL.md;
 //   - the update repository and issue URL below.
 //
-// Frozen, never renamed: the vault, configuration, library, reproduction, MCP-consent
-// and list-heading format identifiers ("vscroxy-vault", "vscroxy-config", "vscroxy-library",
-// "vscroxy-repro", "vscroxy-mcp-consents", "# vscroxy format N"), the Postman
-// response-reference and token-link markers, the session "_vscroxyTiming"
-// field, and the pm.vscroxy.* script API. They identify data and scripts that
-// outlive a rename; changing them would need a migration, so they stay put.
-//
-// Existing files keep working after a rename because DataDirName and the CA
-// constants only locate or open them, and BundleID only names the keychain
-// service. Changing any of them needs a migration: ~/.vscroxy (or .vscroxy in
-// a project) for data, the CA files for the installed certificate, and the
-// keychain service for the vault key. An existing CA is loaded from disk
-// whatever the constants say; changing its name or subject does not revoke it.
+// Every identifier the app writes into files, scripts and exports follows Name,
+// so data written under an old name does not open under a new one: before the
+// first public release that is accepted. After it, renaming any of these,
+// DataDirName, the CA files or BundleID needs a migration.
 package brand
 
 const (
@@ -80,6 +71,22 @@ const (
 	// LogName and CrashLogName are the files under <data>/logs.
 	LogName      = Name + ".log"
 	CrashLogName = Name + "-crash.log"
+
+	// These identify the app's own files: the sealed vault, the configuration
+	// export, the request library backup, the reproduction bundle and the
+	// approved MCP programs.
+	VaultFormat      = Name + "-vault"
+	ConfigFormat     = Name + "-config"
+	LibraryFormat    = Name + "-library"
+	ReproFormat      = Name + "-repro"
+	MCPConsentFormat = Name + "-mcp-consents"
+	// ListHeading opens a line-list file, before its format version.
+	ListHeading = "# " + Name + " format "
+
+	// ErrorPrefix opens the body of a response the proxy makes for a failure,
+	// and BlockedBody is the body of a blocked request's response.
+	ErrorPrefix = Name + ": "
+	BlockedBody = "blocked by " + Name + "\n"
 
 	// HeaderPrefix is the app's private proxy and replay header prefix.
 	HeaderPrefix = "X-" + TitleName + "-"

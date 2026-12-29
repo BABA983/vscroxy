@@ -1480,7 +1480,7 @@ func snapshotStates(t *testing.T) []snapshot {
 			a.settingsPath = filepath.Join(t.TempDir(), "settings.json")
 			a.reverses = []reverseProxySetting{{ID: "one", Port: 9000, Target: "https://api.example.com/v1", Enabled: true}}
 			a.openReverseProxy("")
-			a.reverseDraft.port, a.reverseDraft.target = "9000", "http://127.0.0.1:8080"
+			a.reverseDraft.port, a.reverseDraft.target = "9000", "http://localhost:8080"
 			a.saveReverseProxy()
 		}, want: "Port 9000 is already used by another reverse proxy"},
 		{name: "dialog-settings-proxy-entries", setup: func(a *app) {

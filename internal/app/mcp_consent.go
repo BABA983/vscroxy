@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/internal/uikit"
@@ -52,7 +53,7 @@ type mcpConsentFile struct {
 }
 
 const (
-	mcpConsentFormat  = "vscroxy-mcp-consents"
+	mcpConsentFormat  = brand.MCPConsentFormat
 	mcpConsentVersion = 1
 	mcpConsentLimit   = 4096
 	mcpConsentKeySize = 32

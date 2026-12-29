@@ -553,7 +553,7 @@ func writeGatewayStatus(res http.ResponseWriter, f *Flow, status int, err error)
 		}
 	}
 	res.WriteHeader(status)
-	fmt.Fprintf(res, "vscroxy: %v\n", err)
+	fmt.Fprintf(res, "%s%v\n", ErrorPrefix, err)
 }
 
 // send clientHello to server, server handshake

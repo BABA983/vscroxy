@@ -87,6 +87,9 @@ const HeaderStrictHTTP = "X-Vscroxy-Strict-HTTP"
 // transport error; capture removes it before publishing the flow.
 const HeaderProxyError = "X-Vscroxy-Proxy-Error"
 
+// ErrorPrefix opens the body of a response the proxy makes for a failure.
+const ErrorPrefix = "vscroxy: "
+
 // UpstreamProxy is one place a request can go, in preference order. A nil URL
 // is a direct connection. Reason is a user-facing explanation that is recorded
 // in the connection log and never contains credentials.

@@ -36,6 +36,7 @@ import (
 	"golang.org/x/net/http/httpguts"
 
 	"github.com/baba983/vscroxy/internal/applog"
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/certs"
 	"github.com/baba983/vscroxy/internal/datadir"
 	"github.com/baba983/vscroxy/internal/dnsmap"
@@ -672,7 +673,7 @@ func New(addr, caRootPath string) (*Server, error) {
 	s.proxy = p
 	s.defaultCA = p.GetCA()
 	s.setCAPool(s.defaultCA.GetRootCA())
-	if dir, err := os.MkdirTemp("", "vscroxy-bodies-"); err == nil {
+	if dir, err := os.MkdirTemp("", brand.Name+"-bodies-"); err == nil {
 		s.bodyDir = dir
 	}
 	if resolver, err := dnsmap.Start(net.DefaultResolver); err == nil {
@@ -2133,7 +2134,7 @@ func (p TransferPolicy) validate() error {
 // certificate would look like the origin answered 502 and Checks and scripts
 // would run against it.
 func proxyResponseError(host string, resp *http.Response, body []byte) error {
-	reason := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(string(body)), "vscroxy:"))
+	reason := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(string(body)), strings.TrimSpace(brand.ErrorPrefix)))
 	certificate := false
 	if rest, ok := strings.CutPrefix(reason, "TLS upstream failed for "); ok {
 		if _, detail, found := strings.Cut(rest, ": "); found {
@@ -2451,7 +2452,7 @@ func (a *addon) Responseheaders(f *proxy.Flow) {
 			if token := a.server.proxyErrorToken(); token != "" {
 				f.Response.Header.Set(proxy.HeaderProxyError, token)
 			}
-			f.Response.Body = []byte("vscroxy: " + err.Error())
+			f.Response.Body = []byte(brand.ErrorPrefix + err.Error())
 			f.Response.Trailer = nil
 		}
 	}
@@ -2843,7 +2844,7 @@ func (s *Server) applyRules(f *proxy.Flow) *proxy.Response {
 				return &proxy.Response{
 					StatusCode: http.StatusBadGateway,
 					Header:     http.Header{"Content-Type": {"text/plain; charset=utf-8"}},
-					Body:       []byte("vscroxy: " + errDropped.Error() + "\n"),
+					Body:       []byte(brand.ErrorPrefix + errDropped.Error() + "\n"),
 				}
 			case BlockRefuseHide:
 				hideFlow(f)
@@ -2852,7 +2853,7 @@ func (s *Server) applyRules(f *proxy.Flow) *proxy.Response {
 			return &proxy.Response{
 				StatusCode: http.StatusForbidden,
 				Header:     http.Header{"Content-Type": {"text/plain; charset=utf-8"}},
-				Body:       []byte("blocked by vscroxy\n"),
+				Body:       []byte(brand.BlockedBody),
 			}
 		case RuleMapLocal:
 			recordAction(f, "Map Local · "+r.Match+" → "+file)
@@ -3088,7 +3089,7 @@ func (s *Server) applyWebSocketRules(f *proxy.Flow) {
 		s.answerWebSocket(f, &proxy.Response{
 			StatusCode: http.StatusBadGateway,
 			Header:     http.Header{"Content-Type": {"text/plain; charset=utf-8"}},
-			Body:       []byte("vscroxy: " + errDropped.Error() + "\n"),
+			Body:       []byte(brand.ErrorPrefix + errDropped.Error() + "\n"),
 		})
 	case BlockRefuseHide:
 		hideFlow(f)
@@ -3098,7 +3099,7 @@ func (s *Server) applyWebSocketRules(f *proxy.Flow) {
 		s.answerWebSocket(f, &proxy.Response{
 			StatusCode: http.StatusForbidden,
 			Header:     http.Header{"Content-Type": {"text/plain; charset=utf-8"}},
-			Body:       []byte("blocked by vscroxy\n"),
+			Body:       []byte(brand.BlockedBody),
 		})
 	}
 }
@@ -3624,7 +3625,7 @@ func (s *Server) publishError(f *proxy.Flow, err error) {
 		f.Response = &proxy.Response{
 			StatusCode: http.StatusBadGateway,
 			Header:     http.Header{"Content-Type": {"text/plain; charset=utf-8"}},
-			Body:       []byte("vscroxy: " + err.Error() + "\n"),
+			Body:       []byte(brand.ErrorPrefix + err.Error() + "\n"),
 		}
 	}
 	s.publishFlow(f, kind, nil, 0)

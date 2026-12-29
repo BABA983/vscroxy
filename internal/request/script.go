@@ -19,6 +19,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/vault"
 	"github.com/dop251/goja"
@@ -335,7 +336,7 @@ type scriptRun struct {
 	vault   func(name, host string) (string, error)
 	secrets map[string]*string
 	jar     http.CookieJar
-	// mark is pm.vscroxy.mark, nil where a run cannot mark a capture row.
+	// mark is mark in the app's own pm namespace, nil where a run cannot mark a capture row.
 	mark func(color string, strike bool)
 	// call is pm.execution.runRequest, nil where the run cannot call requests.
 	// calls counts the calls this send's scripts made.
@@ -927,6 +928,7 @@ func (run *scriptRun) host(ctx context.Context, vm *goja.Runtime, clock *budget,
 	set("clearTimeout", func(id goja.Value) { timers.clear(id) })
 	set("clearInterval", func(id goja.Value) { timers.clear(id) })
 	set("clearImmediate", func(id goja.Value) { timers.clear(id) })
+	set("appName", brand.Name)
 	if run.mark != nil {
 		set("mark", func(color string, strike bool) error {
 			if color != "" && !slices.Contains(capture.MarkColorNames, color) {

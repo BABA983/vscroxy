@@ -18,6 +18,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/store"
@@ -51,7 +52,7 @@ type harEntry struct {
 	Timings         harTimings  `json:"timings"`
 	// HAR's sequential fields cannot represent overlapping dial attempts or
 	// duplex traffic. Retain the exact observed timeline as a private extension.
-	Timing *capture.Timing `json:"_vscroxyTiming,omitzero"`
+	Timing *capture.Timing `json:"_captureTiming,omitzero"`
 }
 
 type harRequest struct {
@@ -127,7 +128,7 @@ func harFromFlowsContext(ctx context.Context, flows []flow) (harFile, error) {
 	}
 	return harFile{Log: harLog{
 		Version: "1.2",
-		Creator: harCreator{Name: "vscroxy", Version: version.Number},
+		Creator: harCreator{Name: brand.Name, Version: version.Number},
 		Entries: entries,
 	}}, nil
 }
@@ -761,7 +762,7 @@ func (a *app) reviewHAR(scope harScope) *progressRun {
 		location:    progressNotification,
 		cancellable: true,
 		finish: func() (string, error) {
-			a.exportUI = exportReview{open: true, title: locales.ExportHar2(), file: "vscroxy.har",
+			a.exportUI = exportReview{open: true, title: locales.ExportHar2(), file: brand.Name + ".har",
 				options: safeExportOptions(), har: &ranges, scope: scope}
 			return locales.ExportHar2(), nil
 		},

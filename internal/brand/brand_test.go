@@ -51,6 +51,7 @@ func TestThirdPartyCA(t *testing.T) {
 		{"proxy TLS cipher suites header", mitmproxy.HeaderTLSCipherSuites, brand.HeaderPrefix + "TLS-Cipher-Suites"},
 		{"proxy strict HTTP header", mitmproxy.HeaderStrictHTTP, brand.HeaderPrefix + "Strict-HTTP"},
 		{"proxy error header", mitmproxy.HeaderProxyError, brand.HeaderPrefix + "Proxy-Error"},
+		{"proxy error prefix", mitmproxy.ErrorPrefix, brand.ErrorPrefix},
 	}
 	for _, check := range checks {
 		if check.got != check.want {

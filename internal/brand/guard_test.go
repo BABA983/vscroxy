@@ -11,8 +11,8 @@ import (
 	"testing"
 )
 
-// allowance marks a literal that must keep the old name for a reason. A
-// prefix also covers generated strings that begin with a frozen marker.
+// allowance marks a literal that cannot use a brand constant, and why. A
+// prefix also covers longer strings that begin with it.
 type allowance struct {
 	prefix string
 	reason string
@@ -22,43 +22,6 @@ type allowance struct {
 // internal/brand. Everything else must use a brand constant, so a rename does
 // not leave a stale literal behind.
 var allowedNameUses = map[string][]allowance{
-	"internal/vault/vault.go": {
-		{"vscroxy-vault", "frozen vault format ID and AAD; changing it makes existing vaults unreadable"},
-	},
-	"internal/app/config_bundle.go": {
-		{"vscroxy-config", "frozen configuration export format ID"},
-	},
-	"internal/app/library_transfer.go": {
-		{"vscroxy-library", "frozen request library backup format ID"},
-	},
-	"internal/repro/repro.go": {
-		{"vscroxy-repro", "frozen reproduction bundle format ID"},
-	},
-	"internal/app/mcp_consent.go": {
-		{"vscroxy-mcp-consents", "frozen MCP consent format ID"},
-	},
-	"internal/store/formats.go": {
-		{"{\"format\":\"vscroxy-mcp-consents\"", "frozen MCP consent migration fixture"},
-	},
-	"internal/store/version.go": {
-		{"# vscroxy format ", "frozen line-list format header"},
-	},
-	"internal/postman/response_ref.go": {
-		{"vscroxy response reference:", "frozen Postman response-reference marker"},
-	},
-	"internal/app/token_links_apply.go": {
-		{"// vscroxy token link:", "frozen token-link marker written into user collections"},
-	},
-	"internal/app/session.go": {
-		{"json:\"_vscroxyTiming", "frozen session field, owned by another thread"},
-		{"vscroxy.har", "default HAR export name, owned by another thread"},
-		{"vscroxy", "HAR creator name, owned by another thread"},
-	},
-	"internal/capture/capture.go": {
-		{"vscroxy-bodies-", "temporary body directory prefix, owned by another thread"},
-		{"vscroxy:", "proxy error body prefix, owned by another thread"},
-		{"blocked by vscroxy", "blocked response text, owned by another thread"},
-	},
 	"third_party/go-mitmproxy/cert/self_sign_ca.go": {
 		{"vscroxy-ca.pem", "patched dependency's CA key file; mirrored by TestThirdPartyCA"},
 		{"vscroxy-ca-cert.pem", "patched dependency's CA PEM file; mirrored by TestThirdPartyCA"},
@@ -75,12 +38,7 @@ var allowedNameUses = map[string][]allowance{
 	},
 	"third_party/go-mitmproxy/proxy/proxy.go": {
 		{"X-Vscroxy-", "patched dependency's private proxy headers; mirrored by TestThirdPartyCA"},
-	},
-	"third_party/go-mitmproxy/proxy/attacker.go": {
-		{"vscroxy:", "patched dependency's proxy error body"},
-	},
-	"third_party/go-mitmproxy/proxy/entry.go": {
-		{"vscroxy:", "patched dependency's SOCKS error body"},
+		{"vscroxy: ", "patched dependency's proxy error body; mirrored by TestThirdPartyCA"},
 	},
 	"skills/skills.go": {
 		{"vscroxy/SKILL.md", "go:embed path cannot be an expression"},
@@ -103,7 +61,7 @@ var skipFiles = map[string]bool{
 // TestNoStrayBrandLiterals is the rename guard: a non-test Go file outside the
 // brand package (and the gallery fixtures, locale catalogs and module path)
 // may not gain a new vscroxy/baba983 string literal. Add a justified allowance
-// only for a value that must stay frozen.
+// only where a constant cannot be used.
 func TestNoStrayBrandLiterals(t *testing.T) {
 	root, err := filepath.Abs(repoRoot)
 	if err != nil {
@@ -161,7 +119,7 @@ func TestNoStrayBrandLiterals(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(failures) > 0 {
-		t.Fatalf("new vscroxy name literals; use internal/brand instead (or add a justified frozen allowance):\n%s", strings.Join(failures, "\n"))
+		t.Fatalf("new vscroxy name literals; use internal/brand instead (or add a justified allowance):\n%s", strings.Join(failures, "\n"))
 	}
 }
 

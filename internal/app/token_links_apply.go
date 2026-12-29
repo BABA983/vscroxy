@@ -10,6 +10,7 @@ import (
 	"strings"
 	"uuid"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
 )
@@ -272,6 +273,9 @@ func linkBearerRequest(r savedRequest, vars map[string]string, captured, ref str
 	return r, nil
 }
 
+// tokenLinkMarker opens each script a token link writes into a collection.
+const tokenLinkMarker = "// " + brand.Name + " token link:"
+
 func tokenLinkScripts(path []string, environment, variable string) (pre, post, consumer string) {
 	key, _ := json.Marshal(variable)
 	env, _ := json.Marshal(environment)
@@ -279,8 +283,8 @@ func tokenLinkScripts(path []string, environment, variable string) (pre, post, c
 	guard := fmt.Sprintf(`if (pm.environment.name !== %s || !pm.environment.has(%s)) {
   throw new Error("Select the token link environment with its local Current slot");
 }`, env, key)
-	pre = fmt.Sprintf("// vscroxy token link: clear before login, including network/script failures.\n(function () {\n%s\npm.environment.set(%s, \"\");\n})();", guard, key)
-	post = fmt.Sprintf(`// vscroxy token link: guarded extraction; no captured credential is embedded.
+	pre = fmt.Sprintf(tokenLinkMarker+" clear before login, including network/script failures.\n(function () {\n%s\npm.environment.set(%s, \"\");\n})();", guard, key)
+	post = fmt.Sprintf(tokenLinkMarker+` guarded extraction; no captured credential is embedded.
 (function () {
 %s
 pm.environment.set(%s, "");
@@ -298,7 +302,7 @@ if (typeof value !== "string" || value.length < 16 || value.length > 8192 || !/^
 }
 pm.environment.set(%s, value);
 })();`, guard, key, segments, key)
-	consumer = fmt.Sprintf(`// vscroxy token link: require login first; reject shadowed or empty tokens.
+	consumer = fmt.Sprintf(tokenLinkMarker+` require login first; reject shadowed or empty tokens.
 (function () {
 %s
 var value = pm.environment.get(%s);

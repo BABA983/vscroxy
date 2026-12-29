@@ -399,7 +399,7 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 		t.Helper()
 		// The reader polls its worker on the window's timer; a Tester
 		// advances that timer, then draws the frame the answer changed.
-		for range 100 {
+		for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(time.Millisecond) {
 			if tt.HasText(text) {
 				return
 			}

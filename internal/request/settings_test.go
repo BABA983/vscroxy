@@ -37,6 +37,11 @@ import (
 // useful positive control for an IP-addressed TLS send. Tests that need an
 // untrusted certificate generate their own.
 func TestMain(m *testing.M) {
+	// The stdio MCP tests run this binary as their server and may kill it, so
+	// it must not write the roots file, which it does not need.
+	if os.Getenv("VSCROXY_MCP_STDIO_HELPER") != "" {
+		os.Exit(m.Run())
+	}
 	var trusted *httptest.Server
 	var roots *os.File
 	leakcheck.RunWith(m, func() {

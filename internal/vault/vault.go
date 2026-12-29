@@ -12,6 +12,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+
+	"github.com/baba983/vscroxy/internal/brand"
 )
 
 // KeySize is the length of a vault key: AES-256.
@@ -47,10 +49,10 @@ type sealed struct {
 	Ciphertext []byte `json:"ciphertext"`
 }
 
-const format = "vscroxy-vault"
+const format = brand.VaultFormat
 
 // additional binds the ciphertext to this format and version.
-var additional = []byte("vscroxy-vault/1")
+var additional = []byte(format + "/1")
 
 // Seal encrypts the secrets with key.
 func Seal(key []byte, secrets Secrets) ([]byte, error) {

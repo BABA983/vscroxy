@@ -277,7 +277,7 @@ func (e *entry) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 		if req.Method == "CONNECT" {
 			res.Header().Set("Content-Type", "text/plain; charset=utf-8")
 			res.WriteHeader(http.StatusBadRequest)
-			io.WriteString(res, "vscroxy: a SOCKS connection is pinned to its target\n")
+			io.WriteString(res, ErrorPrefix+"a SOCKS connection is pinned to its target\n")
 			return
 		}
 		req.URL.Scheme = "http"

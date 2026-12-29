@@ -13,7 +13,7 @@ import (
 
 // Format and Version identify a bundle.
 const (
-	Format  = "vscroxy-repro"
+	Format  = brand.ReproFormat
 	Version = 1
 )
 

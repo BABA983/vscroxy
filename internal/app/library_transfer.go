@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/imports"
 	"github.com/baba983/vscroxy/internal/postman"
 	"github.com/baba983/vscroxy/internal/request"
@@ -20,7 +21,7 @@ import (
 	"github.com/baba983/vscroxy/locales"
 )
 
-const backupFormat = "vscroxy-library"
+const backupFormat = brand.LibraryFormat
 
 // Keep the on-disk schema separate from the import readers' local values.
 type libraryBackup struct {

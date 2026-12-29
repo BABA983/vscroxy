@@ -2413,7 +2413,10 @@ runs a unary method through the same execution path as an HTTP request, so
 the response message is the response body, and `grpc-status`/`grpc-message`
 appear as response headers (`Grpc-Status`, `Grpc-Message`) with final trailers
 under `Grpc-Trailer-*`, so a Check can assert `Grpc-Status: 0` or `Grpc-Status: 7`.
-Streaming methods (server, client and bidirectional) keep an interactive client:
+A streaming method (server, client or bidirectional) whose request has scripts
+or Checks runs the same way: **Send** replays its saved messages, finishes
+sending and waits for the server to end the stream. Without them, **Send** opens
+an interactive stream:
 the first message is sent immediately; **Send message** sends the current editor
 contents again, and **Finish sending** half-closes the send side without
 cancelling received replies. Bidirectional replies appear before finishing.
@@ -2441,7 +2444,7 @@ gRPC code, message and structured error details, including trailers-only errors.
 
 Metadata and JSON support the existing variables and host-restricted Vault.
 Auth supports inherited/explicit None, Basic, Bearer and header API keys.
-A unary call runs pre-request scripts, the call, Checks and post-response
+A unary or scripted streaming call runs pre-request scripts, the call, Checks and post-response
 scripts, in that order, like HTTP; token bindings still apply only to HTTP.
 The Runner and `vscroxy-cli run` execute unary and streaming gRPC documents and
 report the same Checks. **Save as example** keeps a unary response with the
@@ -4338,7 +4341,7 @@ DNS/TCP/TLS. Downstream delivery and estimated throttle delay are not separately
 measured. SSE and other streaming snapshots stop at capture publication; they
 are not a final whole-stream duration.
 
-Session exports and HAR's private **`_vscroxyTiming`** extension preserve exact
+Session exports and HAR's private **`_captureTiming`** extension preserve exact
 nanosecond offsets, overlap and state. HAR's standard wait/receive fields keep
 the available aggregate split; standard HAR fields alone do not reconstruct a
 request-local trace. Captures without a trace show **Aggregate timing only**

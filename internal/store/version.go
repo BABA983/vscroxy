@@ -151,7 +151,7 @@ func (f *Format) Upgraded(data []byte) bool {
 }
 
 // ListFormat is a line-oriented text file whose first line is
-// "# vscroxy format N". Lines starting with # are comments.
+// brand.ListHeading and N. Lines starting with # are comments.
 type ListFormat struct {
 	Name    string
 	Current int
@@ -182,7 +182,7 @@ func (f *ListFormat) Write(data []byte) ([]byte, error) {
 	version, found := listVersion(data)
 	switch {
 	case !found:
-		header := "# vscroxy format " + strconv.Itoa(f.current()) + "\n"
+		header := brand.ListHeading + strconv.Itoa(f.current()) + "\n"
 		return append([]byte(header), data...), nil
 	case version != f.current():
 		return nil, fmt.Errorf("%s: writing version %d, this app writes %d", f.Name, version, f.current())
@@ -258,10 +258,10 @@ func wrapRoot(data []byte, member string, version int) []byte {
 	return slices.Concat([]byte(`{"version":`+strconv.Itoa(version)+`,"`+member+`":`), data, []byte("}"))
 }
 
-// listVersion reads the "# vscroxy format N" header of a text file.
+// listVersion reads the brand.ListHeading version header of a text file.
 func listVersion(data []byte) (version int, found bool) {
 	line, _, _ := strings.Cut(string(data), "\n")
-	rest, ok := strings.CutPrefix(strings.TrimSuffix(line, "\r"), "# vscroxy format ")
+	rest, ok := strings.CutPrefix(strings.TrimSuffix(line, "\r"), brand.ListHeading)
 	if !ok {
 		return 0, false
 	}
