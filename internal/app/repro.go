@@ -54,10 +54,11 @@ func buildReproBundle(file sessionFile) ([]byte, error) {
 	var flows []repro.Flow
 	var requests []request.Request
 	for _, f := range file.Flows {
+		redactedURL := redactReproURL(f.URL)
 		reqHeaders := redactReproHeaders(f.ReqHeaders)
 		reqBody := redactReproBody(f.ReqBody)
 		flows = append(flows, repro.Flow{
-			ID: f.ID, Method: f.Method, URL: redactReproURL(f.URL),
+			ID: f.ID, Method: f.Method, URL: redactedURL,
 			RequestHeaders: reqHeaders, RequestBody: reqBody,
 			ResponseStatus: f.Status, ResponseHeaders: redactReproHeaders(f.ResHeaders),
 			ResponseBody: redactReproBody(f.ResBody),
@@ -72,8 +73,8 @@ func buildReproBundle(file sessionFile) ([]byte, error) {
 			body = ""
 		}
 		requests = append(requests, request.Request{
-			ID: fmt.Sprintf("repro-%d", f.ID), Name: f.Method + " " + cmp.Or(f.Path, requestPath(f.URL)),
-			Collection: collectionName, Method: f.Method, URL: redactReproURL(f.URL),
+			ID: fmt.Sprintf("repro-%d", f.ID), Name: f.Method + " " + requestPath(redactedURL),
+			Collection: collectionName, Method: f.Method, URL: redactedURL,
 			Headers: reqHeaders, Body: body,
 			Description: locales.ReproCollectionDescription(),
 		})
@@ -100,16 +101,22 @@ func buildReproBundle(file sessionFile) ([]byte, error) {
 // names, so the bundle shows what the request carried.
 func redactReproHeaders(block string) string {
 	header := request.ParseHeaderBlock(block)
-	for name := range header {
+	for name, values := range header {
 		if request.IsSensitiveHeader(name) {
 			header[name] = []string{"••••"}
+		} else if exportURLHeader(name) {
+			for i, value := range values {
+				values[i] = redactReproURL(value)
+			}
 		}
 	}
 	return request.HeaderBlock(header)
 }
 
-// redactReproURL hides credential query values and URL userinfo passwords.
-func redactReproURL(raw string) string { return request.RedactURL(raw) }
+// Redirect fragments can carry OAuth tokens even when the query is empty.
+func redactReproURL(raw string) string {
+	return request.RedactURL(redactExportURL(raw, exportOptions{Auth: true}))
+}
 
 // redactReproBody redacts credential-named JSON fields and form values.
 func redactReproBody(body string) string {

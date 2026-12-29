@@ -386,8 +386,8 @@ func TestHARReviewFreezesHTTPRangesAndRechecksConsent(t *testing.T) {
 		{id: 4, method: "GET", url: "http://example.test/orders", status: 503},
 		{id: 5, kind: "tunnel"},
 		{id: 6, method: "GET", url: "http://example.test/products?page=3", status: 200, resBody: "sample body",
-			reqHeader:  http.Header{"Authorization": {"sample-auth"}, "X-Trace": {"sample-trace"}},
-			respHeader: http.Header{"Set-Cookie": {"sample-cookie"}}},
+			reqHeader:  http.Header{"Authorization": {"sample-auth"}, "X-Trace": {"sample-trace"}, "X-Amz-Signature": {"sample-signature"}},
+			respHeader: http.Header{"Set-Cookie": {"sample-cookie"}, "Location": {"//user:sample-pass@example.test/next?token=sample-token"}}},
 		{id: 7, method: "GET", url: "http://example.test/cart", status: 404},
 	}
 	a.visible = []int{0, 1, 3}
@@ -467,7 +467,12 @@ func TestHARReviewFreezesHTTPRangesAndRechecksConsent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if bytes.Contains(data, []byte("sample-auth")) || bytes.Contains(data, []byte("sample-cookie")) || !bytes.Contains(data, []byte("sample-trace")) {
+	for _, secret := range []string{"sample-auth", "sample-cookie", "sample-pass", "sample-token", "sample-signature"} {
+		if bytes.Contains(data, []byte(secret)) {
+			t.Errorf("custom HAR leaked %s", secret)
+		}
+	}
+	if !bytes.Contains(data, []byte("sample-trace")) || !bytes.Contains(data, []byte("//example.test/next?token=REDACTED")) {
 		t.Fatal("keeping ordinary HAR headers must still hide credentials")
 	}
 	click(locales.Cancel())

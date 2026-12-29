@@ -167,6 +167,13 @@ func (a *app) exportConfig() (b configBundle, notes []string) {
 	s.SystemProxyOn = false
 	s.TrayAnimation = nil
 	s.TrustedLinkHosts, s.URLHistory, s.FilterHistory, s.CustomMethods = nil, nil, nil, nil
+	// Both the restart snapshot and split panes remember live traffic searches,
+	// which can include pasted URLs, credentials and fragments of bodies.
+	s.LastSession = lastSessionState{}
+	for i := range s.CaptureGroups {
+		g := &s.CaptureGroups[i]
+		g.Query, g.Header, g.Body, g.Triage = "", "", "", captureTriage{}
+	}
 	s.TrustedProjects, s.UntrustedProjects = nil, nil
 	s.LogLevel = ""
 	s.DisableUpdateCheck, s.LastRunVersion = false, ""

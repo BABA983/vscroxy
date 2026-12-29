@@ -13,11 +13,11 @@ import (
 
 func TestBuildReproBundleRedactsAndEmbedsCollection(t *testing.T) {
 	file := sessionFile{Title: "Checkout", Notes: "QA notes", Flows: []sessionFlow{{
-		ID: 1, Method: "POST", Path: "/orders", URL: "https://api.example.com/orders?token=query-secret&code=oauth-code-secret",
+		ID: 1, Method: "POST", Path: "/orders?token=query-secret&code=oauth-code-secret", URL: "https://api.example.com/orders?token=query-secret&code=oauth-code-secret",
 		Status: 201, Millis: 42, Wait: 10, Download: 32, Timing: &capture.Timing{},
 		ReqHeaders: "Authorization: Bearer header-secret\nCookie: session=cookie-secret\nX-Amz-Signature: signature-secret\nX-Amz-Credential: credential-secret\nsessionid: session-id-secret\nauthToken: auth-token-secret\nContent-Type: application/json",
 		ReqBody:    `{"password":"body-secret","session":"session-body-secret","signature":"signature-body-secret","credential":"credential-body-secret","auth":"auth-body-secret","code":"code-value","amount":42}`,
-		ResHeaders: "Set-Cookie: session=response-secret\nContent-Type: application/json",
+		ResHeaders: "Set-Cookie: session=response-secret\nContent-Type: application/json\nLocation: //user:redirect-pass@example.test/next?token=redirect-token#access_token=fragment-token",
 		ResBody:    `{"token":"response-token","id":7}`,
 		Note:       "created an order", Color: "red", Pinned: true, At: time.Unix(100, 0),
 	}}}
@@ -29,7 +29,7 @@ func TestBuildReproBundleRedactsAndEmbedsCollection(t *testing.T) {
 	for _, secret := range []string{
 		"header-secret", "cookie-secret", "signature-secret", "credential-secret", "session-id-secret", "auth-token-secret",
 		"body-secret", "session-body-secret", "signature-body-secret", "credential-body-secret", "auth-body-secret",
-		"response-secret", "response-token", "query-secret", "oauth-code-secret",
+		"response-secret", "response-token", "query-secret", "oauth-code-secret", "redirect-pass", "redirect-token", "fragment-token",
 	} {
 		if strings.Contains(text, secret) {
 			t.Errorf("bundle leaks %q: %s", secret, text)

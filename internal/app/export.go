@@ -747,7 +747,9 @@ func redactExportURL(raw string, o exportOptions) string {
 	base, query, hasQuery := strings.Cut(base, "?")
 	if o.Auth {
 		prefix, authority := "", base
-		if scheme, rest, ok := strings.Cut(base, "://"); ok {
+		if rest, ok := strings.CutPrefix(base, "//"); ok {
+			prefix, authority = "//", rest
+		} else if scheme, rest, ok := strings.Cut(base, "://"); ok {
 			prefix, authority = scheme+"://", rest
 		}
 		host, path, slash := strings.Cut(authority, "/")
@@ -777,6 +779,10 @@ func redactExportURL(raw string, o exportOptions) string {
 	return base
 }
 
+func exportURLHeader(name string) bool {
+	return strings.EqualFold(name, "Location") || strings.EqualFold(name, "Content-Location") || strings.EqualFold(name, "Referer")
+}
+
 func redactHAR(doc *harFile, o exportOptions) {
 	for i := range doc.Log.Entries {
 		e := &doc.Log.Entries[i]
@@ -787,15 +793,17 @@ func redactHAR(doc *harFile, o exportOptions) {
 				e.Request.QueryString[j].Value = exportReplacement
 			}
 		}
-		if o.Headers || o.Auth {
-			for _, headers := range [][]harNameValue{e.Request.Headers, e.Response.Headers} {
-				for j := range headers {
-					name := headers[j].Name
-					if o.Headers && !exportPublicHeader(name) || o.Auth && sensitiveHeader(name) {
-						headers[j].Value = exportReplacement
-					}
+		for _, headers := range [][]harNameValue{e.Request.Headers, e.Response.Headers} {
+			for j := range headers {
+				name := strings.TrimSpace(headers[j].Name)
+				if o.Headers && !exportPublicHeader(name) || o.Auth && request.IsSensitiveHeader(name) {
+					headers[j].Value = exportReplacement
+				} else if exportURLHeader(name) {
+					headers[j].Value = redactExportURL(headers[j].Value, o)
 				}
 			}
+		}
+		if o.Headers || o.Auth {
 			e.Request.Cookies, e.Response.Cookies = nil, nil
 		}
 		if o.Bodies {

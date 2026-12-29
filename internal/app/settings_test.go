@@ -92,6 +92,26 @@ func TestOldSettingsWithoutRightSidebarLoad(t *testing.T) {
 	}
 }
 
+func TestConfigExportLeavesTrafficSearchesLocal(t *testing.T) {
+	a := workspaceApp()
+	a.sessions.active = "local-session.json"
+	a.workbench.captureGroups = []savedCaptureFilter{
+		{Name: "1", Query: "token=private"},
+		{Name: "2", Header: "Authorization: private", Body: "private", Triage: captureTriage{Query: "private"}},
+	}
+	bundle, _ := a.exportConfig()
+	data, err := json.Marshal(bundle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), "private") || strings.Contains(string(data), "local-session.json") {
+		t.Fatal("configuration shared local session or traffic search data")
+	}
+	if len(bundle.Settings.CaptureGroups) != 2 || a.workbench.captureGroups[0].Query != "token=private" {
+		t.Fatal("export lost the split layout or changed the local search")
+	}
+}
+
 // TestSystemProxyIntentIsNotPartOfConfigurationExportOrImport keeps the
 // remembered system proxy this computer's: a shared configuration must neither
 // turn it on nor clear it, or importing a colleague's file would point this
