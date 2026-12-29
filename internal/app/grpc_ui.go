@@ -517,7 +517,7 @@ func (a *app) grpcResponse(d *requestDocument) {
 				sel := g.eventSelection()
 				uikit.Split(bindField(&g.split), func() {
 					uikit.DataList(events, func(e grpcEvent) int { return e.seq }, func(e grpcEvent, r ui.ListRow) {
-						uikit.Caption(locales.GrpcEventLine(e.seq, e.at.Format("15:04:05.000"), e.direction, e.size)).Style(style.TextColor(style.Palette.Text), style.Padding(uikit.SpaceM), style.SingleLine(true))
+						uikit.Caption(locales.GrpcEventLine(e.seq, e.at.Format("15:04:05.000"), stateLabel(e.direction), e.size)).Style(style.TextColor(style.Palette.Text), style.Padding(uikit.SpaceM), style.SingleLine(true))
 					}).Select(sel).Style(style.Grow(1))
 				}, func() {
 					if len(s.events) == 0 {
@@ -537,7 +537,7 @@ func (a *app) grpcResponse(d *requestDocument) {
 					}
 					ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 						ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceM), style.Align(style.Center)).Children(func() {
-							uikit.Meta(locales.ProtobufJSONDirection(e.direction)).Style(style.Grow(1))
+							uikit.Meta(locales.ProtobufJSONDirection(stateLabel(e.direction))).Style(style.Grow(1))
 							uikit.IconButton(locales.CopyShownMessage(), locales.CopyShownMessage(), copyIcon).OnClick(func() {
 								c.Clipboard().SetText(g.reader.Buffer.String())
 							})

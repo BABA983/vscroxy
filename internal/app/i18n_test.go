@@ -44,6 +44,7 @@ func TestCatalogsMatch(t *testing.T) {
 	// symbols around values. Each entry must stay identical; a translated
 	// message must come off this list.
 	sameInChinese := map[string]bool{
+		"broker":             true,
 		"rewritePlaceholder": true, // A valid condition in either locale.
 		"addedUpdated":       true, "android": true, "authBasic": true, "authNtlm": true, "base64": true, "bearer": true, "contentTypeApplicationJson": true,
 		"diagCaFingerprint": true, "cookieUrl": true, "cookieHttpOnlyColumn": true, "cookieSecureColumn": true, "cookieSameSite": true,

@@ -836,7 +836,7 @@ func (a *app) mqttResponse(d *requestDocument) {
 						case e.direction == "Out":
 							direction = eventOut
 						}
-						payload, fallback := "", e.name
+						payload, fallback := "", e.displayName()
 						if e.direction == "System" {
 							if e.note != "" {
 								fallback += " · " + e.note
@@ -846,7 +846,7 @@ func (a *app) mqttResponse(d *requestDocument) {
 						}
 						eventRow(direction, payload, fallback, mqttEventMeta(e), u.query)
 					}).Select(selected).RowLabel(func(i int) string {
-						return locales.MqttEvent(events[i].seq, events[i].name)
+						return locales.MqttEvent(events[i].seq, events[i].displayName())
 					}).Style(style.Grow(1))
 				}
 				detail := func() {
@@ -867,7 +867,7 @@ func (a *app) mqttResponse(d *requestDocument) {
 						}
 						ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 							ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceM), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
-								uikit.Meta(e.direction+" · "+e.name).Style(style.Grow(1), style.SingleLine(true))
+								uikit.Meta(stateLabel(e.direction)+" · "+e.displayName()).Style(style.Grow(1), style.SingleLine(true))
 								if e.direction != "System" {
 									uikit.Tabs(bindField(&u.payloadView), "MQTT payload view", locales.Text(), locales.Json(), locales.Hex()).Style(style.Width(170))
 								}
@@ -922,6 +922,13 @@ func mqttPayloadEditor(text *string, state **editor.State, seen *string, label s
 		ui.Watch(derive(language).Get, func(v, _ string) { buf.SetLanguage(editor.LanguageNamed(v)) })
 		requestCodeEditor(st, &focus)
 	})
+}
+
+func (e mqttEvent) displayName() string {
+	if e.direction == "System" {
+		return stateLabel(e.name)
+	}
+	return e.name
 }
 
 func mqttEventMeta(e mqttEvent) string {

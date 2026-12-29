@@ -212,7 +212,7 @@ func (a *app) httpsSettings() {
 					}).Get,
 
 						func() {
-							problem := s.err.Error()
+							problem := locales.HttpsStaysEncryptedWithoutTrust()
 							if errors.Is(s.err, os.ErrNotExist) {
 								problem = locales.CaFileNotFoundStart()
 							}
@@ -284,6 +284,7 @@ func (a *app) httpsSettings() {
 			a.settingBlock("https.neverDecrypt", locales.NeverDecrypt(), func() ui.Element {
 				return ui.Row().Style(style.Gap(uikit.SpaceL), style.Align(style.Center)).Children(func() {
 					uikit.SecondaryButton(locales.ManageExclusions()).OnClick(act(func() {
+						a.sslRules.tab = 1
 						a.sslOpen = true
 					}))
 					uikit.Tip(uikit.Hint(excludedSummary).Style(style.SingleLine(true), style.Shrink(1), style.MinWidth(0)), excludedSummary)
@@ -293,6 +294,7 @@ func (a *app) httpsSettings() {
 			a.settingBlock("https.allowUntrusted", locales.AllowUntrustedUpstream(), func() ui.Element {
 				return ui.Row().Style(style.Gap(uikit.SpaceL), style.Align(style.Center)).Children(func() {
 					uikit.SecondaryButton(locales.ManageExceptions()).OnClick(act(func() {
+						a.sslRules.tab = 2
 						a.sslOpen = true
 					}))
 					uikit.Tip(uikit.Hint(allowedSummary).Style(style.SingleLine(true), style.Shrink(1), style.MinWidth(0)), allowedSummary)
@@ -434,7 +436,7 @@ func (a *app) connectPanel(f flow) {
 					// What happened: the stage and the raw error, copyable.
 					ui.Column().Style(style.Width(style.Fill), style.Padding(0, uikit.SpaceL), style.Gap(uikit.SpaceXS), style.BorderColor(style.Palette.Danger), style.BorderWidth(0, 0, 0, 2)).Children(func() {
 						ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
-							uikit.Label(locales.RecordedFailure(cmp.Or(f.conn.errorStage, locales.UnknownStage()))).Style(style.Grow(1))
+							uikit.Label(locales.RecordedFailure(cmp.Or(stateLabel(f.conn.errorStage), locales.UnknownStage()))).Style(style.Grow(1))
 							uikit.IconButton(locales.CopyError(), locales.CopyTheRecordedError(), copyIcon).OnClick(act(func() {
 								c.WriteClipboard(f.conn.error)
 								a.done(locales.CopiedTheRecordedError())
@@ -442,6 +444,10 @@ func (a *app) connectPanel(f flow) {
 						})
 						uikit.Tip(uikit.DataMeta(f.conn.error).Selectable().Style(style.TextColor(style.Palette.Danger), style.SingleLine(true)), f.conn.error)
 					})
+				}
+				if failed && f.conn.errorStage == "TLS client" {
+					uikit.Body(locales.ClientTrustStep())
+					uikit.Hint(e.steps)
 				}
 				// What to do next. A failure is read before anything is
 				// reconfigured, so the record leads and enabling inspection
@@ -465,8 +471,10 @@ func (a *app) connectPanel(f flow) {
 					}
 					switch {
 					case failed:
-						// Read the evidence first; enabling inspection is a
-						// configuration step, not the fix for this failure.
+						if f.conn.errorStage == "TLS client" {
+							uikit.PrimaryButton(locales.InstallCertificate()).OnClick(act(func() { a.openSettings(2) }))
+							uikit.SecondaryButton(locales.SetUpAClient()).OnClick(act(a.openClientSetup))
+						}
 						record()
 					default:
 						x := a.decryptHostAction(f.host)

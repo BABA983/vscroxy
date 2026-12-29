@@ -720,12 +720,12 @@ func (a *app) mcpTimeline(u *mcpDocument, s mcpSnapshot) {
 			list := uikit.DataListIndexed(len(events), func(i int) {
 				event := events[i]
 				ui.Column().Style(style.Padding(uikit.SpaceXS, uikit.SpaceM)).Children(func() {
-					label := event.kind + " · " + event.name
+					label := stateLabel(event.kind) + " · " + event.displayName()
 					fuzzyListBody(label, matches[event.seq]).Style(style.SingleLine(true))
 					uikit.Meta(locales.EventLineSize(event.seq, event.at.Format("15:04:05.000"), event.size)).Style(style.SingleLine(true))
 				})
 			}).Select(selected).RowLabel(func(i int) string {
-				return fmt.Sprintf("MCP event %d %s %s", events[i].seq, events[i].kind, events[i].name)
+				return fmt.Sprintf("MCP %s %d %s %s", locales.Event(), events[i].seq, stateLabel(events[i].kind), events[i].displayName())
 			}).Style(style.Grow(1))
 			// The list is made anew as events come: it opens at the event the
 			// detail shows, not at the first one.
@@ -746,7 +746,7 @@ func (a *app) mcpTimeline(u *mcpDocument, s mcpSnapshot) {
 			}
 			ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 				ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceM), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
-					uikit.Meta(locales.EventLineKind(event.seq, event.kind, event.name, event.at.Format("15:04:05.000"))).Style(style.Grow(1), style.SingleLine(true))
+					uikit.Meta(locales.EventLineKind(event.seq, stateLabel(event.kind), event.displayName(), event.at.Format("15:04:05.000"))).Style(style.Grow(1), style.SingleLine(true))
 					uikit.IconButton(locales.CopyShownEvent(), locales.CopyShownEvent(), copyIcon).OnClick(act(func() {
 						c.WriteClipboard(u.reader.Buffer.String())
 					}))

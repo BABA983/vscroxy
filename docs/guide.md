@@ -21,8 +21,11 @@ Run this from the repository root:
 go run ./cmd/vscroxy
 ```
 
+`vscroxy --help` prints the launch options. Unknown flags report an error without opening a window.
+
 The proxy prefers `127.0.0.1:7890`. If that address is unavailable (for example,
-Clash already owns it), it binds an OS-assigned loopback port instead. It holds
+Clash already owns it), it binds an OS-assigned loopback port instead and
+shows the new address in a notification. It holds
 that socket throughout startup, without probing another application's listener
 or closing/rebinding a candidate port. The OS chooses from its configured
 ephemeral pool and respects its reserved/excluded-port configuration; the app
@@ -33,7 +36,8 @@ For a stable port, open **Settings → Proxy → Port**, enter a number
 from **1024 to 65535**, and click **Save for next launch**. Restart the app to
 apply it; current capture connections and system-proxy settings are not changed
 by saving. A fixed port never falls back silently: if it is unavailable, capture
-stays stopped and reports the bind error. Leave the field blank and save to
+stays stopped and reports the bind error. Free the port and click **Start capture**
+to retry, or open **Proxy settings** to choose another port. Leave the field blank and save to
 restore automatic selection. The value is kept in `~/.vscroxy/settings.json`
 (`proxyPort`, zero or absent for automatic). The panel distinguishes the current
 listening address from the next-launch configuration.
@@ -135,7 +139,7 @@ profile, an emulator setting or the app's own Java truststore changes.
   system trust alone may not be enough. Close Chrome and use NSS `certutil`
   to import the public CA into the browser's existing database, usually
   `~/.local/share/pki/nssdb` or `~/.pki/nssdb`. For example, with the first
-  path and the default data folder, run
+  path and the default data folder, run the following command. **Set up a client → Chrome → Copy** uses your actual CA path:
   `certutil -A -d sql:$HOME/.local/share/pki/nssdb -n vscroxy -t 'C,,' -i ~/.vscroxy/ca/vscroxy-ca-cert.pem`.
   This trust applies beyond the temporary profile. To undo it, run
   `certutil -D -d sql:$HOME/.local/share/pki/nssdb -n vscroxy` using the same database.
@@ -1509,8 +1513,9 @@ WebSocket message; a 100% rule still lets later WebSocket hooks act, because
 the connection itself stays open.
 
 **Network → Upstream…** opens **Settings → Proxy → Upstream**; **Upstream off**
-clears the default, host rules and PAC while keeping the bypass list and
-credentials.
+connects directly without erasing the default, host rules, PAC, bypass list or
+credentials. The proxy stays off across restarts. Choose **Enable upstream** in
+Network or in the Upstream settings card to use the saved configuration again.
 
 ### Upstream proxies
 
@@ -4661,7 +4666,8 @@ the security model.
 
 **Settings → General → Updates** asks GitHub once per launch for the latest
 release number and shows a notice when a newer version exists; turn it off
-here. vscroxy never downloads or installs an update. **Settings → General →
+here. Builds with signed updates can install a newer version in the app.
+**Settings → General →
 About** shows the version, commit and platform, the GPL-3.0 license and the
 third-party notices the package ships.
 

@@ -64,10 +64,12 @@ func isPACURL(source string) bool {
 // configuration on the first frame after opening, and kept while the user
 // edits.
 type upstreamEditor struct {
-	loaded  bool
-	dirty   bool
-	saving  bool
-	problem string
+	reveal   bool
+	revision int
+	loaded   bool
+	dirty    bool
+	saving   bool
+	problem  string
 
 	defaultAddr string
 	rules       string
@@ -96,6 +98,7 @@ func (u *upstreamEditor) load(a *app) {
 		return
 	}
 	u.loaded = true
+	u.revision++
 	u.defaultAddr = a.upstreamCfg.Default
 	u.rules = formatUpstreamRules(a.upstreamCfg.Rules)
 	u.bypass = strings.Join(a.upstreamCfg.Bypass, "\n")
@@ -131,8 +134,9 @@ func formatUpstreamRules(rules []upstream.Rule) string {
 // passwords) and the sealed passwords by endpoint.
 func (u *upstreamEditor) settings(a *app) (upstream.Settings, map[string]string, error) {
 	out := upstream.Settings{
-		Default: strings.TrimSpace(u.defaultAddr),
-		PAC:     strings.TrimSpace(u.pac),
+		Disabled: a.upstreamCfg.Disabled,
+		Default:  strings.TrimSpace(u.defaultAddr),
+		PAC:      strings.TrimSpace(u.pac),
 	}
 	if strings.EqualFold(out.Default, "direct") {
 		return out, nil, errors.New(locales.ProblemUpstreamDirect())
@@ -150,6 +154,9 @@ func (u *upstreamEditor) settings(a *app) (upstream.Settings, map[string]string,
 		return out, nil, err
 	}
 	out.Bypass = bypass
+	if out.Default == "" && len(out.Rules) == 0 && out.PAC == "" {
+		out.Disabled = false
+	}
 
 	secrets := make(map[string]string)
 	for i, row := range u.credentials {
@@ -406,6 +413,7 @@ func (a *app) applyUpstreamSettings(settings upstream.Settings, secrets map[stri
 		a.upstreamProblem = ""
 		a.upstreamLoading = false
 		u.loaded, u.dirty, u.problem = false, false, ""
+		u.load(a)
 		a.bypassSettingsSave()
 		if err := a.persistSettings(); err != nil {
 			a.fail(locales.SaveSettings(), err)
@@ -427,21 +435,34 @@ func (a *app) applyUpstreamSettings(settings upstream.Settings, secrets map[stri
 	})
 }
 
-// clearUpstream turns off the default, host rules and PAC, keeping the bypass
-// list and credentials for a later configuration.
 func (a *app) clearUpstream() {
-	a.stopUpstreamRetry()
 	cfg := a.upstreamCfg.Clone()
-	cfg.Default, cfg.Rules, cfg.PAC = "", nil, ""
-	a.upstreamUI.loaded = false
+	cfg.Disabled = true
 	a.applyUpstreamSettings(cfg, a.upstreamSecrets, locales.UpstreamOff2())
+}
+
+func (a *app) enableUpstream() {
+	cfg := a.upstreamCfg.Clone()
+	cfg.Disabled = false
+	a.applyUpstreamSettings(cfg, a.upstreamSecrets, locales.UpstreamSettingsSaved())
+}
+
+func (a *app) openUpstream() {
+	a.upstreamUI.reveal = true
+	a.settingsQuery = ""
+	a.openSettings(1)
 }
 
 // upstreamSettingsGroup is the Settings → Proxy → Upstream section.
 func (a *app) upstreamSettingsGroup() {
 	u := &a.upstreamUI
 	u.load(a)
-	uikit.SettingsCard(locales.Upstream2(), func() {
+	card := uikit.SettingsCard(locales.Upstream2(), func() {
+		ui.Show(observeValue(func() bool { return a.upstreamCfg.Disabled }).Get, func() {
+			settingsCardRow(locales.UpstreamOff(), func() ui.Element {
+				return uikit.SecondaryButton(locales.EnableUpstream()).Disabled(observeField(&u.saving).Get).OnClick(act(a.enableUpstream))
+			}, "")
+		})
 		ui.Show(observeValue(func() bool { return a.upstreamProblem != "" }).Get, func() {
 			settingsCardBlock("", func() ui.Element {
 				return ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
@@ -457,11 +478,6 @@ func (a *app) upstreamSettingsGroup() {
 						}
 					})
 				})
-			}, "")
-		})
-		ui.Show(observeValue(func() bool { return u.problem != "" }).Get, func() {
-			settingsCardBlock("", func() ui.Element {
-				return uikit.Callout(uikit.CalloutDanger, observeField(&u.problem).Get, nil)
 			}, "")
 		})
 		a.settingRow("proxy.upstream.default", locales.DefaultText2(), func() ui.Element {
@@ -490,8 +506,8 @@ func (a *app) upstreamSettingsGroup() {
 		}, locales.ALocalPacFileOrFindProxyForUrlEx())
 		a.settingBlock("proxy.upstream.credentials", locales.Credentials(), func() ui.Element {
 			return ui.Column().Style(s.Gap(uikit.SpaceXS)).Children(func() {
-				ui.DynamicOn(observeValue(func() int { return len(u.credentials) }).Get, func(n int) {
-					for i := range n {
+				ui.DynamicOn(observeValue(func() [2]int { return [2]int{u.revision, len(u.credentials)} }).Get, func(key [2]int) {
+					for i := range key[1] {
 						a.upstreamCredentialRow(u, i)
 						ui.Divider()
 					}
@@ -503,17 +519,32 @@ func (a *app) upstreamSettingsGroup() {
 				})
 			})
 		}, locales.UsernameAndPasswordForOne())
+		ui.Show(observeValue(func() bool { return u.problem != "" }).Get, func() {
+			settingsCardBlock("", func() ui.Element {
+				problem := uikit.Callout(uikit.CalloutDanger, observeField(&u.problem).Get, nil)
+				problem.ScrollIntoView(ui.ScrollIntoViewOptions{NearestContainer: true})
+				return problem
+			}, "")
+		})
 		settingsCardBlock("", func() ui.Element {
 			return ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
 				uikit.PrimaryButtonBusy(locales.SaveUpstream(), observeField(&u.saving).Get).OnClick(act(a.saveUpstream))
 				ui.Show(observeField(&u.dirty).Get, func() {
 					uikit.SecondaryButton(locales.DiscardChanges()).Disabled(observeField(&u.saving).Get).OnClick(act(func() {
 						u.loaded, u.dirty, u.problem = false, false, ""
+						u.load(a)
 					}))
 				})
 				uikit.Meta(locales.AChangeAppliesToNew())
 			})
 		}, "")
+	})
+	reveal := observeField(&u.reveal)
+	ui.Effect(func() {
+		if reveal.Get() {
+			card.ScrollIntoView(ui.ScrollIntoViewOptions{Align: s.Start, NearestContainer: true})
+			u.reveal = false
+		}
 	})
 }
 

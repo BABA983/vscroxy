@@ -10,6 +10,7 @@ package app
 import (
 	"cmp"
 	"fmt"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -122,6 +123,13 @@ func restartPendingWhen(pending func() bool) {
 	})
 }
 
+func trayAnimationTitle() string {
+	if runtime.GOOS == "darwin" {
+		return locales.AnimateMenuBarCat()
+	}
+	return locales.AnimateTrayCat()
+}
+
 func (a *app) generalSettings() {
 	uikit.SettingsCardPage(locales.General(), locales.RulesConfigurationFilesAndHelp(), func() {
 		uikit.SettingsCard(locales.Language(), func() {
@@ -140,10 +148,14 @@ func (a *app) generalSettings() {
 				})
 			}, locales.AttentionSignalsHint())
 		})
-		uikit.SettingsCard(locales.MenuBar(), func() {
-			a.settingRow("general.animateTray", locales.AnimateMenuBarCat(), func() ui.Element {
+		tray := locales.SystemTray()
+		if runtime.GOOS == "darwin" {
+			tray = locales.MenuBar()
+		}
+		uikit.SettingsCard(tray, func() {
+			a.settingRow("general.animateTray", trayAnimationTitle(), func() ui.Element {
 				on := following(func() bool { return a.trayAnimation }, a.setTrayAnimation)
-				return uikit.SettingsSwitch(on, locales.AnimateMenuBarCat())
+				return uikit.SettingsSwitch(on, trayAnimationTitle())
 			}, locales.AnimateMenuBarCatHint())
 		})
 		uikit.SettingsCard(locales.WorkspaceTrust(), func() {
@@ -458,7 +470,7 @@ func (a *app) captureSettings() {
 				}, hint)
 			}
 			limit("capture.flowLimit", locales.SettingKeepUpTo(), &a.flowLimit, defaultFlowLimit, flowLimits, func(n int) string {
-				return groupThousands(n) + " requests"
+				return locales.RequestSummary(n)
 			}, "")
 			limit("capture.memoryLimit", locales.SettingMemoryLimit(), &a.memoryLimit, defaultMemoryLimit, memoryLimits, func(mb int) string {
 				if mb >= 1024 {

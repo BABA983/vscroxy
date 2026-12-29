@@ -77,6 +77,7 @@ func TestLocaleBrandKeys(t *testing.T) {
 		"cliNotInAppBundle",
 		"cliUninstallAdminMessage",
 		"cliUninstalledAt",
+		"clientTrustStep",
 		"commandLineToolHint",
 		"containerCaMounted",
 		"containerProxyHint",

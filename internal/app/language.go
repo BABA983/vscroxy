@@ -77,6 +77,50 @@ func (a *app) setLanguage(tag string) {
 // state itself stays as the session records it, so comparisons keep working.
 func stateLabel(state string) string {
 	switch state {
+	case "TLS client":
+		return locales.ClientTLSStage()
+	case "TLS upstream":
+		return locales.UpstreamTLSStage()
+	case "In":
+		return locales.InText()
+	case "RPC In":
+		return "RPC " + locales.InText()
+	case "RPC Out":
+		return "RPC " + locales.Out()
+	case "Out":
+		return locales.Out()
+	case "System":
+		return locales.TimelineSystem()
+	case "Stream":
+		return locales.TimelineStream()
+	case "Error":
+		return locales.RunnerFailureError()
+	case "Progress":
+		return locales.TimelineProgress()
+	case "Cache":
+		return locales.TimelineCache()
+	case "Log":
+		return locales.TimelineLog()
+	case "Subscribed":
+		return locales.Subscribed()
+	case "Unsubscribed":
+		return locales.Unsubscribed()
+	case "Response received":
+		return locales.ResponseReceived()
+	case "HTTP error response":
+		return locales.HttpErrorResponse()
+	case "Checks failed":
+		return locales.RunnerFailureChecks()
+	case "Network error":
+		return locales.ReportNetwork()
+	case "Cancelled":
+		return locales.CancelledStatus()
+	case "Skipped by script":
+		return locales.SkippedByScript()
+	case "Timed out":
+		return locales.TimedOut()
+	case "WebSocket completed":
+		return locales.WebsocketCompleted()
 	case "Not connected":
 		return locales.NotConnected()
 	case "Connected":

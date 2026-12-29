@@ -55,7 +55,7 @@ func TestCollectionWizardCreatesReusableRequestsWithoutLeakingCredentials(t *tes
 	w.organize()
 	w.generateAPI = true
 	tt := newTester(t, a.view, 1280, 800)
-	for _, step := range collectionSteps[1:] {
+	for _, step := range collectionSteps()[1:] {
 		if err := tt.Click("Next: " + step); err != nil {
 			t.Fatal(err)
 		}

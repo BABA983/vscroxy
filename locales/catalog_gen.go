@@ -13474,25 +13474,25 @@ func (msgs Messages) PortAlreadyUsedBy(port int, used string) string {
 	return Catalog.Format(msgs.locale, "portAlreadyUsedBy", map[string]any{"port": port, "used": used})
 }
 
-// PortUsedHTTPProxy says "Port {port} is already used by the HTTP proxy"
+// PortUsedHTTPProxy says "Port {port, number, ::group-off} is already used by the HTTP proxy"
 // in the language the app shows.
 func PortUsedHTTPProxy(port int) string {
 	return Catalog.Say("portUsedHTTPProxy", map[string]any{"port": port})
 }
 
-// PortUsedHTTPProxy says "Port {port} is already used by the HTTP proxy"
+// PortUsedHTTPProxy says "Port {port, number, ::group-off} is already used by the HTTP proxy"
 // in the language of msgs.
 func (msgs Messages) PortUsedHTTPProxy(port int) string {
 	return Catalog.Format(msgs.locale, "portUsedHTTPProxy", map[string]any{"port": port})
 }
 
-// PortUsedReverseProxy says "Port {port} is already used by a reverse proxy"
+// PortUsedReverseProxy says "Port {port, number, ::group-off} is already used by a reverse proxy"
 // in the language the app shows.
 func PortUsedReverseProxy(port int) string {
 	return Catalog.Say("portUsedReverseProxy", map[string]any{"port": port})
 }
 
-// PortUsedReverseProxy says "Port {port} is already used by a reverse proxy"
+// PortUsedReverseProxy says "Port {port, number, ::group-off} is already used by a reverse proxy"
 // in the language of msgs.
 func (msgs Messages) PortUsedReverseProxy(port int) string {
 	return Catalog.Format(msgs.locale, "portUsedReverseProxy", map[string]any{"port": port})
@@ -22078,13 +22078,13 @@ func (msgs Messages) ChosenCount(count int) string {
 	return Catalog.Format(msgs.locale, "chosenCount", map[string]any{"count": count})
 }
 
-// ChromeOnLinuxReadsNss says "Chrome on Linux may still reject a system-trusted CA. Import the public CA into Chrome’s NSS database with certutil…"
+// ChromeOnLinuxReadsNss says "Close Chrome, import the CA with NSS certutil, then restart Chrome. This affects other profiles too. If your existing…"
 // in the language the app shows.
 func ChromeOnLinuxReadsNss() string {
 	return Catalog.Say("chromeOnLinuxReadsNss", nil)
 }
 
-// ChromeOnLinuxReadsNss says "Chrome on Linux may still reject a system-trusted CA. Import the public CA into Chrome’s NSS database with certutil…"
+// ChromeOnLinuxReadsNss says "Close Chrome, import the CA with NSS certutil, then restart Chrome. This affects other profiles too. If your existing…"
 // in the language of msgs.
 func (msgs Messages) ChromeOnLinuxReadsNss() string {
 	return Catalog.Format(msgs.locale, "chromeOnLinuxReadsNss", nil)
@@ -40390,13 +40390,13 @@ func (msgs Messages) Port() string {
 	return Catalog.Format(msgs.locale, "port", nil)
 }
 
-// PortNumber says "Port {port}"
+// PortNumber says "Port {port, number, ::group-off}"
 // in the language the app shows.
 func PortNumber(port int) string {
 	return Catalog.Say("portNumber", map[string]any{"port": port})
 }
 
-// PortNumber says "Port {port}"
+// PortNumber says "Port {port, number, ::group-off}"
 // in the language of msgs.
 func (msgs Messages) PortNumber(port int) string {
 	return Catalog.Format(msgs.locale, "portNumber", map[string]any{"port": port})
@@ -68328,4 +68328,268 @@ func McpUntitledResult() string {
 // in the language of msgs.
 func (msgs Messages) McpUntitledResult() string {
 	return Catalog.Format(msgs.locale, "mcpUntitledResult", nil)
+}
+
+// EnableUpstream says "Enable upstream"
+// in the language the app shows.
+func EnableUpstream() string {
+	return Catalog.Say("enableUpstream", nil)
+}
+
+// EnableUpstream says "Enable upstream"
+// in the language of msgs.
+func (msgs Messages) EnableUpstream() string {
+	return Catalog.Format(msgs.locale, "enableUpstream", nil)
+}
+
+// ProxyPortFallback says "Port 7890 is in use. Capture is listening on {addr} instead."
+// in the language the app shows.
+func ProxyPortFallback(addr string) string {
+	return Catalog.Say("proxyPortFallback", map[string]any{"addr": addr})
+}
+
+// ProxyPortFallback says "Port 7890 is in use. Capture is listening on {addr} instead."
+// in the language of msgs.
+func (msgs Messages) ProxyPortFallback(addr string) string {
+	return Catalog.Format(msgs.locale, "proxyPortFallback", map[string]any{"addr": addr})
+}
+
+// SystemTray says "System tray"
+// in the language the app shows.
+func SystemTray() string {
+	return Catalog.Say("systemTray", nil)
+}
+
+// SystemTray says "System tray"
+// in the language of msgs.
+func (msgs Messages) SystemTray() string {
+	return Catalog.Format(msgs.locale, "systemTray", nil)
+}
+
+// AnimateTrayCat says "Animate the tray cat"
+// in the language the app shows.
+func AnimateTrayCat() string {
+	return Catalog.Say("animateTrayCat", nil)
+}
+
+// AnimateTrayCat says "Animate the tray cat"
+// in the language of msgs.
+func (msgs Messages) AnimateTrayCat() string {
+	return Catalog.Format(msgs.locale, "animateTrayCat", nil)
+}
+
+// ClientTLSStage says "TLS client"
+// in the language the app shows.
+func ClientTLSStage() string {
+	return Catalog.Say("clientTLSStage", nil)
+}
+
+// ClientTLSStage says "TLS client"
+// in the language of msgs.
+func (msgs Messages) ClientTLSStage() string {
+	return Catalog.Format(msgs.locale, "clientTLSStage", nil)
+}
+
+// UpstreamTLSStage says "TLS upstream"
+// in the language the app shows.
+func UpstreamTLSStage() string {
+	return Catalog.Say("upstreamTLSStage", nil)
+}
+
+// UpstreamTLSStage says "TLS upstream"
+// in the language of msgs.
+func (msgs Messages) UpstreamTLSStage() string {
+	return Catalog.Format(msgs.locale, "upstreamTLSStage", nil)
+}
+
+// Structure says "Structure"
+// in the language the app shows.
+func Structure() string {
+	return Catalog.Say("structure", nil)
+}
+
+// Structure says "Structure"
+// in the language of msgs.
+func (msgs Messages) Structure() string {
+	return Catalog.Format(msgs.locale, "structure", nil)
+}
+
+// CopyAsFormat says "Copy as {format}"
+// in the language the app shows.
+func CopyAsFormat(format string) string {
+	return Catalog.Say("copyAsFormat", map[string]any{"format": format})
+}
+
+// CopyAsFormat says "Copy as {format}"
+// in the language of msgs.
+func (msgs Messages) CopyAsFormat(format string) string {
+	return Catalog.Format(msgs.locale, "copyAsFormat", map[string]any{"format": format})
+}
+
+// FetchBrowser says "fetch (browser)"
+// in the language the app shows.
+func FetchBrowser() string {
+	return Catalog.Say("fetchBrowser", nil)
+}
+
+// FetchBrowser says "fetch (browser)"
+// in the language of msgs.
+func (msgs Messages) FetchBrowser() string {
+	return Catalog.Format(msgs.locale, "fetchBrowser", nil)
+}
+
+// SessionDeleteName says "session “{title}”"
+// in the language the app shows.
+func SessionDeleteName(title string) string {
+	return Catalog.Say("sessionDeleteName", map[string]any{"title": title})
+}
+
+// SessionDeleteName says "session “{title}”"
+// in the language of msgs.
+func (msgs Messages) SessionDeleteName(title string) string {
+	return Catalog.Format(msgs.locale, "sessionDeleteName", map[string]any{"title": title})
+}
+
+// SessionDeleteDetail says "Its {count, plural, one {# exchange} other {# exchanges}} and annotations are removed."
+// in the language the app shows.
+func SessionDeleteDetail(count int) string {
+	return Catalog.Say("sessionDeleteDetail", map[string]any{"count": count})
+}
+
+// SessionDeleteDetail says "Its {count, plural, one {# exchange} other {# exchanges}} and annotations are removed."
+// in the language of msgs.
+func (msgs Messages) SessionDeleteDetail(count int) string {
+	return Catalog.Format(msgs.locale, "sessionDeleteDetail", map[string]any{"count": count})
+}
+
+// ResponseReceived says "Response received"
+// in the language the app shows.
+func ResponseReceived() string {
+	return Catalog.Say("responseReceived", nil)
+}
+
+// ResponseReceived says "Response received"
+// in the language of msgs.
+func (msgs Messages) ResponseReceived() string {
+	return Catalog.Format(msgs.locale, "responseReceived", nil)
+}
+
+// HttpErrorResponse says "HTTP error response"
+// in the language the app shows.
+func HttpErrorResponse() string {
+	return Catalog.Say("httpErrorResponse", nil)
+}
+
+// HttpErrorResponse says "HTTP error response"
+// in the language of msgs.
+func (msgs Messages) HttpErrorResponse() string {
+	return Catalog.Format(msgs.locale, "httpErrorResponse", nil)
+}
+
+// SkippedByScript says "Skipped by script"
+// in the language the app shows.
+func SkippedByScript() string {
+	return Catalog.Say("skippedByScript", nil)
+}
+
+// SkippedByScript says "Skipped by script"
+// in the language of msgs.
+func (msgs Messages) SkippedByScript() string {
+	return Catalog.Format(msgs.locale, "skippedByScript", nil)
+}
+
+// TimedOut says "Timed out"
+// in the language the app shows.
+func TimedOut() string {
+	return Catalog.Say("timedOut", nil)
+}
+
+// TimedOut says "Timed out"
+// in the language of msgs.
+func (msgs Messages) TimedOut() string {
+	return Catalog.Format(msgs.locale, "timedOut", nil)
+}
+
+// WebsocketCompleted says "WebSocket completed"
+// in the language the app shows.
+func WebsocketCompleted() string {
+	return Catalog.Say("websocketCompleted", nil)
+}
+
+// WebsocketCompleted says "WebSocket completed"
+// in the language of msgs.
+func (msgs Messages) WebsocketCompleted() string {
+	return Catalog.Format(msgs.locale, "websocketCompleted", nil)
+}
+
+// TimelineSystem says "System"
+// in the language the app shows.
+func TimelineSystem() string {
+	return Catalog.Say("timelineSystem", nil)
+}
+
+// TimelineSystem says "System"
+// in the language of msgs.
+func (msgs Messages) TimelineSystem() string {
+	return Catalog.Format(msgs.locale, "timelineSystem", nil)
+}
+
+// TimelineProgress says "Progress"
+// in the language the app shows.
+func TimelineProgress() string {
+	return Catalog.Say("timelineProgress", nil)
+}
+
+// TimelineProgress says "Progress"
+// in the language of msgs.
+func (msgs Messages) TimelineProgress() string {
+	return Catalog.Format(msgs.locale, "timelineProgress", nil)
+}
+
+// TimelineCache says "Cache"
+// in the language the app shows.
+func TimelineCache() string {
+	return Catalog.Say("timelineCache", nil)
+}
+
+// TimelineCache says "Cache"
+// in the language of msgs.
+func (msgs Messages) TimelineCache() string {
+	return Catalog.Format(msgs.locale, "timelineCache", nil)
+}
+
+// TimelineStream says "Stream"
+// in the language the app shows.
+func TimelineStream() string {
+	return Catalog.Say("timelineStream", nil)
+}
+
+// TimelineStream says "Stream"
+// in the language of msgs.
+func (msgs Messages) TimelineStream() string {
+	return Catalog.Format(msgs.locale, "timelineStream", nil)
+}
+
+// TimelineLog says "Log"
+// in the language the app shows.
+func TimelineLog() string {
+	return Catalog.Say("timelineLog", nil)
+}
+
+// TimelineLog says "Log"
+// in the language of msgs.
+func (msgs Messages) TimelineLog() string {
+	return Catalog.Format(msgs.locale, "timelineLog", nil)
+}
+
+// ClientTrustStep says "Install the vscroxy CA on the device that made this request. If the app uses its own certificate store, import the CA…"
+// in the language the app shows.
+func ClientTrustStep() string {
+	return Catalog.Say("clientTrustStep", nil)
+}
+
+// ClientTrustStep says "Install the vscroxy CA on the device that made this request. If the app uses its own certificate store, import the CA…"
+// in the language of msgs.
+func (msgs Messages) ClientTrustStep() string {
+	return Catalog.Format(msgs.locale, "clientTrustStep", nil)
 }

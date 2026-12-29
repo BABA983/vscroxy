@@ -277,7 +277,7 @@ func (a *app) connectDetail(f flow) {
 		uikit.Tabs(tab, "", locales.HttpsSetup(), locales.Connection()).Style(s.NoShrink(true))
 		ui.Spacer()
 		if f.conn.error != "" {
-			uikit.Tip(uikit.ErrorText(locales.StageFailed(cmp.Or(f.conn.errorStage, locales.Connection()))).Style(s.SingleLine(true), s.MinWidth(0), s.Shrink(1), s.Ellipsis("…")), f.conn.error)
+			uikit.Tip(uikit.ErrorText(locales.StageFailed(cmp.Or(stateLabel(f.conn.errorStage), locales.Connection()))).Style(s.SingleLine(true), s.MinWidth(0), s.Shrink(1), s.Ellipsis("…")), f.conn.error)
 		}
 		ui.Row().Style(s.Gap(uikit.SpaceXS), s.Align(s.Center), s.MinWidth(0), s.Shrink(1)).Children(func() {
 			uikit.Tip(uikit.Meta(f.host).Style(s.Font(uikit.FontMono), s.SingleLine(true), s.MinWidth(0), s.Shrink(1)), f.url)
@@ -326,7 +326,7 @@ func (a *app) exchangeResult(f flow, compact bool) {
 	}
 	chip := uikit.StatusPill(status, color).Style(s.NoShrink(true))
 	if f.conn.error != "" {
-		uikit.Tip(chip, cmp.Or(f.conn.errorStage, locales.ConnectionLabel())+": "+f.conn.error)
+		uikit.Tip(chip, cmp.Or(stateLabel(f.conn.errorStage), locales.ConnectionLabel())+": "+f.conn.error)
 	} else if doc := statusDoc(f.status); doc != "" {
 		uikit.Tip(chip, doc)
 	}

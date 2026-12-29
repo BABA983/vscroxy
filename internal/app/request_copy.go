@@ -39,25 +39,34 @@ func looksSecret(text string) bool {
 }
 
 // Stable command IDs also feed the native menu and command palette.
-var requestCopyFormats = []struct{ id, label, format string }{
-	{"flow.copy-curl", "Copy as cURL", "cURL"},
-	{"flow.copy-curl-cmd", "Copy as cURL (CMD)", "cURL (CMD)"},
-	{"flow.copy-powershell", "Copy as PowerShell", "PowerShell"},
-	{"flow.copy-fetch", "Copy as fetch (browser)", "JavaScript (fetch)"},
-	{"flow.copy-node-fetch", "Copy as fetch (Node.js)", "Node.js (fetch)"},
-	{"flow.copy-swift", "Copy as Swift", "Swift (URLSession)"},
-	{"flow.copy-kotlin", "Copy as Kotlin", "Kotlin (OkHttp)"},
-	{"flow.copy-java", "Copy as Java", "Java (java.net.http)"},
-	{"flow.copy-csharp", "Copy as C#", "C# (HttpClient)"},
-	{"flow.copy-php", "Copy as PHP", "PHP (cURL)"},
-	{"flow.copy-ruby", "Copy as Ruby", "Ruby (Net::HTTP)"},
-	{"flow.copy-rust", "Copy as Rust", "Rust (reqwest)"},
+type requestCopyFormat struct{ id, name, format string }
+
+func (f requestCopyFormat) label() string {
+	if f.id == "flow.copy-fetch" {
+		return locales.FetchBrowser()
+	}
+	return f.name
+}
+
+var requestCopyFormats = []requestCopyFormat{
+	{"flow.copy-curl", "cURL", "cURL"},
+	{"flow.copy-curl-cmd", "cURL (CMD)", "cURL (CMD)"},
+	{"flow.copy-powershell", "PowerShell", "PowerShell"},
+	{"flow.copy-fetch", "", "JavaScript (fetch)"},
+	{"flow.copy-node-fetch", "fetch (Node.js)", "Node.js (fetch)"},
+	{"flow.copy-swift", "Swift", "Swift (URLSession)"},
+	{"flow.copy-kotlin", "Kotlin", "Kotlin (OkHttp)"},
+	{"flow.copy-java", "Java", "Java (java.net.http)"},
+	{"flow.copy-csharp", "C#", "C# (HttpClient)"},
+	{"flow.copy-php", "PHP", "PHP (cURL)"},
+	{"flow.copy-ruby", "Ruby", "Ruby (Net::HTTP)"},
+	{"flow.copy-rust", "Rust", "Rust (reqwest)"},
 }
 
 func (a *app) requestCopyActions(f flow, d *requestDocument) []action {
 	var items []action
 	for _, format := range requestCopyFormats {
-		items = append(items, do(format.id, format.label, func() { a.copyRequest(f, d, format.format) }).when(d != nil || f.kind == "" && f.url != "", inspectOne()))
+		items = append(items, do(format.id, locales.CopyAsFormat(format.label()), func() { a.copyRequest(f, d, format.format) }).when(d != nil || f.kind == "" && f.url != "", inspectOne()))
 	}
 	return items
 }
@@ -65,12 +74,12 @@ func (a *app) requestCopyActions(f flow, d *requestDocument) []action {
 func copyAsMenu(items []action) action {
 	items = append([]action(nil), items...)
 	for i := range items {
-		items[i].label = strings.TrimPrefix(items[i].label, "Copy as ")
+		items[i].label = strings.TrimPrefix(items[i].label, locales.CopyAsFormat(""))
 		if items[i].id == "flow.copy-curl" {
 			items[i].label = "cURL (Bash)"
 		}
 		if items[i].id == "flow.copy-raw" {
-			items[i].label = "Raw HTTP"
+			items[i].label = locales.RawHttp()
 		}
 	}
 	return submenu(locales.CopyAs(), items...)

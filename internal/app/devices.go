@@ -248,7 +248,7 @@ func (a *app) devicesModal() {
 	platform := observeField(&d.platform)
 	uikit.Modal(open, locales.ConnectADevice2(), func() {
 		size := c.Size()
-		uikit.DialogColumn(uikit.DialogLarge).Style(s.Height(func() float32 { return min(510, size.Get().Height-80) })).Children(func() {
+		uikit.DialogColumn(uikit.DialogLarge).Style(s.Height(func() float32 { return min(660, size.Get().Height-80) })).Children(func() {
 			ui.Row().Style(s.Align(s.Center)).Children(func() {
 				uikit.DialogTitle(locales.ConnectADevice2())
 				ui.Spacer()

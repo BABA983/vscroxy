@@ -354,11 +354,15 @@ func (a *app) networkTools() []action {
 			}
 		}).checked(radio(selected)).in("throttle"))
 	}
+	toggle := do("network.upstream-off", locales.UpstreamOff(), a.clearUpstream).when(a.upstream != "" || a.upstreamProblem != "" || a.upstreamCfg.Enabled(), locales.NoUpstreamProxy())
+	if a.upstreamCfg.Disabled {
+		toggle = do("network.upstream-on", locales.EnableUpstream(), a.enableUpstream)
+	}
 	return append(actions,
 		do("network.custom", locales.CustomPresets(), a.openNetwork).in("throttle"),
 		do("network.rules", locales.NetworkRules(), a.openNetworkRules).in("throttle"),
-		do("network.upstream", locales.Upstream(), func() { a.openSettings(1) }).in("upstream"),
-		do("network.upstream-off", locales.UpstreamOff(), a.clearUpstream).when(a.upstream != "" || a.upstreamProblem != "" || a.upstreamCfg.Enabled(), locales.NoUpstreamProxy()).in("upstream"),
+		do("network.upstream", locales.Upstream(), a.openUpstream).in("upstream"),
+		toggle.in("upstream"),
 	)
 }
 
@@ -501,6 +505,8 @@ func (a *app) footerCountsText() string {
 			count += " · " + locales.BaselineNumber(strconv.Itoa(id))
 		}
 		return count
+	case pageSettings:
+		return ""
 	case pageAPI:
 		if len(a.apis) == 1 {
 			return locales.OneContract()
@@ -666,10 +672,10 @@ func (a *app) footerChips() []footerChip {
 			label = locales.UpstreamLoading()
 		}
 		chips = append(chips, footerChip{id: "upstream-error", label: label, tip: a.upstreamProblem, icon: upstreamIcon, danger: !a.upstreamLoading,
-			open: func() { a.openSettings(1) }, off: a.clearUpstream})
+			open: a.openUpstream, off: a.clearUpstream})
 	} else if a.upstream != "" {
 		chips = append(chips, footerChip{id: "upstream", label: locales.ShellUpstream(), tip: locales.EditUpstreamProxySettings(), icon: upstreamIcon,
-			open: func() { a.openSettings(1) }, off: a.clearUpstream})
+			open: a.openUpstream, off: a.clearUpstream})
 	}
 	return chips
 }
@@ -832,10 +838,11 @@ func (a *app) moreActions() []action {
 		pick(global, "network.chrome"),
 		pick(global, "network.firefox"),
 		pick(global, "network.android"),
-		pick(global, "network.ios"),
-		pick(global, "network.java"),
-		pick(global, "network.electron"),
 	}
+	if runtime.GOOS == "darwin" {
+		oneClick = append(oneClick, pick(global, "network.ios"))
+	}
+	oneClick = append(oneClick, pick(global, "network.java"), pick(global, "network.electron"))
 	// Network holds the throttles, caching and upstream with the client tools;
 	// client setup, diagnostics and HTTPS decryption are the menu's top.
 	network := []action{

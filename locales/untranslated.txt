@@ -6,6 +6,7 @@
 # catalog message nor listed here, so add a line only for text that must not be
 # translated. A line may write \n for a newline in a multi-line string.
 vscroxy
+certutil -A -d "sql:$HOME/.local/share/pki/nssdb" -n %s -t 'C,,' -i %s
 ~/.vscroxy/keys.log
 GET, POST
 content-type: json

@@ -106,7 +106,7 @@ func (a *app) rightSidebarRuns() {
 				if f := r.Exchange; f != nil {
 					status, millis = f.Status, f.Millis
 				}
-				row := uikit.ContextMenu(uikit.Tip(uikit.RowButton(locales.RunNumberLabel(r.ID)), r.Summary),
+				row := uikit.ContextMenu(uikit.Tip(uikit.RowButton(locales.RunNumberLabel(r.ID)), r.displaySummary()),
 					func(m *ui.Menu) { actionMenu(m, a.runCompareActions(runTarget(r))) })
 				if r.ID == d.historyPick {
 					uikit.Selected(row, observeValue(func() bool { return !a.windowBehind }).Get)
@@ -281,7 +281,8 @@ func (a *app) historyResponse(d *requestDocument, r *experimentRecord, c history
 					}
 				}))
 			}
-			uikit.Tip(uikit.Meta(r.Summary).Style(s.MinWidth(0), s.Grow(1), s.SingleLine(true), s.Ellipsis("…")), r.Summary)
+			summary := r.displaySummary()
+			uikit.Tip(uikit.Meta(summary).Style(s.MinWidth(0), s.Grow(1), s.SingleLine(true), s.Ellipsis("…")), summary)
 		})
 		ui.DynamicOn(showRequest.Get, func(show bool) {
 			var text, label string

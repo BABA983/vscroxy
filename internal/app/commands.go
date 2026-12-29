@@ -300,8 +300,6 @@ func (c *command) whenSend(download bool) *command {
 	return c
 }
 
-func fixed(ok bool) func(*commandContext) bool { return func(*commandContext) bool { return ok } }
-
 func (c *command) named(title func(*commandContext) string) *command {
 	c.title = title
 	return c
@@ -892,9 +890,11 @@ func registerGlobalCommands() *commandRegistry {
 	r.add("network.android", locales.SetUpAnAndroidEmulator, func(x *commandContext) {
 		x.a.openClientSetupTarget(clientTargetAndroid)
 	})
-	r.add("network.ios", locales.InstallCaInIosSimulator, func(x *commandContext) {
-		x.a.openClientSetupTarget(clientTargetIOS)
-	}).when(fixed(runtime.GOOS == "darwin"), locales.IosSimulatorsOnlyOnMacOS)
+	if runtime.GOOS == "darwin" {
+		r.add("network.ios", locales.InstallCaInIosSimulator, func(x *commandContext) {
+			x.a.openClientSetupTarget(clientTargetIOS)
+		})
+	}
 	r.add("network.java", locales.ImportCaIntoJavaTruststore, func(x *commandContext) {
 		x.a.openClientSetupTarget(clientTargetJava)
 	})

@@ -183,10 +183,7 @@ func (a *app) socksSettings() {
 			a.settingBlock("proxy.socks.port", locales.Port(), func() ui.Element {
 				return ui.Column().Style(s.Gap(uikit.SpaceXS)).Children(func() {
 					uikit.Input(bindField(&a.socksPortInput)).Placeholder(locales.Automatic()).
-						Label(locales.Socks5Port()).Style(s.Width(100)).Invalid(observeValue(func() bool { return a.socksProblem != "" }).Get)
-					ui.Show(observeValue(func() bool { return a.socksProblem != "" }), func() {
-						uikit.ErrorText(observeField(&a.socksProblem).Get)
-					})
+						Label(locales.Socks5Port()).Style(s.Width(100))
 				})
 			}, locales.BlankIsAutomaticAnOs())
 			a.settingRow("proxy.socks.auth", locales.Authentication(), func() ui.Element {
@@ -200,6 +197,9 @@ func (a *app) socksSettings() {
 					return uikit.Input(bindField(&a.socksPassDraft)).Password(true).Label(locales.Socks5Password()).Style(s.Width(220))
 				}, "")
 			})
+		})
+		ui.Show(observeValue(func() bool { return a.socksProblem != "" }), func() {
+			settingsCardBlock("", func() ui.Element { return uikit.ErrorText(observeField(&a.socksProblem).Get) }, "")
 		})
 		settingsCardBlock("", func() ui.Element {
 			return ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {

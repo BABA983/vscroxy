@@ -249,7 +249,7 @@ func (a *app) openRecord(r experimentRecord) {
 	draft.ID = "" // Restoring an attempt creates a copy, not a library update.
 	a.addDocument(draft, "")
 	a.setDebugSource(r.Source)
-	a.experimentID, a.response, a.composeTests, a.composeResult = r.ID, r.response(), slices.Clone(r.Tests), r.Summary
+	a.experimentID, a.response, a.composeTests, a.composeResult = r.ID, r.response(), slices.Clone(r.Tests), r.displaySummary()
 	a.composeReplies = slices.Clone(r.Replies)
 	a.console = slices.Clone(r.Console)
 	a.sent, a.sentAt, a.sentSet, a.sentRun = a.draft(), r.At, true, r.RunKey
@@ -490,10 +490,26 @@ func (a *app) experimentsView(inline bool) {
 	})
 }
 
+// Reformat retained response counts in the current language. Error summaries
+// can contain details that aren't recoverable from the exchange.
+func (r experimentRecord) displaySummary() string {
+	switch r.Outcome {
+	case "Response received", "HTTP error response", "Checks failed":
+		// Restricted runs store a warning followed by the raw outcome.
+		if strings.HasSuffix(r.Summary, " · "+r.Outcome) {
+			return locales.ScriptsSkippedRestrictedMode() + " · " + stateLabel(r.Outcome)
+		}
+		if r.Exchange != nil && r.Exchange.Status != 0 {
+			return runSummary(request.Execution{Response: r.Exchange, Tests: r.Tests})
+		}
+	}
+	return r.Summary
+}
+
 // experimentSummary is the one-line result of a run, or "" once it is gone.
 func (a *app) experimentSummary(id int) string {
 	if r := a.experiments.record(id); r != nil {
-		return r.Summary
+		return r.displaySummary()
 	}
 	return ""
 }
@@ -566,7 +582,7 @@ func (a *app) saveRunCopy(r experimentRecord) {
 func (a *app) experimentRunDetail(r *experimentRecord) {
 	s := &a.experiments
 	uikit.Tip(uikit.Body(locales.RunDraft(r.ID, r.Draft.Method, r.Draft.URL)).Style(style.FontFeatures("tnum"), style.FontWeight(style.Weight(500)), style.SingleLine(true)), r.Draft.URL)
-	uikit.Meta(locales.ExperimentEnvironment(r.Summary, cmp.Or(r.Environment, locales.NoneLower()))).Style(style.FontFeatures("tnum"))
+	uikit.Meta(locales.ExperimentEnvironment(r.displaySummary(), cmp.Or(r.Environment, locales.NoneLower()))).Style(style.FontFeatures("tnum"))
 	ui.Show(derive(func() bool { return a.experimentRecordOutcome(r.ID) != "" }), func() {
 		uikit.Meta(derive(func() string { return a.experimentRecordOutcome(r.ID) }).Get)
 	})
@@ -679,7 +695,7 @@ func (a *app) experimentRunDetail(r *experimentRecord) {
 // experimentRecordOutcome is a run's outcome line, or "" once it is gone.
 func (a *app) experimentRecordOutcome(id int) string {
 	if r := a.experiments.record(id); r != nil {
-		return r.Outcome
+		return stateLabel(r.Outcome)
 	}
 	return ""
 }

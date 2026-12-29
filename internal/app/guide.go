@@ -318,11 +318,17 @@ func (a *app) guideStep(i int, title, summary string, done, current, open bool) 
 
 func (a *app) guideCapture() {
 	if a.srv == nil || !a.srv.Running() {
-		uikit.Callout(uikit.CalloutWarning, locales.CaptureIsStopped(), nil)
+		uikit.Callout(uikit.CalloutWarning, derive(func() string {
+			if a.errText != "" {
+				return a.errText
+			}
+			return locales.CaptureIsStopped()
+		}).Get, nil)
 		ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Align(style.Center)).Children(func() {
 			// The step is called Start capturing, so its main action starts
 			// capture; Diagnostics stays available beside it.
 			a.guidePrimary(0)
+			uikit.SecondaryButton(locales.DiagFixProxySettings()).OnClick(act(func() { a.openSettings(1) }))
 			uikit.SecondaryButton(locales.DiagnoseCapture()).OnClick(act(func() {
 				a.openDiagnostics(nil, diagnoseMac)
 			}))
@@ -364,12 +370,8 @@ func (a *app) guideCertificate() {
 		})
 		uikit.Caption(status).Style(style.TextColor(color))
 		a.guideCertificateRow(locales.Ios(), func() {
-			simulator := uikit.LinkButton(locales.Simulator())
-			if runtime.GOOS != "darwin" {
-				simulator.Disabled(true)
-				uikit.Tip(simulator, locales.IosSimulatorsOnlyOnMacOS())
-			} else {
-				simulator.OnClick(act(func() {
+			if runtime.GOOS == "darwin" {
+				uikit.LinkButton(locales.Simulator()).OnClick(act(func() {
 					a.openClientSetupTarget(clientTargetIOS)
 				}))
 			}

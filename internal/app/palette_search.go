@@ -532,6 +532,15 @@ func (w *desktopWorkbench) rememberPalette(key string) {
 }
 
 func comparePaletteCandidates(x, y paletteCandidate, ranks map[string]int, query fuzzy.IPreparedQuery) int {
+	if len(ranks) > 0 && query.Original != "" {
+		xExact, yExact := strings.EqualFold(x.label, query.Original), strings.EqualFold(y.label, query.Original)
+		if xExact != yExact {
+			if xExact {
+				return -1
+			}
+			return 1
+		}
+	}
 	xr, xok := ranks[x.key]
 	yr, yok := ranks[y.key]
 	switch {

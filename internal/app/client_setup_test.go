@@ -253,6 +253,26 @@ func TestOneClickTerminalLaunchesTheGeneratedScript(t *testing.T) {
 	}
 }
 
+func TestOneClickTerminalImmediateFailure(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("Linux terminal launcher")
+	}
+	a := oneClickApp(t)
+	fake := filepath.Join(t.TempDir(), "xterm")
+	if err := os.WriteFile(fake, []byte("#!/bin/sh\nexit 17\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TERMINAL", fake)
+	tt := newTester(t, a.view, 960, 600)
+	if err := tt.Click("Open terminal"); err != nil {
+		t.Fatal(err)
+	}
+	waitAppSignal(t, a, func() bool { return a.clientUI.problem != "" || a.clientUI.last != "" }, tt.Frame, func() string { return "terminal launch did not finish" })
+	if !strings.Contains(a.clientUI.problem, "exit status 17") || a.clientUI.last != "" {
+		t.Fatalf("immediate failure: %q", a.clientUI.problem)
+	}
+}
+
 func TestOneClickTerminalMissingHelperIsReported(t *testing.T) {
 	if runtime.GOOS == "darwin" {
 		t.Skip("macOS opens Terminal.app with /usr/bin/open, which is always present")

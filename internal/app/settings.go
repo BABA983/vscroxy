@@ -361,7 +361,7 @@ func sameSettings(x, y settings) bool {
 // sameUpstream reports whether two upstream configurations would write the
 // same settings. Passwords are not part of either.
 func sameUpstream(x, y upstream.Settings) bool {
-	return x.Default == y.Default && x.PAC == y.PAC &&
+	return x.Disabled == y.Disabled && x.Default == y.Default && x.PAC == y.PAC &&
 		slices.Equal(x.Rules, y.Rules) &&
 		slices.Equal(x.Bypass, y.Bypass) &&
 		slices.Equal(x.Credentials, y.Credentials)

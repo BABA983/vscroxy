@@ -53,6 +53,7 @@ type Credential struct {
 // Settings is the persisted upstream configuration. It never holds a
 // password: Passwords are sealed by SecretStore and supplied at runtime.
 type Settings struct {
+	Disabled bool `json:"disabled,omitempty"`
 	// Default is the proxy used when nothing else applies, or empty for a
 	// direct connection.
 	Default string `json:"default,omitempty"`
@@ -75,14 +76,16 @@ func (s Settings) Clone() Settings {
 	return s
 }
 
-// Enabled reports whether any upstream selection is configured.
+// Enabled reports whether an upstream selection is active.
 func (s Settings) Enabled() bool {
-	return s.Default != "" || len(s.Rules) > 0 || s.PAC != ""
+	return !s.Disabled && (s.Default != "" || len(s.Rules) > 0 || s.PAC != "")
 }
 
 // Summary names the active configuration in one word for a toolbar chip.
 func (s Settings) Summary() string {
 	switch {
+	case s.Disabled:
+		return ""
 	case s.Default != "":
 		return s.Default
 	case len(s.Rules) > 0:
@@ -307,6 +310,10 @@ type bypassRule struct {
 // falling back to a direct connection.
 func New(settings Settings, passwords map[string]string) (*Config, error) {
 	settings = settings.Normalize()
+	if settings.Disabled {
+		// Keep the saved configuration without loading a PAC or routing traffic.
+		return &Config{settings: settings}, nil
+	}
 	return compile(settings, passwords, true)
 }
 

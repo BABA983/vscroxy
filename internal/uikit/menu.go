@@ -82,15 +82,10 @@ func menuPanelStyle() s.Attr {
 	return s.Of(s.BorderWidth(0), s.Radius(RadiusMenu), s.Background(P.Background), ShadowMenu.Attr())
 }
 
-// menuItemStyle is the menu face of a drawn Menu's items: a 7% ink wash
-// with ink text while highlighted, a 4-point item corner, 12-point type and
-// one height, with a shortcut or without.
-// The highlighted item holds the focus, and a Focused style draws over
-// MyGo's own highlight, the primary ink, which would read as a pressed
-// button.
+// MyGo chooses shortcut and subtitle ink against the theme's highlight.
+// Keep the pair together: a focus background alone leaves those hints unreadable.
 func menuItemStyle() s.Attr {
-	return s.Of(s.MinHeight(MenuRowHeight), s.Radius(RadiusInner), s.FontSize(Scaled(TextSmall)),
-		s.Focused(s.Background(P.Accent), s.TextColor(s.Palette.Text)))
+	return s.Of(s.MinHeight(MenuRowHeight), s.Radius(RadiusInner), s.FontSize(Scaled(TextSmall)))
 }
 
 // PopoverMenuButton gives el the kit's drawn menu: a menu button whose items

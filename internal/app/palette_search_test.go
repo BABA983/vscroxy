@@ -296,6 +296,16 @@ func TestPaletteFuzzyRanksGetUserAndRecentRows(t *testing.T) {
 	}
 }
 
+func TestPaletteExactCommandBeatsRecentPrefix(t *testing.T) {
+	a := paletteTestApp()
+	a.workbench.rememberPalette("command:recent")
+	actions := []action{do("recent", "Proxy settings", func() {}), do("exact", "Proxy", func() {})}
+	entries := a.paletteRankedResults("proxy", actions).entries
+	if len(entries) < 2 || entries[0].label != "Proxy" {
+		t.Fatalf("ranked labels: %v", paletteLabels(entries))
+	}
+}
+
 func matchedStrings(text string, matches []fuzzy.Match) []string {
 	runes := []rune(text)
 	out := make([]string, 0, len(matches))

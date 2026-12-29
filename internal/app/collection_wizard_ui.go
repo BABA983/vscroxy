@@ -15,7 +15,9 @@ import (
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
-var collectionSteps = []string{"Scope", "Endpoints", "Variables", "Structure", "Examples", "Done"}
+func collectionSteps() []string {
+	return []string{locales.Scope(), locales.Endpoints(), locales.Variables(), locales.Structure(), locales.Examples(), locales.Done()}
+}
 
 func (a *app) collectionWizardModal() {
 	c := ui.Current()
@@ -30,13 +32,14 @@ func (a *app) collectionWizardModal() {
 		}
 	})
 	uikit.Modal(open, locales.CreateCollection2(), func() {
+		steps := collectionSteps()
 		cancel := act(func() { w.open = false })
 		uikit.DialogColumn(1080).OverlayShortcut(0, ui.KeyEscape, cancel).Style(s.Height(func() float32 { return min(620, size.Get().Height-100) }),
 			s.Gap(uikit.SpaceL)).Children(func() {
 			uikit.DialogTitle(locales.CreateCollection2())
 			// The steps above stay; the one on carries the accent.
 			ui.Row().Style(s.Gap(uikit.SpaceM), s.Width(s.Fill)).Children(func() {
-				for i, label := range collectionSteps {
+				for i, label := range steps {
 					ui.Row().Key(label).Style(s.Grow(1), s.Gap(uikit.SpaceM), s.Height(36), s.Align(s.Center),
 						s.Dynamic(func() s.Attr {
 							if i == w.step {
@@ -140,7 +143,7 @@ func (a *app) collectionWizardModal() {
 							}))
 					}
 					if step < 5 {
-						uikit.PrimaryButton(locales.NextStep(collectionSteps[step+1])).
+						uikit.PrimaryButton(locales.NextStep(steps[step+1])).
 							Disabled(observeValue(func() bool { return len(w.groups) == 0 }).Get).
 							OnClick(act(func() {
 								w.step++

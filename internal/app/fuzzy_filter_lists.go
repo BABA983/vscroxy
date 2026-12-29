@@ -30,7 +30,7 @@ func filterMQTTEvents(a *app, u *mqttDocument, events []mqttEvent, query string)
 			if e.direction != "System" {
 				haystack += " " + string(e.payload)
 			}
-			return fuzzyListItem{label: e.direction + " · " + e.name, detail: haystack}
+			return fuzzyListItem{label: stateLabel(e.direction) + " · " + e.displayName(), detail: haystack}
 		})
 	out := make([]mqttEvent, 0, len(hits))
 	matches := make(map[int][]fuzzy.Match, len(hits))
@@ -59,12 +59,19 @@ func filterSocketIOEvents(a *app, u *socketIODocument, events []socketIOEvent, q
 	return out, matches
 }
 
+func (e mcpEvent) displayName() string {
+	if e.kind == "System" {
+		return stateLabel(e.name)
+	}
+	return e.name
+}
+
 func filterMCPEvents(a *app, u *mcpDocument, events []mcpEvent, query string) ([]mcpEvent, map[int][]fuzzy.Match) {
 	window, seq := fuzzyWindow(events, func(e mcpEvent) int { return e.seq })
 	hits := a.fuzzyListStream(query, "mcp-timeline", fuzzyListOwner(u, u.fuzzyGen), window, seq,
 		func(i int) fuzzyListItem {
 			e := events[i]
-			return fuzzyListItem{label: e.kind + " · " + e.name, detail: e.text}
+			return fuzzyListItem{label: stateLabel(e.kind) + " · " + e.displayName(), detail: e.text}
 		})
 	out := make([]mcpEvent, 0, len(hits))
 	matches := make(map[int][]fuzzy.Match, len(hits))

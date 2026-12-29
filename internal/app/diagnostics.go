@@ -303,7 +303,7 @@ func (a *app) trafficCheck(target *url.URL, https bool) diagnosticCheck {
 		}
 	case latest.conn.error != "":
 		check.state, check.failure = checkFail, latest
-		check.result = locales.DiagnosticStageFailed(latest.id, cmp.Or(latest.conn.errorStage, locales.ConnectionLabel()))
+		check.result = locales.DiagnosticStageFailed(latest.id, cmp.Or(stateLabel(latest.conn.errorStage), locales.ConnectionLabel()))
 		inspect(latest)
 	case https && latest.kind == "connect" && decrypted == nil:
 		check.state = checkFail
@@ -393,7 +393,7 @@ func (a *app) diagnosticsView() {
 					d.open = diagnoseAuto
 					changed()
 				})
-				uikit.Segmented(client, locales.ThisMac(), locales.PhoneOrTablet(), locales.OneProcess())
+				uikit.Segmented(client, locales.ThisComputer(), locales.PhoneOrTablet(), locales.OneProcess())
 			})
 			ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 				target := observeField(&d.target)
@@ -551,7 +551,7 @@ func (a *app) explainFailure(f flow) {
 	c := ui.Current()
 	e := f.conn.explanation()
 	ui.Column().Style(style.Padding(uikit.SpaceL), style.Gap(uikit.SpaceM), style.Radius(uikit.RadiusPanel), style.Background(uikit.WashNote(uikit.P.Danger)), style.BorderWidth(1), style.BorderColor(uikit.EdgeStatus(uikit.P.Danger))).Children(func() {
-		uikit.Label(locales.ObservedFailure(cmp.Or(f.conn.errorStage, locales.UnknownStage())))
+		uikit.Label(locales.ObservedFailure(cmp.Or(stateLabel(f.conn.errorStage), locales.UnknownStage())))
 		uikit.Body(e.title).Style(style.FontWeight(style.Weight(500)))
 		uikit.DataMeta(f.conn.error).Style(style.TextColor(uikit.P.Danger)).Selectable()
 		uikit.Hint(e.summary)
@@ -559,6 +559,10 @@ func (a *app) explainFailure(f flow) {
 		uikit.Hint(e.causes)
 		uikit.Body(locales.WhatToTry()).Style(style.FontWeight(style.Weight(500)))
 		uikit.Body(e.steps)
+		if host := cleanSendHost(f.host); host != "" && f.conn.errorStage == "TLS upstream" && classifyTLSText(strings.ToLower(f.conn.error)) == sendErrorTLSUnknownAuthority {
+			uikit.Hint(locales.AllowUntrustedUpstreamHint())
+			uikit.SecondaryButton(locales.AllowUntrustedCertificateFor(host)).OnClick(act(func() { a.allowUntrustedHost(host) }))
+		}
 		ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			uikit.Meta(locales.ReviewUrlsAddressesAndRaw()).Style(style.Grow(1))
 			uikit.SecondaryButton(locales.CopyDiagnostics()).OnClick(act(func() {

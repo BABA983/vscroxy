@@ -3219,7 +3219,7 @@
       }
     }
   },
-  "portUsedHTTPProxy": "Port {port} is already used by the HTTP proxy",
+  "portUsedHTTPProxy": "Port {port, number, ::group-off} is already used by the HTTP proxy",
   "@portUsedReverseProxy": {
     "placeholders": {
       "port": {
@@ -3227,7 +3227,7 @@
       }
     }
   },
-  "portUsedReverseProxy": "Port {port} is already used by a reverse proxy",
+  "portUsedReverseProxy": "Port {port, number, ::group-off} is already used by a reverse proxy",
   "@portWasNotSavedWith": {
     "placeholders": {
       "error": {
@@ -5870,7 +5870,7 @@
   "chooseResponse": "Choose response",
   "chooseScope": "Choose scope",
   "chosenCount": "{count} chosen",
-  "chromeOnLinuxReadsNss": "Chrome on Linux may still reject a system-trusted CA. Import the public CA into Chrome’s NSS database with certutil, then restart Chrome.",
+  "chromeOnLinuxReadsNss": "Close Chrome, import the CA with NSS certutil, then restart Chrome. This affects other profiles too. If your existing database is in ~/.pki/nssdb, use that path instead.",
   "chromeUsesThisSystemS": "Chrome uses this system's trust store. Trust the CA in Settings → HTTPS decryption first; no TLS bypass is used.",
   "clear": "Clear",
   "clearActivityRange": "Clear activity range",
@@ -7807,7 +7807,7 @@
   "pointHostsAtOtherMachines": "Point hosts at other machines for every app using the proxy.",
   "pointOneProgramAtThe": "Point one program at the proxy, or open a terminal, browser, emulator or Java app already configured.",
   "port": "Port",
-  "portNumber": "Port {port}",
+  "portNumber": "Port {port, number, ::group-off}",
   "possibleCausesNotConfirmed": "Possible causes · not confirmed",
   "postResponse": "Post-response",
   "postUsesJsonByDefault": "POST uses JSON by default. For a raw query, add ; Content-Type: application/graphql to the test request. GET uses URL parameters only.",
@@ -11019,5 +11019,28 @@
   "mcpServerVerified": "certificates verified",
   "mcpServerProxied": "through capture proxy",
   "mcpNoVariables": "(none)",
-  "mcpUntitledResult": "result"
+  "mcpUntitledResult": "result",
+  "enableUpstream": "Enable upstream",
+  "proxyPortFallback": "Port 7890 is in use. Capture is listening on {addr} instead.",
+  "systemTray": "System tray",
+  "animateTrayCat": "Animate the tray cat",
+  "clientTLSStage": "TLS client",
+  "upstreamTLSStage": "TLS upstream",
+  "structure": "Structure",
+  "copyAsFormat": "Copy as {format}",
+  "fetchBrowser": "fetch (browser)",
+  "sessionDeleteName": "session “{title}”",
+  "@sessionDeleteDetail": {"placeholders":{"count":{"type":"int"}}},
+  "sessionDeleteDetail": "Its {count, plural, one {# exchange} other {# exchanges}} and annotations are removed.",
+  "responseReceived": "Response received",
+  "httpErrorResponse": "HTTP error response",
+  "skippedByScript": "Skipped by script",
+  "timedOut": "Timed out",
+  "websocketCompleted": "WebSocket completed",
+  "timelineSystem": "System",
+  "timelineProgress": "Progress",
+  "timelineCache": "Cache",
+  "timelineStream": "Stream",
+  "timelineLog": "Log",
+  "clientTrustStep": "Install the vscroxy CA on the device that made this request. If the app uses its own certificate store, import the CA there, then restart the app and retry."
 }

@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 	"syscall"
+	"time"
 )
 
 // RunContainer replaces the launcher with Docker, retaining the terminal.
@@ -35,6 +36,14 @@ func startDetached(c Argv, bin string) error {
 	if err := cmd.Start(); err != nil {
 		return err
 	}
-	go func() { _ = cmd.Wait() }()
-	return nil
+	// A terminal launcher may start successfully but fail to open its window.
+	// Don't wait for the lifetime of a terminal that stays in the foreground.
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	select {
+	case err := <-done:
+		return err
+	case <-time.After(250 * time.Millisecond):
+		return nil
+	}
 }

@@ -218,10 +218,12 @@ func TestUpstreamEditorRejectsInvalidDrafts(t *testing.T) {
 	}
 }
 
-func TestClearUpstreamKeepsBypassAndCredentials(t *testing.T) {
+func TestUpstreamOffPreservesRoutesAndCredentials(t *testing.T) {
 	a := workspaceApp()
 	a.srv = &capture.Server{}
+	a.settingsPath = filepath.Join(t.TempDir(), "settings.json")
 	a.upstreamCfg = upstream.Settings{
+		PAC:         filepath.Join(t.TempDir(), "offline.pac"),
 		Default:     "http://proxy.example:8080",
 		Rules:       []upstream.Rule{{Host: "*.example.com", Proxy: "direct"}},
 		Bypass:      []string{"localhost"},
@@ -229,12 +231,31 @@ func TestClearUpstreamKeepsBypassAndCredentials(t *testing.T) {
 	}
 	a.upstreamSecrets = map[string]string{"http://proxy.example:8080": upstreamPassword}
 	a.upstream = a.upstreamCfg.Summary()
+	want := a.upstreamCfg.Clone()
 	a.clearUpstream()
 	if a.upstream != "" || a.upstreamCfg.Enabled() {
 		t.Fatalf("cleared upstream = %q %+v", a.upstream, a.upstreamCfg)
 	}
-	if len(a.upstreamCfg.Bypass) != 1 || len(a.upstreamCfg.Credentials) != 1 {
-		t.Fatalf("clearing dropped bypass or credentials: %+v", a.upstreamCfg)
+	saved, err := loadSettings(a.settingsPath)
+	want.Disabled = true
+	if err != nil || !sameUpstream(saved.Upstream, want) {
+		t.Fatalf("disabled settings: %+v, %v", saved.Upstream, err)
+	}
+	cfg, err := upstream.New(saved.Upstream, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decision, err := cfg.Resolve("https://outside.test/", "outside.test", 443)
+	if err != nil || len(decision.Candidates) != 0 {
+		t.Fatalf("disabled decision: %+v, %v", decision, err)
+	}
+	if err := os.WriteFile(want.PAC, []byte(`function FindProxyForURL(url,host){return "DIRECT"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	a.enableUpstream()
+	want.Disabled = false
+	if !sameUpstream(a.srv.UpstreamConfig(), want) || a.upstreamSecrets[want.Default] != upstreamPassword {
+		t.Fatalf("re-enable failed: %s", a.upstreamUI.problem)
 	}
 }
 

@@ -121,7 +121,7 @@ var settingsRegistry = []settingSpec{
 	},
 	{
 		id: "general.animateTray", section: settingsGeneral,
-		title: locales.AnimateMenuBarCat, description: locales.AnimateMenuBarCatHint,
+		title: trayAnimationTitle, description: locales.AnimateMenuBarCatHint,
 		value: settingValue{get: func(a *app) any { return a.trayAnimation }, def: true,
 			set: func(a *app, v any) { a.setTrayAnimation(v.(bool)) }},
 	},

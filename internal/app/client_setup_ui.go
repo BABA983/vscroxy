@@ -2,9 +2,11 @@ package app
 
 import (
 	"cmp"
+	"fmt"
 	"runtime"
 	"strings"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/clientsetup"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
@@ -156,13 +158,13 @@ func (a *app) clientSetupOneClick() {
 				})
 			})
 		})
-		if s.last != "" {
+		ui.Show(derive(func() bool { return s.last != "" && s.lastTarget == s.target }).Get, func() {
 			uikit.SettingsCard("", func() {
 				uikit.SettingsCardBlock(locales.LastCommand(), "", func() {
-					uikit.Code(s.last).Style(style.MaxLines(3)).Selectable()
+					uikit.Code(observeField(&s.last).Get).Style(style.MaxLines(3)).Selectable()
 				})
 			})
-		}
+		})
 	})
 }
 
@@ -217,6 +219,12 @@ func (a *app) clientChromePanel(p clientsetup.Proxy, running bool) {
 	switch runtime.GOOS {
 	case "linux":
 		uikit.Meta(locales.ChromeOnLinuxReadsNss())
+		if p.CAPath != "" {
+			c := ui.Current()
+			command := fmt.Sprintf(`certutil -A -d "sql:$HOME/.local/share/pki/nssdb" -n %s -t 'C,,' -i %s`, brand.Name, clientsetup.POSIXQuote(p.CAPath))
+			uikit.Code(command).Selectable()
+			uikit.SecondaryButton(locales.Copy()).OnClick(func() { c.WriteClipboard(command) })
+		}
 	default:
 		uikit.Meta(locales.ChromeUsesThisSystemS())
 	}

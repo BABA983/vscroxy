@@ -424,7 +424,7 @@ func (a *app) sessionPayload(item *savedSession) {
 		}
 		text = strings.Join(lines, "\n")
 		if text == "" {
-			text = "No headers recorded"
+			text = locales.NoHeadersRecorded()
 		}
 	case 2:
 		var lines []string

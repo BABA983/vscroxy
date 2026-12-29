@@ -347,8 +347,8 @@ func (a *app) saveEvidence(f flow) {
 }
 
 func (a *app) confirmDeleteSession(item *savedSession) {
-	a.deleting = deletion{open: true, session: item.key, name: "session “" + item.data.Title + "”",
-		detail: fmt.Sprintf("Its %d %s and annotations are removed.", item.count, plural(item.count, "exchange", "exchanges"))}
+	a.deleting = deletion{open: true, session: item.key, name: locales.SessionDeleteName(item.data.Title),
+		detail: locales.SessionDeleteDetail(item.count)}
 }
 
 func (f sessionFlow) flow() flow {

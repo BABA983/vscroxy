@@ -19,6 +19,8 @@ import (
 	"github.com/baba983/vscroxy/internal/version"
 )
 
+var errHelp = errors.New("usage: " + brand.Name + " [--user-data-dir PATH] [--log-level LEVEL] [--version] [--help]")
+
 func main() {
 	if len(os.Args) >= 3 && os.Args[1] == clientsetup.ContainerFlag {
 		if err := clientsetup.RunContainer(os.Args[2:]); err != nil {
@@ -27,6 +29,10 @@ func main() {
 		return
 	}
 	guard, showVersion, logLevel, err := parseLaunchArgs(os.Args[1:])
+	if errors.Is(err, errHelp) {
+		fmt.Println(errHelp)
+		return
+	}
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -74,8 +80,11 @@ func main() {
 // parseLaunchArgs reads the flags that the proxy guard and the desktop share.
 // The guard's positional arguments start at --proxy-guard and belong to it.
 func parseLaunchArgs(args []string) (guard []string, showVersion bool, logLevel string, err error) {
+argsLoop:
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
+		case "--help", "-help", "-h":
+			return nil, false, "", errHelp
 		case "--user-data-dir", "-user-data-dir":
 			if i+1 == len(args) {
 				return nil, false, "", errors.New("--user-data-dir needs a path")
@@ -102,7 +111,7 @@ func parseLaunchArgs(args []string) (guard []string, showVersion bool, logLevel 
 						return nil, false, "", errors.New("--log-level needs a level")
 					}
 					logLevel = value
-					break
+					continue argsLoop
 				}
 			}
 			if value, ok := datadir.FlagValue(args[i]); ok {
@@ -110,6 +119,8 @@ func parseLaunchArgs(args []string) (guard []string, showVersion bool, logLevel 
 					return nil, false, "", errors.New("--user-data-dir needs a path")
 				}
 				datadir.SetFlag(value)
+			} else if strings.HasPrefix(args[i], "-") && !strings.HasPrefix(args[i], "-psn_") {
+				return nil, false, "", fmt.Errorf("unknown option %q; try --help", strings.SplitN(args[i], "=", 2)[0])
 			}
 		}
 	}

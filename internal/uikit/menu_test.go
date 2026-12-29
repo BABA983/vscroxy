@@ -9,10 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// A menu row highlights with the menu's 7% ink wash and normal text, never the
-// primary ink: a filled row would read as a pressed button. The shortcut's
-// muted ink stays readable on that wash.
-func TestMenuRowsUseTheWashNotThePrimaryInk(t *testing.T) {
+func TestHighlightedMenuShortcutContrast(t *testing.T) {
 	line := func(v uint8) float64 {
 		s := float64(v) / 255
 		if s <= 0.04045 {
@@ -28,10 +25,6 @@ func TestMenuRowsUseTheWashNotThePrimaryInk(t *testing.T) {
 	for _, dark := range []bool{false, true} {
 		th := Theme(dark)
 		p := Colors(th)
-		wash := p.Accent.Over(p.Background)
-		if got := ratio(th.TextMuted, wash); got < 4.5 {
-			t.Errorf("dark=%t: the shortcut on the wash reads %.2f:1, want at least 4.5:1", dark, got)
-		}
 		tt := ui.NewTester(func() {
 			c := ui.Current()
 			c.SetTheme(th)
@@ -58,12 +51,18 @@ func TestMenuRowsUseTheWashNotThePrimaryInk(t *testing.T) {
 		item, _ = tt.Find("Copy")
 		// A point in the row between the label and its shortcut, clear of
 		// both: the row's fill, not a glyph.
-		got := tt.Image().RGBAAt(int(item.X)+100, int(item.Y+item.H/2))
-		if math.Abs(float64(got.R)-float64(wash.R)) > 2 || math.Abs(float64(got.G)-float64(wash.G)) > 2 || math.Abs(float64(got.B)-float64(wash.B)) > 2 {
-			t.Errorf("dark=%t: the highlighted row is (%d, %d, %d), want the wash %v", dark, got.R, got.G, got.B, wash)
+		img := tt.Image()
+		pixel := func(x, y int) style.Color { c := img.RGBAAt(x, y); return style.Color{R: c.R, G: c.G, B: c.B, A: c.A} }
+		fill := pixel(int(item.X)+100, int(item.Y+item.H/2))
+		// Sample the shortcut itself, excluding rounded edges and the label.
+		var contrast float64
+		for y := int(item.Y) + 4; y < int(item.Y+item.H)-4; y++ {
+			for x := int(item.X + item.W/2); x < int(item.X+item.W)-4; x++ {
+				contrast = max(contrast, ratio(pixel(x, y), fill))
+			}
 		}
-		if got.R == p.Primary.R && got.G == p.Primary.G && got.B == p.Primary.B {
-			t.Errorf("dark=%t: the highlighted row is the primary ink", dark)
+		if contrast < 4.5 {
+			t.Errorf("dark=%t: highlighted shortcut contrast %.2f:1, want at least 4.5:1", dark, contrast)
 		}
 	}
 }

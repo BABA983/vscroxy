@@ -1609,12 +1609,19 @@ func (a *app) startCapture() {
 	if a.captureIDsReady != nil {
 		<-a.captureIDsReady
 	}
+	preferred := a.srv.Addr()
 	if err := a.srv.Start(); err != nil {
 		a.mu.Lock()
 		a.err = err
 		a.mu.Unlock()
 		a.invalidate()
 		return
+	}
+	a.mu.Lock()
+	a.err = nil
+	a.mu.Unlock()
+	if actual := a.srv.Addr(); preferred == "127.0.0.1:7890" && actual != preferred {
+		a.warn(locales.ProxyPortFallback(actual))
 	}
 	a.captureReadyOnce.Do(func() { markStartup(markCaptureReady) })
 	applog.For("capture").Debug("capture started")
@@ -1872,6 +1879,7 @@ func (a *app) drain() {
 	cli := a.pendingCLI
 	a.pendingCLI = nil
 	err := a.err
+	a.err = nil
 	a.mu.Unlock()
 	a.finishCLIOutcome(cli)
 	if len(pending) > 0 && a.toolsPage != "hosts" {
@@ -1950,9 +1958,10 @@ func (a *app) drain() {
 		d.publishSend()
 	}
 
-	if err != nil {
+	if a.srv != nil && a.srv.Running() {
+		a.errText = ""
+	} else if err != nil {
 		a.errText = err.Error()
-		a.err = nil
 	}
 	a.mu.Lock()
 	pendingFrames := a.pendingFrames
@@ -2632,6 +2641,14 @@ func (a *app) windowContent() {
 	// Settings has its Save bar at the bottom right, where toasts stack:
 	// they go above it.
 	ui.DynamicOn(derive(func() float32 {
+		if c.PopoverMenuOpen() {
+			// A menu also takes overlay focus but opens near its trigger.
+			return 0
+		}
+		if c.FocusInOverlay() || a.dialogShown() || a.clientUI.open || a.deviceUI.open || a.sslOpen || a.trustManageOpen || a.collectionUI.open || a.deleting.open {
+			// Centered dialogs put their action row in the lower half.
+			return c.Size().Get().Height/2 - uikit.HeightFooter
+		}
 		if a.page == pageSettings && a.toolsOpen {
 			return uikit.HeightBar + uikit.SpaceM
 		}
@@ -2974,8 +2991,10 @@ func (a *app) checkpointWorkspace() {
 // document strip and the card its open tab belongs to.
 func (a *app) panel() {
 	ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinWidth(0), style.MinHeight(0)).Children(func() {
-		ui.Show(observeValue(func() bool { return a.srv == nil && a.errText != "" }), func() {
-			uikit.Callout(uikit.CalloutDanger, locales.ProxyUnavailable(a.errText), nil).Style(style.Padding(uikit.SpaceM, uikit.SpaceL))
+		ui.Show(observeValue(func() bool { return a.errText != "" && (a.srv == nil || !a.srv.Running()) }), func() {
+			uikit.Callout(uikit.CalloutDanger, derive(func() string { return locales.ProxyUnavailable(a.errText) }).Get, func() {
+				uikit.SecondaryButton(locales.DiagFixProxySettings()).OnClick(act(func() { a.openSettings(1) }))
+			}).Style(style.Padding(uikit.SpaceM, uikit.SpaceL))
 		})
 		ui.Show(observeValue(func() bool { return a.requestsProblem != "" || a.envsProblem != "" }), func() {
 			ui.Column().Style(style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceXS)).Children(func() {
@@ -4307,7 +4326,7 @@ func captureCard(f flow) uikit.HoverCard {
 	if f.conn.error != "" {
 		message := f.conn.error
 		if f.conn.errorStage != "" {
-			message = f.conn.errorStage + ": " + message
+			message = stateLabel(f.conn.errorStage) + ": " + message
 		}
 		rows = append(rows, uikit.HoverCardRow{Key: locales.ProblemError(), Value: message})
 	}
@@ -4422,16 +4441,15 @@ func (a *app) emptyCapture(view *captureView) {
 			})
 			return
 		}
-		if key.unavailable && key.err != "" {
-			// The callout above keeps the startup error in full. The empty
-			// state says what it means and offers the one way forward that
-			// can still work: the diagnostics page.
+		if !key.running && key.err != "" {
 			uikit.EmptyState(locales.ProxyCouldntStart(), "", func() {
 				ui.Column().Style(style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 					uikit.Tip(uikit.Mono(a.errText).Style(style.FontSize(uikit.Scaled(uikit.TextMeta)), style.SingleLine(true), style.MaxWidth(560), style.Ellipsis("…")), a.errText)
 					ui.Row().Style(style.Gap(uikit.SpaceM), style.Wrap(true), style.Justify(style.Center)).Children(func() {
-						uikit.PrimaryButton(locales.DiagnoseCapture()).OnClick(act(func() { a.openDiagnostics(nil, diagnoseMac) }))
-						uikit.Tip(uikit.SecondaryButton(locales.SetUpAClient()), locales.CopyAProcessScopedProxy()).OnClick(act(a.openClientSetup))
+						if !key.unavailable {
+							uikit.PrimaryButton(locales.StartCapture()).OnClick(func() { go guarded(a.startCapture) })
+						}
+						uikit.SecondaryButton(locales.DiagnoseCapture()).OnClick(act(func() { a.openDiagnostics(nil, diagnoseMac) }))
 					})
 				})
 			})
@@ -5299,7 +5317,7 @@ func (a *app) connectionView(f flow) {
 	uikit.FillScroll(ui.ScrollView(), 0, func() {
 		ui.Row().Style(style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			if f.conn.error != "" {
-				uikit.Body(locales.StageFailed(cmp.Or(f.conn.errorStage, locales.Connection()))).Style(style.TextColor(style.Palette.Danger), style.Grow(1))
+				uikit.Body(locales.StageFailed(cmp.Or(stateLabel(f.conn.errorStage), locales.Connection()))).Style(style.TextColor(style.Palette.Danger), style.Grow(1))
 			} else {
 				uikit.Hint(locales.ConnectionLogSnapshotAtCapture()).Style(style.Grow(1))
 			}
@@ -5355,7 +5373,7 @@ func (a *app) connPanel(f flow) {
 			field(locales.HostProfile(), mappedBy(f))
 		}
 		if cn.error != "" {
-			field(locales.FailedAt(), cn.errorStage+": "+cn.error)
+			field(locales.FailedAt(), stateLabel(cn.errorStage)+": "+cn.error)
 		}
 		if cn.flows > 0 {
 			field(locales.ConnectionUse(), locales.RequestReused(cn.flows, fmt.Sprint(cn.reused)))
@@ -6956,7 +6974,9 @@ func (a *app) sslModal() {
 		c.CloseToast("")
 		cfg := a.inspectionConfig()
 		a.sslDraft = &cfg
+		tab := a.sslRules.tab
 		a.sslRules.reset(cfg)
+		a.sslRules.tab = tab
 		a.sslRulesDialog(a.sslDraft)
 	})
 }

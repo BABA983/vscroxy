@@ -35,14 +35,10 @@ func (a *app) workspaceTrustModal() {
 	c := ui.Current()
 	height := c.Size()
 	uikit.Modal(bindField(&a.trustManageOpen), locales.WorkspaceTrust(), func() {
-		trusted, untrusted := a.trustLists()
-		// The list is short until many projects have been decided; give the
-		// dialog the room its rows need instead of a tall empty panel.
-		panel := float32(250 + 24*(len(trusted)+len(untrusted)))
-		uikit.DialogColumn(uikit.SettingsWidth).Style(s.Height(func() float32 { return min(panel, height.Get().Height-80) })).Children(func() {
+		uikit.DialogColumn(uikit.SettingsWidth).Style(s.MaxHeight(func() float32 { return height.Get().Height - 80 })).Children(func() {
 			uikit.DialogTitle(locales.WorkspaceTrust())
 			uikit.Hint(locales.WorkspaceTrustHint())
-			uikit.PaneScroll().Style(s.Grow(1), s.MinHeight(0), s.Gap(uikit.SpaceM)).Children(func() {
+			uikit.PaneScroll().Style(s.Shrink(1), s.MinHeight(0), s.Gap(uikit.SpaceM)).Children(func() {
 				a.trustListCard(locales.TrustedProjects(), func() []string {
 					trusted, _ := a.trustLists()
 					return trusted

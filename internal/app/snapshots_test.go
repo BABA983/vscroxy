@@ -2185,7 +2185,7 @@ func snapshotStates(t *testing.T) []snapshot {
 		a.flows[0].resBody = b.String()
 	}, want: "24 × 24 px"})
 
-	for step, label := range collectionSteps {
+	for step, label := range collectionSteps() {
 		states = append(states, snapshot{name: "dialog-collection-" + strings.ToLower(label), setup: func(a *app) {
 			a.openCollectionWizard(collectionWizardFlows())
 			a.collectionUI.step, a.collectionUI.grouping = step, 1

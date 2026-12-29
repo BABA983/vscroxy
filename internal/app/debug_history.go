@@ -195,7 +195,7 @@ func (a *app) debugWire(r experimentRecord) {
 	}
 	options := make([]string, len(r.Wire))
 	for i, wire := range r.Wire {
-		options[i] = fmt.Sprintf("%d · Capture #%d · %s · %d · %s", i+1, wire.ID, wire.Method, wire.Status, wire.URL)
+		options[i] = fmt.Sprintf("%d · %s · %s · %d · %s", i+1, locales.CaptureNumber(wire.ID), wire.Method, wire.Status, wire.URL)
 	}
 	x.wire = min(x.wire, len(options)-1)
 	choice := ui.NewSignal(options[x.wire])

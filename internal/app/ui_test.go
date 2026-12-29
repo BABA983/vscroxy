@@ -6961,7 +6961,7 @@ func TestSetupGuideCertificateTargetsOpenExistingSetups(t *testing.T) {
 	}
 	tt.Frame()
 	for _, want := range []string{
-		locales.ThisComputer(), locales.Ios(), locales.Simulator(), locales.DeviceEllipsis(),
+		locales.ThisComputer(), locales.Ios(), locales.DeviceEllipsis(),
 		locales.Android(), locales.DeviceOrEmulatorEllipsis(), locales.Firefox(), locales.SetUpEllipsis(),
 		locales.DeveloperTools(), locales.NodeJs(), locales.Python(), locales.Curl(), locales.Java(),
 	} {
@@ -6974,11 +6974,8 @@ func TestSetupGuideCertificateTargetsOpenExistingSetups(t *testing.T) {
 		step(tt)
 	}
 	simulator, ok := tt.AccessByRole(ui.RoleButton, locales.Simulator())
-	if !ok {
-		t.Fatalf("the Simulator action is missing: %v", tt.Texts())
-	}
 	if runtime.GOOS == "darwin" {
-		if simulator.Disabled {
+		if !ok || simulator.Disabled {
 			t.Fatal("the Simulator action is disabled on macOS")
 		}
 		if err := tt.Click(locales.Simulator()); err != nil {
@@ -6988,8 +6985,8 @@ func TestSetupGuideCertificateTargetsOpenExistingSetups(t *testing.T) {
 			t.Fatalf("Simulator opened %+v, want the iOS target", a.clientUI)
 		}
 		closeSetup()
-	} else if !simulator.Disabled || !strings.Contains(simulator.Description, locales.IosSimulatorsOnlyOnMacOS()) {
-		t.Fatalf("Simulator should be disabled with the macOS tip: %+v", simulator)
+	} else if ok {
+		t.Fatalf("Simulator should only be listed on macOS: %+v", simulator)
 	}
 
 	if err := tt.Click(locales.DeviceEllipsis()); err != nil {

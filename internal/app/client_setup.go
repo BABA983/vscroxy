@@ -30,10 +30,13 @@ const (
 	clientTargetContainer = "Docker container"
 )
 
-var clientTargets = []string{
-	clientTargetTerminal, clientTargetChrome, clientTargetFirefox,
-	clientTargetAndroid, clientTargetIOS, clientTargetJava, clientTargetElectron, clientTargetContainer,
-}
+var clientTargets = func() []string {
+	targets := []string{clientTargetTerminal, clientTargetChrome, clientTargetFirefox, clientTargetAndroid}
+	if runtime.GOOS == "darwin" {
+		targets = append(targets, clientTargetIOS)
+	}
+	return append(targets, clientTargetJava, clientTargetElectron, clientTargetContainer)
+}()
 
 // clientSetup is the client and device setup dialog. One-click actions change
 // only the launched process tree, a temporary browser profile, an emulator's
@@ -76,6 +79,7 @@ type clientSetup struct {
 	electronPath string
 	container    string
 	last         string
+	lastTarget   string
 	problem      string
 
 	// result carries work done off the UI thread back to drainClientSetup.
@@ -83,6 +87,7 @@ type clientSetup struct {
 }
 
 type clientSetupResult struct {
+	target   string
 	action   string // devices, launch, android, undo, push, system-ca, ios, java
 	what     string // action name, used when the action fails
 	success  string // result title, used when it succeeds
@@ -251,6 +256,15 @@ func (a *app) drainClientSetup() {
 				s.problem = ""
 				if r.command != "" {
 					s.last = r.command
+					s.lastTarget = r.target
+					switch r.action {
+					case "android", "undo", "push", "system-ca":
+						s.lastTarget = clientTargetAndroid
+					case "ios":
+						s.lastTarget = clientTargetIOS
+					case "java":
+						s.lastTarget = clientTargetJava
+					}
 				}
 				switch r.action {
 				case "android":
@@ -283,7 +297,7 @@ func (a *app) drainClientSetup() {
 	}
 }
 
-func (a *app) launchClient(what, success string, bundle bool, f func(clientsetup.Proxy) (clientLaunch, error)) {
+func (a *app) launchClient(target, what, success string, bundle bool, f func(clientsetup.Proxy) (clientLaunch, error)) {
 	p, err := a.clientProxyReady()
 	if err != nil {
 		a.fail(what, err)
@@ -304,6 +318,7 @@ func (a *app) launchClient(what, success string, bundle bool, f func(clientsetup
 		}
 		results <- clientSetupResult{
 			action:  "launch",
+			target:  target,
 			what:    what,
 			success: success,
 			command: commandString(launch.command),
@@ -325,21 +340,21 @@ func commandString(command clientsetup.Argv) string {
 
 func (a *app) openInterceptContainer() {
 	container := strings.TrimSpace(a.clientUI.container)
-	a.launchClient(locales.InterceptContainer(), locales.StartedContainerThroughVscroxy(), true, func(p clientsetup.Proxy) (clientLaunch, error) {
+	a.launchClient(clientTargetContainer, locales.InterceptContainer(), locales.StartedContainerThroughVscroxy(), true, func(p clientsetup.Proxy) (clientLaunch, error) {
 		command, err := clientsetup.OpenContainer(p, container)
 		return clientLaunch{command: command}, err
 	})
 }
 
 func (a *app) openProxiedTerminal() {
-	a.launchClient(locales.OpenProxiedTerminal(), locales.OpenedProxiedTerminal(), true, func(p clientsetup.Proxy) (clientLaunch, error) {
+	a.launchClient(clientTargetTerminal, locales.OpenProxiedTerminal(), locales.OpenedProxiedTerminal(), true, func(p clientsetup.Proxy) (clientLaunch, error) {
 		command, err := clientsetup.OpenTerminal(p)
 		return clientLaunch{command: command}, err
 	})
 }
 
 func (a *app) openProxiedChrome() {
-	a.launchClient(locales.OpenProxiedChrome(), locales.OpenedProxiedChrome(), false, func(p clientsetup.Proxy) (clientLaunch, error) {
+	a.launchClient(clientTargetChrome, locales.OpenProxiedChrome(), locales.OpenedProxiedChrome(), false, func(p clientsetup.Proxy) (clientLaunch, error) {
 		profile, err := clientsetup.BrowserProfile("chrome")
 		if err != nil {
 			return clientLaunch{}, err
@@ -359,7 +374,7 @@ func (a *app) openProxiedChrome() {
 }
 
 func (a *app) openProxiedFirefox() {
-	a.launchClient(locales.OpenProxiedFirefox(), locales.OpenedProxiedFirefox(), false, func(p clientsetup.Proxy) (clientLaunch, error) {
+	a.launchClient(clientTargetFirefox, locales.OpenProxiedFirefox(), locales.OpenedProxiedFirefox(), false, func(p clientsetup.Proxy) (clientLaunch, error) {
 		profile, err := clientsetup.BrowserProfile("firefox")
 		if err != nil {
 			return clientLaunch{}, err
@@ -385,7 +400,7 @@ func (a *app) launchElectronApp() {
 		a.warn(locales.ChooseAnElectronAppFirst())
 		return
 	}
-	a.launchClient(locales.LaunchElectronApp(), locales.LaunchedElectronApp(), false, func(p clientsetup.Proxy) (clientLaunch, error) {
+	a.launchClient(clientTargetElectron, locales.LaunchElectronApp(), locales.LaunchedElectronApp(), false, func(p clientsetup.Proxy) (clientLaunch, error) {
 		command, err := clientsetup.OpenElectron(path, p)
 		return clientLaunch{command: command}, err
 	})

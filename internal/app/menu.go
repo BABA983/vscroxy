@@ -66,7 +66,7 @@ func (a *app) menu() *mygo.Menu {
 	}
 	var copyFormats []*mygo.MenuItem
 	for _, format := range requestCopyFormats[1:] {
-		copyFormats = append(copyFormats, command(format.id, format.label))
+		copyFormats = append(copyFormats, command(format.id, format.label()))
 	}
 	copyFormats = append(copyFormats, command("flow.copy-markdown", locales.MarkdownTable()), command("flow.copy-csv", "CSV"),
 		command("flow.copy-raw", locales.RawHttp()), command("flow.copy-har", locales.HarSanitized()), command("flow.copy-har-raw", locales.HarWithSensitiveData()))
