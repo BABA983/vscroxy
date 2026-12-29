@@ -1268,10 +1268,6 @@ func (a *app) commandPalette() {
 	c := ui.Current()
 	w := &a.workbench
 	size := c.Size()
-	// The one place history is recorded: every screen change has already
-	// been committed by this point in the frame. navigate() suppresses its
-	// own frame so restoring a stop cannot clear the forward half.
-	w.navigation.observe(a)
 	var matches []paletteEntry
 	uikit.ModalFlush(bindField(&w.paletteOpen), locales.Commands2(), func() {
 		ui.Column().Style(style.Width(func() float32 { return min(uikit.CommandPaletteWidth, size.Get().Width-32) }), style.Gap(0)).Children(func() {

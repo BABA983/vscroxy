@@ -188,6 +188,27 @@ func TestNavigationStackIsBounded(t *testing.T) {
 	}
 }
 
+func TestNavigationKeysFollowWindowChanges(t *testing.T) {
+	a := workspaceApp()
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Key(ui.Cmd, ui.KeyN)
+	tt.Frame()
+	draft := a.requestDocument
+	if a.page != pageRequest || draft == nil {
+		t.Fatal("New Request did not open a draft")
+	}
+	tt.Key(navigationBackKey.mods, navigationBackKey.key)
+	tt.Frame()
+	if a.page != pageLive {
+		t.Fatal("Back did not return from the URL field to Live")
+	}
+	tt.Key(navigationForwardKey.mods, navigationForwardKey.key)
+	tt.Frame()
+	if a.page != pageRequest || a.requestDocument != draft {
+		t.Fatal("Forward did not restore the same draft")
+	}
+}
+
 // TestNavigationKeysAreSpelled checks the native menu accelerator and the
 // palette keycap: arrow and minus keys need shortcut's own spelling.
 func TestNavigationKeysAreSpelled(t *testing.T) {

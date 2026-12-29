@@ -136,8 +136,12 @@ func (s *navigationStack) observe(a *app) {
 	if s.navigating {
 		return
 	}
-	s.prune(a)
 	loc := currentNavigationLocation(a)
+	// Unrelated workspace updates need no history scan.
+	if s.index >= 0 && s.index < len(s.entries) && s.entries[s.index] == loc {
+		return
+	}
+	s.prune(a)
 	if s.index >= 0 && s.index < len(s.entries) && samePlace(s.entries[s.index], loc) {
 		s.entries[s.index] = preferSpecific(s.entries[s.index], loc)
 		return

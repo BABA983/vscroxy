@@ -3324,6 +3324,25 @@ func TestInspectorShortcutDetaches(t *testing.T) {
 	}
 }
 
+func TestDockFromDetachedWindow(t *testing.T) {
+	a := workspaceApp()
+	a.picked = 0
+	a.inspectorDetached = true
+	tt := newTester(t, a.inspectorWindowView, 900, 700)
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if a.inspectorDetached {
+		t.Fatal("Escape did not dock the newly opened window")
+	}
+	a.inspectorDetached = true
+	tt.Key(0, ui.KeyTab)
+	tt.Key(ui.Cmd|ui.Shift, ui.KeyI)
+	tt.Frame()
+	if a.inspectorDetached {
+		t.Fatal("Cmd+Shift+I did not dock from the window header")
+	}
+}
+
 // Detaching the inspector leaves the table with the whole window, and docking
 // it puts the same panes back without losing the selection.
 func TestDetachedInspectorLeavesTheTableTheWholeWindow(t *testing.T) {

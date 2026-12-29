@@ -2466,6 +2466,9 @@ func (a *app) syncDetail() {
 func (a *app) followAppearance(c *ui.Context) {
 	themeFor := func(prefs ui.Preferences, dark bool) *ui.Theme {
 		base := uikit.Theme(dark)
+		// The kit already scales the theme font along with explicit text
+		// sizes. Scaling again clips controls that inherit it, like the URL.
+		prefs.TextScale = 1
 		t := base.WithPreferences(prefs)
 		// The accent stays ours: the desktop's would repaint every primary
 		// action.
@@ -2915,6 +2918,7 @@ func (a *app) syncWorkspaceEditors() {
 	a.followActiveTab()
 	a.syncSections()
 	a.syncDocument()
+	a.workbench.navigation.observe(a)
 	a.nativeMenuActions()
 	// The target editor exists now: selecting a Search result can reveal it.
 	a.revealSearchMatch()

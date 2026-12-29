@@ -2149,9 +2149,10 @@ func (a *app) requestMethodCombo(d *requestDocument) ui.Element {
 		}
 
 		pads := 2*uikit.SpaceS + uikit.SpaceHair + uikit.IconInline
-		floor := paneTextWidth("GET", uikit.TextBody, uikit.WeightMedium) + pads
-		capWidth := paneTextWidth("OPTIONS", uikit.TextBody, uikit.WeightMedium) + pads
-		return min(max(paneTextWidth(m, uikit.TextBody, uikit.WeightMedium)+pads, floor), capWidth)
+		size := uikit.Scaled(uikit.TextBody)
+		floor := paneTextWidth("GET", size, uikit.WeightMedium) + pads
+		capWidth := paneTextWidth("OPTIONS", size, uikit.WeightMedium) + pads
+		return min(max(paneTextWidth(m, size, uikit.WeightMedium)+pads, floor), capWidth)
 	}).Get
 
 	// No hover face on the segment: Postman shows none there (only the

@@ -4665,12 +4665,14 @@ Proxyman or Postman use identical Windows/Linux defaults.
 | Send current draft | Cmd/Ctrl+Enter in Requests; unavailable while sending or capture is stopped |
 | Save current draft | Cmd/Ctrl+S |
 | Compare exact last send with source | Cmd/Ctrl+Shift+D after sending a draft opened from Capture |
-| Back to original traffic view | Cmd/Ctrl+[; preserves the draft and original capture conditions |
-| Cycle open requests | Ctrl+Tab / Ctrl+Shift+Tab |
+| Go Back / Go Forward | Linux: `Ctrl+Alt+-` / `Ctrl+Shift+-`; macOS: `Control+-` / `Control+Shift+-`; Windows: Alt+← / Alt+→ |
+| Switch in recent-use order | Ctrl+Tab / Ctrl+Shift+Tab |
+| Next / previous open request in tab order | `Cmd/Ctrl+Shift+]` / `Cmd/Ctrl+Shift+[` |
 | Close current request | Cmd/Ctrl+W; asks about unsaved changes; unavailable while sending |
 | Close the focused tab | Delete or Backspace, with the keyboard on a tab; asks about unsaved changes |
 | Actions of a collection row | Shift+F10, with the keyboard on the row |
 | Close window | Cmd/Ctrl+Shift+W (separate from closing a request) |
+| Quit the app | Cmd+Q on macOS, Ctrl+Q on Linux, File → Exit on Windows |
 | Manage Host profiles | Cmd/Ctrl+Shift+H |
 
 Plain Enter in the URL input never sends. Dialogs own their shortcuts: sending,
@@ -4678,6 +4680,10 @@ opening drafts and workspace commands cannot act through a modal. Local response
 editors keep their own Find commands. Cmd/Ctrl+1 opens Live, Cmd/Ctrl+2 opens
 Collections and Cmd/Ctrl+3 opens Sessions. Use Cmd/Ctrl+Shift+F to open
 **Search Everywhere** in the sidebar.
+
+Cmd/Ctrl+Shift+U toggles **Replace**. On Linux, an input method may use
+Ctrl+Shift+U for Unicode entry in text fields. From the search field, press
+Shift+Tab to focus **Toggle Replace**, then Space to expand or collapse it.
 
 ### Continuous debugging
 

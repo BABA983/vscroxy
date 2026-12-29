@@ -119,17 +119,17 @@ func (a *app) detailWith(detached bool) {
 	// The pane fills the split it sits in: a column takes its content's
 	// height otherwise, and the panes below would run past the window.
 	col := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Grow(1), s.MinHeight(0)).Focusable().Label(locales.RequestInspector())
-	if !detached {
+	if detached {
+		// The main window's shortcuts don't run here. Dock even when the
+		// header has focus or no control has taken focus yet.
+		dock := keybindingOf("inspector.dock")
+		ui.Shortcut(dock.mods, dock.key, act(a.closeInspectorWindow))
+		ui.Shortcut(0, ui.KeyEscape, act(a.closeInspectorWindow))
+	} else {
 		col.Ref(&a.workbench.inspector)
+		col.OnShortcut(0, ui.KeyEscape, act(a.focusTraffic))
 	}
-	escape := func() {
-		if detached {
-			a.closeInspectorWindow()
-			return
-		}
-		a.focusTraffic()
-	}
-	col.OnShortcut(0, ui.KeyEscape, act(escape)).Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Background(s.Palette.Background))
+	col.Style(s.Background(s.Palette.Background))
 	// A zoomed window too short for the detail's panes scrolls the page rather
 	// than cutting the request editor off; at 100% a small window keeps the
 	// layout it always had.
@@ -682,7 +682,7 @@ var paneFont = sync.OnceValue(func() string { return uikit.Theme(false).Font })
 // figures, and a plain measurement calls "1" 1.8 points narrower than it
 // prints, which is room a full row does not have.
 func paneCountWidth(count string) float32 {
-	return ui.ShapeText(count, s.Of(s.FontSize(uikit.TextMeta), s.FontWeight(400), s.FontFeatures("tnum"), s.Font(paneFont())), 0).Width
+	return ui.ShapeText(count, s.Of(s.FontSize(uikit.Scaled(uikit.TextMeta)), s.FontWeight(400), s.FontFeatures("tnum"), s.Font(paneFont())), 0).Width
 }
 
 // paneTitleWidth is the room a pane's title takes: its status dot when it has
@@ -708,7 +708,7 @@ func paneTabsWidth(labels, counts []string, dots []bool, sub bool) float32 {
 		if i > 0 {
 			w += gap
 		}
-		w += 2*inset + paneTextWidth(label, uikit.TextSmall, 400)
+		w += 2*inset + paneTextWidth(label, uikit.Scaled(uikit.TextSmall), 400)
 		if i < len(dots) && dots[i] {
 			w += uikit.SpaceXS + uikit.DotSize
 		}
@@ -743,7 +743,7 @@ func paneRoomFor(width float32, title string, dot bool, labels, counts []string,
 
 // Reserve the dot even when empty so editing a field can't displace a tab.
 func paneMoreWidth() float32 {
-	return paneTextWidth(locales.More(), uikit.TextBody, 400) + 2*uikit.Scaled(uikit.ControlPaddingXSmall) + uikit.SpaceXS + uikit.DotSize
+	return paneTextWidth(locales.More(), uikit.Scaled(uikit.TextBody), 400) + 2*uikit.Scaled(uikit.ControlPaddingXSmall) + uikit.SpaceXS + uikit.DotSize
 }
 
 // paneMenuWidth is the room the pane's own ⋯ takes at the row's end.
@@ -862,7 +862,7 @@ func (a *app) requestPaneHeader(selected *int, d *requestDocument, everything []
 	// when the whole row leaves room for them; otherwise the 24-point cookie
 	// button keeps the action without repeating the Cookies tab's name.
 	manageLabel := locales.ManageCookies()
-	manageText := paneTextWidth(manageLabel, uikit.TextMeta, 400) + 2*uikit.Scaled(uikit.ControlPaddingXSmall)
+	manageText := paneTextWidth(manageLabel, uikit.Scaled(uikit.TextMeta), 400) + 2*uikit.Scaled(uikit.ControlPaddingXSmall)
 	manageWidth := float32(24)
 	allLabels, allCounts, allDots := paneLabelsAndCounts(all)
 	showManageText := paneRoomFor(width, "", false, allLabels, allCounts, allDots, 0).left >= manageText

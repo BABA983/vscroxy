@@ -76,10 +76,6 @@ func treeMethodTag(method string) string {
 	return method
 }
 
-// methodAdvance is how wide one character of a method tag is in the
-// monospace face, which advances every character the same.
-const methodAdvance = uikit.MethodTagSize * 0.68
-
 // treeMethodSlot is the width of the tree's method column: six characters at
 // most, so one long protocol name never pushes every request's name right.
 func (a *app) treeMethodSlot() float32 {
@@ -92,6 +88,7 @@ func (a *app) treeMethodSlot() float32 {
 			longest = max(longest, utf8.RuneCountInString(treeMethodTag(cmp.Or(d.protocol, d.composeMethod))))
 		}
 	}
+	methodAdvance := uikit.Scaled(uikit.MethodTagSize) * 0.68
 	return float32(min(longest, 6))*methodAdvance + 2
 }
 
