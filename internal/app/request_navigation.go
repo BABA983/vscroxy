@@ -310,6 +310,9 @@ func (n *treeNav) focus(row *treeNavRow) {
 // first child, and Enter opens what the row names.
 func (n *treeNav) keys(row *treeNavRow) func(ui.KeyEvent) bool {
 	return func(ev ui.KeyEvent) bool {
+		if ev.Mods != 0 {
+			return false
+		}
 		i := slices.Index(n.rows, row)
 		if i < 0 {
 			return false
@@ -631,11 +634,14 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 				return s.Attr{}
 			}))
 			a.queueTreeDrop(base, requestDrag, false, parent, paths)
-			// The row shows the name and method; the card carries the whole
-			// address and where the request lives.
-			card := uikit.HoverCard{Title: r.Name, Meta: method, Rows: []uikit.HoverCardRow{{Key: "URL", Value: r.URL}}}
-			if r.Collection != "" {
-				card.Meta = method + " · " + r.Collection
+			// The active request already shows its URL in the editor. A card
+			// on the newly focused row would cover that editor after a click.
+			if !chosen {
+				card := uikit.HoverCard{Title: r.Name, Meta: method, Rows: []uikit.HoverCardRow{{Key: "URL", Value: r.URL}}}
+				if r.Collection != "" {
+					card.Meta = method + " · " + r.Collection
+				}
+				uikit.CardTip(base, card)
 			}
 			// A menu acts on the row under the pointer. Marking that row as
 			// the open one as the menu opens keeps it identifiable after the
@@ -660,17 +666,16 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 			}
 			a.addTreeRow(nav, request)
 			base.OnKey(nav.keys(request))
-			row := uikit.ContextMenuOn(uikit.CardTip(base, card).
-				OnClick(act(func() {
-					a.previewSaved(r.key())
-					// The row keeps the keyboard: choosing a request in the
-					// tree must not move the caret into the document it shows.
-					base.Focus()
-					// Opening an unopened saved request assigns its ID, so read
-					// the key back from the active choice rather than the row's
-					// pre-open copy.
-					a.treeFocus = a.requestChoice
-				})), mark, menu)
+			row := uikit.ContextMenuOn(base.OnClick(act(func() {
+				a.previewSaved(r.key())
+				// The row keeps the keyboard: choosing a request in the
+				// tree must not move the caret into the document it shows.
+				base.Focus()
+				// Opening an unopened saved request assigns its ID, so read
+				// the key back from the active choice rather than the row's
+				// pre-open copy.
+				a.treeFocus = a.requestChoice
+			})), mark, menu)
 			// A single click browses in the preview tab; a double click pins
 			// it, as opening the request from its menu does.
 			row.OnPointer(func(ev ui.PointerEvent) {

@@ -329,6 +329,22 @@ func TestWorkingCopySaveAndSwitch(t *testing.T) {
 	}
 }
 
+func TestOpeningSavedProtocolRequestKeepsDefaultsImplicit(t *testing.T) {
+	for _, protocol := range []string{"gRPC", "MCP"} {
+		t.Run(protocol, func(t *testing.T) {
+			a := workspaceApp()
+			r := savedRequest{ID: "saved", Name: "Call", Protocol: protocol, URL: "https://example.test"}
+			a.requests = []savedRequest{r}
+			a.addDocument(r, r.key())
+			tt := newTester(t, a.view, 1280, 800)
+			step(tt)
+			if a.requestDocument.dirty() {
+				t.Fatal("opening a saved request created unsaved changes")
+			}
+		})
+	}
+}
+
 func TestWorkingCopyMessageIsolation(t *testing.T) {
 	a := libraryApp(t)
 	r := savedRequest{ID: "one", Name: "Stream", Protocol: "gRPC", GRPC: request.GRPCConfig{Messages: []string{"original"}}}

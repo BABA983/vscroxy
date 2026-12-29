@@ -372,9 +372,7 @@ func (a *app) closeRequestModal() {
 				}),
 				OnSecondary: act(func() {
 					open.Set(false)
-					if !a.quitAfterDocuments {
-						a.closeDocument(d)
-					}
+					a.closeDocument(d)
 					a.finishDocumentClose()
 				}),
 				OnPrimary: act(func() {

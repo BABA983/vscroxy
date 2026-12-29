@@ -298,14 +298,12 @@ func (a *app) grpcEditor(d *requestDocument) {
 							uikit.Tip(field.Element, locales.GrpcTransportHelp())
 						})
 						uikit.FormRow(locales.Deadline(), "", "", func() {
-							seconds := ui.NewSignal(cmp.Or(d.grpcConfig.TimeoutSeconds, 30))
-							ui.Watch(seconds.Get, func(v, _ int) {
-								if s := cmp.Or(v, 30); d.grpcConfig.TimeoutSeconds != s {
-									d.grpcConfig.TimeoutSeconds = s
-									changed()
-								}
+							seconds := ui.NewSignal(strconv.Itoa(cmp.Or(d.grpcConfig.TimeoutSeconds, 30)))
+							settingWatch(seconds, func(value string) {
+								d.grpcConfig.TimeoutSeconds, _ = strconv.Atoi(value)
+								changed()
 							})
-							sel := uikit.SelectLabels(uiLabelOf(seconds), []string{"10", "30", "60", "300", "3600"},
+							sel := uikit.SelectLabels(seconds, []string{"10", "30", "60", "300", "3600"},
 								func(value string) string { return value + " s" })
 							sel.Label(locales.GrpcDeadlineSeconds()).Style(style.Width(uikit.WidthNarrow), style.Height(uikit.HeightControl)).
 								Disabled(waiting)
@@ -430,23 +428,6 @@ func grpcTabRow(selected *ui.Signal[int], prefix string, labels []string, width 
 				}).Label(prefix)
 		})
 	})
-}
-
-// uiLabelOf is the text a number field's picker shows: the number as typed,
-// which the picker's own signal follows as the app writes it.
-func uiLabelOf(v *ui.Signal[int]) *ui.Signal[string] {
-	label := ui.NewSignal(strconv.Itoa(v.Peek()))
-	ui.Watch(v.Get, func(n, _ int) {
-		if text := strconv.Itoa(n); text != label.Peek() {
-			label.Set(text)
-		}
-	})
-	ui.Watch(label.Get, func(text, _ string) {
-		if n, err := strconv.Atoi(text); err == nil && n != v.Peek() {
-			v.Set(n)
-		}
-	})
-	return label
 }
 
 func grpcMethodKind(m protoreflect.MethodDescriptor) string {

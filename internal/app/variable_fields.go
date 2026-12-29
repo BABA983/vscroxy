@@ -364,7 +364,7 @@ func (a *app) variablePopover(anchor *ui.TextInputElement, key string, value *st
 	}
 	token := variableCompletionToken(key, a.varsComplete.start)
 	anchor.OnTextKey(func(k ui.TextKey) bool {
-		if !a.varsComplete.open || a.varsComplete.field != key {
+		if k.Mods != 0 || !a.varsComplete.open || a.varsComplete.field != key {
 			return next != nil && next(k)
 		}
 		items, ok := a.completionItems(value, set, header)

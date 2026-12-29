@@ -357,6 +357,11 @@ func TestCollectionTreeRowKeysActOnTheFocusedRow(t *testing.T) {
 	if !tt.Focused("List projects") {
 		t.Fatal("the request row did not keep the keyboard after opening its preview")
 	}
+	tt.Key(ui.Cmd, ui.KeyEnter)
+	step(tt)
+	if !tt.HasText(locales.NoProxyRunningStartCapture()) {
+		t.Fatal("the focused request row swallowed the Send shortcut")
+	}
 	del := flowDeleteShortcut()
 	tt.Key(del.mods, del.key)
 	tt.Frame()

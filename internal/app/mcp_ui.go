@@ -71,9 +71,6 @@ type mcpImageJob struct {
 }
 
 func (d *requestDocument) mcpState() *mcpDocument {
-	if d.mcpConfig.Transport == "" {
-		d.mcpConfig.Transport = request.MCPTransportStreamableHTTP
-	}
 	if d.mcpUI == nil {
 		d.mcpUI = &mcpDocument{split: 240}
 	}
@@ -309,20 +306,18 @@ func (a *app) mcpEditor(d *requestDocument) {
 }
 
 func (a *app) mcpConnectionEditor(d *requestDocument, u *mcpDocument) {
-	transport := bindField(&d.mcpConfig.Transport)
+	transport := ui.NewSignal(cmp.Or(d.mcpConfig.Transport, request.MCPTransportStreamableHTTP))
+	settingWatch(transport, func(value string) {
+		d.mcpConfig.Transport = value
+		changed()
+	})
 	timeout := ui.NewSignal(strconv.Itoa(a.mcpEffectiveTimeout(d)))
-	ui.Watch(timeout.Get, func(value, before string) {
-		if value == before {
-			return
-		}
+	settingWatch(timeout, func(value string) {
 		d.mcpConfig.TimeoutSeconds, _ = strconv.Atoi(value)
 		changed()
 	})
 	version := ui.NewSignal(cmp.Or(d.mcpConfig.ProtocolVersion, "auto"))
-	ui.Watch(version.Get, func(value, before string) {
-		if value == before {
-			return
-		}
+	settingWatch(version, func(value string) {
 		d.mcpConfig.ProtocolVersion = value
 		changed()
 	})

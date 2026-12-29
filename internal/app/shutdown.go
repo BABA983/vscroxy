@@ -106,8 +106,8 @@ func (a *app) requestQuit(e *mygo.QuitEvent) {
 }
 
 // beginQuit runs the dirty-document prompts first, as closing a tab does.
-// The shutdown starts only after every prompt is answered; Cancel leaves the
-// documents and the active tab as they were.
+// Cancel keeps earlier saves and discards, returning to the original tab
+// if it is still open.
 func (a *app) beginQuit() {
 	if a.quitAfterDocuments {
 		return

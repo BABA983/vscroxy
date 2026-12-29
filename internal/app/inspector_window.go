@@ -35,13 +35,13 @@ func (a *app) openInspectorWindow() {
 	})
 	a.inspectorWin, a.inspectorFocused = w, true
 	w.OnFocus(func() {
-		w.Update(func() {
+		updateOpenWindow(w, func() {
 			a.inspectorFocused = true
 			changed()
 		})
 	})
 	w.OnBlur(func() {
-		w.Update(func() {
+		updateOpenWindow(w, func() {
 			a.inspectorFocused = false
 			changed()
 		})
@@ -60,6 +60,16 @@ func (a *app) openInspectorWindow() {
 		}
 	})
 	a.invalidate()
+}
+
+// updateOpenWindow runs fn in w's context. A closing window loses focus after
+// its content is gone, and fn has no context to run in by then.
+func updateOpenWindow(w *mygo.Window, fn func()) {
+	w.Update(func() {
+		if !w.IsDestroyed() {
+			fn()
+		}
+	})
 }
 
 // closeInspectorWindow is the Dock action: the inspector returns to the main

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"path/filepath"
 	"slices"
 	"testing"
 	"time"
@@ -12,10 +13,13 @@ import (
 
 // TestQuitAsksForDirtyDocumentsBeforeShutdown covers Cmd+Q, the app menu and
 // the tray Quit: a dirty draft must get its Save / Don't Save / Cancel prompt
-// before the shutdown starts. Cancel leaves every document and the active tab
-// where they were; answering the prompts starts the shutdown.
+// before the shutdown starts. Cancel leaves unanswered drafts open.
 func TestQuitAsksForDirtyDocumentsBeforeShutdown(t *testing.T) {
 	a := workspaceApp()
+	path := filepath.Join(t.TempDir(), "experiments.json")
+	a.loadExperiments(path)
+	defer a.experiments.close()
+	clean := openCleanTab(a, "Clean", "https://example.test/clean")
 	first := openCleanTab(a, "Dirty one", "https://example.test/one")
 	first.composeBody = "first edit"
 	second := openCleanTab(a, "Dirty two", "https://example.test/two")
@@ -61,7 +65,7 @@ func TestQuitAsksForDirtyDocumentsBeforeShutdown(t *testing.T) {
 	default:
 	}
 
-	// Answer both prompts on a second attempt.
+	// Discard one document, then cancel at the next prompt.
 	a.requestQuit(&mygo.QuitEvent{})
 	step(tt)
 	if a.closingDocument != first {
@@ -74,6 +78,15 @@ func TestQuitAsksForDirtyDocumentsBeforeShutdown(t *testing.T) {
 	if a.closingDocument != second {
 		t.Fatalf("second quit prompt = %v, want %q", a.closingDocument, second.title())
 	}
+	if err := tt.Click(locales.Cancel()); err != nil {
+		t.Fatal(err)
+	}
+	step(tt)
+	if slices.Contains(a.documents, first) || a.requestDocument != second || second.composeBody != "second edit" {
+		t.Fatal("Cancel should keep only the remaining draft and its edits")
+	}
+	a.requestQuit(&mygo.QuitEvent{})
+	step(tt)
 	if err := tt.Click(locales.DontSave()); err != nil {
 		t.Fatal(err)
 	}
@@ -82,5 +95,12 @@ func TestQuitAsksForDirtyDocumentsBeforeShutdown(t *testing.T) {
 	case <-quits:
 	case <-time.After(5 * time.Second):
 		t.Fatal("the quit did not finish after the last answer")
+	}
+	a.experiments.close()
+	restarted := workspaceApp()
+	restarted.loadExperiments(path)
+	defer restarted.experiments.close()
+	if len(restarted.documents) != 1 || restarted.documents[0].composeURL != clean.composeURL {
+		t.Fatal("restart should restore only the clean request")
 	}
 }

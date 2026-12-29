@@ -5628,7 +5628,7 @@ func Run() error {
 		a.syncTitle()
 		// A window behind others shows its selections gray.
 		a.win.OnFocus(func() {
-			a.win.Update(func() {
+			updateOpenWindow(a.win, func() {
 				a.windowBehind = false
 				if a.attention != nil {
 					a.attention.focusGained()
@@ -5641,7 +5641,7 @@ func Run() error {
 			})
 		})
 		a.win.OnBlur(func() {
-			a.win.Update(func() {
+			updateOpenWindow(a.win, func() {
 				a.windowBehind = true
 				changed()
 			})
