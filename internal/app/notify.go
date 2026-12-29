@@ -3,10 +3,15 @@ package app
 import (
 	"cmp"
 	"errors"
+	"io/fs"
 	"maps"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/baba983/vscroxy/internal/applog"
@@ -147,7 +152,7 @@ func (a *app) warn(text string)   { a.notify(notice{level: noticeWarning, text: 
 // fail says what could not be done; the error itself is the detail.
 // A file changed on disk offers to read it again.
 func (a *app) fail(what string, err error) {
-	n := notice{level: noticeError, text: what, detail: err.Error()}
+	n := notice{level: noticeError, text: what, detail: failureDetail(err)}
 	var conflict *libraryConflictError
 	if errors.As(err, &conflict) && conflict.resolve != nil {
 		// Both versions stay in the conflict view until the reader
@@ -159,6 +164,31 @@ func (a *app) fail(what string, err error) {
 		n.action, n.run = locales.ReloadAction(), a.reloadFromDisk
 	}
 	a.notify(n)
+}
+
+// failureDetail is err's text, with the two file errors a reader can fix said
+// in plain words: a folder that refuses the app, and a full disk.
+func failureDetail(err error) string {
+	text := err.Error()
+	var file *fs.PathError
+	if !errors.As(err, &file) {
+		return text
+	}
+	plain := ""
+	switch {
+	case needsPrivilege(file.Err):
+		path := file.Path
+		if _, err := os.Lstat(path); errors.Is(err, fs.ErrNotExist) {
+			// The folder refused a new file, whose own name says nothing.
+			path = filepath.Dir(path)
+		}
+		plain = locales.NoAccessToPath(shortenHome(path))
+	case errors.Is(file.Err, syscall.ENOSPC):
+		plain = locales.DiskIsFull()
+	default:
+		return text
+	}
+	return strings.Replace(text, file.Error(), plain, 1)
 }
 
 // spendConflictNotices removes the Compare and Overwrite choices once the
@@ -215,7 +245,7 @@ func (a *app) dialogOpened() {
 
 // dialogNotice draws the latest notice since the dialog opened. Toasts wait
 // for the dialog to close, too late for a save that failed in it.
-func (a *app) dialogNotice(place s.Attr) {
+func (a *app) dialogNotice(place s.Attr, plain bool) {
 	center := a.noticeCenter()
 	latest := func() (found notice, ok bool) {
 		a.mu.Lock()
@@ -267,7 +297,22 @@ func (a *app) dialogNotice(place s.Attr) {
 		if n.level == noticeError {
 			role = ui.RoleAlert
 		}
-		uikit.Callout(kind, n.line(), actions).Role(role).Label(n.line()).Style(s.NoShrink(true), place)
+		if !plain {
+			uikit.Callout(kind, n.line(), actions).Role(role).Label(n.line()).Style(s.NoShrink(true), place)
+			return
+		}
+		ui.Column().Role(role).Label(n.line()).Style(s.NoShrink(true), s.Align(s.Start), place).Children(func() {
+			text := uikit.Body(n.text).Selectable()
+			if n.level == noticeError || n.level == noticeWarning {
+				text.Style(s.TextColor(s.Palette.Danger))
+			}
+			if n.detail != "" {
+				uikit.Hint(n.detail).Selectable()
+			}
+			if actions != nil {
+				actions()
+			}
+		})
 	})
 }
 

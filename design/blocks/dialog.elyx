@@ -55,7 +55,7 @@ export save = frame {
   width: Sizes.widths.dialog-confirm,
   layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
   padding: [Sizes.space.l, Sizes.space.xl],
-  children: [back, head, message, actions],
+  children: [back, head, actions],
 
   back = frame : Surface.dialog {
     ignore-stack: .true,
@@ -68,7 +68,7 @@ export save = frame {
   head = frame {
     width: 100%,
     layout: {stack: {align-items: .start, item-gap: Sizes.space.m}},
-    children: [slot, title],
+    children: [slot, words],
 
     slot = frame {
       padding: [Sizes.space.hair, 0px, 0px, 0px],
@@ -83,17 +83,23 @@ export save = frame {
       }
     }
 
-    title = text : Text.body-strong {
-      contents: "保存对「草稿 A」的修改？",
+    words = frame {
       width: 100%,
-      line-height: 1.333333
-    }
-  }
+      layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.s}},
+      children: [title, message],
 
-  message = text : Text.body {
-    contents: "不保存的话，这些修改会丢失。",
-    width: 100%,
-    line-height: Sizes.line-heights.body-chinese
+      title = text : Text.body-strong {
+        contents: "保存对「草稿 A」的修改？",
+        width: 100%,
+        line-height: 1.333333
+      }
+
+      message = text : Text.body {
+        contents: "不保存的话，这些修改会丢失。",
+        width: 100%,
+        line-height: Sizes.line-heights.body-chinese
+      }
+    }
   }
 
   actions = frame {
@@ -129,7 +135,7 @@ export delete = frame {
   width: Sizes.widths.dialog-confirm,
   layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.m}},
   padding: [Sizes.space.l, Sizes.space.xl],
-  children: [back, head, message, detail, actions],
+  children: [back, head, actions],
 
   back = frame : Surface.dialog {
     ignore-stack: .true,
@@ -142,7 +148,7 @@ export delete = frame {
   head = frame {
     width: 100%,
     layout: {stack: {align-items: .start, item-gap: Sizes.space.m}},
-    children: [slot, title],
+    children: [slot, words],
 
     slot = frame {
       padding: [Sizes.space.hair, 0px, 0px, 0px],
@@ -157,22 +163,28 @@ export delete = frame {
       }
     }
 
-    title = text : Text.body-strong {
-      contents: "删除 3 个请求？",
+    words = frame {
       width: 100%,
-      line-height: 1.333333
+      layout: {stack: {direction: .column, align-items: .start, item-gap: Sizes.space.s}},
+      children: [title, message, detail],
+
+      title = text : Text.body-strong {
+        contents: "删除 3 个请求？",
+        width: 100%,
+        line-height: 1.333333
+      }
+
+      message = text : Text.body {
+        contents: "它们会从这个集合里移除，抓到的流量不受影响。",
+        width: 100%,
+        line-height: Sizes.line-heights.body-chinese
+      }
+
+      detail = text : Text.hint {
+        contents: "此操作无法撤销。",
+        width: 100%
+      }
     }
-  }
-
-  message = text : Text.body {
-    contents: "它们会从这个集合里移除，抓到的流量不受影响。",
-    width: 100%,
-    line-height: Sizes.line-heights.body-chinese
-  }
-
-  detail = text : Text.hint {
-    contents: "此操作无法撤销。",
-    width: 100%
   }
 
   actions = frame {

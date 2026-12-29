@@ -13498,6 +13498,30 @@ func (msgs Messages) RequestSaveFailed() string {
 	return Catalog.Format(msgs.locale, "requestSaveFailed", nil)
 }
 
+// NoAccessToPath says "No access to {path}. Check its permissions, then try again."
+// in the language the app shows.
+func NoAccessToPath(path string) string {
+	return Catalog.Say("noAccessToPath", map[string]any{"path": path})
+}
+
+// NoAccessToPath says "No access to {path}. Check its permissions, then try again."
+// in the language of msgs.
+func (msgs Messages) NoAccessToPath(path string) string {
+	return Catalog.Format(msgs.locale, "noAccessToPath", map[string]any{"path": path})
+}
+
+// DiskIsFull says "The disk is full. Free some space, then try again."
+// in the language the app shows.
+func DiskIsFull() string {
+	return Catalog.Say("diskIsFull", nil)
+}
+
+// DiskIsFull says "The disk is full. Free some space, then try again."
+// in the language of msgs.
+func (msgs Messages) DiskIsFull() string {
+	return Catalog.Format(msgs.locale, "diskIsFull", nil)
+}
+
 // NoAccessTokenWith says "No access token: {error}"
 // in the language the app shows.
 func NoAccessTokenWith(error string) string {
@@ -46858,13 +46882,13 @@ func (msgs Messages) SaveAndroidProxyRecords() string {
 	return Catalog.Format(msgs.locale, "saveAndroidProxyRecords", nil)
 }
 
-// SaveAnotherRequestHasThis says "Save: another request has this name in this collection; rename it first. No asset replaced."
+// SaveAnotherRequestHasThis says "This collection already has a request with this name. Rename this one first."
 // in the language the app shows.
 func SaveAnotherRequestHasThis() string {
 	return Catalog.Say("saveAnotherRequestHasThis", nil)
 }
 
-// SaveAnotherRequestHasThis says "Save: another request has this name in this collection; rename it first. No asset replaced."
+// SaveAnotherRequestHasThis says "This collection already has a request with this name. Rename this one first."
 // in the language of msgs.
 func (msgs Messages) SaveAnotherRequestHasThis() string {
 	return Catalog.Format(msgs.locale, "saveAnotherRequestHasThis", nil)
@@ -47410,13 +47434,13 @@ func (msgs Messages) SaveSystemProxyBypass() string {
 	return Catalog.Format(msgs.locale, "saveSystemProxyBypass", nil)
 }
 
-// SaveTheRequestHasNo says "Save: the request has no name"
+// SaveTheRequestHasNo says "Name the request before saving it."
 // in the language the app shows.
 func SaveTheRequestHasNo() string {
 	return Catalog.Say("saveTheRequestHasNo", nil)
 }
 
-// SaveTheRequestHasNo says "Save: the request has no name"
+// SaveTheRequestHasNo says "Name the request before saving it."
 // in the language of msgs.
 func (msgs Messages) SaveTheRequestHasNo() string {
 	return Catalog.Format(msgs.locale, "saveTheRequestHasNo", nil)

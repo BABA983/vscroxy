@@ -13,8 +13,9 @@ type DialogHost struct {
 	// Opened runs as each dialog is made, before its content.
 	Opened func()
 	// Notice draws what happened while the dialog is open, in the dialog.
-	// The style is for the row that shows it, if there is one.
-	Notice func(style s.Attr)
+	// The style is for the row that shows it, if there is one. A plain one has
+	// no icon: a confirmation already has its own.
+	Notice func(style s.Attr, plain bool)
 }
 
 // HostDialogs serves the current window's dialogs until the view goes.
@@ -53,7 +54,7 @@ func dialogMounted() {
 // buttons; a dialog with its own layout places one there.
 func DialogNotice() {
 	if host := dialogs[ui.Current()]; host != nil {
-		host.Notice(s.Of())
+		host.Notice(s.Of(), false)
 	}
 }
 
@@ -71,7 +72,7 @@ func DialogColumn(width float32) ui.Element {
 	if host := dialogs[ui.Current()]; host != nil {
 		// The callers' content comes later; the order puts this below it and
 		// above the footer.
-		column.Children(func() { host.Notice(s.Order(1)) })
+		column.Children(func() { host.Notice(s.Order(1), false) })
 	}
 	return column
 }
@@ -234,19 +235,25 @@ func ConfirmDialog(open *ui.Signal[bool], options func() ConfirmOptions) {
 						if icon, ink, ok := confirmIcon(o.Severity); ok {
 							FirstLineIcon(icon, IconLarge, TextBody, LineSmall).Style(s.TextColor(ink))
 						}
-						// Tighter than prose, so a wrapped title reads as one.
-						BodyStrong(o.Title).Style(s.Grow(1), s.MinWidth(0), s.LineHeight(LineSmall))
+						// All the text shares the title's left edge.
+						ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(SpaceS)).Children(func() {
+							// Tighter than prose, so a wrapped title reads as one.
+							BodyStrong(o.Title).Style(s.LineHeight(LineSmall))
+							if o.Message != "" {
+								Body(o.Message).Style(s.TextColor(s.Palette.Text))
+							}
+							if o.Detail != "" {
+								Hint(o.Detail)
+							}
+							if host := dialogs[c]; host != nil {
+								host.Notice(s.Of(s.PaddingTop(SpaceS)), true)
+							}
+						})
 					})
-					if o.Message != "" {
-						Body(o.Message).Style(s.TextColor(s.Palette.Text))
-					}
-					if o.Detail != "" {
-						Hint(o.Detail)
-					}
-					DialogNotice()
 					ui.Row().Style(s.Width(s.Fill), s.Gap(SpaceM), s.Wrap(true), s.Align(s.Center), s.Justify(s.End), s.Padding(SpaceS, 0, 0, 0)).Children(func() {
 						if o.Secondary != "" {
-							SecondaryButton(o.Secondary).OnClick(choose(o.OnSecondary))
+							// The three answers are one size.
+							secondary(o.Secondary, HeightControl, RadiusControl, TextBody).OnClick(choose(o.OnSecondary))
 						}
 						if o.Cancel != "" {
 							cancel := confirmCancelButton(o.Cancel).OnClick(choose(o.OnCancel))

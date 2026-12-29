@@ -3001,6 +3001,13 @@
   "projectFinishRequests": "Finish sending or saving your requests, or discard their edits before switching folders.",
   "projectChangedLibrary": "The library changed. Switch folders again to review the copy.",
   "requestSaveFailed": "Could not save request",
+  "@noAccessToPath": {
+    "placeholders": {
+      "path": {"type": "String"}
+    }
+  },
+  "noAccessToPath": "No access to {path}. Check its permissions, then try again.",
+  "diskIsFull": "The disk is full. Free some space, then try again.",
   "@noAccessTokenWith": {
     "placeholders": {
       "error": {
@@ -8370,7 +8377,7 @@
   "save": "Save",
   "saveARequestHereOr": "Save a request here, or edit a captured flow to start.",
   "saveAndroidProxyRecords": "Save Android proxy records",
-  "saveAnotherRequestHasThis": "Save: another request has this name in this collection; rename it first. No asset replaced.",
+  "saveAnotherRequestHasThis": "This collection already has a request with this name. Rename this one first.",
   "saveApi": "Save API",
   "saveApply": "Save & apply",
   "saveAsExample": "Save as example",
@@ -8437,7 +8444,7 @@
   "saveSettings": "Save settings",
   "saveSocks5Settings": "Save SOCKS5 settings",
   "saveSystemProxyBypass": "Save system proxy bypass",
-  "saveTheRequestHasNo": "Save: the request has no name",
+  "saveTheRequestHasNo": "Name the request before saving it.",
   "saveTheRequestFirst": "Save the request first",
   "saveTheSourceAndConsumers": "Save the source and consumers to a collection first. Each capture must match one saved request; no request is created automatically.",
   "saveThisRequestToA": "Save this request to a collection · Ctrl/Cmd+S",

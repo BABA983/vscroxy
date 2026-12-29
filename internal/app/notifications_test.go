@@ -3,8 +3,11 @@ package app
 import (
 	"errors"
 	"fmt"
+	"io/fs"
+	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -34,6 +37,14 @@ func TestNoticeHistoryKeepsTheNewestFifty(t *testing.T) {
 	tt.Frame()
 	if len(a.notices) != noticeHistoryLimit {
 		t.Errorf("history after toasts = %d, want %d", len(a.notices), noticeHistoryLimit)
+	}
+}
+
+func TestFailureNamesTheFolderThatRefusedTheFile(t *testing.T) {
+	dir := t.TempDir()
+	err := fmt.Errorf("save: %w", &fs.PathError{Op: "open", Path: filepath.Join(dir, ".tmp-123"), Err: syscall.EACCES})
+	if got, want := failureDetail(err), "save: "+locales.NoAccessToPath(shortenHome(dir)); got != want {
+		t.Fatalf("got %q, want %q", got, want)
 	}
 }
 
