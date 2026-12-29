@@ -10108,6 +10108,8 @@
   "lastRequest": "Last request {time}",
   "lastSessionNotRestored": "The last session was not restored",
   "lastSessionNotSaved": "The last session was not saved",
+  "lastSessionShortened": "The last capture exceeded 48 MiB. Restored {kept} of {total} exchanges, prioritizing pinned and annotated exchanges, then the newest that fit.",
+  "lastSessionMoved": "The unreadable capture was moved to {path}.",
   "inspectorNotRestored": "The detached inspector was not restored: its exchange is no longer open",
   "startup": "Startup",
   "openVscroxyAtLogin": "Open vscroxy at login",

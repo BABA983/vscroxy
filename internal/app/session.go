@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"net/http"
 	"net/url"
 	"os"
@@ -563,10 +564,51 @@ func sessionFromContext(ctx context.Context, flows []flow, frames map[int][]fram
 	return s, nil
 }
 
+const maxSessionBytes = 48 << 20
+
+// Reject captures whose payloads alone cannot fit before copying potentially
+// gigabytes of spill files into memory. The writer checks the encoded size too.
+func sessionForSave(ctx context.Context, flows []flow, frames map[int][]frame) (sessionFile, error) {
+	var size int64
+	for i := range flows {
+		f := &flows[i]
+		size += textBytes(f.reqHeaders, f.resHeaders)
+		for _, part := range []struct{ text, path string }{{f.reqBody, f.reqFile}, {f.resBody, f.resFile}} {
+			if part.path == "" {
+				size += int64(len(part.text))
+			} else if info, err := os.Stat(part.path); err == nil {
+				size += info.Size()
+			}
+		}
+		for _, m := range frames[f.id] {
+			size += int64(max(len(m.data), m.kept))
+		}
+		if size > maxSessionBytes {
+			return sessionFile{}, errors.New(locales.ProblemSessionFile())
+		}
+	}
+	return sessionFromContext(ctx, flows, frames)
+}
+
 func writeSession(path string, flows []flow, frames map[int][]frame) error {
-	data, err := json.Marshal(sessionFrom(flows, frames))
+	file, err := sessionForSave(context.Background(), flows, frames)
 	if err != nil {
 		return err
+	}
+	return writeSessionFile(path, file)
+}
+
+func writeSessionFile(path string, file sessionFile) error {
+	// A valid version marker alone doesn't mean we can read the old capture.
+	if _, err := readSessionFile(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	data, err := json.Marshal(file)
+	if err != nil {
+		return err
+	}
+	if len(data)+1 > maxSessionBytes {
+		return errors.New(locales.ProblemSessionFile())
 	}
 	// No backup copy: a session can be tens of MiB and its annotations change
 	// often. The versioned write still refuses to overwrite a newer file.
@@ -582,7 +624,7 @@ func readSessionFile(path string) (sessionFile, error) {
 	if err != nil {
 		return s, err
 	}
-	if !info.Mode().IsRegular() || info.Size() > 48<<20 {
+	if !info.Mode().IsRegular() || info.Size() > maxSessionBytes {
 		return s, errors.New(locales.ProblemSessionFile())
 	}
 	data, err := store.ReadFile(path, store.Session)
@@ -592,10 +634,23 @@ func readSessionFile(path string) (sessionFile, error) {
 	if err := json.Unmarshal(data, &s); err != nil {
 		return s, fmt.Errorf("%s: %w", filepath.Base(path), err)
 	}
-	ids := map[int]bool{}
+	// Older builds restarted the counter at one after a restore. Keep the
+	// first occurrence for references (including frames), and give later
+	// rows fresh IDs above all originals. Their inline annotations stay put.
+	high := 0
 	for _, f := range s.Flows {
+		high = max(high, f.ID, f.ReplayOf)
+	}
+	ids := make(map[int]bool, len(s.Flows))
+	for i := range s.Flows {
+		f := &s.Flows[i]
 		if ids[f.ID] {
-			return s, errors.New(locales.ProblemSessionDuplicate())
+			if high == math.MaxInt {
+				return s, errors.New(locales.ProblemSessionDuplicate())
+			}
+			high++
+			f.ID = high
+			continue // a newly assigned ID cannot own an old frame list
 		}
 		ids[f.ID] = true
 	}
@@ -800,7 +855,7 @@ func (a *app) saveSession() *progressRun {
 		},
 	}, func(ctx context.Context, report func(progressReport)) (string, error) {
 		report(progressReport{message: locales.SaveSession2(), percentage: 10})
-		built, err := sessionFromContext(ctx, flows, frames)
+		built, err := sessionForSave(ctx, flows, frames)
 		if err != nil {
 			return "", err
 		}
@@ -815,9 +870,14 @@ func (a *app) saveSession() *progressRun {
 
 // saveSessionNow is the synchronous form for the local automation endpoint,
 // whose command returns a key in the same call.
-func (a *app) saveSessionNow() {
+func (a *app) saveSessionNow() error {
 	flows, frames := a.snapshot()
-	a.keepCapture(sessionFrom(flows, frames))
+	file, err := sessionForSave(context.Background(), flows, frames)
+	if err != nil {
+		return err
+	}
+	a.keepCapture(file)
+	return nil
 }
 
 func (a *app) keepCapture(file sessionFile) {

@@ -5577,6 +5577,8 @@
   "lastSend": "最后发送",
   "lastSessionNotRestored": "未能恢复上次会话",
   "lastSessionNotSaved": "未能保存上次会话",
+  "lastSessionShortened": "上次抓包超过 48 MiB。共 {total} 条记录，已恢复 {kept} 条，优先保留置顶和已标注的记录，再保留剩余空间能容纳的最新记录。",
+  "lastSessionMoved": "无法读取的抓包文件已移至 {path}。",
   "inspectorNotRestored": "未恢复分离的检查器窗口：它显示的交换记录已不存在",
   "startup": "启动",
   "openVscroxyAtLogin": "登录时打开 vscroxy",

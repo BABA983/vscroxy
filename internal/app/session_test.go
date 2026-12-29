@@ -336,6 +336,20 @@ func TestSavedSessionReadsTheStoreFixture(t *testing.T) {
 	}
 }
 
+func TestSessionSaveRefusesUnreadableSize(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "capture.json")
+	if err := writeSession(path, []flow{{id: 1}}, nil); err != nil {
+		t.Fatal(err)
+	}
+	// JSON escapes each NUL into six bytes, before the flow metadata.
+	if err := writeSession(path, []flow{{id: 2, resBody: strings.Repeat("\x00", 8<<20)}}, nil); err == nil {
+		t.Fatal("saved a session too large to reopen")
+	}
+	if file, err := readSessionFile(path); err != nil || len(file.Flows) != 1 || file.Flows[0].ID != 1 {
+		t.Fatalf("original session lost: %v", err)
+	}
+}
+
 func TestSavedSessionRefusesANewerFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "future.json")
 	newer := []byte("{\"version\":2,\"title\":\"from the future\",\"flows\":[]}\n")
@@ -765,8 +779,15 @@ func TestSessionsSidebarOffersSaveBesideOpen(t *testing.T) {
 		t.Fatal("Save session… stayed disabled with captured traffic")
 	}
 	step(tt)
+	// Queue the worker's updates as a native window does. Running them
+	// inline races the sidebar that Click is still drawing.
+	main := make(chan func())
+	a.quitOnMain = func(fn func()) { main <- fn }
 	if err := tt.Click(locales.SaveSession()); err != nil {
 		t.Fatal(err)
+	}
+	for len(a.sessions.items) == 0 {
+		awaitProgressSignal(t, main)()
 	}
 	waitForText(t, a, tt, locales.SavedSessionOverview())
 }

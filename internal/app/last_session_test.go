@@ -303,10 +303,72 @@ func TestLastSessionTableOpensBeforeTheBodiesAreDecoded(t *testing.T) {
 		t.Fatal("the reader finished before it was released")
 	default:
 	}
+	// Saving on a quick quit must leave the pending snapshot in place.
+	b.saveLastSession()
 	unblock()
 	waitLastSessionFinish(t, b)
 	if len(b.flows) != 3 {
 		t.Fatalf("after the read, flows = %d, want 3", len(b.flows))
+	}
+}
+
+func TestUnreadableSettingsProtectLastSession(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "settings.json")
+	broken := `{"version":1,"proxyPort":"invalid"}`
+	if err := os.WriteFile(path, []byte(broken), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	snapshot := filepath.Join(root, "sessions", lastSessionFile)
+	if err := writeSession(snapshot, lastSessionFlows(), nil); err != nil {
+		t.Fatal(err)
+	}
+	a := relaunch(t, root)
+	if err := a.persistSettings(); err == nil {
+		t.Fatal("settings save succeeded despite a failed load")
+	}
+	quitForSession(t, a)
+	if data, err := os.ReadFile(path); err != nil || string(data) != broken {
+		t.Fatalf("damaged settings lost: %v", err)
+	}
+	if file, err := readSessionFile(snapshot); err != nil || len(file.Flows) != 3 {
+		t.Fatalf("last capture lost: %v", err)
+	}
+}
+
+func TestLastSessionContinuesAfterRestoredIDs(t *testing.T) {
+	root := t.TempDir()
+	a := relaunch(t, root)
+	a.flows = []flow{{id: 9, pinned: true, note: "first"}, {id: 9, note: "second"}, {id: 2, replayOf: 9}}
+	a.recount()
+	a.applyFilter()
+	a.picked, a.pickedID = 0, 9
+	a.views.capture(a)
+	// Settle layout before quit: saving the snapshot name must itself
+	// make settings dirty even if nothing else changed.
+	a.bypassSettingsSave()
+	if err := a.persistSettings(); err != nil {
+		t.Fatal(err)
+	}
+	quitForSession(t, a)
+	b := relaunch(t, root)
+	waitLastSessionFinish(t, b)
+	if len(b.flows) != 3 || b.flows[0].id != 9 || !b.flows[0].pinned || b.flows[0].note != "first" || b.flows[1].id != 10 || b.flows[1].note != "second" || b.flows[2].replayOf != 9 || b.pickedID != 9 {
+		t.Fatalf("restored %d rows, selection %d; lost identity or annotations", len(b.flows), b.pickedID)
+	}
+	if id := b.srv.ReserveIDs(1); id != 11 {
+		t.Fatalf("next capture ID = %d, want 11", id)
+	}
+}
+
+func TestLastSessionKeepsMarkedAndRecentExchanges(t *testing.T) {
+	flows := []flow{{id: 1, pinned: true}, {id: 2, note: "keep"}, {id: 3}, {id: 4}}
+	for i := range flows {
+		flows[i].resBody = strings.Repeat("x", 16<<10)
+	}
+	file, err := restartSnapshot(flows, map[int][]frame{4: {{data: "message"}}}, 56<<10)
+	if err != nil || len(file.Flows) != 3 || file.Flows[0].ID != 1 || file.Flows[1].ID != 2 || file.Flows[2].ID != 4 || len(file.Frames[4]) != 1 || file.Notes == "" {
+		t.Fatalf("shortened capture: %d rows, notice %q, error %v", len(file.Flows), file.Notes, err)
 	}
 }
 
@@ -315,6 +377,7 @@ func TestLastSessionRefusesCorruptAndNewerFiles(t *testing.T) {
 		name, contents string
 	}{
 		{"corrupt", "{not a session"},
+		{"orphan", `{"version":1,"flows":[],"frames":{"7":[]}}`},
 		{"newer", `{"version":2,"flows":[]}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -338,8 +401,14 @@ func TestLastSessionRefusesCorruptAndNewerFiles(t *testing.T) {
 			if !strings.Contains(b.message, locales.LastSessionNotRestored()) {
 				t.Fatalf("notice = %q, want the restore failure", b.message)
 			}
-			// The same refusal must hold at the next quit: a broken file is
-			// left for the person who owns it, never replaced by a rewrite.
+			if tc.name != "newer" {
+				moved, err := filepath.Glob(path + ".damaged-*")
+				if err != nil || len(moved) != 1 || !strings.Contains(b.message, moved[0]) {
+					t.Fatalf("missing recovery location: %q, %v", b.message, err)
+				}
+				path = moved[0]
+				b.flows = lastSessionFlows()
+			}
 			quitForSession(t, b)
 			after, err := os.ReadFile(path)
 			if err != nil {
@@ -350,6 +419,10 @@ func TestLastSessionRefusesCorruptAndNewerFiles(t *testing.T) {
 			}
 			// Opting out does not make a refused file disposable either.
 			c := relaunch(t, root)
+			waitLastSessionFinish(t, c)
+			if tc.name != "newer" && len(c.flows) != 3 {
+				t.Fatal("capture did not resume after setting aside a damaged file")
+			}
 			c.restoreLastSession = false
 			c.bypassSettingsSave()
 			if err := c.persistSettings(); err != nil {

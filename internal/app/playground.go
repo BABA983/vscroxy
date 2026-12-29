@@ -34,24 +34,45 @@ var playgroundOrder = sync.OnceValue(func() []string {
 // into the active library through the normal library save path. The caller
 // decides whether this is a first launch or an explicit Open the Playground.
 func (a *app) seedPlayground() error {
-	name := locales.PlaygroundName()
-	if slices.Contains(a.collectionNames(), name) {
-		name = a.newCollectionName(name)
+	if a.requestsProblem != "" {
+		return errors.New(locales.ProblemLibraryUntouched(a.requestsProblem))
+	}
+	names := a.collectionNames()
+	name := availableImportName(names, locales.PlaygroundName())
+	for _, existing := range names {
+		if strings.EqualFold(existing, name) {
+			return errors.New(locales.ProblemLibraryCase(existing, name))
+		}
 	}
 	requests, folders := playground.Collection(name, i18n.Locale())
 	saved := make([]savedRequest, len(requests))
 	for i, r := range requests {
 		saved[i] = savedRequest{Request: r}
 	}
-	order := maps.Clone(a.library.folderOrder)
-	if order == nil {
-		order = map[string][]string{}
-	}
+	order := map[string][]string{}
 	for _, f := range folders[1:] {
 		parent := parentPath(f.Path)
 		order[parent] = append(order[parent], nameOfPath(f.Path))
 	}
-	return a.writeLibraryWithOrder(append(slices.Clone(a.requests), saved...), append(slices.Clone(a.folders), folders...), order)
+	// Seeding a new collection must not re-encode or back up unrelated
+	// requests, even when their files predate generated IDs.
+	if a.library.root != "" {
+		files, err := libraryFiles(saved, folders, order)
+		if err != nil {
+			return err
+		}
+		maps.Copy(files, a.library.known)
+		if err := a.library.apply(files); err != nil {
+			return err
+		}
+	}
+	maps.Copy(order, a.library.folderOrder)
+	a.library.folderOrder = order
+	a.requests = append(a.requests, saved...)
+	a.folders = append(a.folders, folders...)
+	a.requestGen++
+	a.refreshCollectionMocks()
+	return nil
 }
 
 // seedPlaygroundOnFirstLaunch runs once, on the launch where settings did not

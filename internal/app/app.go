@@ -679,6 +679,7 @@ type app struct {
 	// settings are what the window keeps between launches, besides its
 	// bounds, which MyGo saves with the window's StateKey.
 	settingsPath     string
+	settingsLoadErr  error
 	androidProxyPath string
 	// backupDir keeps the last copies of the files the app replaces, so an
 	// upgrade or a mistaken save never loses what was there.
@@ -756,6 +757,7 @@ type app struct {
 	columnsDirty     bool // the app changed the table's layout itself
 	builds           int  // model ticks, which tests count to see a change
 	lastSave         time.Time
+	lastSaveFailed   bool
 	settingsSaver    *async.RunOnceScheduler
 	settingsOnce     sync.Once
 	settingsClock    async.Clock // tests inject a fake clock here
@@ -862,6 +864,8 @@ type app struct {
 	// lastSessionRestore tracks the lazy read of the saved capture. The
 	// worker owns file and err until done closes; the UI applies them once.
 	lastSessionRestore *lastSessionRestore
+	lastCapture        string        // current snapshot name, independent of settings last written
+	captureIDsReady    chan struct{} // set before startup, closed after reserving restored IDs
 	// pendingInspector waits for saved capture loads before deciding whether
 	// the inspector's exchange survived the restart.
 	pendingInspector *lastSessionState
@@ -1159,7 +1163,8 @@ func newApp() *app {
 		a.oauthTokens.path = filepath.Join(root, "oauth-tokens.json")
 		a.tokens.SetSave(a.saveOAuthTokens)
 		if saved, err := loadSettings(a.settingsPath); err != nil {
-			a.errText = err.Error()
+			a.settingsLoadErr = err
+			a.fail(locales.FileNotRead(a.settingsPath), err)
 		} else {
 			a.saved, a.proxyPort, a.vault.scripts = saved, saved.ProxyPort, saved.VaultScripts
 			a.settingsReadable = true
@@ -1597,6 +1602,9 @@ func (a *app) stopCapture() {
 func (a *app) startCapture() {
 	if a.srv == nil {
 		return
+	}
+	if a.captureIDsReady != nil {
+		<-a.captureIDsReady
 	}
 	if err := a.srv.Start(); err != nil {
 		a.mu.Lock()
@@ -7058,6 +7066,11 @@ func (a *app) settingsNow() time.Time {
 // persistSettings writes what changed since the last write, at most every
 // 400ms, so dragging a divider does not write a file a frame.
 func (a *app) persistSettings() error {
+	// Report a failed load once at startup. Retrying defaults on every
+	// layout would overwrite a schema error or loop on a newer version.
+	if a.settingsLoadErr != nil {
+		return a.settingsLoadErr
+	}
 	now := a.currentSettings()
 	if sameSettings(now, a.saved) {
 		if a.settingsSaver != nil {
@@ -7078,6 +7091,7 @@ func (a *app) persistSettings() error {
 	if a.settingsSaver != nil {
 		a.settingsSaver.Cancel()
 	}
+	explicit := a.lastSave.IsZero()
 	a.lastSave = a.settingsNow()
 	if a.settingsPath == "" {
 		a.saved = now
@@ -7090,9 +7104,15 @@ func (a *app) persistSettings() error {
 		err = writeSettings(a.settingsPath, now, a.backupDir)
 	}
 	if err != nil {
-		a.fail(locales.Settings(), err)
+		// A notice redraws the window, which can schedule another save.
+		// Keep retrying, but don't fill the notification center on a full disk.
+		if explicit || !a.lastSaveFailed {
+			a.fail(locales.Settings(), err)
+		}
+		a.lastSaveFailed = true
 		return err
 	}
+	a.lastSaveFailed = false
 	applog.For("store").Debug("settings saved", "path", a.settingsPath)
 	a.saved = now
 	return nil
@@ -7144,7 +7164,9 @@ func (a *app) flushSettings() {
 	}
 	// The last session lands before settings point at its snapshot, so a
 	// quit that is interrupted halfway never makes a missing file current.
-	a.saveLastSession()
+	if a.settingsLoadErr == nil {
+		a.saveLastSession()
+	}
 	a.saveTabs()
 	a.lastSave = time.Time{}
 	_ = a.persistSettings()

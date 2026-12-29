@@ -60146,6 +60146,30 @@ func (msgs Messages) LastSessionNotSaved() string {
 	return Catalog.Format(msgs.locale, "lastSessionNotSaved", nil)
 }
 
+// LastSessionShortened says "The last capture exceeded 48 MiB. Restored {kept} of {total} exchanges, prioritizing pinned and annotated exchanges, …"
+// in the language the app shows.
+func LastSessionShortened(kept string, total string) string {
+	return Catalog.Say("lastSessionShortened", map[string]any{"kept": kept, "total": total})
+}
+
+// LastSessionShortened says "The last capture exceeded 48 MiB. Restored {kept} of {total} exchanges, prioritizing pinned and annotated exchanges, …"
+// in the language of msgs.
+func (msgs Messages) LastSessionShortened(kept string, total string) string {
+	return Catalog.Format(msgs.locale, "lastSessionShortened", map[string]any{"kept": kept, "total": total})
+}
+
+// LastSessionMoved says "The unreadable capture was moved to {path}."
+// in the language the app shows.
+func LastSessionMoved(path string) string {
+	return Catalog.Say("lastSessionMoved", map[string]any{"path": path})
+}
+
+// LastSessionMoved says "The unreadable capture was moved to {path}."
+// in the language of msgs.
+func (msgs Messages) LastSessionMoved(path string) string {
+	return Catalog.Format(msgs.locale, "lastSessionMoved", map[string]any{"path": path})
+}
+
 // InspectorNotRestored says "The detached inspector was not restored: its exchange is no longer open"
 // in the language the app shows.
 func InspectorNotRestored() string {

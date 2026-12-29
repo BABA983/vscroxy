@@ -1204,6 +1204,58 @@ func TestEstablishedTunnelPublishesConnect200(t *testing.T) {
 	}
 }
 
+func TestConnectPropagatesClientEOFAndDrainsReply(t *testing.T) {
+	s, _ := startServer(t)
+	for _, halfClose := range []bool{false, true} {
+		t.Run(fmt.Sprintf("halfClose=%t", halfClose), func(t *testing.T) {
+			origin, err := net.Listen("tcp", "127.0.0.1:0")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer origin.Close()
+			client, err := net.Dial("tcp", s.Addr())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer client.Close()
+			deadline := time.Now().Add(5 * time.Second)
+			client.SetDeadline(deadline)
+			fmt.Fprintf(client, "CONNECT %s HTTP/1.1\r\nHost: %s\r\n\r\n", origin.Addr(), origin.Addr())
+			br := bufio.NewReader(client)
+			if resp, err := http.ReadResponse(br, &http.Request{Method: http.MethodConnect}); err != nil || resp.StatusCode != 200 {
+				t.Fatalf("CONNECT: %v, %v", resp, err)
+			}
+			server, err := origin.Accept()
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer server.Close()
+			server.SetDeadline(deadline)
+			const request = "GET / HTTP/1.1\r\nHost: example.test\r\n\r\n"
+			io.WriteString(client, request)
+			if halfClose {
+				client.(*net.TCPConn).CloseWrite()
+			} else {
+				client.Close()
+			}
+			if got, err := io.ReadAll(server); err != nil || string(got) != request {
+				t.Fatalf("upstream did not receive request and EOF: %d bytes, %v", len(got), err)
+			}
+			if !halfClose {
+				return
+			}
+			reply := bytes.Repeat([]byte("response"), 1<<19)
+			go func() {
+				server.Write(reply)
+				server.Close()
+			}()
+			if got, err := io.ReadAll(br); err != nil || !bytes.Equal(got, reply) {
+				t.Fatalf("reply after CloseWrite: %d bytes, %v", len(got), err)
+			}
+		})
+	}
+}
+
 // A CONNECT that cannot reach its target keeps the failure row it had, rather
 // than gaining a 200 tunnel row first.
 func TestFailedConnectKeepsItsFailure(t *testing.T) {

@@ -838,6 +838,11 @@ late and the client's TLS connection closed before a redirect reached it.
 and closes it after the last. `reply` flushes a response with a known length, so
 it is on the wire by then. `TestEmptyResponseFromClosingUpstream` covers this.
 
+For raw tunnels `transfer` forwards client EOF with `CloseWrite` when supported.
+The reverse copy can drain a reply until upstream EOF or 30 seconds without
+upstream data after client EOF. Otherwise a silent upstream can hold a dead
+client's tunnel forever. See `TestConnectPropagatesClientEOFAndDrainsReply`.
+
 On upgrade, compare these files to the new upstream source, reapply the changes
 if still needed, and rerun `go test -race ./...` from the repository root. Remove the
 `replace` and this directory once upstream preserves WS headers and capture

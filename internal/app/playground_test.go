@@ -43,6 +43,28 @@ func playgroundRequestByID(t *testing.T, a *app, id string) savedRequest {
 	return a.requests[at]
 }
 
+func TestPlaygroundLeavesExistingRequestFilesAlone(t *testing.T) {
+	a := playgroundApp(t)
+	a.firstRun = true
+	if err := os.MkdirAll(a.library.root, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(a.library.root, "Ping.request.json")
+	original := `{"name":"Ping","method":"GET","url":"https://example.test/"}`
+	if err := os.WriteFile(path, []byte(original), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	a.loadRequestAssets()
+	a.seedPlaygroundOnFirstLaunch()
+	if got, err := os.ReadFile(path); err != nil || string(got) != original {
+		t.Fatalf("Playground changed an existing request: %v", err)
+	}
+	a.loadRequestAssets()
+	if len(a.requests) != len(playgroundOrder())+1 {
+		t.Fatalf("reloaded %d requests, want Playground and Ping", len(a.requests))
+	}
+}
+
 // A first launch seeds the Playground through the library files, and every
 // request survives them unchanged; a launch with settings already written
 // leaves the library alone.

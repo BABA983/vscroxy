@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -106,6 +107,15 @@ func (s *sessionWorkspace) load(dir string) error {
 			continue
 		}
 		path := filepath.Join(dir, entry.Name())
+		info, err := entry.Info()
+		if err != nil {
+			problem = errors.Join(problem, err)
+			continue
+		}
+		if !info.Mode().IsRegular() || info.Size() > maxSessionBytes {
+			problem = errors.Join(problem, fmt.Errorf("%s: %s", entry.Name(), locales.ProblemSessionFile()))
+			continue
+		}
 		data, err := os.ReadFile(path)
 		if err != nil {
 			problem = errors.Join(problem, err)
@@ -160,10 +170,7 @@ func (item *savedSession) persist(notify func()) {
 		item.jobs, item.results = jobs, results
 		item.writer.Go(func() {
 			for state := range jobs {
-				data, err := json.Marshal(state)
-				if err == nil {
-					err = store.WriteFileVersioned(path, store.Session, data, "")
-				}
+				err := writeSessionFile(path, state)
 				select {
 				case <-results:
 				default:
@@ -327,7 +334,11 @@ func (a *app) keepSession(file sessionFile) {
 
 func (a *app) saveEvidence(f flow) {
 	// Resolve spill payloads now, before live retention can remove them.
-	file := sessionFrom([]flow{f}, map[int][]frame{f.id: slices.Clone(a.frames[f.id])})
+	file, err := sessionForSave(context.Background(), []flow{f}, map[int][]frame{f.id: a.frames[f.id]})
+	if err != nil {
+		a.fail(locales.SaveSession2(), err)
+		return
+	}
 	file.SavedRequest = true
 	path, _, _ := strings.Cut(f.path, "?")
 	file.Title = f.method + " " + f.host + path
