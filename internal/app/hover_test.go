@@ -54,28 +54,30 @@ func TestChosenViewKeepsItsCloseAction(t *testing.T) {
 	}
 }
 
-// The request open in the editor reserves its action slot in the collection
-// tree, so the ⋯ and the unsaved dot never cover the name.
-func TestOpenRequestKeepsItsActions(t *testing.T) {
+// Selecting the request must not keep its menu over the end of the name.
+func TestOpenRequestReclaimsActionSpace(t *testing.T) {
 	a := workspaceApp()
 	a.openSaved(a.requests[0].key())
 	a.requestChoice = a.requests[0].key()
 	tt := newTester(t, a.view, 1440, 800)
 	tt.Frame()
-	// Put the keyboard focus in the search field: the chosen row is not the
-	// focused row, and its actions must still have their room.
-	if err := tt.Click("Search collections"); err != nil {
+	if err := tt.Click("List projects"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	action, ok := tt.Find(locales.RequestActionsPrefix("List projects"))
-	if !ok || action.W == 0 || action.H == 0 {
-		t.Fatalf("the open request has no action slot: %v (found %t)", action, ok)
+	label := locales.RequestActionsPrefix("List projects")
+	if !actionInk(t, tt, label) {
+		t.Fatal("selected request has no menu on hover")
+	}
+	tt.MoveTo(ui.Point{X: 900, Y: 700})
+	tt.Frame()
+	if actionInk(t, tt, label) {
+		t.Fatal("selection alone kept the menu visible")
 	}
 }
 
 // Hovering a collection request row reveals its actions, and leaving the row
-// puts them away again; the control keeps its room either way.
+// puts them away again.
 func TestRequestActionsFollowThePointer(t *testing.T) {
 	a := workspaceApp()
 	tt := newTester(t, a.view, 1440, 800)

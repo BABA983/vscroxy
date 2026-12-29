@@ -719,51 +719,25 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 			hovered := ui.NewSignal(false)
 			row.OnHover(hovered.Set)
 			row.Children(func() {
-				// The arrow's slot is empty for a leaf, so a request's method
-				// and name start where a folder's name does, at every depth.
+				// A leaf starts with the method. Only requests that can
+				// expand need room for a disclosure arrow.
 				if examplesOpen != nil {
 					branchArrow(examplesOpen, func() { a.treeFocusID = requestNavID(r.key()) })
-				} else {
-					ui.Box().Style(s.Width(uikit.IconLarge), s.Height(uikit.IconLarge), s.NoShrink(true))
 				}
-				ui.Row().Style(s.Grow(1), s.Height(s.Fill), s.Gap(uikit.SpaceM), s.Align(s.Center)).Label(method + "  " + r.Name).Children(func() {
+				ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.Gap(uikit.SpaceXS), s.Align(s.Center)).Label(method + "  " + r.Name).Children(func() {
 					// The tag is smaller than the name, so the two share a
 					// baseline rather than a box centre: the name decides
 					// where the line sits, and the tag follows it down.
-					ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(uikit.SpaceM), s.Align(s.Baseline)).Children(func() {
+					ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(uikit.SpaceS), s.Align(s.Baseline)).Children(func() {
 						methodCell(method, a.treeMethodSlot())
 						treeName(r.Name, requestMatch)
 					})
 					key := r.key()
 					ui.Show(func() bool { return a.dirtyRequests.Has(key) }, unsavedDot)
-					if chosen {
-						// The row being edited reserves the action slot in its
-						// flow: the name ends at an ellipsis before ⋯, and the
-						// unsaved dot never sits under the menu.
-						uikit.MoreMenu(locales.RequestActionsPrefix(r.Name), menu).TabStop(false).Style(s.Shrink(0))
-						return
-					}
-					// As on a folder row: while the actions show, the name
-					// gives them their room and ends in an ellipsis before
-					// them, so the menu needs no face of its own over the
-					// row's wash and never sits on the text.
-					shown := func() bool { return hovered.Get() || row.FocusWithin() }
-					ui.Box().Style(s.Width(func() float32 {
-						if shown() {
-							return uikit.HeightRowAction
-						}
-						return 0
-					}), s.NoShrink(true))
-					action := uikit.MoreMenu(locales.RequestActionsPrefix(r.Name), menu).TabStop(false).
-						Style(s.Position(s.Absolute), s.Right(uikit.RowActionInset), s.Top(uikit.RowActionInset))
-					// The other requests wait for the pointer or for focus to
-					// enter the row.
-					action.Style(s.Dynamic(func() s.Attr {
-						if shown() {
-							return s.Attr{}
-						}
-						return s.Opacity(0)
-					}))
+					// Selection alone costs no space. A pointer click leaves
+					// focus here, but moving away gives the name its room back.
+					uikit.MoreMenu(locales.RequestActionsPrefix(r.Name), menu).TabStop(false).Style(s.NoShrink(true),
+						s.When(func() bool { return !hovered.Get() && !row.FocusVisible() }, s.Position(s.Absolute), s.Right(0), s.Opacity(0)))
 				})
 			})
 			if examplesOpen != nil && examplesOpen.Peek() {
