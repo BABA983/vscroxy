@@ -388,11 +388,12 @@ func (a *app) profileEditor(i int) {
 	// The editor is as tall as its hosts, up to a point: a short file leaves
 	// its annotations right below it instead of at the bottom of a large
 	// empty box, and a long one still scrolls inside the cap.
-	lines := max(1, st.Buffer.LineCount())
-	height := min(float32(lines)*uikit.Scaled(uikit.TextBody)*1.5+16, 320)
 	uikit.CodeFrame(func() {
 		editor.View(st).Style(style.Grow(1), style.Width(style.Fill))
-	}).Style(style.Height(height))
+	}).Style(style.Height(func() float32 {
+		st.Version()
+		return min(float32(max(1, st.Buffer.LineCount()))*uikit.Scaled(uikit.TextBody)*1.5+16, 320)
+	}))
 	ui.Show(observeValue(func() bool { return len(h.diag) > 0 }).Get, func() {
 		ui.Column().Style(style.Gap(uikit.SpaceXS)).Children(func() {
 			ui.For(collectionValues(func() []editor.Diagnostic { return h.diag }), func(d editor.Diagnostic) string {

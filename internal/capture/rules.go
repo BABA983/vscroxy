@@ -579,6 +579,12 @@ func StripHopHeaders(h http.Header) {
 	proxy.StripHopHeaders(h)
 }
 
+// CapturedPattern matches a literal request URL, including its raw query.
+// Unlike authored examples, captures have no placeholders or open segments.
+func CapturedPattern(raw string) string {
+	return "^" + regexp.QuoteMeta(raw) + "$"
+}
+
 // NewMockRule keeps a complete captured response in an app-owned directory,
 // independent of a capture's temporary spill files. The caller owns the new
 // file and must remove it if saving the rule fails. Stream previews, missing
@@ -598,7 +604,7 @@ func NewMockRule(dir string, f Flow) (Rule, error) {
 	if len(body) > maxRuleBody || (f.ResponseBodySize > 0 && len(body) != f.ResponseBodySize) {
 		return Rule{}, fmt.Errorf("complete response body unavailable or larger than 8 MiB")
 	}
-	r := Rule{Name: "Mock " + f.Method + " " + f.Path, Type: RuleMapLocal, Match: f.URL, Method: f.Method, Status: f.Status, Headers: f.ResponseHeader}
+	r := Rule{Name: "Mock " + f.Method + " " + f.Path, Type: RuleMapLocal, MatchMode: rules.URLRegex, Match: CapturedPattern(f.URL), Method: f.Method, Status: f.Status, Headers: f.ResponseHeader}
 	return SaveMock(dir, r, body)
 }
 

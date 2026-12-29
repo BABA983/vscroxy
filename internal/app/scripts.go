@@ -872,6 +872,7 @@ func (a *app) scriptEditor(s *scriptStore, name string) {
 		uikit.Meta(note).Style(style.Grow(1), style.SingleLine(true))
 		save := uikit.TipKeys(uikit.PrimaryButton(locales.Save()), locales.Save(), saveKeys()...)
 		save.Disabled(derive(func() bool {
+			st.Version() // Follow editor keystrokes between workspace updates.
 			_, modified := a.scriptToSave()
 			return !modified
 		}).Get)

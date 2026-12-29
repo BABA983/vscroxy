@@ -86,7 +86,7 @@ func (a *app) saveBreakTemplate(name string) {
 		t.Method = a.bpMethod
 	}
 	if !a.bp.BodyReadOnly {
-		body := a.bpBody
+		body := a.composedBody()
 		t.Body = &body
 	}
 	list := slices.Clone(a.bpTemplates)
@@ -119,6 +119,7 @@ func (a *app) deleteBreakTemplate(t bpTemplate) {
 // applyBreakTemplate fills the dialog with t; the pause continues only when
 // the person chooses to.
 func (a *app) applyBreakTemplate(t bpTemplate) {
+	a.bpURL, a.bpBody = a.composedURL(), a.composedBody()
 	if a.bp.Phase == capture.PhaseResponse {
 		a.bpStatus = strconv.Itoa(t.Status)
 	} else {
@@ -133,19 +134,24 @@ func (a *app) applyBreakTemplate(t bpTemplate) {
 			a.bpBody = *t.Body
 		}
 	}
+	a.splitTables()
+	if a.bpRawMode {
+		a.bpRaw, a.bpRawNote = a.rawMessage(), ""
+	}
 	a.bpTemplate = t.Name
 }
 
 // breakTemplates is the dialog's line of template controls. With nothing
 // saved for this phase it is one quiet button.
-func (a *app) breakTemplates(valid bool) {
+func (a *app) breakTemplates() {
 	phase := phaseLabel(a.bp.Phase)
+	key := phaseName(a.bp.Phase)
 	// The templates of this phase, as the menu shows them: the list is read
 	// as the menu opens, so one saved while the dialog shows is there.
 	mine := func() []bpTemplate {
 		var list []bpTemplate
 		for _, o := range a.bpTemplates {
-			if o.Phase == phase {
+			if o.Phase == key {
 				list = append(list, o)
 			}
 		}
@@ -198,7 +204,7 @@ func (a *app) breakTemplates(valid bool) {
 						},
 					).Style(s.Height(uikit.HeightRow)).Label(locales.BreakpointTemplate()), locales.FillThisWithSaved(phase))
 				}
-				save := uikit.CompactButton(locales.SaveAsTemplate()).Disabled(!valid).
+				save := uikit.CompactButton(locales.SaveAsTemplate()).Disabled(derive(func() bool { return a.breakpointError() != "" }).Get).
 					OnClick(act(func() { a.bpSaving, a.bpName = true, a.bpTemplate }))
 				uikit.Tip(save, locales.KeepThisAsEdited(phase))
 			})

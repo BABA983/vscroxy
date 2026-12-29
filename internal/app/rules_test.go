@@ -1,12 +1,68 @@
 package app
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/rules"
+	"github.com/egoist/mygo/ui/editor"
 )
+
+func TestRuleBodyCannotReplaceUnseenContents(t *testing.T) {
+	for _, change := range []string{"target changed", "file appeared", "file modified"} {
+		a := workspaceApp()
+		dir := t.TempDir()
+		a.rulesPath = filepath.Join(dir, "rules.json")
+		path := filepath.Join(dir, "body.txt")
+		target := path
+		if change == "target changed" {
+			target = ""
+		} else if change == "file modified" {
+			if err := os.WriteFile(path, []byte("original"), 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		a.editRule(-1, capture.Rule{Type: capture.RuleMapLocal, Match: "/test", Target: target})
+		a.loadRuleBody()
+		a.ruleUI.body.Buffer.Edit(editor.Edit{Text: "draft"})
+		a.ruleUI.draft.Target = path
+		if err := os.WriteFile(path, []byte("external"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		a.saveRule()
+		if data, err := os.ReadFile(path); err != nil || string(data) != "external" || a.ruleUI.problem == "" || len(a.rules) != 0 {
+			t.Fatalf("%s: unseen file not protected: %q, %v, %s", change, data, err, a.ruleUI.problem)
+		}
+	}
+}
+
+func TestCapturedRulesMatchOnlyTheOriginalRequest(t *testing.T) {
+	for _, tc := range []struct {
+		kind                   capture.RuleType
+		method, address, other string
+	}{
+		{capture.RuleMapLocal, "GET", "https://example.com/", "https://example.com/orders"},
+		{capture.RuleBreak, "GET", "https://example.com/?page=1", "https://example.com/?page=12"},
+		{capture.RuleBreakMessage, "WS", "wss://example.com/a+b", "wss://example.com/ab"},
+	} {
+		a := workspaceApp()
+		a.rulesPath = filepath.Join(t.TempDir(), "rules.json")
+		a.ruleFromFlow(flow{url: tc.address, method: tc.method, status: 200, resBody: "ok"}, tc.kind)
+		a.saveRule()
+		if len(a.rules) != 1 {
+			t.Fatal(a.ruleUI.problem)
+		}
+		for _, url := range []string{tc.address, tc.other} {
+			preview := capture.PreviewRules(a.rules, rules.Request{Method: "GET", URL: url}, true)
+			if (preview[0].Step > 0) != (url == tc.address) {
+				t.Errorf("%s for %s: %+v", tc.kind, url, preview)
+			}
+		}
+	}
+}
 
 func TestRulePreviewSnapshotOwnsMutableConditions(t *testing.T) {
 	a := workspaceApp()

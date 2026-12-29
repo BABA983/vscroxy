@@ -14674,16 +14674,112 @@ func (msgs Messages) SaveRequestsEllipsis(count int) string {
 	return Catalog.Format(msgs.locale, "saveRequestsEllipsis", map[string]any{"count": count})
 }
 
-// SaveRuleWritesItTo says "Save rule writes it to the file."
+// SaveRuleWritesItTo says "Save rule writes body edits to the selected file."
 // in the language the app shows.
 func SaveRuleWritesItTo() string {
 	return Catalog.Say("saveRuleWritesItTo", nil)
 }
 
-// SaveRuleWritesItTo says "Save rule writes it to the file."
+// SaveRuleWritesItTo says "Save rule writes body edits to the selected file."
 // in the language of msgs.
 func (msgs Messages) SaveRuleWritesItTo() string {
 	return Catalog.Format(msgs.locale, "saveRuleWritesItTo", nil)
+}
+
+// RuleSaveBodyFirst says "Save or undo body edits before changing the file."
+// in the language the app shows.
+func RuleSaveBodyFirst() string {
+	return Catalog.Say("ruleSaveBodyFirst", nil)
+}
+
+// RuleSaveBodyFirst says "Save or undo body edits before changing the file."
+// in the language of msgs.
+func (msgs Messages) RuleSaveBodyFirst() string {
+	return Catalog.Format(msgs.locale, "ruleSaveBodyFirst", nil)
+}
+
+// RuleMissingURL says "Enter a URL to match."
+// in the language the app shows.
+func RuleMissingURL() string {
+	return Catalog.Say("ruleMissingURL", nil)
+}
+
+// RuleMissingURL says "Enter a URL to match."
+// in the language of msgs.
+func (msgs Messages) RuleMissingURL() string {
+	return Catalog.Format(msgs.locale, "ruleMissingURL", nil)
+}
+
+// RulesDeleted says "Rules deleted"
+// in the language the app shows.
+func RulesDeleted() string {
+	return Catalog.Say("rulesDeleted", nil)
+}
+
+// RulesDeleted says "Rules deleted"
+// in the language of msgs.
+func (msgs Messages) RulesDeleted() string {
+	return Catalog.Format(msgs.locale, "rulesDeleted", nil)
+}
+
+// RuleBreakpointsOff says "Rule saved. Breakpoints are off."
+// in the language the app shows.
+func RuleBreakpointsOff() string {
+	return Catalog.Say("ruleBreakpointsOff", nil)
+}
+
+// RuleBreakpointsOff says "Rule saved. Breakpoints are off."
+// in the language of msgs.
+func (msgs Messages) RuleBreakpointsOff() string {
+	return Catalog.Format(msgs.locale, "ruleBreakpointsOff", nil)
+}
+
+// BreakpointsOff says "Breakpoints off"
+// in the language the app shows.
+func BreakpointsOff() string {
+	return Catalog.Say("breakpointsOff", nil)
+}
+
+// BreakpointsOff says "Breakpoints off"
+// in the language of msgs.
+func (msgs Messages) BreakpointsOff() string {
+	return Catalog.Format(msgs.locale, "breakpointsOff", nil)
+}
+
+// TurnOnBreakpoints says "Turn on breakpoints"
+// in the language the app shows.
+func TurnOnBreakpoints() string {
+	return Catalog.Say("turnOnBreakpoints", nil)
+}
+
+// TurnOnBreakpoints says "Turn on breakpoints"
+// in the language of msgs.
+func (msgs Messages) TurnOnBreakpoints() string {
+	return Catalog.Format(msgs.locale, "turnOnBreakpoints", nil)
+}
+
+// ReleaseBreakpoints says "Turn off breakpoints and continue all"
+// in the language the app shows.
+func ReleaseBreakpoints() string {
+	return Catalog.Say("releaseBreakpoints", nil)
+}
+
+// ReleaseBreakpoints says "Turn off breakpoints and continue all"
+// in the language of msgs.
+func (msgs Messages) ReleaseBreakpoints() string {
+	return Catalog.Format(msgs.locale, "releaseBreakpoints", nil)
+}
+
+// BreakpointEnded says "Pause ended. Edits in this dialog were not applied."
+// in the language the app shows.
+func BreakpointEnded() string {
+	return Catalog.Say("breakpointEnded", nil)
+}
+
+// BreakpointEnded says "Pause ended. Edits in this dialog were not applied."
+// in the language of msgs.
+func (msgs Messages) BreakpointEnded() string {
+	return Catalog.Format(msgs.locale, "breakpointEnded", nil)
 }
 
 // SaveSessionWith says "Save session: {error}"
@@ -29482,13 +29578,13 @@ func (msgs Messages) BreakWait10Minutes() string {
 	return Catalog.Format(msgs.locale, "breakWait10Minutes", nil)
 }
 
-// BreakWaitLabel says "Continue after"
+// BreakWaitLabel says "Continue after (next pause)"
 // in the language the app shows.
 func BreakWaitLabel() string {
 	return Catalog.Say("breakWaitLabel", nil)
 }
 
-// BreakWaitLabel says "Continue after"
+// BreakWaitLabel says "Continue after (next pause)"
 // in the language of msgs.
 func (msgs Messages) BreakWaitLabel() string {
 	return Catalog.Format(msgs.locale, "breakWaitLabel", nil)

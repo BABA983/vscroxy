@@ -146,7 +146,9 @@ func validateNetworkPresets(presets []capture.Throttle) error {
 
 func (a *app) networkProblem(what string, err error) bool {
 	a.network.problem = what + ": " + err.Error()
-	a.fail(what, err)
+	if !a.network.open { // The dialog shows the error inline above Save & apply.
+		a.fail(what, err)
+	}
 	return false
 }
 
@@ -269,7 +271,9 @@ func (a *app) setThrottle(t capture.Throttle) bool {
 	}
 	a.throttle = t
 	a.network.problem = ""
-	a.inform(locales.NetworkConditions(t.Name))
+	if !a.network.open {
+		a.inform(locales.NetworkConditions(t.Name))
+	}
 	return true
 }
 
@@ -380,7 +384,7 @@ func (n *networkWorkbench) selectPreset(name string) {
 func (a *app) openNetwork() {
 	// The active-conditions toast shares the window's bottom-right corner
 	// with this dialog's Close and Save buttons; in a short window it covers
-	// them. Later notices, such as a save error, still show.
+	// them. Save errors appear in the form itself.
 	if c := a.uiContext.Load(); c != nil {
 		c.CloseToast("")
 	}
@@ -393,7 +397,11 @@ func (a *app) networkModal() {
 	n := &a.network
 	uikit.Modal(bindField(&n.open), locales.CustomNetworkPresets(), func() {
 		ui.Column().Style(s.Width(560), s.Gap(uikit.SpaceM)).Children(func() {
-			uikit.DialogTitle(locales.CustomNetworkPresets())
+			ui.Row().Style(s.Gap(uikit.SpaceM), s.Align(s.Center)).Children(func() {
+				uikit.DialogTitle(locales.CustomNetworkPresets())
+				uikit.Meta(derive(func() string { return locales.NetworkConditions(a.throttle.Name) }).Get).
+					Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+			})
 			uikit.Meta(locales.HttpInspectedHttpsAndSse())
 			uikit.Meta(locales.RatesLimitEachBodyBy())
 			// The presets the select offers follow the saved ones.

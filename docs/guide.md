@@ -712,7 +712,8 @@ the same value again; any other form stays a header.
 
 Right-click a captured header, URL parameter, status code or value in a JSON
 body and choose **Change to…**. Type the new value and press Enter: the rule applies to new
-requests for the same host and path. **Only when it is …** keeps other values
+requests for the same host and path. If the captured URL includes a port, the
+rule matches that full URL, including the port and query. **Only when it is …** keeps other values
 unchanged; clear it to replace any value. A likely secret is never stored as
 the old value, so any value is replaced.
 
@@ -736,7 +737,7 @@ have them. All changes to one host and path share one rule, listed in
 
 **Forward to…** in a captured request's menu sends it to another server, such
 as one on your computer, while the client keeps using the site's address.
-Choose the whole host, a folder or the one address, then type a port, a host
+Choose the whole host, a folder or the exact address (including its query), then type a port, a host
 or a URL: `3000`, `localhost:3000/api`. A folder with the same name in both
 addresses is chosen for you, and the dialog shows the resulting address. The
 server receives the site's `Host` header unless you clear **Keep the original
@@ -817,7 +818,8 @@ Click a rule to edit it. **Save** (Ctrl/Cmd+S) applies it to new requests only,
 without restarting capture, and closes the form. A failed save leaves the
 running rules unchanged and the form open; **Cancel** or leaving the page
 discards unsaved edits. Right-click a rule to move it up or down within its
-group or to delete it. A filter field appears once there are ten rules.
+group or to delete it. The deletion notice offers **Undo**. A filter field
+appears once there are ten rules.
 
 **Test a request** above the list takes a URL, optionally after a method, then
 an app after `@` and headers after `;`
@@ -909,7 +911,8 @@ it with its rules and the mock files only they answer from.
   so serving a big fixture does not load it into memory or fail. The table
   keeps a 64 KiB preview of a streamed file and says the body is incomplete.
   The rule editor shows a text file's **Body** and **Save rule** writes edits
-  back to it; a rule with a typed body and no file gets one in
+  back to it. If the file changes on disk, reopen it before saving. Save or
+  undo body edits before switching files. A typed body with no file gets one in
   `~/.vscroxy/mocks`. Binary files and files over 8 MiB are edited outside.
 
   A Map Local answer still pauses at a matching `break_response` breakpoint
@@ -967,8 +970,9 @@ it with its rules and the mock files only they answer from.
 **Settings → General → Reload configuration** rereads the file. A missing
 file means no rules.
 
-A captured flow's **Tools** context submenu pre-fills its URL and method
-for mapping, blocking or breakpoints. **Mock this response** copies the complete
+A captured flow's **Tools** context submenu matches its exact URL, including
+the query, and its method (GET for a WebSocket handshake). A mock for
+`/?page=1` does not answer `/?page=12`. **Mock this response** copies the complete
 response to `~/.vscroxy/mocks/`, retaining status and response headers (except
 wire framing, compressed-body metadata and stale validators). Binary and spilled
 bodies are supported up to 8 MiB; missing/partial bodies and stream previews are
@@ -1074,7 +1078,9 @@ addresses and raw errors before sharing the copied report.
 
 ## Breakpoints
 
-Turn on **Breakpoints** in the capture toolbar. A request matching a `break` rule pauses
+Turn on **Breakpoints** in the capture toolbar or from the notice after saving
+a breakpoint. A checked rule marked **Breakpoints off** waits for that switch.
+A request matching a `break` rule pauses
 with its method, URL, headers and body. A response matching `break_response`
 pauses with its status, headers and body; the response script, when there is
 one, runs first. Repeat a header name on separate lines to keep multiple values
@@ -1108,10 +1114,11 @@ keep their last good values. The body after the first blank line is kept byte
 for byte.
 
 A request's query string, and a body sent as `application/x-www-form-urlencoded`,
-show as tables of rows, like the request editor's parameter tables. On apply the
-URL's query and the form body are written from those rows, in order and with
-repeated names. Unchecked and empty rows are not sent. A query or form that does
-not decode stays as text.
+show as tables of rows, like the request editor's parameter tables. **Apply &
+continue** preserves the original bytes of each part unless you change its rows.
+Editing the form leaves a signed query untouched. An edited table is encoded in
+row order with repeated names, skipping unchecked and empty rows. A query or
+form that does not decode stays as text.
 
 Binary, undecodable and text bodies over 4 MiB are preserved byte for byte;
 their headers can still be edited, and the file actions above replace or save
@@ -1121,10 +1128,10 @@ pending count; queued pauses appear in turn.
 
 **Continue after** sets how long an unanswered pause waits before it continues
 unchanged: 30 seconds, 1, 2 (the default), 5 or 10 minutes. The choice is saved
-with the settings and applies to pauses that begin after it changes. Turning
-Breakpoints off releases all waiting pauses unchanged.
-Expired queued dialogs are skipped; an expired open dialog is dismissed on the
-next UI refresh.
+with the settings and applies to pauses that begin after it changes. **Turn off
+breakpoints and continue all** releases all waiting pauses unchanged, including
+the one on screen. Expired queued dialogs are skipped. If the open pause expires,
+the dialog closes and a notice says its edits were not applied.
 
 The flow's duration is the exchange's, not the time you spent at the
 breakpoint.
@@ -1911,8 +1918,9 @@ IPv6) or `host = address`, optionally followed by `@ App, other app` to map
 the hosts for those apps only (app patterns as in the ignore lists, with `.exe`
 optional). The proxy applies an app-specific address only to that app's direct
 connection. Other apps resolving the same name at the same time do not share it.
-A host matches its subdomains, `.example.com`
-only the subdomains, and `*.example.com` one level. A line that is not a
+Both `example.com` and `.example.com` match the host and its
+subdomains. `*.example.com` matches subdomains at any depth, excluding
+`example.com` itself. A line that is not a
 mapping is underlined and maps nothing; a line another profile that is on
 overrides, or that overrides one, is marked with the other's address. **Test a
 host** says where a host goes now, and from which profile and line. **Import

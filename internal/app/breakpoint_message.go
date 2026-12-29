@@ -8,6 +8,7 @@ package app
 
 import (
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -73,22 +74,30 @@ func isFormBody(headers string) bool {
 	return strings.EqualFold(strings.TrimSpace(mediaType), "application/x-www-form-urlencoded")
 }
 
-// splitTables moves a request's query and form body into their tables, and
-// the rest stays in the text fields. A query row set replaces the URL's query
-// on apply; a form body is written from its rows.
+// Keep the wire spelling alongside each editable table. Decoding loses bare
+// flags, empty separators and the choice of escapes in signed requests.
 func (a *app) splitTables() {
+	a.bpRawQuery, a.bpQueryStart, a.bpFormStart = "", nil, nil
 	a.bpQuery, a.bpForm, a.bpFormRows = nil, nil, false
 	if a.bp == nil || a.bp.Phase != capture.PhaseRequest {
 		return
 	}
 	if base, rows, ok := splitQuery(a.bpURL); ok && len(rows) > 0 {
+		a.bpRawQuery, a.bpQueryStart = a.bpURL[len(base):], slices.Clone(rows)
 		a.bpURL, a.bpQuery = base, rows
 	}
 	if !a.bp.BodyReadOnly && isFormBody(a.bpHeaders) {
 		if rows, ok := decodeRows(a.bpBody); ok {
+			a.bpFormStart = slices.Clone(rows)
 			a.bpForm, a.bpFormRows = rows, true
 		}
 	}
+}
+
+func sameParameters(rows, start []request.Field) bool {
+	return slices.EqualFunc(rows, start, func(a, b request.Field) bool {
+		return a.Name == b.Name && a.Value == b.Value && a.Disabled == b.Disabled
+	})
 }
 
 // composedURL is the URL the editor sends: its base with the query table's
@@ -98,6 +107,9 @@ func (a *app) composedURL() string {
 		return a.bpURL
 	}
 	base, _, _ := strings.Cut(a.bpURL, "?")
+	if sameParameters(a.bpQuery, a.bpQueryStart) {
+		return base + a.bpRawQuery
+	}
 	if query := encodeRows(a.bpQuery); query != "" {
 		return base + "?" + query
 	}
@@ -107,7 +119,7 @@ func (a *app) composedURL() string {
 // composedBody is the body the editor sends: the form table's rows when the
 // form is shown as a table, otherwise the text.
 func (a *app) composedBody() string {
-	if a.bpFormRows {
+	if a.bpFormRows && !sameParameters(a.bpForm, a.bpFormStart) {
 		return encodeRows(a.bpForm)
 	}
 	return a.bpBody

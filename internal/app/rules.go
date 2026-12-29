@@ -65,17 +65,18 @@ type ruleEditor struct {
 	forward        string // a Map Remote draft's Target, as typed
 	network        networkDraft
 	networkPreset  string // copies values, never links a saved rule to a preset
-	// body edits a Map Local file's response, read from bodyFor as bodyText;
+	// body edits a Map Local file's response, read from bodyFile as bodyText;
 	// nil for a folder or a file it cannot edit, as bodyNote says.
-	body               *editor.State
-	bodyFor, bodyText  string
-	bodyNote           string
-	bodyDir, bodyFresh bool            // bodyFresh: the file does not exist yet
-	folded             map[string]bool // scenarios a person closed or opened in the list
-	query              string
-	chosen             *ui.Set[any] // rule indices
-	deletingSelected   bool
-	deletingRule       int // the rule deleting asks about
+	body             *editor.State
+	bodyFile         store.File
+	bodyText         string
+	bodyNote         string
+	bodyDir          bool
+	folded           map[string]bool // scenarios a person closed or opened in the list
+	query            string
+	chosen           *ui.Set[any] // rule indices
+	deletingSelected bool
+	deletingRule     int // the rule deleting asks about
 	// draftRev counts the drafts seeded into the editor, so the form is
 	// made anew when another rule (or the saved one) is shown.
 	draftRev int
@@ -168,6 +169,11 @@ func (a *app) editRule(index int, r capture.Rule) {
 	if e.chosen == nil {
 		e.chosen = ui.NewSet[any]()
 	}
+	if index < 0 {
+		e.chosen.Clear()
+	} else {
+		e.chosen.Replace(index)
+	}
 	e.status, e.headers, e.problem = strconv.Itoa(cmp.Or(r.Status, 200)), request.HeaderBlock(r.Headers), ""
 	e.delay = strconv.FormatInt(r.DelayMS, 10)
 	e.color = cmp.Or(r.Color, "None")
@@ -180,7 +186,7 @@ func (a *app) editRule(index int, r capture.Rule) {
 		e.network = newNetworkDraft(*r.Network)
 		e.draft.Network = new(*r.Network)
 	}
-	e.body, e.bodyFor = nil, ""
+	e.body, e.bodyFile, e.bodyText, e.bodyNote, e.bodyDir = nil, store.File{}, "", "", false
 	e.forward = shortTarget(r.Target)
 	e.shown = map[string]bool{
 		"mode": r.MatchMode != matchMode(r.Match), "method": r.Method != "", "apps": len(r.Apps) > 0, "headers": len(r.When) > 0,
@@ -208,22 +214,22 @@ func (a *app) closeRule() {
 func (a *app) loadRuleBody() {
 	e := &a.ruleUI
 	target := strings.TrimSpace(e.draft.Target)
-	if e.body != nil && (e.bodyFor == target || e.ruleBodyEdited()) {
+	if e.bodyFile.Path == target && (e.body != nil || e.bodyDir || e.bodyNote != "") {
 		return
 	}
-	if e.body == nil && e.bodyFor == target && (e.bodyDir || e.bodyNote != "") {
+	if e.ruleBodyEdited() {
+		e.draft.Target = e.bodyFile.Path
+		e.problem = locales.RuleSaveBodyFirst()
 		return
 	}
-	e.body, e.bodyFor, e.bodyText, e.bodyNote, e.bodyDir, e.bodyFresh = nil, target, "", "", false, false
+	e.body, e.bodyFile, e.bodyText, e.bodyNote, e.bodyDir = nil, store.File{Path: target}, "", "", false
 	var data []byte
 	if target == "" {
-		e.bodyFresh = true
 		e.bodyNote = locales.SavingCreatesMock()
 	} else if info, err := os.Stat(target); err == nil && info.IsDir() {
 		e.bodyDir = true
 		return
 	} else if errors.Is(err, os.ErrNotExist) {
-		e.bodyFresh = true
 		e.bodyNote = locales.SavingCreatesFile()
 	} else if err != nil {
 		e.bodyNote = locales.CannotReadFile(err.Error())
@@ -231,7 +237,10 @@ func (a *app) loadRuleBody() {
 	} else if info.Size() > 8<<20 {
 		e.bodyNote = locales.LargerThan8Mib()
 		return
-	} else if data, err = os.ReadFile(target); err != nil {
+	} else if !info.Mode().IsRegular() {
+		e.bodyNote = locales.BinaryContentEditOutside()
+		return
+	} else if data, err = e.bodyFile.Read(); err != nil {
 		e.bodyNote = locales.CannotReadFile(err.Error())
 		return
 	} else if !utf8.Valid(data) {
@@ -273,7 +282,10 @@ func (a *app) ruleFromFlow(f flow, kind capture.RuleType) {
 		a.rewriteFromValue(f, "request.header.", "")
 		return
 	}
-	r := capture.Rule{Type: kind, Match: f.url, Method: f.method}
+	r := capture.Rule{Type: kind, Match: capture.CapturedPattern(f.url), MatchMode: rules.URLRegex, Method: f.method}
+	if r.Method == "WS" {
+		r.Method = "GET"
+	}
 	if kind == capture.RuleMapLocal {
 		if a.rulesPath == "" {
 			a.warn(locales.RulesStorageIsUnavailable())
@@ -313,7 +325,8 @@ func (a *app) applyRuleChangesWithDrop(next []capture.Rule, drop func()) bool {
 		a.ruleUI.problem = locales.RulesStorageUnavailable()
 		return false
 	}
-	if err := a.writeRulesWithDrop(next, drop); err != nil {
+	handle, err := a.writeRulesWithDrop(next, drop)
+	if err != nil {
 		a.ruleUI.problem = err.Error()
 		return false
 	}
@@ -325,11 +338,27 @@ func (a *app) applyRuleChangesWithDrop(next []capture.Rule, drop func()) bool {
 			}
 		}
 	}
+	previous := a.rules
 	a.rules = next
 	if a.srv != nil {
 		a.srv.SetRules(next)
 	}
 	a.ruleUI.problem = ""
+	if len(next) < len(previous) {
+		a.undoNotice(locales.RulesDeleted(), handle)
+		return true
+	}
+	if !a.breakOn {
+		for _, r := range next {
+			if r.Disabled || !ruleFilterBreakpoints.matches(r.Type) || slices.ContainsFunc(previous, func(old capture.Rule) bool { return reflect.DeepEqual(old, r) }) {
+				continue
+			}
+			a.notify(notice{level: noticeInfo, text: locales.RuleBreakpointsOff(), action: locales.TurnOnBreakpoints(),
+				valid: func() bool { return !a.breakOn && a.srv != nil },
+				run:   func() { a.breakOn = true; a.srv.SetBreak(true) }})
+			return true
+		}
+	}
 	a.done(locales.RulesSavedApplyToNew())
 	return true
 }
@@ -354,6 +383,10 @@ func (a *app) saveRule() {
 		return
 	}
 	r.Match, r.Method = strings.TrimSpace(r.Match), strings.ToUpper(strings.TrimSpace(r.Method))
+	if r.Match == "" {
+		e.problem = locales.RuleMissingURL()
+		return
+	}
 	if !e.shown["mode"] {
 		r.MatchMode = matchMode(r.Match)
 	}
@@ -427,6 +460,10 @@ func (a *app) saveRule() {
 			}
 		}
 		r.Headers = request.ParseHeaderBlock(e.headers)
+		if e.ruleBodyEdited() && r.Target != e.bodyFile.Path {
+			e.problem = locales.RuleSaveBodyFirst()
+			return
+		}
 		if r.Target == "" && e.ruleBodyEdited() {
 			if a.rulesPath == "" {
 				e.problem = locales.RulesStorageUnavailable()
@@ -466,12 +503,10 @@ func (a *app) saveRule() {
 			e.problem = err.Error()
 			return
 		}
-		if err := os.MkdirAll(filepath.Dir(r.Target), 0o700); err != nil {
-			e.problem = locales.WriteResponseFile(err.Error())
-			return
-		}
 		body := documentText(e.body.Buffer)
-		if err := store.WriteFile(r.Target, []byte(body)); err != nil {
+		file := e.bodyFile
+		file.Path = r.Target // a generated path when no file was selected
+		if err := file.Write([]byte(body)); err != nil {
 			e.problem = locales.WriteResponseFile(err.Error())
 			return
 		}
@@ -479,7 +514,7 @@ func (a *app) saveRule() {
 			// The draft owns it from now on, and loses it unless saved.
 			e.draft.Target, e.unsavedMock = r.Target, r.Target
 		}
-		e.bodyText, e.bodyFresh = body, false
+		e.bodyText, e.bodyFile, e.bodyNote = body, file, ""
 	}
 	if a.applyRuleChanges(next) {
 		if e.unsavedMock == r.Target {
@@ -527,18 +562,25 @@ func (a *app) switchRule(i int, on bool) bool {
 }
 
 func (a *app) browseRuleFile(folder bool) {
+	win, rev := a.win, a.ruleUI.draftRev
 	title := locales.ChooseLocalResponseFile()
 	if folder {
 		title = locales.ChooseResponseFolder()
 	}
 	go guarded(func() {
-		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Title: title, Directory: folder})
+		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Parent: win, Title: title, Directory: folder})
 		if err != nil {
 			a.fail(locales.ChooseResponse(), err)
 			return
 		}
 		if len(paths) > 0 {
-			a.win.Update(func() { a.ruleUI.draft.Target = paths[0] })
+			win.Update(func() {
+				if e := &a.ruleUI; e.open && e.draftRev == rev {
+					e.draft.Target = paths[0]
+					a.loadRuleBody()
+					changed()
+				}
+			})
 		}
 	})
 }
@@ -875,7 +917,6 @@ func (a *app) newRule(kind capture.RuleType) {
 	}
 	a.editRule(-1, r)
 	a.ruleUI.rewrite.rows = nil
-	a.ruleUI.chosen.Clear()
 }
 
 // detailKey names the draft the form edits: another rule, a kind other than
@@ -1066,6 +1107,11 @@ func (a *app) ruleList(preview *ui.Memo[[]capture.RulePreview], testing *ui.Memo
 		)
 		line.Children(func() {
 			a.ruleCheckbox(i)
+			if ruleFilterBreakpoints.matches(r.Type) {
+				ui.Show(derive(func() bool { return !a.breakOn }).Get, func() {
+					uikit.Meta(locales.BreakpointsOff()).Style(style.NoShrink(true))
+				})
+			}
 			icon := ruleIcon(r)
 			uikit.Tip(uikit.Glyph(icon).Style(style.NoShrink(true)), ruleKindOf(r.Type).title())
 			uikit.Tip(uikit.DataBody(strings.TrimPrefix(scope, "https://")).Style(style.Width(0), style.Grow(2), style.MinWidth(0), style.SingleLine(true)), scope)
@@ -1377,15 +1423,20 @@ func (a *app) ruleFileFields(mono style.Attr) {
 	e := &a.ruleUI
 	a.loadRuleBody()
 	ruleSection(locales.ResponseFrom(), func() {
-		in := uikit.Input(bindField(&e.draft.Target))
-		in.Placeholder(locales.AFileOrAFolder()).Label(locales.ResponseFile()).Style(mono).OnChange(act(func() { a.loadRuleBody() }))
+		target := observeField(&e.draft.Target)
+		in := uikit.Input(target)
+		in.Placeholder(locales.AFileOrAFolder()).Label(locales.ResponseFile()).Style(mono).OnChange(act(func() {
+			e.draft.Target = target.Peek()
+			a.loadRuleBody()
+			target.Set(e.draft.Target)
+		}))
 		uikit.Tip(in.Element, observeField(&e.draft.Target).Get)
 		ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
 			uikit.SecondaryButton(locales.File2()).OnClick(act(func() { a.browseRuleFile(false) }))
 			uikit.SecondaryButton(locales.Folder()).OnClick(act(func() { a.browseRuleFile(true) }))
 		})
 	})
-	ui.DynamicOn(derive(func() string { return fmt.Sprintf("%s/%t", e.bodyFor, e.bodyDir) }).Get, func(string) {
+	ui.DynamicOn(observeField(&e.bodyFile.Path).Get, func(string) {
 		if e.bodyDir {
 			ruleSection(locales.StripPath(), func() {
 				uikit.Input(bindField(&e.draft.PathFrom)).Placeholder("/api").Label(locales.StripPathPrefix()).Style(mono)
@@ -1400,13 +1451,14 @@ func (a *app) ruleFileFields(mono style.Attr) {
 				uikit.Hint(observeField(&e.bodyNote).Get)
 				return
 			}
-			e.body.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
-			e.body.Theme = uikit.EditorThemeFor(e.body.Focused())
+			body := e.body
+			body.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
+			body.Theme = uikit.EditorThemeFor(body.Focused())
 			uikit.CodeFrame(func() {
-				view := editor.View(e.body).Style(style.Grow(1), style.Width(style.Fill))
+				view := editor.View(body).Style(style.Grow(1), style.Width(style.Fill))
 				view.OnFocus(func(on bool) {
-					e.body.Theme = uikit.EditorThemeFor(on)
-					e.body.Refresh()
+					body.Theme = uikit.EditorThemeFor(on)
+					body.Refresh()
 				})
 			}).Style(style.Height(180))
 			uikit.Meta(derive(func() string { return cmp.Or(e.bodyNote, locales.SaveRuleWritesItTo()) }).Get)
@@ -1539,6 +1591,9 @@ func (a *app) ruleName(r capture.Rule) string {
 func mockURL(pattern string) string {
 	address, opened := strings.CutPrefix(pattern, "^")
 	address, closed := strings.CutSuffix(address, `(\?.*)?$`)
+	if !closed {
+		address, closed = strings.CutSuffix(address, "$")
+	}
 	if !opened || !closed {
 		return "/" + pattern + "/"
 	}
@@ -1633,32 +1688,34 @@ func networkEffect(n *capture.Throttle) string {
 // ruleScriptField chooses the script a Script rule runs.
 func (a *app) ruleScriptField() {
 	e := &a.ruleUI
-	ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
-		current := strings.TrimSuffix(e.draft.Target, ".js")
-		label := cmp.Or(current, locales.ChooseAScript())
-		if current != "" && !slices.Contains(a.scripts.names, current) {
-			label = locales.MissingNamed(current)
-		}
-		uikit.MenuSelect(label, func(m *ui.Menu) {
-			for _, name := range a.scripts.names {
-				m.Item(name).Radio(name == current).OnClick(act(func() { e.draft.Target = scriptFile(name) }))
+	ui.DynamicOn(observeField(&e.draft.Target).Get, func(target string) {
+		ui.Row().Style(style.Gap(uikit.SpaceM), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
+			current := strings.TrimSuffix(target, ".js")
+			label := cmp.Or(current, locales.ChooseAScript())
+			if current != "" && !slices.Contains(a.scripts.names, current) {
+				label = locales.MissingNamed(current)
 			}
-			if len(a.scripts.names) > 0 {
-				m.Separator()
+			uikit.MenuSelect(label, func(m *ui.Menu) {
+				for _, name := range a.scripts.names {
+					m.Item(name).Radio(name == current).OnClick(act(func() { e.draft.Target = scriptFile(name) }))
+				}
+				if len(a.scripts.names) > 0 {
+					m.Separator()
+				}
+				m.Item(locales.NewScript()).OnClick(act(func() {
+					text := newScriptText
+					if e.draft.Type == capture.RuleCodeMock {
+						text = newMockScriptText
+					}
+					if name, ok := a.newScript(&a.scripts, cmp.Or(strings.TrimSpace(e.draft.Name), "Untitled"), text); ok {
+						e.draft.Target = scriptFile(name)
+					}
+				}))
+			}).Label(locales.RuleScript()).Style(style.Grow(1), style.MinWidth(0))
+			if current != "" && slices.Contains(a.scripts.names, current) {
+				uikit.Tip(uikit.SecondaryButton(locales.EditScript()), locales.DefinesHooks(scriptHooks(&a.scripts, current))).OnClick(act(func() { a.openScript(current) }))
 			}
-			m.Item(locales.NewScript()).OnClick(act(func() {
-				text := newScriptText
-				if e.draft.Type == capture.RuleCodeMock {
-					text = newMockScriptText
-				}
-				if name, ok := a.newScript(&a.scripts, cmp.Or(strings.TrimSpace(e.draft.Name), "Untitled"), text); ok {
-					e.draft.Target = scriptFile(name)
-				}
-			}))
-		}).Label(locales.RuleScript()).Style(style.Grow(1), style.MinWidth(0))
-		if current != "" && slices.Contains(a.scripts.names, current) {
-			uikit.Tip(uikit.SecondaryButton(locales.EditScript()), locales.DefinesHooks(scriptHooks(&a.scripts, current))).OnClick(act(func() { a.openScript(current) }))
-		}
+		})
 	})
 }
 

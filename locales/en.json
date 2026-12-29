@@ -3655,7 +3655,15 @@
     }
   },
   "saveRequestsEllipsis": "Save {count, plural, one {# request} other {# requests}} to collection…",
-  "saveRuleWritesItTo": "Save rule writes it to the file.",
+  "saveRuleWritesItTo": "Save rule writes body edits to the selected file.",
+  "ruleSaveBodyFirst": "Save or undo body edits before changing the file.",
+  "ruleMissingURL": "Enter a URL to match.",
+  "rulesDeleted": "Rules deleted",
+  "ruleBreakpointsOff": "Rule saved. Breakpoints are off.",
+  "breakpointsOff": "Breakpoints off",
+  "turnOnBreakpoints": "Turn on breakpoints",
+  "releaseBreakpoints": "Turn off breakpoints and continue all",
+  "breakpointEnded": "Pause ended. Edits in this dialog were not applied.",
   "@saveSessionWith": {
     "placeholders": {
       "error": {
@@ -6679,7 +6687,7 @@
   "breakWait2Minutes": "2 minutes",
   "breakWait5Minutes": "5 minutes",
   "breakWait10Minutes": "10 minutes",
-  "breakWaitLabel": "Continue after",
+  "breakWaitLabel": "Continue after (next pause)",
   "fieldsView": "Fields",
   "breakpointDropped": "Dropped the connection for {method} {url} at a breakpoint.",
   "@breakpointDropped": {

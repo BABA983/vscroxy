@@ -7,6 +7,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/store"
+	"github.com/baba983/vscroxy/internal/undo"
 	"github.com/baba983/vscroxy/locales"
 )
 
@@ -82,18 +83,19 @@ func (a *app) writeList(path string, lines []string) error {
 // writeRules writes the rules file; callers apply the rules after it succeeds.
 // A successful write pushes one undo element for the whole rules file.
 func (a *app) writeRules(rules []capture.Rule) error {
-	return a.writeRulesWithDrop(rules, nil)
+	_, err := a.writeRulesWithDrop(rules, nil)
+	return err
 }
 
 // writeRulesWithDrop is writeRules for an operation whose files should be
 // released only after its undo element can no longer be reached.
-func (a *app) writeRulesWithDrop(rules []capture.Rule, drop func()) error {
+func (a *app) writeRulesWithDrop(rules []capture.Rule, drop func()) (*undo.Handle, error) {
 	data, err := capture.MarshalRules(rules)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err := a.file(a.rulesPath).Write(data); err != nil {
-		return err
+		return nil, err
 	}
 	before := undoState{rules: true, ruleList: slices.Clone(a.rules)}
 	after := undoState{rules: true, ruleList: slices.Clone(rules)}
@@ -101,8 +103,7 @@ func (a *app) writeRulesWithDrop(rules []capture.Rule, drop func()) error {
 	if drop != nil {
 		record.drop = drop
 	}
-	a.recordUndo(record)
-	return nil
+	return a.recordUndo(record), nil
 }
 
 // reloadFromDisk reads every guarded file again, after a save found one

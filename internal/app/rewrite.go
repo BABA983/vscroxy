@@ -191,6 +191,11 @@ func valueScope(f flow) (capture.Conditions, bool) {
 	if err != nil || u.Hostname() == "" {
 		return nil, false
 	}
+	// request.host deliberately excludes the port. Keep an explicit port
+	// scoped to the captured URL rather than another service on this host.
+	if u.Port() != "" {
+		return capture.Conditions{"request.url = " + strconv.Quote(f.url)}, true
+	}
 	return capture.Conditions{hostCondition + u.Hostname(), pathCondition + conditionText(cmp.Or(u.EscapedPath(), "/"))}, true
 }
 
@@ -243,8 +248,8 @@ func scopeConditions(text string) capture.Conditions {
 	}
 	address, _, _ = strings.Cut(address, "?")
 	host, route, hasPath := strings.Cut(address, "/")
-	if name, port, ok := strings.Cut(host, ":"); ok && strings.Trim(port, "0123456789") == "" {
-		host = name
+	if u, err := url.Parse(text); err == nil && u.Port() != "" && u.Scheme != "" {
+		return capture.Conditions{"request.url = " + strconv.Quote(text)}
 	}
 	if _, field := condition.Lookup(text); field || host == "" || strings.ContainsAny(address, " \t\"()=<>") || strings.Contains(host, ":") || !hasPath && !strings.Contains(host, ".") && host != "localhost" {
 		return capture.Conditions{text}

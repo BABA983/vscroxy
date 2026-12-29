@@ -148,9 +148,10 @@ func TestScenarioSavedSelectionAndPreviewFollowLiveProxy(t *testing.T) {
 	}))
 	defer remote.Close()
 	dir := t.TempDir()
+	target := upstream.URL + "/item?q=7"
 	local := func(name string, status int, scenario string) capture.Rule {
 		t.Helper()
-		r, err := capture.NewMockRule(dir, capture.Flow{Method: "GET", URL: upstream.URL + "/item", Path: "/item", Status: status, ResponseBody: name})
+		r, err := capture.NewMockRule(dir, capture.Flow{Method: "GET", URL: target, Path: "/item", Status: status, ResponseBody: name})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -203,7 +204,6 @@ func TestScenarioSavedSelectionAndPreviewFollowLiveProxy(t *testing.T) {
 			if err := s.SetRules(loaded); err != nil {
 				t.Fatal(err)
 			}
-			target := upstream.URL + "/item?q=7"
 			preview := capture.PreviewRules(s.Rules(), previewRequest("GET", target), false)
 			if preview[tc.winner].Step != 1 || preview[8].Reason != fmt.Sprintf("shadowed by rule %d", tc.winner+1) || !strings.Contains(preview[0].Reason, "disabled") || preview[5].Reason != "breakpoints are off" || preview[6].Reason != "method does not match" || preview[4].Reason != "URL does not match" {
 				t.Fatalf("incorrect preview: %+v", preview)
@@ -260,8 +260,8 @@ func TestScenarioSavedSelectionAndPreviewFollowLiveProxy(t *testing.T) {
 	if err := s.SetRules(next); err != nil {
 		t.Fatal(err)
 	}
-	scenarioRequest(t, client, "GET", upstream.URL+"/item", 201, "empty")
-	if p := capture.PreviewRules(s.Rules(), previewRequest("GET", upstream.URL+"/item"), false); p[1].Step != 1 || p[4].Reason != "shadowed by rule 2" {
+	scenarioRequest(t, client, "GET", target, 201, "empty")
+	if p := capture.PreviewRules(s.Rules(), previewRequest("GET", target), false); p[1].Step != 1 || p[4].Reason != "shadowed by rule 2" {
 		t.Fatalf("global order diverged from proxy: %+v", p)
 	}
 }

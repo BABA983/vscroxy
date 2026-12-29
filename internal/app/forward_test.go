@@ -52,11 +52,12 @@ func TestForwardCapture(t *testing.T) {
 	const site = "https://dev.example.com"
 	forward(site+"/cloud/portal/service/account/login?x=1", "/cloud/", "5173")
 	forward(site+"/cloud/portal/service/account/login", "/cloud/portal/service/", "localhost:20001/service")
-	forward(site+"/cloud/portal/service/user", "/cloud/portal/service/user", "127.0.0.1:9000/me")
+	forward(site+"/cloud/portal/service/user?id=1", "/cloud/portal/service/user", "127.0.0.1:9000/me")
 	check(map[string]string{
 		site + "/cloud/index.html":                             "http://localhost:5173/cloud/index.html",
 		site + "/cloud/portal/service/account/callback?code=1": "http://localhost:20001/service/account/callback?code=1",
 		site + "/cloud/portal/service/user?id=1":               "http://127.0.0.1:9000/me?id=1",
+		site + "/cloud/portal/service/user?id=12":              "http://localhost:20001/service/user?id=12",
 		site + "/cloud/portal/service/users":                   "http://localhost:20001/service/users",
 		site + "/other":                                        "",
 		"https://iam.example.com:9001/cloud/x":                 "",

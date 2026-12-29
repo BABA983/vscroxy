@@ -1593,7 +1593,7 @@ func snapshotStates(t *testing.T) []snapshot {
 			a.rules[0].Target = file
 			a.openRules()
 			a.editRule(0, a.rules[0])
-		}, want: "Save rule writes it to the file."},
+		}, want: "Save rule writes body edits to the selected file."},
 		{name: "tools-rules-local-folder", setup: func(a *app) {
 			snapshotRules(a)
 			a.rules[0].Target, a.rules[0].PathFrom = os.TempDir(), "/v1"

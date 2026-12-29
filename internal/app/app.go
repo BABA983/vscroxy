@@ -1050,12 +1050,14 @@ type app struct {
 	// bpQuery and bpForm are the query and a form body as rows, the form
 	// shown as rows when bpFormRows. bpRawMode shows the message as text in
 	// bpRaw; bpRawNote says why that text does not read yet.
-	bpQuery    []request.Field
-	bpForm     []request.Field
-	bpFormRows bool
-	bpRawMode  bool
-	bpRaw      string
-	bpRawNote  string
+	bpQuery                   []request.Field
+	bpForm                    []request.Field
+	bpRawQuery                string
+	bpQueryStart, bpFormStart []request.Field
+	bpFormRows                bool
+	bpRawMode                 bool
+	bpRaw                     string
+	bpRawNote                 string
 	// bpWait is the label the wait select shows; breakWaitSeconds is how long
 	// an unanswered pause lasts, zero for the default.
 	bpWait           string
@@ -3035,6 +3037,9 @@ func (a *app) settleBreakpoint() {
 			a.attention.clear(breakpointAttentionID(a.bp.ID))
 		}
 		a.bp, a.bpOpen = nil, false
+		if a.breakOn {
+			a.inform(locales.BreakpointEnded())
+		}
 		a.updateTrayAnimation()
 	default:
 	}
@@ -3098,7 +3103,7 @@ func (a *app) breakpointBody(c *ui.Context) {
 	}
 	message := a.bp.Phase == capture.PhaseMessage
 	applyKey, originalKey, dropKey := shortcut{ui.Cmd, ui.KeyEnter}, shortcut{ui.Cmd, ui.KeyPeriod}, shortcut{ui.Cmd, ui.KeyBackslash}
-	column := uikit.DialogColumn(uikit.DialogLarge).TabStop(false).Label(a.breakpointTitle()).AutoFocus()
+	column := uikit.DialogColumn(uikit.DialogLarge).TabStop(false).FocusRing(false).Label(a.breakpointTitle()).AutoFocus()
 	column.Style(style.Height(func() float32 { return min(640, c.Size().Get().Height-80) }))
 	// The dialog keeps the keyboard, so the window's Cmd/Ctrl+. capture
 	// toggle waits while this is open. These three keys belong to the
@@ -3113,25 +3118,32 @@ func (a *app) breakpointBody(c *ui.Context) {
 		}
 	}))
 	column.Children(func() {
-		uikit.DialogTitle(a.breakpointTitle())
-		a.mu.Lock()
-		waiting := len(a.bps) + 1
-		a.mu.Unlock()
+		ui.Row().Style(style.Width(style.Fill), style.Align(style.Center)).Children(func() {
+			uikit.DialogTitle(a.breakpointTitle())
+			ui.Spacer()
+			uikit.CompactButton(locales.ReleaseBreakpoints()).OnClick(act(func() {
+				a.breakOn = false
+				if a.srv != nil {
+					a.srv.SetBreak(false)
+				}
+			}))
+		})
 		ui.Row().Style(style.Width(style.Fill), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
 			if message {
-				uikit.Meta(locales.PausedMessages(waiting))
+				uikit.Meta(derive(func() string { return locales.PausedMessages(a.pendingBreakpoints()) }).Get)
 			} else {
-				uikit.Meta(locales.PausedExchanges(waiting)).Style(style.Grow(1), style.MinWidth(0))
-				a.breakTemplates(a.breakpointError() == "")
+				uikit.Meta(derive(func() string { return locales.PausedExchanges(a.pendingBreakpoints()) }).Get).Style(style.Grow(1), style.MinWidth(0))
+				a.breakTemplates()
 			}
 		})
 		if !message {
 			ui.Row().Style(style.Width(style.Fill), style.Gap(uikit.SpaceM), style.Align(style.Center)).Children(func() {
-				view := locales.Raw()
-				if a.bpRawMode {
-					view = locales.FieldsView()
-				}
-				uikit.SecondaryButton(view).OnClick(act(a.toggleRaw))
+				uikit.SecondaryButton(derive(func() string {
+					if a.bpRawMode {
+						return locales.FieldsView()
+					}
+					return locales.Raw()
+				}).Get).OnClick(act(a.toggleRaw))
 				ui.Row().Style(style.Grow(1))
 				uikit.Meta(locales.BreakWaitLabel())
 				wait := ui.NewSignal(a.bpWait)
@@ -3163,11 +3175,15 @@ func (a *app) breakpointBody(c *ui.Context) {
 			// The raw text and the fields are two edits of one pause: the
 			// switch remakes the edit, which is a click, never typing.
 			ui.Show(observeField(&a.bpRawMode), func() {
-				raw := ui.NewSignal(a.bpRaw)
+				raw := observeField(&a.bpRaw)
 				payloadArea(raw, locales.RawMessage()).Style(style.Height(340), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
 				ui.Watch(raw.Get, func(text, _ string) {
+					if text == a.bpRaw {
+						return
+					}
 					a.bpRaw = text
 					a.syncRaw()
+					changed()
 				})
 				if a.bp.BodyReadOnly {
 					uikit.Hint(locales.BinaryUndecodableOrLargeBody())
@@ -3200,13 +3216,15 @@ func (a *app) breakpointBody(c *ui.Context) {
 						uikit.Hint(locales.BinaryBodyKept())
 					}
 					a.breakpointFileActions()
-				} else if a.bpFormRows {
-					uikit.Meta(locales.FormFields())
-					a.requestFieldsEditor(&a.bpForm, fieldsOptions{key: "breakpoint-form"}, locales.Parameter())
-					uikit.Meta(locales.UncheckedRowsStayHereAnd())
 				} else {
-					payloadArea(bindField(&a.bpBody), locales.Body()).Style(style.Height(160), style.Radius(uikit.RadiusControl))
-					uikit.Meta(locales.BodyEditsUseDecodedBytes())
+					ui.Show(observeField(&a.bpFormRows), func() {
+						uikit.Meta(locales.FormFields())
+						a.requestFieldsEditor(&a.bpForm, fieldsOptions{key: "breakpoint-form"}, locales.Parameter())
+						uikit.Meta(locales.UncheckedRowsStayHereAnd())
+					}, func() {
+						payloadArea(bindField(&a.bpBody), locales.Body()).Style(style.Height(160), style.Radius(uikit.RadiusControl))
+						uikit.Meta(locales.BodyEditsUseDecodedBytes())
+					})
 				}
 			})
 		})
@@ -7336,8 +7354,10 @@ func (a *app) dnsRuleModal() {
 			uikit.DialogTitle(locales.MapAHost())
 			uikit.PaneScroll().Style(style.MinHeight(0), style.Gap(uikit.SpaceL)).Children(func() {
 				uikit.Meta(locales.TheRequestKeepsItsName())
-				uikit.Input(bindField(&a.dnsRuleHost)).Label(locales.Host())
-				uikit.Input(bindField(&a.dnsRuleAddr)).Label(locales.Address())
+				uikit.Meta(locales.Host())
+				uikit.Input(bindField(&a.dnsRuleHost)).Label(locales.Host()).Placeholder("api.example.com")
+				uikit.Meta(locales.Address())
+				uikit.Input(bindField(&a.dnsRuleAddr)).Label(locales.Address()).Placeholder("127.0.0.1")
 				uikit.Meta(locales.AppliesTo())
 				uikit.SelectLabels(bindField(&a.dnsRuleScope), a.dnsRuleApps, func(app string) string {
 					if app == anyApp {

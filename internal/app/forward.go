@@ -106,7 +106,7 @@ func (e *forwardEdit) rule() (r capture.Rule, sent string, err error) {
 	}
 	r = capture.Rule{Type: capture.RuleMapRemote, Target: to.Scheme + "://" + to.Host, KeepHost: e.keepHost, MatchMode: rules.URLWildcard, Match: from.Host + e.scope + "*"}
 	if !strings.HasSuffix(e.scope, "/") {
-		r.MatchMode, r.Match = rules.URLRegex, capture.MockPattern(e.source.url)
+		r.MatchMode, r.Match = rules.URLRegex, capture.CapturedPattern(e.source.url)
 	}
 	// A path stands in for the chosen folder; without one the path is kept.
 	if path := to.EscapedPath(); path != "" {
@@ -119,7 +119,9 @@ func (e *forwardEdit) rule() (r capture.Rule, sent string, err error) {
 	if err != nil {
 		return r, "", err
 	}
-	u.RawQuery = ""
+	if strings.HasSuffix(e.scope, "/") {
+		u.RawQuery = ""
+	}
 	return r, u.String(), nil
 }
 
@@ -264,7 +266,7 @@ func (a *app) forwardModal() {
 					if strings.HasSuffix(scope, "/") {
 						return u.Host + scope + "*"
 					}
-					return u.Host + scope
+					return u.Host + u.RequestURI()
 				}).Label(locales.ForwardScope()).Style(style.Width(style.Fill))
 			})
 			uikit.FormRow(locales.ForwardTo(), "", problem.Get, func() {
@@ -275,7 +277,12 @@ func (a *app) forwardModal() {
 			})
 			ui.Show(func() bool { return sent.Get() != "" }, func() {
 				ui.Column().Style(style.Width(style.Fill), style.Gap(uikit.SpaceXS)).Children(func() {
-					uikit.Meta(u.Host+u.EscapedPath()).Style(style.Font(uikit.FontMono), style.SingleLine(true), style.MinWidth(0)).TruncateMiddle()
+					uikit.Meta(func() string {
+						if strings.HasSuffix(scope.Get(), "/") {
+							return u.Host + u.EscapedPath()
+						}
+						return u.Host + u.RequestURI()
+					}).Style(style.Font(uikit.FontMono), style.SingleLine(true), style.MinWidth(0)).TruncateMiddle()
 					uikit.Meta(func() string { return "→ " + sent.Get() }).Style(style.Font(uikit.FontMono), style.TextColor(uikit.P.DiffAdded), style.SingleLine(true), style.MinWidth(0)).TruncateMiddle()
 				})
 			})

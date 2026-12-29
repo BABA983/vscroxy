@@ -932,6 +932,37 @@ func TestBreakpointQueryFormAndRawTextWriteBackToTheSameMessage(t *testing.T) {
 	}
 }
 
+func TestBreakpointPreservesUneditedTablesAndAppliesFormTemplates(t *testing.T) {
+	a := workspaceApp()
+	a.bpTemplatesPath = filepath.Join(t.TempDir(), "breakpoint-templates.json")
+	const url = "https://example.com/?flag&sig=a%2Fb+c%20d~*(x)"
+	const body = `{"a":1,"b":"x&y"}`
+	bp := capture.Breakpoint{Method: "POST", URL: url, Header: http.Header{"Content-Type": {"application/x-www-form-urlencoded"}}, Body: body}
+	a.showBreakpoint(&bp)
+	a.bpQuery[0].Value = "yes"
+	if a.composedBody() != body || !strings.Contains(a.composedURL(), "?flag=yes&") {
+		t.Fatal("editing the query should only re-encode the query")
+	}
+	a.showBreakpoint(&bp)
+	a.bpForm = []request.Field{{Name: "fruit", Value: "red apple"}}
+	a.saveBreakTemplate("fruit")
+	list, err := a.readBreakTemplates()
+	if err != nil || len(list) != 1 {
+		t.Fatal(err, a.bpNote)
+	}
+	for _, raw := range []bool{false, true} {
+		a.showBreakpoint(&bp)
+		if raw {
+			a.toggleRaw()
+		}
+		a.applyBreakTemplate(list[0])
+		a.syncRaw()
+		if a.composedURL() != url || a.composedBody() != "fruit=red+apple" {
+			t.Fatalf("raw=%t: %s %s", raw, a.composedURL(), a.composedBody())
+		}
+	}
+}
+
 func TestBreakpointRawSplitKeepsTheBodyByteForByte(t *testing.T) {
 	head, body := splitRawMessage("GET / HTTP/1.1\r\nHost: a\r\n\r\nbody\r\n\r\nend")
 	if head != "GET / HTTP/1.1\r\nHost: a" || body != "body\r\n\r\nend" {
@@ -5855,7 +5886,7 @@ func TestRuleEditorPersistsOrderingTogglesAndCapturedMock(t *testing.T) {
 	tt.Resize(1100, 650)
 	tt.Frame()
 	click("Save rule")
-	if !tt.HasText("rule 1: enter a URL to match") || len(load()) != 0 {
+	if !tt.HasText("Enter a URL to match.") || len(load()) != 0 {
 		t.Fatal("invalid rule was saved or validation was hidden")
 	}
 	edit("Match URL", "/projects")
