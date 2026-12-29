@@ -9,7 +9,7 @@ on:
   # integration branches so post-merge CI still runs; PR branches run once
   # through pull_request.
   push:
-    branches: [main, feat/mygo-app]
+    branches: [main]
   pull_request:
 
 concurrency:

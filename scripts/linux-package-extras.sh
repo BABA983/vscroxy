@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Adds the helper command MyGo v0.11.1 cannot express in mygo.json.
+# Adds the helper command and long description MyGo cannot express in mygo.json.
 #
 # Both packages put it on PATH as /usr/bin/<name>-cli, a relative link into
 # /opt/<name>/bin, so the package manager owns and removes it.
@@ -18,6 +18,9 @@ trap 'rm -rf "$tmp"' EXIT
 rpmdb=$tmp/rpmdb
 rpm --dbpath "$rpmdb" --initdb
 
+description='Capture, inspect and replay HTTP and HTTPS traffic. Edit requests,
+mock responses and run API collections from the desktop or command line.'
+
 add_deb_extras() {
 	local deb=$1 dir=$tmp/deb out=$tmp/out.deb name
 	name=$(dpkg-deb -f "$deb" Package)
@@ -27,6 +30,13 @@ add_deb_extras() {
 	fi
 	rm -rf "$dir"
 	dpkg-deb -R "$deb" "$dir"
+	# Keep the summary from linux.comment and replace MyGo's boilerplate.
+	awk -v text="$description" '
+		/^Description:/ { print; gsub(/\n/, "\n ", text); print " " text; skip = 1; next }
+		skip && /^[ \t]/ { next }
+		{ skip = 0; print }
+	' "$dir/DEBIAN/control" >"$tmp/control"
+	mv "$tmp/control" "$dir/DEBIAN/control"
 	mkdir -p "$dir/usr/bin"
 	ln -sfn "../../opt/$name/bin/$name-cli" "$dir/usr/bin/$name-cli"
 	dpkg-deb --build --root-owner-group "$dir" "$out" >/dev/null
@@ -43,14 +53,13 @@ add_rpm_extras() {
 	rm -rf "$work"
 	mkdir -p "$root" "$work"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
 
-	local name version release arch license summary description packager
+	local name version release arch license summary packager
 	name=$(rpm --dbpath "$rpmdb" -qp --qf '%{NAME}' "$rpm")
 	version=$(rpm --dbpath "$rpmdb" -qp --qf '%{VERSION}' "$rpm")
 	release=$(rpm --dbpath "$rpmdb" -qp --qf '%{RELEASE}' "$rpm")
 	arch=$(rpm --dbpath "$rpmdb" -qp --qf '%{ARCH}' "$rpm")
 	license=$(rpm --dbpath "$rpmdb" -qp --qf '%{LICENSE}' "$rpm")
 	summary=$(rpm --dbpath "$rpmdb" -qp --qf '%{SUMMARY}' "$rpm")
-	description=$(rpm --dbpath "$rpmdb" -qp --qf '%{DESCRIPTION}' "$rpm")
 	packager=$(rpm --dbpath "$rpmdb" -qp --qf '%{PACKAGER}' "$rpm")
 
 	(

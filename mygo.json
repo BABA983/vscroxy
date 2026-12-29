@@ -12,6 +12,7 @@
   },
   "linux": {
     "webview": false,
+    "comment": "HTTP and HTTPS debugging proxy and API client",
     "command": "vscroxy"
   },
   "resources": ["LICENSE", "THIRD_PARTY_NOTICES.md"]

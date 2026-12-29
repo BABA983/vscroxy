@@ -34,7 +34,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+          if draft=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft); then
+            if [ "$draft" != true ]; then
+              echo "Refusing to replace published release $GITHUB_REF_NAME" >&2
+              exit 1
+            fi
+          else
             gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
               --draft --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
           fi
@@ -84,7 +89,7 @@ jobs:
       - name: Add the Linux CLI command to the packages
         if: matrix.name == 'Linux'
         run: |
-          # MyGo v0.11.1 can only link the app itself, so add the helper
+          # MyGo can only link the app itself, so add the helper
           # command to both packages, where the package manager owns it.
           sudo apt-get update -qq
           sudo apt-get install -y -qq rpm cpio
@@ -108,31 +113,39 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
+          PLATFORMS: ${{ matrix.platforms }}
         run: |
-          # MyGo writes each platform's files under dist/<os>-<arch>/. Only
-          # installers are release assets: the bare app executable, such as
-          # dist/windows-amd64/vscroxy.exe, is not.
           version=$(jq -r .version mygo.json)
           files=()
-          while IFS= read -r -d '' file; do files+=("$file"); done < <(
-            find dist -maxdepth 2 -type f \
-              \( -name 'vscroxy-*.dmg' -o -name 'vscroxy-setup-*.exe' \
-                 -o -name 'vscroxy-*-linux-*.tar.gz' -o -name '*.deb' -o -name '*.rpm' \
-                 -o -name 'vscroxy-cli-*' -o -name 'vscroxy-mcp-*' \) -print0
-          )
-          # Every Linux build writes install.sh next to its archive. Upload each
-          # under a name that says which architecture it installs.
-          for script in dist/linux-*/install.sh; do
-            [ -f "$script" ] || continue
-            target=$(basename "$(dirname "$script")") # linux-amd64
-            named="dist/vscroxy-${version}-${target}-install.sh"
-            cp "$script" "$named"
-            files+=("$named")
+          for target in ${PLATFORMS//,/ }; do
+            os=${target%/*}
+            arch=${target#*/}
+            dir="dist/$os-$arch"
+            ext=""
+            case "$os" in
+              darwin) files+=("$dir/vscroxy-$version-$arch.dmg") ;;
+              windows)
+                ext=.exe
+                files+=("$dir/vscroxy-setup-$version-$arch.exe") ;;
+              linux)
+                rpmarch=x86_64
+                if [ "$arch" = arm64 ]; then rpmarch=aarch64; fi
+                named="dist/vscroxy-$version-linux-$arch-install.sh"
+                cp "$dir/install.sh" "$named"
+                files+=("$named" "$dir/vscroxy-$version-linux-$arch.tar.gz"
+                        "$dir/vscroxy_${version}_${arch}.deb" "$dir/vscroxy-$version-1.$rpmarch.rpm") ;;
+              *) exit 1 ;;
+            esac
+            files+=("dist/vscroxy-cli-$os-$arch$ext" "dist/vscroxy-mcp-$os-$arch$ext")
           done
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "no release files under dist/" >&2
-            exit 1
-          fi
+          for file in "${files[@]}"; do
+            if [ ! -f "$file" ] || [ ! -s "$file" ]; then
+              echo "Missing or empty release asset: $file" >&2
+              exit 1
+            fi
+          done
+          # A rerun can skip the draft job, or someone may publish during the build.
+          test "$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
           gh release upload "$GITHUB_REF_NAME" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
       - uses: actions/upload-artifact@v4
         if: always()
@@ -165,4 +178,7 @@ jobs:
               | xargs -0 sha256sum \
               | sed 's|  \./|  |' | sort -k2
           ) > SHA256SUMS
+          # Two architectures each: 6 macOS, 6 Windows and 12 Linux assets.
+          test "$(wc -l < SHA256SUMS)" -eq 24
+          test "$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
           gh release upload "$GITHUB_REF_NAME" SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
