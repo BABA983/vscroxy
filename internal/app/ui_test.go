@@ -1886,7 +1886,7 @@ func TestHTTPSSetupExplainsTunnelsAndEnablesOnlyTheSelectedDomain(t *testing.T) 
 	}
 	a := workspaceApp()
 	a.srv, a.caPath, a.sslPath = srv, filepath.Join(dir, "vscroxy-ca-cert.pem"), filepath.Join(dir, "ssl.json")
-	a.flows = []flow{{id: 1, method: "CONNECT", scheme: "https", host: "dc.dlife.cn:18443", url: "https://dc.dlife.cn:18443", kind: "connect", status: 200}}
+	a.flows = []flow{{id: 1, method: "CONNECT", scheme: "https", host: "dc.example.cn:18443", url: "https://dc.example.cn:18443", kind: "connect", status: 200}}
 	a.applyFilter()
 	tt := newTester(t, a.view, 1280, 800)
 	click := func(label string) {
@@ -1914,30 +1914,30 @@ func TestHTTPSSetupExplainsTunnelsAndEnablesOnlyTheSelectedDomain(t *testing.T) 
 		step(tt)
 	}
 	waitCertificate()
-	if !tt.HasText("Encrypted, not decrypted — not individual requests") || !tt.HasText("Decrypt dc.dlife.cn:18443") {
+	if !tt.HasText("Encrypted, not decrypted — not individual requests") || !tt.HasText("Decrypt dc.example.cn:18443") {
 		t.Fatalf("tunnel setup missing: %q", tt.Texts())
 	}
 	click("Connection")
-	if !tt.HasText("Off for dc.dlife.cn") || !tt.HasText("Trust not verified on this system") {
+	if !tt.HasText("Off for dc.example.cn") || !tt.HasText("Trust not verified on this system") {
 		t.Fatalf("the rules that would decrypt it are not in the Connection tab, or an uninstalled CA was reported trusted: %q", tt.Texts())
 	}
 	click("HTTPS setup")
-	click("Decrypt dc.dlife.cn:18443")
+	click("Decrypt dc.example.cn:18443")
 	if !tt.HasText("Encrypted, not decrypted — not individual requests") {
 		t.Fatalf("enabling a domain must not make the old CONNECT appear decrypted: %q", tt.Texts())
 	}
 	click("Connection")
-	if !tt.HasText("On for dc.dlife.cn") {
+	if !tt.HasText("On for dc.example.cn") {
 		t.Fatalf("the domain rule did not reach the Connection tab: %q", tt.Texts())
 	}
 	click("HTTPS setup")
 	cfg, err := a.readSSL()
-	if err != nil || !cfg.Decrypts("api.dc.dlife.cn") || cfg.Decrypts("other.dlife.cn") || cfg.All || !srv.SSL().Decrypts("dc.dlife.cn") || srv.SSL().All {
+	if err != nil || !cfg.Decrypts("api.dc.example.cn") || cfg.Decrypts("other.example.cn") || cfg.All || !srv.SSL().Decrypts("dc.example.cn") || srv.SSL().All {
 		t.Fatalf("domain selection was not saved with the correct scope: %+v, %v", cfg, err)
 	}
 	click("Install certificate")
 	waitCertificate()
-	if !tt.HasText("Trust not verified on this system") || !tt.HasText("dc.dlife.cn") {
+	if !tt.HasText("Trust not verified on this system") || !tt.HasText("dc.example.cn") {
 		t.Fatalf("settings did not show scoped trust and domain state: %q", tt.Texts())
 	}
 	// A missing/replaced certificate must not leave the previous result cached.
@@ -1956,11 +1956,11 @@ func TestHTTPSSetupExplainsTunnelsAndEnablesOnlyTheSelectedDomain(t *testing.T) 
 		t.Fatal("HTTPS settings did not open the domain editor")
 	}
 	click("Add domain")
-	tt.Type("dlife.cn")
+	tt.Type("example.cn")
 	tt.Key(0, ui.KeyEnter)
 	click("Save")
 	cfg, err = a.readSSL()
-	if err != nil || !cfg.Decrypts("other.dlife.cn") || cfg.Decrypts("notdlife.cn") {
+	if err != nil || !cfg.Decrypts("other.example.cn") || cfg.Decrypts("notexample.cn") {
 		t.Fatal("a parent-domain rule must enable its subdomains")
 	}
 }

@@ -14,31 +14,31 @@ import (
 func multipartCurlPrepared() *request.Prepared {
 	return &request.Prepared{
 		Method:   "POST",
-		URL:      "https://dc.dlife.cn/smartcloud/portal/service/resource/api/file/uploadVideo",
+		URL:      "https://dc.example.cn/exampleapi/portal/service/resource/api/file/uploadVideo",
 		BodyMode: "Multipart",
 		Form: []request.Field{
-			{Name: "file", Value: "/Users/baba/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4", File: true},
-			{Name: "ownerId", Value: "ONR202611270001"},
+			{Name: "file", Value: "/Users/demo/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4", File: true},
+			{Name: "ownerId", Value: "ONR000000000001"},
 		},
 		Header: http.Header{
-			"Content-Type":          {"multipart/form-data; boundary=prepared-boundary"},
-			"X-Smartcloud-Tenantid": {"TNT49193"},
+			"Content-Type":       {"multipart/form-data; boundary=prepared-boundary"},
+			"X-Example-Tenantid": {"TNT00001"},
 		},
 	}
 }
 
 func TestSidebarCurlMultipartSnapshots(t *testing.T) {
 	for _, tc := range []struct{ format, want string }{
-		{"cURL", `curl --location 'https://dc.dlife.cn/smartcloud/portal/service/resource/api/file/uploadVideo' \
+		{"cURL", `curl --location 'https://dc.example.cn/exampleapi/portal/service/resource/api/file/uploadVideo' \
   --request 'POST' \
-  --header 'X-Smartcloud-Tenantid: TNT49193' \
-  --form 'file=@"/Users/baba/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4"' \
-  --form 'ownerId="ONR202611270001"'`},
-		{"cURL (CMD)", `curl.exe --location ^"https://dc.dlife.cn/smartcloud/portal/service/resource/api/file/uploadVideo^" ^
+  --header 'X-Example-Tenantid: TNT00001' \
+  --form 'file=@"/Users/demo/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4"' \
+  --form 'ownerId="ONR000000000001"'`},
+		{"cURL (CMD)", `curl.exe --location ^"https://dc.example.cn/exampleapi/portal/service/resource/api/file/uploadVideo^" ^
   --request ^"POST^" ^
-  --header ^"X-Smartcloud-Tenantid: TNT49193^" ^
-  --form ^"file=^@^\^"/Users/baba/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4^\^"^" ^
-  --form ^"ownerId=^\^"ONR202611270001^\^"^"`},
+  --header ^"X-Example-Tenantid: TNT00001^" ^
+  --form ^"file=^@^\^"/Users/demo/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4^\^"^" ^
+  --form ^"ownerId=^\^"ONR000000000001^\^"^"`},
 	} {
 		t.Run(tc.format, func(t *testing.T) {
 			got, err := sidebarSnippetText(multipartCurlPrepared(), tc.format)
@@ -57,8 +57,8 @@ func TestSidebarCurlMultipartSnapshots(t *testing.T) {
 
 func TestRequestCopyCurlMultipartSnapshots(t *testing.T) {
 	for _, tc := range []struct{ format, want string }{
-		{"cURL", `curl -q --path-as-is -X 'POST' -H 'X-Smartcloud-Tenantid: TNT49193' -H 'Accept:' -H 'User-Agent:' --form 'file=@"/Users/baba/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4"' --form 'ownerId="ONR202611270001"' --url 'https://dc.dlife.cn/smartcloud/portal/service/resource/api/file/uploadVideo'`},
-		{"cURL (CMD)", `curl.exe -q --path-as-is -X ^"POST^" -H ^"X-Smartcloud-Tenantid: TNT49193^" -H ^"Accept:^" -H ^"User-Agent:^" --form ^"file=^@^\^"/Users/baba/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4^\^"^" --form ^"ownerId=^\^"ONR202611270001^\^"^" --url ^"https://dc.dlife.cn/smartcloud/portal/service/resource/api/file/uploadVideo^"`},
+		{"cURL", `curl -q --path-as-is -X 'POST' -H 'X-Example-Tenantid: TNT00001' -H 'Accept:' -H 'User-Agent:' --form 'file=@"/Users/demo/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4"' --form 'ownerId="ONR000000000001"' --url 'https://dc.example.cn/exampleapi/portal/service/resource/api/file/uploadVideo'`},
+		{"cURL (CMD)", `curl.exe -q --path-as-is -X ^"POST^" -H ^"X-Example-Tenantid: TNT00001^" -H ^"Accept:^" -H ^"User-Agent:^" --form ^"file=^@^\^"/Users/demo/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4^\^"^" --form ^"ownerId=^\^"ONR000000000001^\^"^" --url ^"https://dc.example.cn/exampleapi/portal/service/resource/api/file/uploadVideo^"`},
 	} {
 		t.Run(tc.format, func(t *testing.T) {
 			got, err := requestCopyTextPrepared(multipartCurlPrepared(), tc.format, nil)
@@ -110,8 +110,8 @@ func TestCurlMultipartRoundTrip(t *testing.T) {
 				t.Fatalf("parse:\n%s\n%v", command, err)
 			}
 			if got.BodyMode != "Multipart" || len(got.Form) != 2 || got.Form[0].Name != "file" || !got.Form[0].File ||
-				got.Form[0].Value != "/Users/baba/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4" ||
-				got.Form[1].Name != "ownerId" || got.Form[1].Value != "ONR202611270001" {
+				got.Form[0].Value != "/Users/demo/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4" ||
+				got.Form[1].Name != "ownerId" || got.Form[1].Value != "ONR000000000001" {
 				t.Fatalf("round trip fields = %+v", got.Form)
 			}
 			if request.ParseHeaderBlock(got.Headers).Get("Content-Type") != "" {
@@ -160,7 +160,7 @@ func TestRightSidebarMultipartCodeIsStable(t *testing.T) {
 	d.bodyMode = "Multipart"
 	d.composeBody = ""
 	d.loadHeaders("", nil)
-	d.formFields = []request.Field{{Name: "ownerId", Value: "ONR202611270001"}, {Name: "file", Value: path, File: true}}
+	d.formFields = []request.Field{{Name: "ownerId", Value: "ONR000000000001"}, {Name: "file", Value: path, File: true}}
 	a.rightSidebar.tab = 1
 	a.rightSidebar.codeFormat = "cURL"
 	a.rightSidebar.codeKeep = true

@@ -19,8 +19,8 @@ func multipartContentTypeApp(t *testing.T) *app {
 	d := a.requestDocument
 	d.bodyMode, a.composeTab = "Multipart", composeTabBody
 	d.formFields = []request.Field{
-		{Name: "ownerId", Value: "ONR202611270001"},
-		{Name: "file", Value: "/Users/baba/Downloads/tiny.mp4", File: true, ContentType: "video/mp4"},
+		{Name: "ownerId", Value: "ONR000000000001"},
+		{Name: "file", Value: "/Users/demo/Downloads/tiny.mp4", File: true, ContentType: "video/mp4"},
 		{Name: "caption", Value: "Launch clip", ContentType: "text/plain"},
 		{Name: "notes", Value: "Optional notes"},
 	}

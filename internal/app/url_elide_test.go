@@ -70,7 +70,7 @@ func TestURLBarAtRestElidesInsteadOfWrapping(t *testing.T) {
 	step(tt)
 	d := a.requestDocument
 	d.composeMethod = "POST"
-	d.composeURL = "https://dc.dlife.cn/smartcloud/portal/service/marketing/api/popup/triggerPopupStatsImport"
+	d.composeURL = "https://dc.example.cn/exampleapi/portal/service/marketing/api/popup/triggerPopupStatsImport"
 	tt.Frame()
 	// Focus the method field so the URL field is at rest and its overlay paints.
 	if err := tt.Click(locales.Method()); err != nil {

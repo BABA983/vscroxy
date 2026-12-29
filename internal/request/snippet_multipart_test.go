@@ -11,15 +11,15 @@ import (
 func apifoxMultipart() *Prepared {
 	return &Prepared{
 		Method:   "POST",
-		URL:      "https://dc.dlife.cn/smartcloud/portal/service/resource/api/file/uploadVideo",
+		URL:      "https://dc.example.cn/exampleapi/portal/service/resource/api/file/uploadVideo",
 		BodyMode: "Multipart",
 		Form: []Field{
-			{Name: "file", Value: "/Users/baba/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4", File: true},
-			{Name: "ownerId", Value: "ONR202611270001"},
+			{Name: "file", Value: "/Users/demo/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4", File: true},
+			{Name: "ownerId", Value: "ONR000000000001"},
 		},
 		Header: http.Header{
-			"Content-Type":          {"multipart/form-data; boundary=prepared-boundary"},
-			"X-Smartcloud-Tenantid": {"TNT49193"},
+			"Content-Type":       {"multipart/form-data; boundary=prepared-boundary"},
+			"X-Example-Tenantid": {"TNT00001"},
 		},
 	}
 }
@@ -31,13 +31,13 @@ func TestMultipartSnippetPythonRequests(t *testing.T) {
 	}
 	want := `import requests
 
-url = "https://dc.dlife.cn/smartcloud/portal/service/resource/api/file/uploadVideo"
+url = "https://dc.example.cn/exampleapi/portal/service/resource/api/file/uploadVideo"
 headers = {
-    "X-Smartcloud-Tenantid": "TNT49193",
+    "X-Example-Tenantid": "TNT00001",
 }
 files = [
-    ("file", ("CleanShot 2026-11-25 at 16.03.07.mp4", open("/Users/baba/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4", "rb"))),
-    ("ownerId", (None, "ONR202611270001")),
+    ("file", ("CleanShot 2026-11-25 at 16.03.07.mp4", open("/Users/demo/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4", "rb"))),
+    ("ownerId", (None, "ONR000000000001")),
 ]
 
 response = requests.request("POST", url, headers=headers, files=files, allow_redirects=False)
@@ -54,15 +54,15 @@ func TestMultipartSnippetFetch(t *testing.T) {
 		want     string
 	}{
 		{"JavaScript (fetch)", `// Browsers cannot read a local path. Choose each file in an <input type="file"> with these ids:
-//   file-0: /Users/baba/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4
+//   file-0: /Users/demo/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4
 const form = new FormData();
 form.append("file", document.querySelector("#file-0").files[0], "CleanShot 2026-11-25 at 16.03.07.mp4");
-form.append("ownerId", "ONR202611270001");
+form.append("ownerId", "ONR000000000001");
 
-const response = await fetch("https://dc.dlife.cn/smartcloud/portal/service/resource/api/file/uploadVideo", {
+const response = await fetch("https://dc.example.cn/exampleapi/portal/service/resource/api/file/uploadVideo", {
   method: "POST",
   headers: {
-    "X-Smartcloud-Tenantid": "TNT49193",
+    "X-Example-Tenantid": "TNT00001",
   },
   body: form,
   redirect: "manual",
@@ -73,13 +73,13 @@ console.log(response.status, await response.text());
 import { openAsBlob } from "node:fs";
 
 const form = new FormData();
-form.append("file", await openAsBlob("/Users/baba/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4"), "CleanShot 2026-11-25 at 16.03.07.mp4");
-form.append("ownerId", "ONR202611270001");
+form.append("file", await openAsBlob("/Users/demo/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4"), "CleanShot 2026-11-25 at 16.03.07.mp4");
+form.append("ownerId", "ONR000000000001");
 
-const response = await fetch("https://dc.dlife.cn/smartcloud/portal/service/resource/api/file/uploadVideo", {
+const response = await fetch("https://dc.example.cn/exampleapi/portal/service/resource/api/file/uploadVideo", {
   method: "POST",
   headers: {
-    "X-Smartcloud-Tenantid": "TNT49193",
+    "X-Example-Tenantid": "TNT00001",
   },
   body: form,
   redirect: "manual",
@@ -106,18 +106,18 @@ func TestMultipartSnippetPowerShell(t *testing.T) {
 	}
 	want := `# PowerShell 7+; -Form writes its own multipart boundary.
 $form = [ordered]@{
-  "file" = Get-Item "/Users/baba/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4"
-  "ownerId" = "ONR202611270001"
+  "file" = Get-Item "/Users/demo/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4"
+  "ownerId" = "ONR000000000001"
 }
 $request = @{
-  Uri = "https://dc.dlife.cn/smartcloud/portal/service/resource/api/file/uploadVideo"
+  Uri = "https://dc.example.cn/exampleapi/portal/service/resource/api/file/uploadVideo"
   Method = "POST"
   Form = $form
   MaximumRedirection = 0
   SkipHttpErrorCheck = $true
   SkipHeaderValidation = $true
   Headers = @{
-    "X-Smartcloud-Tenantid" = "TNT49193"
+    "X-Example-Tenantid" = "TNT00001"
   }
 }
 $response = Invoke-WebRequest @request
@@ -191,7 +191,7 @@ func TestMultipartSnippetsAreDeterministic(t *testing.T) {
 			if strings.Contains(first, "prepared-boundary") {
 				t.Fatalf("reused the prepared boundary:\n%s", first)
 			}
-			if !strings.Contains(first, "/Users/baba/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4") {
+			if !strings.Contains(first, "/Users/demo/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4") {
 				t.Fatalf("lost the file path:\n%s", first)
 			}
 		})

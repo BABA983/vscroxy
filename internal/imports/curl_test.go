@@ -340,29 +340,29 @@ func TestDetectCurlFindsChromeURLArgument(t *testing.T) {
 // a quoted text value and a file path, a pasted multipart boundary, and the
 // headers Apifox writes. The file is never read or checked during import.
 func TestParseCurlApifoxMultipartUpload(t *testing.T) {
-	command := `curl --location --request POST 'https://dc.dlife.cn/smartcloud/portal/service/resource/api/file/uploadVideo' \
---header 'x-smartcloud-accessToken: b314...' \
---header 'x-smartcloud-tenantId: TNT49193' \
+	command := `curl --location --request POST 'https://dc.example.cn/exampleapi/portal/service/resource/api/file/uploadVideo' \
+--header 'x-example-accessToken: fixture-token' \
+--header 'x-example-tenantId: TNT00001' \
 --header 'User-Agent: Apifox/1.0.0 (https://apifox.com)' \
 --header 'Accept: */*' \
---header 'Host: dc.dlife.cn' \
+--header 'Host: dc.example.cn' \
 --header 'Connection: keep-alive' \
 --header 'Content-Type: multipart/form-data; boundary=--------------------------209084536441070974199972' \
---form 'file=@"/Users/baba/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4"' \
---form 'ownerId="ONR202611270001"'`
+--form 'file=@"/Users/demo/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4"' \
+--form 'ownerId="ONR000000000001"'`
 	got, warnings, err := ParseCurl(command)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Method != "POST" || got.URL != "https://dc.dlife.cn/smartcloud/portal/service/resource/api/file/uploadVideo" || got.BodyMode != "Multipart" || got.Body != "" {
+	if got.Method != "POST" || got.URL != "https://dc.example.cn/exampleapi/portal/service/resource/api/file/uploadVideo" || got.BodyMode != "Multipart" || got.Body != "" {
 		t.Fatalf("request %+v", got)
 	}
 	if got.Settings.FollowRedirects == nil || !*got.Settings.FollowRedirects {
 		t.Fatalf("follow redirects = %v, want on", got.Settings.FollowRedirects)
 	}
 	if len(got.Form) != 2 || !got.Form[0].File || got.Form[0].Name != "file" ||
-		got.Form[0].Value != "/Users/baba/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4" ||
-		got.Form[1].File || got.Form[1].Name != "ownerId" || got.Form[1].Value != "ONR202611270001" {
+		got.Form[0].Value != "/Users/demo/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4" ||
+		got.Form[1].File || got.Form[1].Name != "ownerId" || got.Form[1].Value != "ONR000000000001" {
 		t.Fatalf("fields = %+v", got.Form)
 	}
 	headers := request.ParseHeaderBlock(got.Headers)
@@ -372,7 +372,7 @@ func TestParseCurlApifoxMultipartUpload(t *testing.T) {
 	if headers.Get("Content-Type") != "" {
 		t.Fatalf("multipart Content-Type survived: %#v", headers)
 	}
-	for _, name := range []string{"X-Smartcloud-Accesstoken", "X-Smartcloud-Tenantid", "User-Agent", "Accept", "Host", "Connection"} {
+	for _, name := range []string{"X-Example-Accesstoken", "X-Example-Tenantid", "User-Agent", "Accept", "Host", "Connection"} {
 		if len(headers.Values(name)) != 1 {
 			t.Errorf("header %s = %q", name, headers.Values(name))
 		}

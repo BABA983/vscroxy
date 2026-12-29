@@ -1203,8 +1203,8 @@ func galleryLargeResponse(a *app) {
 // last send and an identity.
 func galleryInfo(a *app) {
 	a.addDocument(savedRequest{
-		Name: "/smartcloud/portal/service/marketing/api/material/tag/listTags", Collection: "Workspace/API", Method: "GET",
-		URL: "https://api.example.com/smartcloud/portal/service/marketing/api/material/tag/listTags?parentId=ROOT&pageNum=1&pageSize=200"}, "")
+		Name: "/exampleapi/portal/service/marketing/api/material/tag/listTags", Collection: "Workspace/API", Method: "GET",
+		URL: "https://api.example.com/exampleapi/portal/service/marketing/api/material/tag/listTags?parentId=ROOT&pageNum=1&pageSize=200"}, "")
 	d := a.requestDocument
 	d.assetID, d.savedKey = "55577-7d4fc2a3-d3dc-4a07-82bf-fb5a749951da", "saved:55577-7d4fc2a3"
 	d.response = &capture.Flow{Status: 200, Millis: 1845, Bytes: 729 * 1024}

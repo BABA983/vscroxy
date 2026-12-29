@@ -26,7 +26,7 @@ func TestPastingACurlDropsThePreviousRequestsResult(t *testing.T) {
 	d.response = &capture.Flow{Status: 200, Millis: 1845, ResponseBody: `{"ok":true}`,
 		ResponseHeader: http.Header{"Content-Type": {"application/json"}}}
 
-	if !a.pasteURLImport(d, `curl 'https://api.company.test/smartcloud/portal/service/marketing/api/material/tag/listTags?parentId=ROOT&pageNum=1&pageSize=200&childrenType=direct' -X POST -H 'Accept: application/json'`) {
+	if !a.pasteURLImport(d, `curl 'https://api.company.test/exampleapi/portal/service/marketing/api/material/tag/listTags?parentId=ROOT&pageNum=1&pageSize=200&childrenType=direct' -X POST -H 'Accept: application/json'`) {
 		t.Fatal("the Chrome cURL was not recognized")
 	}
 	a.applyURLPaste(d, a.urlPaste)
