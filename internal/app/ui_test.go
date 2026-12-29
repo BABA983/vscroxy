@@ -6326,12 +6326,11 @@ func TestCaptureSelectionSummarizesAndComparesArbitraryRequests(t *testing.T) {
 	if tt.HasText("Compare (2)") || !tt.HasText("Copy (3)") || tt.HasText("Replay selected (3)…") {
 		t.Fatal("bulk actions do not reflect the three selected requests")
 	}
-	click("api.example.com/projects")
 	tt.HoldModifiers(ui.Cmd)
-	err = tt.Click("api.example.com/other")
+	click("api.example.com/login")
 	tt.HoldModifiers(0)
-	if err != nil {
-		t.Fatal(err)
+	if a.chosen.Len() != 2 || !a.chosen.Has(1) || !a.chosen.Has(3) {
+		t.Fatalf("Ctrl-click should remove only the middle row: %v", a.chosen.Keys())
 	}
 	if !tt.HasText("Average: 20.0 ms · P50: 10 ms · Max: 30 ms") {
 		t.Fatal("two-item P50 was not nearest rank")

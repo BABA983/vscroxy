@@ -107,10 +107,10 @@ func (a *app) controlFlows(command control.Command) (any, error) {
 		if p.ID <= 0 {
 			return nil, flowInvalid("id", "id must be a positive flow ID", "list ids with flows.list")
 		}
-		i := slices.IndexFunc(a.flows, func(f flow) bool { return f.live && f.id == p.ID })
+		i := slices.IndexFunc(a.flows, func(f flow) bool { return (f.live || f.restored) && f.id == p.ID })
 		if i < 0 {
 			return nil, controlFaultf("flow-not-found", "id", "live flow not found",
-				"list ids with flows.list; replay works on live flows only")
+				"list live and restored ids with flows.list")
 		}
 		f := a.flows[i]
 		switch {
@@ -141,7 +141,7 @@ func (a *app) controlFlows(command control.Command) (any, error) {
 	flows := slices.Clone(a.flows)
 	for i := range flows {
 		f := &flows[i]
-		if !f.live {
+		if !f.live && !f.restored {
 			continue
 		}
 		f.reqHeader = f.reqHeader.Clone()
@@ -164,7 +164,7 @@ func (p flowParams) page(ctx context.Context, flows []flow, expr *condition.Expr
 	// must use ID order, independent of arrival or the table's sort.
 	indices := make([]int, 0, len(flows))
 	for i, f := range flows {
-		if f.live {
+		if f.live || f.restored {
 			indices = append(indices, i)
 		}
 	}

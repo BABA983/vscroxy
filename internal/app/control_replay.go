@@ -63,10 +63,10 @@ func (a *app) startControlReplay(command control.Command) (any, error) {
 	if a.control == nil || a.srv == nil || !a.srv.Running() {
 		return nil, errors.New("local proxy is not running")
 	}
-	i := slices.IndexFunc(a.flows, func(f flow) bool { return f.live && f.id == p.ID })
+	i := slices.IndexFunc(a.flows, func(f flow) bool { return (f.live || f.restored) && f.id == p.ID })
 	if i < 0 {
 		return nil, controlFaultf("flow-not-found", "id", "live flow not found",
-			"list ids with flows.list; replay works on live flows only")
+			"list live and restored ids with flows.list")
 	}
 	f := a.flows[i]
 	if f.kind != "" || f.url == "" {

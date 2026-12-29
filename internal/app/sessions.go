@@ -334,7 +334,7 @@ func (a *app) keepSession(file sessionFile) {
 
 func (a *app) saveEvidence(f flow) {
 	// Resolve spill payloads now, before live retention can remove them.
-	file, err := sessionForSave(context.Background(), []flow{f}, map[int][]frame{f.id: a.frames[f.id]})
+	file, err := sessionForSave(context.Background(), []flow{f}, map[int][]frame{f.id: a.frames[f.id]}, false)
 	if err != nil {
 		a.fail(locales.SaveSession2(), err)
 		return
@@ -361,6 +361,7 @@ func (f sessionFlow) flow() flow {
 	}
 	return flow{
 		id: f.ID, replayOf: f.ReplayOf, actions: f.Actions, pinned: f.Pinned,
+		process:  f.Process,
 		debugKey: f.DebugKey, debugRun: f.DebugRun,
 		method: f.Method, scheme: f.Scheme, host: f.Host, path: f.Path, url: f.URL,
 		status: f.Status, bytes: f.Bytes, millis: f.Millis,

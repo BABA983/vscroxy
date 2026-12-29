@@ -8,6 +8,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/control"
+	"github.com/baba983/vscroxy/internal/rules"
 )
 
 // controlRules creates, changes and deletes rules one at a time. Existing rules
@@ -108,6 +109,9 @@ func controlRuleDraft(r capture.Rule, existing []capture.Rule) (capture.Rule, er
 		return r, errors.New("unknown rule type")
 	}
 	r.Match, r.Method = strings.TrimSpace(r.Match), strings.ToUpper(strings.TrimSpace(r.Method))
+	if r.MatchMode == "" && strings.Contains(r.Match, "*") {
+		r.MatchMode = rules.URLWildcard
+	}
 	r.Scenario = strings.TrimSpace(r.Scenario)
 	if r.Type == capture.RuleRewrite {
 		if r.Match != "" {

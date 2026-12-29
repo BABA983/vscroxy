@@ -408,7 +408,7 @@ func overviewBody(all, stats overviewStats, selection timelineSelection, scope s
 			})
 		})
 		labels := []string{locales.Captures(), locales.ResponseBytesLabel(), locales.Errors(), locales.IncompleteBodiesLabel()}
-		values := []string{fmt.Sprint(stats.captures), fmt.Sprint(stats.resBytes), fmt.Sprint(stats.errors), fmt.Sprint(stats.incomplete)}
+		values := []string{fmt.Sprint(stats.captures), fmt.Sprint(stats.resBytes, " B"), fmt.Sprint(stats.errors), fmt.Sprint(stats.incomplete)}
 		ui.Row().Style(style.Gap(uikit.SpaceS), style.Wrap(true)).Children(func() {
 			for i, label := range labels {
 				card := ui.Column().Style(style.Padding(uikit.SpaceM, uikit.SpaceL), style.Gap(uikit.SpaceHair), style.Grow(1), style.Basis(uikit.WidthPicker), style.Radius(uikit.RadiusControl))

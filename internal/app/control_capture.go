@@ -143,7 +143,11 @@ func (a *app) controlCapture(command control.Command) (any, error) {
 		if err := a.saveSessionNow(); err != nil {
 			return nil, err
 		}
-		return map[string]string{"key": a.sessions.active}, nil
+		result := map[string]string{"key": a.sessions.active}
+		if note := a.sessions.current().data.Notes; note != "" {
+			result["warning"] = note
+		}
+		return result, nil
 	case "sessions.open":
 		p, err := controlParams[struct {
 			Key     string `json:"key"`

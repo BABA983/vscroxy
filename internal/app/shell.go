@@ -477,7 +477,9 @@ func (a *app) footerCountsText() string {
 		if d := a.requestDocument; d != nil && d.response != nil && d.protocol != "" {
 			r := d.response
 			status := strconv.Itoa(r.Status)
-			if text := http.StatusText(r.Status); text != "" {
+			if d.protocol == "gRPC" && d.grpcUI != nil && d.grpcUI.session != nil {
+				status = stateLabel(d.grpcUI.session.snapshot().state)
+			} else if text := http.StatusText(r.Status); text != "" {
 				status += " " + text
 			}
 			return status + " · " + responseDuration(r.Millis) + " · " + humanBytes(r.Bytes)

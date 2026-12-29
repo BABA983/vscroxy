@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"encoding/base64"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
@@ -10,7 +9,6 @@ import (
 	"net/http"
 	"os"
 	"slices"
-	"unicode/utf8"
 
 	"github.com/baba983/vscroxy/internal/control"
 )
@@ -107,19 +105,6 @@ func harExportWork(flows []flow, details bool) (controlWork, error) {
 			}
 		}
 		doc := harFromFlows(selected)
-		for i, f := range selected {
-			// HAR strings cannot carry arbitrary bytes. Match the base64
-			// convention understood by our importer for either body direction.
-			e := &doc.Log.Entries[i]
-			if !utf8.ValidString(f.resBody) {
-				e.Response.Content.Text = base64.StdEncoding.EncodeToString([]byte(f.resBody))
-				e.Response.Content.Encoding = "base64"
-			}
-			if !utf8.ValidString(f.reqBody) && e.Request.PostData != nil {
-				e.Request.PostData.Text = base64.StdEncoding.EncodeToString([]byte(f.reqBody))
-				e.Request.PostData.Encoding = "base64"
-			}
-		}
 		if !details {
 			redactHAR(&doc, safeExportOptions())
 		}

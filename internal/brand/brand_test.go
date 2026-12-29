@@ -96,6 +96,7 @@ func TestLocaleBrandKeys(t *testing.T) {
 		"mcpExecutableMissing",
 		"n2DownloadTheCertificateUrl",
 		"nodeExtraCaCertsAdds",
+		"notSession",
 		"openVscroxyAtLogin",
 		"openVscroxyAtLoginHint",
 		"openVscroxyAtLoginOff",

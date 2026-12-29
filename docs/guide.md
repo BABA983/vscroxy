@@ -625,8 +625,8 @@ Large HTTP uploads and downloads are kept from the actual streaming path,
 including chunked transfers. Capture decodes gzip, deflate, Brotli and Zstandard
 on disk without changing forwarded bytes. Aborted transfers, decode failures
 and spill failures are marked incomplete rather than searched as empty bodies.
-Body previews stay limited to 8 MiB; saved JSON sessions retain the complete
-captured bodies and their incomplete-state metadata.
+Body previews stay limited to 8 MiB. Saved JSON sessions keep captured bodies
+and their incomplete-state metadata subject to the [session size limit](#export-and-sessions).
 
 Right-click a row to **Replay** it, open an unsent draft with **Edit request**,
 or choose **Save to collection…** to keep a copy without sending. With several rows
@@ -1932,6 +1932,18 @@ messages. **Repro bundle…** writes one local file with redacted flows, their
 notes and timing, and an embedded collection that `vscroxy-cli run` can execute;
 credential headers, query values and credential-named JSON/form fields are
 replaced with `••••` and must be supplied before running against a real service.
+
+**Save full capture** keeps every exchange. If the JSON file would exceed
+48 MiB, vscroxy leaves out the largest bodies first. The save notice and session
+notes give the count. Each affected request or response keeps its original size
+and an omission notice. The live capture stays intact. If headers, messages and
+other metadata alone exceed the limit, clear some traffic before saving again.
+Saved sessions and restart snapshots keep client names without executable paths.
+**Open session…** expects a session JSON file, not a run report or repro bundle.
+
+When bodies are included, HAR exports contain up to 8 MiB per request or response.
+The HAR `comment` on `postData` or `content` describes any truncation or missing
+bytes separately from the payload.
 
 **Export CSV…** (Manage → Session, the command palette, or the selection bar) writes
 the current view's rows; **Export chosen CSV…** writes the selection. Columns,

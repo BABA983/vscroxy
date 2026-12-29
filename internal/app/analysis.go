@@ -295,7 +295,7 @@ func (s *captureAnalysis) compareRows(left, right flow, labels [2]string, split 
 			labs[0], labs[1] = labs[1], labs[0]
 		}
 		s.diff = &editor.DiffState{Old: editor.NewBuffer(diffContent(left, s.part)), New: editor.NewBuffer(diffContent(right, s.part)),
-			Layout: key.layout, SplitPercent: *split}
+			Layout: key.layout, SplitPercent: *split, Wrap: true}
 		s.pair, s.diffPart = [2]int{key.left, key.right}, s.part
 		ui.Row().Style(style.Padding(uikit.SpaceXS, uikit.SpaceL), style.Gap(uikit.SpaceL)).Children(func() {
 			for i, f := range []flow{left, right} {

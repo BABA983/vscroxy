@@ -215,7 +215,7 @@ func (a *app) commitQuery() bool {
 	}
 	source := conditionsOf(a).expression()
 	if _, err := condition.Parse(source); err != nil {
-		a.queryProblem = err.Error()
+		a.queryProblem = err.Error() + ". " + locales.SearchFieldHint()
 		return false
 	}
 	a.filterTriage.Expression = source
@@ -272,7 +272,7 @@ func (a *app) captureSearch() func(host, path string) bool {
 		if source != "" {
 			expr, err := condition.Parse(source)
 			if err != nil {
-				a.queryProblem = err.Error()
+				a.queryProblem = err.Error() + ". " + locales.SearchFieldHint()
 				return func(string, string) bool { return false }
 			}
 			a.compiled = compiledSearch{source: source, expr: expr}

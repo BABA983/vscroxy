@@ -27,6 +27,7 @@ type flow struct {
 	debugKey    string // stable identity, independent of reused capture IDs
 	debugRun    string // exact local send, empty for unrelated traffic
 	live        bool   // only new proxy events; imported captures are not setup evidence
+	restored    bool   // from the restart snapshot, not a manually opened session
 	replayOf    int
 	actions     []string
 	originals   map[string]string // what rewrite rules replaced, as capture.Flow has it

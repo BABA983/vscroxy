@@ -226,7 +226,7 @@ func (a *app) trafficList(view *captureView, visible func() []int, picked *ui.Si
 				if l.start.IsZero() {
 					return locales.TrafficMissingTime()
 				}
-				return locales.TrafficScale(l.end.Sub(l.start).String())
+				return locales.TrafficScale(l.end.Sub(l.start).Round(time.Millisecond).String())
 			}).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"))
 		} else {
 			ui.Box().Style(s.Grow(1))
@@ -357,7 +357,7 @@ func (l trafficLayout) drawBar(track ui.Element, f *flow, ink s.Color) {
 		return
 	}
 	left, w := l.bar(f)
-	uikit.Tip(track, "+"+start.Sub(l.start).String()).Draw(func(p *ui.Painter, r ui.Rect) {
+	uikit.Tip(track, "+"+start.Sub(l.start).Round(time.Millisecond).String()).Draw(func(p *ui.Painter, r ui.Rect) {
 		for i := range 5 {
 			p.Fill(ui.Rect{X: r.X + r.W*float32(i)/4, Y: r.Y, W: uikit.HairlineWidth, H: r.H}, s.Palette.Border, 0)
 		}

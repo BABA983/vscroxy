@@ -66302,6 +66302,90 @@ func (msgs Messages) ProblemSessionFile() string {
 	return Catalog.Format(msgs.locale, "problemSessionFile", nil)
 }
 
+// SessionSaveTooLarge says "Cannot save this capture within 48 MiB. Clear some traffic and try again."
+// in the language the app shows.
+func SessionSaveTooLarge() string {
+	return Catalog.Say("sessionSaveTooLarge", nil)
+}
+
+// SessionSaveTooLarge says "Cannot save this capture within 48 MiB. Clear some traffic and try again."
+// in the language of msgs.
+func (msgs Messages) SessionSaveTooLarge() string {
+	return Catalog.Format(msgs.locale, "sessionSaveTooLarge", nil)
+}
+
+// SessionOmitted says "Omitted {count, plural, one {# large body} other {# large bodies}} to fit 48 MiB."
+// in the language the app shows.
+func SessionOmitted(count int) string {
+	return Catalog.Say("sessionOmitted", map[string]any{"count": count})
+}
+
+// SessionOmitted says "Omitted {count, plural, one {# large body} other {# large bodies}} to fit 48 MiB."
+// in the language of msgs.
+func (msgs Messages) SessionOmitted(count int) string {
+	return Catalog.Format(msgs.locale, "sessionOmitted", map[string]any{"count": count})
+}
+
+// SessionBodyOmitted says "Body omitted to fit the 48 MiB session limit."
+// in the language the app shows.
+func SessionBodyOmitted() string {
+	return Catalog.Say("sessionBodyOmitted", nil)
+}
+
+// SessionBodyOmitted says "Body omitted to fit the 48 MiB session limit."
+// in the language of msgs.
+func (msgs Messages) SessionBodyOmitted() string {
+	return Catalog.Format(msgs.locale, "sessionBodyOmitted", nil)
+}
+
+// NotSession says "This file is not a vscroxy session."
+// in the language the app shows.
+func NotSession() string {
+	return Catalog.Say("notSession", nil)
+}
+
+// NotSession says "This file is not a vscroxy session."
+// in the language of msgs.
+func (msgs Messages) NotSession() string {
+	return Catalog.Format(msgs.locale, "notSession", nil)
+}
+
+// NotSessionReport says "This is a run report, not a saved session."
+// in the language the app shows.
+func NotSessionReport() string {
+	return Catalog.Say("notSessionReport", nil)
+}
+
+// NotSessionReport says "This is a run report, not a saved session."
+// in the language of msgs.
+func (msgs Messages) NotSessionReport() string {
+	return Catalog.Format(msgs.locale, "notSessionReport", nil)
+}
+
+// NotSessionRepro says "This is a reproduction bundle, not a saved session."
+// in the language the app shows.
+func NotSessionRepro() string {
+	return Catalog.Say("notSessionRepro", nil)
+}
+
+// NotSessionRepro says "This is a reproduction bundle, not a saved session."
+// in the language of msgs.
+func (msgs Messages) NotSessionRepro() string {
+	return Catalog.Format(msgs.locale, "notSessionRepro", nil)
+}
+
+// SearchFieldHint says "Try request.host = example.com or response.status >= 400."
+// in the language the app shows.
+func SearchFieldHint() string {
+	return Catalog.Say("searchFieldHint", nil)
+}
+
+// SearchFieldHint says "Try request.host = example.com or response.status >= 400."
+// in the language of msgs.
+func (msgs Messages) SearchFieldHint() string {
+	return Catalog.Format(msgs.locale, "searchFieldHint", nil)
+}
+
 // ProblemSessionNoHTTP says "this session has no HTTP(S) flows"
 // in the language the app shows.
 func ProblemSessionNoHTTP() string {

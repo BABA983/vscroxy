@@ -203,7 +203,7 @@ The headless equivalent uses the same Runner execution lifecycle:
 bin/vscroxy-cli load --folder Shop --env ./env.json --environment Local \
   --users 4 --duration 30s --profile ramp --ramp 10 \
   --data ./users/alice.csv --data ./users/bob.csv \
-  --pass-if 'p95<500ms,errors<1%' --compare-before ./reports/previous.json \
+  --pass-if 'p95<500ms,failureRate<1%' --compare-before ./reports/previous.json \
   --report-json ./reports/load.json ./collections
 ```
 
@@ -221,7 +221,10 @@ totals: `mean`, `p50`, `p90`, `p95`, `p99`, `max` (duration or milliseconds),
 written; invalid syntax exits 2. `--compare-before` reads a previous load JSON
 report and records P95, failure rate and throughput deltas for the total and per
 saved request (matched by ID, then index) in `comparison`; it is informational,
-and thresholds decide pass/fail.
+and thresholds decide pass/fail. Use `failureRate<1%` to include failed checks
+as well as execution errors. `errors<1%` counts only attempts with an execution
+error, so it can pass even when many checks fail. Both percentages use completed
+attempts as the denominator.
 
 See the [load CLI flags and exit codes](../README.md#headless-load-runs). Only
 load-test systems you are authorized to exercise: collections, scripts and
@@ -458,7 +461,12 @@ setting cannot be confused with a quoted number.
 
 `sessions close` closes the tab and releases its payload but keeps the session
 file; `sessions save` writes a new session with the live table's captured bodies
-and headers. `certificates status` reports whether this machine trusts the
+and headers. If the file would exceed 48 MiB, the desktop omits the largest
+bodies first and returns a `warning` with the session `key`. The session notes
+give the count, and affected requests and responses retain their size and an
+omission notice. If the remaining data still cannot fit, saving fails.
+
+`certificates status` reports whether this machine trusts the
 local MITM CA (`trusted`), its public `path`, its SHA-256 `fingerprint`, a
 controlled `problem` category when trust or parsing failed, configured
 `serverCertificates` as `host` and certificate `file` name only, and the current
@@ -507,7 +515,7 @@ the [mock server](#mock-server) section.
 | `rules.set-enabled` | Required `index`, current `key` and boolean `enabled`; persists through the existing rules store |
 | `rules.set-scenario` | Required `scenario`: a name from `rules.list`, or empty for none; at most one is on |
 | `rules.import` | Required `document` string containing a native JSON array of 1–100 rules; append-only, all-or-nothing |
-| `rules.create` | Required `rule` object with typed fields (`type`, `match`, and the optional fields of a rule); validated as a whole list before saving; returns `index` and `key` |
+| `rules.create` | Required `rule` object with typed fields (`type`, `match`, and the optional fields of a rule); validated as a whole list before saving; returns `index` and `key`. On create and update, omitting `matchMode` uses a URL substring unless `match` contains `*`, in which case it uses `wildcard` (for example `mapped.test/*`). Use `regex` explicitly for regular expressions. |
 | `rules.update` | Required `index` and current `key`, plus a `rule` object; fails while the rule editor is open |
 | `rules.delete` | Required `index` and current `key`; fails while the rule editor is open |
 | `flows.clear` | Removes unpinned captured flows from the live table; pinned flows stay |
@@ -521,7 +529,7 @@ the [mock server](#mock-server) section.
 | `settings.get` | Required stable `id` from `settings.list`; returns `id`, `kind` and `value` |
 | `settings.set` | Required `id`, typed `value` and `confirm:true`; writes through the Settings save path and returns the applied value |
 | `sessions.list` | Saved sessions: `key`, title, exchange count and creation time |
-| `sessions.save` | Saves the live table as a new session file in the desktop; returns its `key` |
+| `sessions.save` | Saves the live table as a new session file in the desktop; returns its `key` and a `warning` if bodies were omitted |
 | `sessions.open` | Required `key` from `sessions.list`; shows that session in the desktop |
 | `sessions.close` | Required `key` from `sessions.list`; closes its tab and releases payloads, keeps the file |
 
@@ -545,7 +553,9 @@ are retained **in memory only**, not in desktop **Runs**. Polling/canceling requ
 does not implicitly cancel the job; use `runs.cancel` or Quit. A deliberate
 `setNextRequest(null)` is success; unknown targets/budget exhaustion are incomplete.
 
-`flows.replay` sends one live HTTP flow again through the capture proxy. It runs
+`flows.list`, `flows.get` and `flows.replay` include captures restored to Live
+on restart. Opening a saved session in a separate tab does not add its rows.
+`flows.replay` sends one HTTP flow again through the capture proxy. It runs
 as a job, so `runs.get` reports `kind:"replay"`, `sourceId`, `flowId` (the new
 captured flow when it is already in the table, else 0), `status`, `durationMs`
 and `error`; headers and bodies are never returned, and are read with

@@ -313,6 +313,9 @@ type Client struct {
 // Symlinks, non-loopback addresses, and unsupported versions are rejected.
 func Load(discoveryPath string) (*Client, error) {
 	info, err := os.Lstat(discoveryPath)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, errors.New("control: discovery file not found. Open " + brand.DisplayName + " and enable Settings → AI agents → Allow AI agents and scripts to control " + brand.DisplayName + ", or check --file")
+	}
 	if err != nil || !info.Mode().IsRegular() {
 		return nil, errors.New("control: discovery must be a private regular file")
 	}

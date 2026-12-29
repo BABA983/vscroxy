@@ -56,6 +56,17 @@ func TestSensitiveCaptureExportsReplacePrivately(t *testing.T) {
 	}
 }
 
+func TestHARBodyNoticesStayOutOfPayloads(t *testing.T) {
+	body := strings.Repeat("x", maxBodyView+1)
+	e := harFromFlows([]flow{{reqBody: "partial", reqError: "upload stopped", resBody: body, resSize: len(body)}}).Log.Entries[0]
+	if p := e.Request.PostData; p == nil || p.Text != "partial" || !strings.Contains(p.Comment, "upload stopped") {
+		t.Fatal("request notice was lost or included in the upload")
+	}
+	if c := e.Response.Content; c.Text != body[:maxBodyView] || c.Size != len(body) || c.Comment == "" {
+		t.Fatal("response must contain only retained bytes and a separate truncation notice")
+	}
+}
+
 func TestHARExport(t *testing.T) {
 	f := flow{
 		id: 1, method: "GET", scheme: "https", host: "api.example.com",
@@ -190,6 +201,7 @@ func TestSessionRoundTrip(t *testing.T) {
 	flows := []flow{{
 		id: 7, method: "WS", scheme: "ws", host: "example.com", path: "/",
 		url: "ws://example.com/", status: 101, kind: "ws",
+		process: "Browser", processPath: "/private/user/Browser",
 		reqHeaders: "CONNECT / HTTP/1.1", resHeaders: "HTTP/1.1 101",
 		color: "Red", note: "the frame that breaks it",
 		actions: []string{"No Caching", "Map Remote · /api → https://staging.test/api"},
@@ -216,6 +228,9 @@ func TestSessionRoundTrip(t *testing.T) {
 	}
 	if len(got) != 1 || got[0].id != 7 || got[0].kind != "ws" || got[0].status != 101 {
 		t.Fatalf("flows = %+v", got)
+	}
+	if data, err := os.ReadFile(path); err != nil || bytes.Contains(data, []byte(flows[0].processPath)) || got[0].process != "Browser" {
+		t.Fatal("session should keep only the client name")
 	}
 	if got[0].color != "Red" || got[0].note != "the frame that breaks it" {
 		t.Fatalf("mark = %q / %q, want it kept", got[0].color, got[0].note)
@@ -333,6 +348,38 @@ func TestSavedSessionReadsTheStoreFixture(t *testing.T) {
 	}
 	if got := file.Flows[0].URL; got != "https://example.test/hello" {
 		t.Fatalf("fixture flow URL = %q", got)
+	}
+}
+
+func TestFullCaptureOmitsOversizeSpillButKeepsExchange(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "body")
+	if err := os.WriteFile(path, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Truncate(path, 60<<20); err != nil {
+		t.Fatal(err)
+	}
+	a := workspaceApp()
+	a.flows[0].resBody, a.flows[0].resFile = "head", path
+	a.flows[1].reqBody = "keep"
+	if err := a.saveSessionNow(); err != nil {
+		t.Fatal(err)
+	}
+	s := a.sessions.current().data
+	if len(s.Flows) != 2 || s.Notes == "" || s.Flows[0].ResBody != "" || s.Flows[0].ResError == "" || s.Flows[0].ResSize != 60<<20 || s.Flows[1].ReqBody != "keep" || a.flows[0].resFile != path {
+		t.Fatal("save should omit only the largest body and explain the omission without changing Live")
+	}
+}
+
+func TestOpenSessionRejectsOtherDocuments(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "document.json")
+	for _, data := range []string{`{}`, `{"flows":[{}]}`, `{"version":1,"results":[]}`, `{"version":1,"format":"other","flows":[{"id":1,"method":"GET"}]}`} {
+		if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := readSessionFile(path); err == nil {
+			t.Errorf("accepted %s as a session", data)
+		}
 	}
 }
 

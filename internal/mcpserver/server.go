@@ -273,7 +273,7 @@ type ruleInput struct {
 	Name       string   `json:"name,omitzero" jsonschema:"Display name"`
 	Type       string   `json:"type" jsonschema:"rewrite, map_local, map_remote, block, script, code_mock, break, break_response, break_message or network"`
 	Match      string   `json:"match,omitzero" jsonschema:"Omit for rewrite. Otherwise required URL part, wildcard or regex to match, per matchMode"`
-	MatchMode  string   `json:"matchMode,omitzero" jsonschema:"Empty for a URL part, wildcard or regex"`
+	MatchMode  string   `json:"matchMode,omitzero" jsonschema:"wildcard or regex. Omit for a URL substring; a match containing * defaults to wildcard (e.g. mapped.test/*)."`
 	Method     string   `json:"method,omitzero" jsonschema:"HTTP method; empty matches all"`
 	Target     string   `json:"target,omitzero" jsonschema:"For rewrite supply YAML: when: request.host = example.com\nthen:\n  - set: {request.header.X-Debug: debug}\n  - if: response.status >= 500\n    delay: 2s\nUse replace for existing headers or response.json fields. Otherwise file, base URL or script name."`
 	Status     int      `json:"status,omitzero" jsonschema:"Map Local response status"`

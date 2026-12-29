@@ -144,7 +144,16 @@ func (a *app) deleteModal() {
 				deleteAll := a.deleteAssets
 				if del.session != "" {
 					deleteAll = func(del deletion) (*undo.Handle, error) {
-						return nil, a.sessions.remove(del.session)
+						if err := a.sessions.remove(del.session); err != nil {
+							return nil, err
+						}
+						id := tabID{kind: pageSession, key: "session:" + del.session}
+						g := a.tabsGroup()
+						g.closed = slices.DeleteFunc(g.closed, func(c closedTab) bool { return c.tab.id() == id })
+						if g.drop(id) {
+							a.applyActiveTab()
+						}
+						return nil, nil
 					}
 				}
 				if handle, err := deleteAll(*del); err != nil {

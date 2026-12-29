@@ -204,7 +204,7 @@ func restartSnapshot(flows []flow, frames map[int][]frame, limit int) (sessionFi
 			if f.spilled()+messagesSpilled(frames[f.id]) > int64(remaining) {
 				continue
 			}
-			one, err := sessionForSave(context.Background(), flows[i:i+1], map[int][]frame{f.id: frames[f.id]})
+			one, err := sessionForSave(context.Background(), flows[i:i+1], map[int][]frame{f.id: frames[f.id]}, false)
 			if err != nil {
 				continue
 			}
@@ -330,6 +330,9 @@ func (a *app) checkpointLastSession() {
 
 func (a *app) applyLastSession(state lastSessionState, file sessionFile) {
 	flows, frames := file.tables()
+	for i := range flows {
+		flows[i].restored = true
+	}
 	a.replaceSession(flows, frames)
 	a.restoreSessionTabs(state)
 	a.restoreLastSessionViews(state)

@@ -504,7 +504,7 @@ func (a *app) compareModal() {
 						layout, percent = s.diff.Layout, s.diff.SplitPercent
 					}
 					s.diff = &editor.DiffState{Old: editor.NewBuffer(oldText), New: editor.NewBuffer(newText),
-						Layout: layout, SplitPercent: percent}
+						Layout: layout, SplitPercent: percent, Wrap: true}
 					s.diffKey = key
 					s.diff.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 					s.diff.Theme = uikit.EditorThemeFor(false)

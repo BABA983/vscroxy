@@ -94,7 +94,10 @@ func mockCommand(ctx context.Context, args []string, stdout, stderr io.Writer) i
 	opts := mockserver.Options{RatePerSecond: *rateLimit, ErrorRate: *errorRate, ErrorStatus: *errorStatus, ErrorBody: *errorBody}
 	runtime, err := startMockRuntime(source, baseline, set, opts, listen, *grpcAddr, stdout, stderr, true)
 	if err != nil {
+		var op *net.OpError
 		switch {
+		case errors.As(err, &op) && op.Op == "listen":
+			fmt.Fprintln(stderr, "Could not start the mock:", op)
 		case errors.Is(err, errNoMockExamples):
 			fmt.Fprintln(stderr, "No saved examples in the selected collection; save a response as an example first.")
 		default:

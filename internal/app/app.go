@@ -2359,12 +2359,16 @@ func (a *app) pruneChosen() {
 // every other one. The app moves the row itself when the first request
 // arrives, an import or a link lands on one, or a filter leaves a neighbour
 // in its place; choosing it is what a click on it does, so the row a person
-// is reading is the row they see marked. A choice the user widened stays as
-// it is: only a row missing from it is added back, replacing the others, as a
-// click on that row would.
+// is reading is the row they see marked. Ctrl-click can leave focus on a
+// removed row. Move the inspector to a remaining selection in that case.
 func (a *app) choosePicked() {
 	f, ok := a.current()
 	if !ok || a.chosen.Has(f.id) {
+		return
+	}
+	if a.chosen.Len() > 1 {
+		a.pickedID = 0
+		a.restoreSelection()
 		return
 	}
 	a.chosen.Replace(f.id)
@@ -4249,13 +4253,13 @@ func captureCard(f flow) uikit.HoverCard {
 	if f.bytes > 0 {
 		meta = append(meta, humanBytes(f.bytes))
 	}
-	rows := []uikit.HoverCardRow{{Key: "URL", Value: f.url}}
-	if f.host != "" {
-		rows = append(rows, uikit.HoverCardRow{Key: "Host", Value: f.host})
+	if f.url != "" {
+		title = f.method + " " + f.url
 	}
 	if f.process != "" {
-		rows = append(rows, uikit.HoverCardRow{Key: locales.Client(), Value: f.process})
+		meta = append(meta, f.process)
 	}
+	var rows []uikit.HoverCardRow
 	if f.conn.error != "" {
 		message := f.conn.error
 		if f.conn.errorStage != "" {
@@ -4695,6 +4699,11 @@ func (a *app) trafficTableAt(width int, view *captureView) {
 		table.Columns(layout)
 		table.Sort(a.sortSignal(sortPtr))
 		table.OnChange(func() {
+			// When Ctrl-click leaves just one row, MyGo still leads with
+			// the row it removed. Follow the survivor before syncing focus.
+			if chosen.PeekLen() == 1 && !chosen.PeekHas(picked.Peek()) {
+				picked.Set(chosen.PeekKeys()[0])
+			}
 			// A range change fires before the picked watcher runs. Let that
 			// watcher tick: choosePicked would otherwise put the old end
 			// back into a shrinking range and discard the rest.

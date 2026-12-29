@@ -94,6 +94,7 @@ type harContent struct {
 type harPostData struct {
 	MimeType string `json:"mimeType"`
 	Text     string `json:"text"`
+	Comment  string `json:"comment,omitempty"`
 	// Encoding is "base64" when Text is not plain text, as some tools write
 	// binary request bodies.
 	Encoding string `json:"encoding,omitempty"`
@@ -148,8 +149,8 @@ func walkHAREntries(ctx context.Context, flows []flow, visit func(int, harEntry)
 		started = started.Add(-time.Duration(f.millis) * time.Millisecond)
 		reqHeaders := headerPairs(f.reqHeaders, f.reqHeader)
 		respHeaders := headerPairs(f.resHeaders, f.respHeader)
-		reqText := f.body(false)
-		respText := f.body(true)
+		reqText, reqNotice := f.bodyPreview(false)
+		respText, respNotice := f.bodyPreview(true)
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -188,10 +189,17 @@ func walkHAREntries(ctx context.Context, flows []flow, visit func(int, harEntry)
 		if f.wait > 0 || f.download > 0 {
 			entry.Timings.Wait, entry.Timings.Receive = float64(f.wait), float64(f.download)
 		}
-		if reqText != "" {
+		content := &entry.Response.Content
+		content.Comment = strings.TrimSpace(content.Comment + " " + strings.TrimSpace(respNotice))
+		if reqText != "" || reqNotice != "" {
 			entry.Request.PostData = &harPostData{
 				MimeType: headerValue(reqHeaders, "Content-Type"),
 				Text:     reqText,
+				Comment:  strings.TrimSpace(reqNotice),
+			}
+			if !utf8.ValidString(reqText) {
+				entry.Request.PostData.Text = base64.StdEncoding.EncodeToString([]byte(reqText))
+				entry.Request.PostData.Encoding = "base64"
 			}
 		}
 		if err := visit(i, entry); err != nil {
@@ -405,6 +413,7 @@ type sessionFile struct {
 
 type sessionFlow struct {
 	ID              int               `json:"id"`
+	Process         string            `json:"process,omitempty"`
 	Pinned          bool              `json:"pinned,omitzero"`
 	DebugKey        string            `json:"debugKey,omitempty"`
 	DebugRun        string            `json:"debugRun,omitempty"`
@@ -500,6 +509,7 @@ func sessionFromContext(ctx context.Context, flows []flow, frames map[int][]fram
 		}
 		saved := sessionFlow{
 			ID: f.id, Method: f.method, Scheme: f.scheme, Host: f.host, Path: f.path, URL: f.url,
+			Process:  f.process,
 			Pinned:   f.pinned,
 			DebugKey: f.debugKey, DebugRun: f.debugRun,
 			ReplayOf: f.replayOf,
@@ -567,32 +577,8 @@ func sessionFromContext(ctx context.Context, flows []flow, frames map[int][]fram
 
 const maxSessionBytes = 48 << 20
 
-// Reject captures whose payloads alone cannot fit before copying potentially
-// gigabytes of spill files into memory. The writer checks the encoded size too.
-func sessionForSave(ctx context.Context, flows []flow, frames map[int][]frame) (sessionFile, error) {
-	var size int64
-	for i := range flows {
-		f := &flows[i]
-		size += textBytes(f.reqHeaders, f.resHeaders)
-		for _, part := range []struct{ text, path string }{{f.reqBody, f.reqFile}, {f.resBody, f.resFile}} {
-			if part.path == "" {
-				size += int64(len(part.text))
-			} else if info, err := os.Stat(part.path); err == nil {
-				size += info.Size()
-			}
-		}
-		for _, m := range frames[f.id] {
-			size += int64(max(len(m.data), m.kept))
-		}
-		if size > maxSessionBytes {
-			return sessionFile{}, errors.New(locales.ProblemSessionFile())
-		}
-	}
-	return sessionFromContext(ctx, flows, frames)
-}
-
 func writeSession(path string, flows []flow, frames map[int][]frame) error {
-	file, err := sessionForSave(context.Background(), flows, frames)
+	file, err := sessionForSave(context.Background(), flows, frames, false)
 	if err != nil {
 		return err
 	}
@@ -609,7 +595,7 @@ func writeSessionFile(path string, file sessionFile) error {
 		return err
 	}
 	if len(data)+1 > maxSessionBytes {
-		return errors.New(locales.ProblemSessionFile())
+		return errors.New(locales.SessionSaveTooLarge())
 	}
 	// No backup copy: a session can be tens of MiB and its annotations change
 	// often. The versioned write still refuses to overwrite a newer file.
@@ -632,8 +618,23 @@ func readSessionFile(path string) (sessionFile, error) {
 	if err != nil {
 		return s, fmt.Errorf("%s: %w", filepath.Base(path), err)
 	}
-	if err := json.Unmarshal(data, &s); err != nil {
+	type Session sessionFile
+	var doc struct {
+		*Session
+		Format  string     `json:"format"`
+		Results []struct{} `json:"results"`
+	}
+	doc.Session = (*Session)(&s)
+	if err := json.Unmarshal(data, &doc); err != nil {
 		return s, fmt.Errorf("%s: %w", filepath.Base(path), err)
+	}
+	switch {
+	case doc.Format == brand.ReproFormat:
+		return s, errors.New(locales.NotSessionRepro())
+	case doc.Results != nil:
+		return s, errors.New(locales.NotSessionReport())
+	case doc.Format != "" || s.Flows == nil:
+		return s, errors.New(locales.NotSession())
 	}
 	// Older builds restarted the counter at one after a restore. Keep the
 	// first occurrence for references (including frames), and give later
@@ -645,6 +646,9 @@ func readSessionFile(path string) (sessionFile, error) {
 	ids := make(map[int]bool, len(s.Flows))
 	for i := range s.Flows {
 		f := &s.Flows[i]
+		if f.ID <= 0 && f.Method == "" && f.URL == "" && f.Host == "" {
+			return s, errors.New(locales.NotSession())
+		}
 		if ids[f.ID] {
 			if high == math.MaxInt {
 				return s, errors.New(locales.ProblemSessionDuplicate())
@@ -843,6 +847,96 @@ func (a *app) addHARFlows(flows []flow) {
 	a.applyFilter()
 }
 
+// Only Save full capture may trim its private snapshot. Budget spill files
+// before reading them, then account for JSON escaping, base64 and metadata.
+func sessionForSave(ctx context.Context, flows []flow, frames map[int][]frame, fullCapture bool) (sessionFile, error) {
+	type body struct {
+		row      int
+		response bool
+		bytes    int64
+	}
+	var bodies []body
+	var total int64
+	for i := range flows {
+		if err := ctx.Err(); err != nil {
+			return sessionFile{}, err
+		}
+		f := &flows[i]
+		total += textBytes(f.reqHeaders, f.resHeaders)
+		for _, m := range frames[f.id] {
+			total += int64(max(len(m.data), m.kept))
+		}
+		for side, part := range []struct{ text, path string }{{f.reqBody, f.reqFile}, {f.resBody, f.resFile}} {
+			n := int64(len(part.text))
+			if part.path != "" {
+				if info, err := os.Stat(part.path); err == nil {
+					n = info.Size()
+				}
+			}
+			total += n
+			if fullCapture && n > 0 {
+				bodies = append(bodies, body{i, side == 1, n})
+			}
+		}
+		if !fullCapture && total > maxSessionBytes {
+			return sessionFile{}, errors.New(locales.SessionSaveTooLarge())
+		}
+	}
+	if !fullCapture {
+		return sessionFromContext(ctx, flows, frames)
+	}
+	slices.SortStableFunc(bodies, func(a, b body) int { return cmp.Compare(b.bytes, a.bytes) })
+	omitted := 0
+	var encoded []sessionFlow
+	for {
+		for total > maxSessionBytes {
+			if omitted == len(bodies) {
+				return sessionFile{}, errors.New(locales.SessionSaveTooLarge())
+			}
+			b := bodies[omitted]
+			f := &flows[b.row]
+			text, path, size, problem := &f.reqBody, &f.reqFile, &f.reqSize, &f.reqError
+			if b.response {
+				text, path, size, problem = &f.resBody, &f.resFile, &f.resSize, &f.resError
+			}
+			*text, *path = "", ""
+			*size = max(*size, int(b.bytes))
+			*problem = strings.TrimSpace(*problem + " " + locales.SessionBodyOmitted())
+			if encoded == nil {
+				total -= b.bytes
+			} else {
+				// A single escaped body can free more than its raw size.
+				row := &encoded[b.row]
+				value, binary := row.ReqBody, row.ReqBytes
+				if b.response {
+					value, binary = row.ResBody, row.ResBytes
+				}
+				quoted, err := json.Marshal(value)
+				if err != nil {
+					return sessionFile{}, err
+				}
+				total -= int64(len(quoted) - 2 + base64.StdEncoding.EncodedLen(len(binary)))
+			}
+			omitted++
+		}
+		file, err := sessionFromContext(ctx, flows, frames)
+		if err != nil {
+			return sessionFile{}, err
+		}
+		file.Created = time.Now()
+		file.Title = file.Created.Format("01-02 15:04:05") + " · " + locales.SavedCapture()
+		if omitted > 0 {
+			file.Notes = locales.SessionOmitted(omitted)
+		}
+		data, err := json.Marshal(file)
+		if err != nil || len(data)+1 <= maxSessionBytes {
+			return file, err
+		}
+		total = int64(len(data) + 1)
+		encoded = file.Flows
+	}
+}
+
 func (a *app) saveSession() *progressRun {
 	flows, frames := a.snapshot()
 	var file sessionFile
@@ -851,12 +945,12 @@ func (a *app) saveSession() *progressRun {
 		location:    progressNotification,
 		cancellable: true,
 		finish: func() (string, error) {
-			a.keepCapture(file)
-			return locales.SavedSession(), nil
+			a.keepSession(file)
+			return cmp.Or(file.Notes, locales.SavedSession()), nil
 		},
 	}, func(ctx context.Context, report func(progressReport)) (string, error) {
 		report(progressReport{message: locales.SaveSession2(), percentage: 10})
-		built, err := sessionForSave(ctx, flows, frames)
+		built, err := sessionForSave(ctx, flows, frames, true)
 		if err != nil {
 			return "", err
 		}
@@ -873,18 +967,12 @@ func (a *app) saveSession() *progressRun {
 // whose command returns a key in the same call.
 func (a *app) saveSessionNow() error {
 	flows, frames := a.snapshot()
-	file, err := sessionForSave(context.Background(), flows, frames)
+	file, err := sessionForSave(context.Background(), flows, frames, true)
 	if err != nil {
 		return err
 	}
-	a.keepCapture(file)
-	return nil
-}
-
-func (a *app) keepCapture(file sessionFile) {
-	file.Created = time.Now()
-	file.Title = file.Created.Format("01-02 15:04:05") + " · " + locales.SavedCapture()
 	a.keepSession(file)
+	return nil
 }
 
 func (a *app) openSession() {

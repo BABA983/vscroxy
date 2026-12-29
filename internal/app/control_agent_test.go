@@ -70,6 +70,21 @@ func startReplay(t *testing.T, client *control.Client, params map[string]any) st
 	return started.ID
 }
 
+func TestRestoredTrafficCanBeListedReadAndReplayed(t *testing.T) {
+	a, upstream := replayCaptureApp(t, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusCreated) })
+	a.applyLastSession(lastSessionState{}, sessionFrom([]flow{{id: 91, method: "GET", url: upstream.URL + "/x", scheme: "http", host: "test", path: "/x"}}, nil))
+	client := desktopClient(t, a)
+	for action, params := range map[string]map[string]int{"flows.list": {}, "flows.get": {"id": 91}} {
+		if v := desktopCall(t, client, action, params); !strings.Contains(string(v), `"id":91`) {
+			t.Fatalf("%s missing restored id: %s", action, v)
+		}
+	}
+	id := startReplay(t, client, map[string]any{"id": 91, "confirm": true})
+	if got := waitReplayJob(t, a, client, id); got.Status != http.StatusCreated {
+		t.Fatalf("restored replay: %+v", got)
+	}
+}
+
 func TestFlowsReplayHonorsOverridesAndReportsRuns(t *testing.T) {
 	type seen struct {
 		method string
