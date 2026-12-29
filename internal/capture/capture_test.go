@@ -80,6 +80,75 @@ func clientFor(t *testing.T, s *Server, roots *x509.CertPool) *http.Client {
 	return &http.Client{Transport: tr, Timeout: 5 * time.Second}
 }
 
+func TestLiveHopHeaders(t *testing.T) {
+	for _, protocol := range []string{"http", "https", "h2"} {
+		t.Run(protocol, func(t *testing.T) {
+			h2 := protocol == "h2"
+			origin := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if (r.ProtoMajor == 2) != h2 || r.Header.Get("Authorization") != "origin" {
+					t.Errorf("unexpected protocol %s or missing origin authorization", r.Proto)
+				}
+				for _, name := range []string{"Proxy-Authorization", "Proxy-Connection", "Keep-Alive", "X-Local", "X-Other"} {
+					if r.Header.Get(name) != "" {
+						t.Errorf("origin received %s", name)
+					}
+				}
+				if !slices.Equal(r.Header.Values("Te"), []string{"trailers"}) {
+					t.Error("origin should receive only TE: trailers")
+				}
+				if !h2 {
+					if r.Header.Get("Connection") != "Upgrade" || r.Header.Get("Upgrade") != "example/1" {
+						t.Error("expected a clean upgrade request")
+					}
+					w.Header().Set("Connection", "X-Local")
+					w.Header().Set("X-Local", "private")
+				}
+				w.Header().Set("Proxy-Authenticate", "local")
+				w.Header().Set("X-End", "ok")
+			}))
+			origin.EnableHTTP2 = h2
+			if protocol == "http" {
+				origin.Start()
+			} else {
+				origin.StartTLS()
+			}
+			defer origin.Close()
+			s, ca := startServer(t)
+			s.SetSSL(SSLConfig{All: true, AllowUntrusted: []string{"127.0.0.1"}})
+			client := clientFor(t, s, sslTestRoots(t, ca))
+			client.Transport.(*http.Transport).ForceAttemptHTTP2 = h2
+			req, err := http.NewRequestWithContext(t.Context(), "GET", origin.URL, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			req.Header.Set("Proxy-Authorization", "local")
+			req.Header.Set("Authorization", "origin")
+			req.Header.Set("Te", "trailers")
+			if !h2 {
+				req.Header.Add("Connection", "x-local, Upgrade")
+				req.Header.Add("Connection", "X-OTHER, TE")
+				req.Header.Set("Upgrade", "example/1")
+				req.Header.Add("Te", "gzip")
+				for _, name := range []string{"Proxy-Connection", "Keep-Alive", "X-Local", "X-Other"} {
+					req.Header.Set(name, "private")
+				}
+			}
+			resp, err := client.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp.Body.Close()
+			if resp.Header.Get("Proxy-Authenticate") != "" || resp.Header.Get("X-Local") != "" || resp.Header.Get("X-End") != "ok" {
+				t.Error("expected only end-to-end response headers")
+			}
+			flow := waitFlow(t, s)
+			if flow.RequestHeader.Get("Proxy-Authorization") != "" || (!h2 && flow.RequestHeader.Get("X-Local") == "") {
+				t.Error("capture should omit proxy credentials but keep other incoming fields")
+			}
+		})
+	}
+}
+
 // trustUpstream trusts an httptest server's self-signed certificate through
 // the same settings a user configures, so a replay's client leg verifies it.
 func trustUpstream(t *testing.T, s *Server, upstream *httptest.Server) {

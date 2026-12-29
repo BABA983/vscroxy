@@ -537,7 +537,7 @@ func TestPlainDecryptedConnectShowsUpstreamCertificateError(t *testing.T) {
 	if resp.StatusCode != http.StatusBadGateway {
 		t.Fatalf("untrusted upstream = %d %q, want 502", resp.StatusCode, body)
 	}
-	for _, want := range []string{"127.0.0.1", "certificate", "Settings → HTTPS → Allow untrusted upstream certificates"} {
+	for _, want := range []string{"127.0.0.1", "certificate", "Settings → HTTPS decryption → Allow untrusted upstream certificates"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("502 body = %q, want %q", body, want)
 		}

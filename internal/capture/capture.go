@@ -94,20 +94,6 @@ const (
 	flowIDsLimit = 4096
 )
 
-// hopHeaders are per-connection headers: they belong to the connection a
-// message came on, so a replay must not send them again.
-var hopHeaders = []string{
-	"Connection",
-	"Proxy-Connection",
-	"Keep-Alive",
-	"Proxy-Authenticate",
-	"Proxy-Authorization",
-	"Te",
-	"Trailer",
-	"Transfer-Encoding",
-	"Upgrade",
-}
-
 // BodySource is a request body that streams from disk. A Flow carries one
 // for an authored upload; only the transport reads its bytes. Open can be
 // called again for a redirect or retry, Len is the exact Content-Length, and
@@ -1875,9 +1861,7 @@ func NewReplayRequest(ctx context.Context, f Flow) (*http.Request, string, error
 			req.Header.Add(key, value)
 		}
 	}
-	for _, header := range hopHeaders {
-		req.Header.Del(header)
-	}
+	StripHopHeaders(req.Header)
 	// A captured Host header is sent as the request's Host, which Go's
 	// transport takes from Request.Host rather than Header. Ordinary proxy
 	// captures have none: their URL names the host.

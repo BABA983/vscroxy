@@ -311,13 +311,7 @@ func (a *attacker) handleWebSocketUpgrade(res http.ResponseWriter, req *http.Req
 	for _, addon := range a.proxy.Addons {
 		addon.Requestheaders(f)
 		if f.Response != nil {
-			if f.Response.Header != nil {
-				for key, vals := range f.Response.Header {
-					for _, v := range vals {
-						res.Header().Add(key, v)
-					}
-				}
-			}
+			copyEndToEndHeaders(res.Header(), f.Response.Header, false)
 			res.WriteHeader(f.Response.StatusCode)
 			if len(f.Response.Body) > 0 {
 				_, _ = res.Write(f.Response.Body)
@@ -514,7 +508,7 @@ func writeGatewayError(res http.ResponseWriter, f *Flow, err error) {
 // terms a person can act on. The request is answered after the client
 // handshake, so the reason reaches a browser instead of a transport error.
 func upstreamTLSFailureError(addr string, err error) error {
-	return fmt.Errorf("TLS upstream failed for %s: %w\nIf this is a local server with a self-signed certificate, allow this host in Settings → HTTPS → Allow untrusted upstream certificates", addr, err)
+	return fmt.Errorf("TLS upstream failed for %s: %w\nIf this is a local server with a self-signed certificate, allow this host in Settings → HTTPS decryption → Allow untrusted upstream certificates", addr, err)
 }
 
 // errPinnedUpstreamClosed is the failure of a request whose target socket died
@@ -922,13 +916,7 @@ func (a *attacker) attack(res http.ResponseWriter, req *http.Request) {
 		if closer, ok := response.BodyReader.(io.Closer); ok {
 			defer func() { _ = closer.Close() }()
 		}
-		if response.Header != nil {
-			for key, value := range response.Header {
-				for _, v := range value {
-					res.Header().Add(key, v)
-				}
-			}
-		}
+		copyEndToEndHeaders(res.Header(), response.Header, response.StatusCode == http.StatusSwitchingProtocols)
 		if trailers := response.Trailers(); len(trailers) > 0 {
 			// Trailers follow the body, so a response that carries them
 			// cannot also declare its length. An HTTP/1.1 client reads them
@@ -1136,14 +1124,17 @@ func (a *attacker) attack(res http.ResponseWriter, req *http.Request) {
 		}
 	}
 
-	for key, value := range f.Request.Header {
-		if strings.EqualFold(key, "Host") {
-			proxyReq.Host = f.Request.Header.Get(key)
-			continue
-		}
-		for _, v := range value {
-			proxyReq.Header.Add(key, v)
-		}
+	// The transport adds its own proxy credentials after this point.
+	copyEndToEndHeaders(proxyReq.Header, f.Request.Header, true)
+	// The pinned upstream socket cannot be reused after the client leaves.
+	// Let net/http signal that lifetime without copying Connection tokens.
+	proxyReq.Close = req.Close && proxyReq.Header.Get("Upgrade") == ""
+	if headerHasToken(f.Request.Header, "Te", "trailers") {
+		proxyReq.Header.Set("Te", "trailers")
+	}
+	if host := proxyReq.Header.Get("Host"); host != "" {
+		proxyReq.Host = host
+		proxyReq.Header.Del("Host")
 	}
 	// A request that ended with trailers keeps them: the body is complete
 	// here, buffered or streamed, so the transport sends them after it. An

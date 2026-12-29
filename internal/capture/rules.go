@@ -19,6 +19,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/rules"
 	"github.com/baba983/vscroxy/internal/store"
+	"github.com/lqqyt2423/go-mitmproxy/proxy"
 	"golang.org/x/net/http/httpguts"
 )
 
@@ -575,14 +576,7 @@ func readMockBody(path string) ([]byte, error) {
 // StripHopHeaders removes the headers that belong to the connection a message
 // came on, including any the Connection header names.
 func StripHopHeaders(h http.Header) {
-	for _, connection := range h.Values("Connection") {
-		for name := range strings.SplitSeq(connection, ",") {
-			h.Del(strings.TrimSpace(name))
-		}
-	}
-	for _, name := range hopHeaders {
-		h.Del(name)
-	}
+	proxy.StripHopHeaders(h)
 }
 
 // NewMockRule keeps a complete captured response in an app-owned directory,

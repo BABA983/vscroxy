@@ -6,7 +6,7 @@ metadata. Upstream tests, examples, commands and unrelated addons are not copied
 This is the existing capture engine, not another proxy implementation.
 
 The source patches are in `proxy/websocket.go`, `proxy/addon.go`, `proxy/sse.go`, `proxy/flow.go`,
-`proxy/attacker.go`, `proxy/proxy.go`, `proxy/entry.go`, `proxy/connection.go` and
+`proxy/attacker.go`, `proxy/helper.go`, `proxy/proxy.go`, `proxy/entry.go`, `proxy/connection.go` and
 `internal/helper/proxy.go` and `internal/helper/tls.go`; `proxy/socks.go` and
 `proxy/upstream_auth.go` are new. Everything else is upstream.
 
@@ -312,7 +312,23 @@ net/http owns the client leg's framing (HTTP/1.0 and no-body statuses included).
 For an authored send, `capture` also carries the upstream framing from the
 proxy's response hook to the replay result, since the proxy may re-frame a
 buffered body. Replay requests still remove `Transfer-Encoding` through
-`capture.hopHeaders`.
+`proxy.StripHopHeaders`.
+
+## Hop-by-hop headers
+
+`attack` and the WebSocket paths copied the client's connection headers to the
+origin, including `Proxy-Authorization`, and the origin's back to the client.
+`StripHopHeaders` in `proxy/helper.go` removes them and any header `Connection`
+names; `copyEndToEndHeaders` applies it to a copy in both directions, after the
+addons ran, so a captured flow still shows what arrived. An HTTP upgrade keeps
+a regenerated `Connection: Upgrade` with its `Upgrade` value, and a request
+that accepts trailers keeps `TE: trailers`, which gRPC needs.
+
+`newRequest` deletes `Proxy-Authorization` once the entry has checked it, so
+the client's proxy credential reaches no addon or saved flow. The transport
+adds an upstream proxy's own credentials later. `TestLiveHopHeaders` in
+`internal/capture` covers HTTP, decrypted HTTPS and HTTP/2, and
+`TestPlainWebSocketAbsoluteForm` covers the WebSocket handshake.
 
 ## `proxy/proxy.go` and `proxy/entry.go`, listener ownership
 
@@ -670,7 +686,7 @@ handshake fails verification, `httpsTlsDial` keeps the client connection open,
 returns a leaf for the client hello's SNI or the CONNECT host, and forces
 HTTP/1.1 for that failed connection because no upstream ALPN was established.
 `ServeHTTP` then answers the request with a 502 whose body names the host, the
-TLS error and the `Settings → HTTPS → Allow untrusted upstream certificates`
+TLS error and the `Settings → HTTPS decryption → Allow untrusted upstream certificates`
 exception. The flow records the same error on its connection detail and log. A
 client that pins the upstream certificate, or rejects our leaf, still fails the
 client handshake; that is expected. `TestPlainDecryptedConnectShowsUpstreamCertificateError`

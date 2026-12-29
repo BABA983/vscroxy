@@ -10,6 +10,38 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
+// StripHopHeaders removes fields specific to the incoming connection. Callers
+// regenerate any needed on the next hop, including framing and authentication.
+func StripHopHeaders(h http.Header) {
+	for _, connection := range h.Values("Connection") {
+		for name := range strings.SplitSeq(connection, ",") {
+			h.Del(strings.TrimSpace(name))
+		}
+	}
+	for _, name := range []string{
+		"Connection", "Proxy-Connection", "Keep-Alive", "Proxy-Authenticate",
+		"Proxy-Authorization", "Te", "Trailer", "Transfer-Encoding", "Upgrade",
+	} {
+		h.Del(name)
+	}
+}
+
+// Copy after addon edits without changing the headers seen by capture.
+func copyEndToEndHeaders(dst, src http.Header, allowUpgrade bool) {
+	for key, values := range src {
+		for _, v := range values {
+			dst.Add(key, v)
+		}
+	}
+	upgrade := dst.Values("Upgrade")
+	switching := allowUpgrade && dst.Get("Upgrade") != "" && headerHasToken(dst, "Connection", "upgrade")
+	StripHopHeaders(dst)
+	if switching {
+		dst.Set("Connection", "Upgrade")
+		dst["Upgrade"] = upgrade
+	}
+}
+
 var normalErrMsgs []string = []string{
 	"read: connection reset by peer",
 	"write: broken pipe",

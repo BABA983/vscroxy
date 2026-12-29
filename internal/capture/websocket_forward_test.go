@@ -32,6 +32,7 @@ func rawUpgrade(t *testing.T, proxyAddr, target, host, connection string) (net.C
 	key := base64.StdEncoding.EncodeToString([]byte("0123456789abcdef"))
 	_, err = fmt.Fprintf(conn, "GET %s HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\nConnection: %s\r\n"+
 		"Authorization: Bearer test-token\r\nCookie: session=one\r\nX-Test: one\r\n"+
+		"Proxy-Authorization: local\r\nConnection: X-Local\r\nX-Local: private\r\n"+
 		"Sec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\n\r\n", target, host, connection, key)
 	if err != nil {
 		t.Fatalf("write handshake: %v", err)
@@ -183,6 +184,9 @@ func TestPlainWebSocketAbsoluteForm(t *testing.T) {
 			}
 			if got.target != path {
 				t.Errorf("upstream saw %q, want %q", got.target, path)
+			}
+			if got.header.Get("Proxy-Authorization") != "" || got.header.Get("X-Local") != "" {
+				t.Fatal("upstream received a connection-local WebSocket header")
 			}
 			if got.header.Get("Upgrade") != "websocket" || got.header.Get("Connection") != "Upgrade" {
 				t.Errorf("upstream upgrade headers = %v, want a regenerated handshake", got.header)

@@ -28,6 +28,9 @@ type Request struct {
 }
 
 func newRequest(req *http.Request) *Request {
+	// Entry authentication has already run. Keep the client's proxy
+	// credentials out of addons, saved flows and upstream requests.
+	req.Header.Del("Proxy-Authorization")
 	return &Request{
 		Method:  req.Method,
 		URL:     req.URL,

@@ -19,15 +19,6 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
-var wsHandshakeHeaders = map[string]struct{}{
-	"Upgrade":                  {},
-	"Connection":               {},
-	"Sec-Websocket-Key":        {},
-	"Sec-Websocket-Version":    {},
-	"Sec-Websocket-Extensions": {},
-	"Sec-Websocket-Protocol":   {},
-}
-
 // isWebSocketUpgrade reports whether a request asks to switch to WebSocket.
 // Connection and Upgrade are token lists, not single values: a client may send
 // "Connection: keep-alive, Upgrade".
@@ -50,14 +41,11 @@ func headerHasToken(header http.Header, name, token string) bool {
 
 func cloneHeaderWithoutWSHandshake(h http.Header) http.Header {
 	out := make(http.Header, len(h))
-	for k, vals := range h {
-		if _, skip := wsHandshakeHeaders[http.CanonicalHeaderKey(k)]; skip {
-			continue
-		}
-		cloned := make([]string, len(vals))
-		copy(cloned, vals)
-		out[k] = cloned
-	}
+	copyEndToEndHeaders(out, h, false)
+	out.Del("Sec-Websocket-Key")
+	out.Del("Sec-Websocket-Version")
+	out.Del("Sec-Websocket-Extensions")
+	out.Del("Sec-Websocket-Protocol")
 	return out
 }
 
@@ -388,11 +376,9 @@ func webSocketDialRequest(req *http.Request, target *url.URL) *http.Request {
 // writeHandshakeResponse writes a response an addon gave a WebSocket handshake
 // in place of an upgrade, then leaves the client's connection for it to read.
 func writeHandshakeResponse(w io.Writer, resp *Response) error {
-	header := resp.Header.Clone()
-	if header == nil {
-		header = make(http.Header)
-	}
-	if header.Get("Content-Length") == "" && header.Get("Transfer-Encoding") == "" {
+	header := make(http.Header, len(resp.Header))
+	copyEndToEndHeaders(header, resp.Header, false)
+	if header.Get("Content-Length") == "" {
 		header.Set("Content-Length", strconv.Itoa(len(resp.Body)))
 	}
 	header.Set("Connection", "close")
