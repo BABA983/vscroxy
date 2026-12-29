@@ -80,6 +80,19 @@ func TestRelativeRootResolvesAgainstWorkingDirectoryWhenSet(t *testing.T) {
 	if want := filepath.Join(first, "local-root"); root != want {
 		t.Fatalf("flag root moved with cwd: %q, want %q", root, want)
 	}
+	if runtime.GOOS == "windows" {
+		t.Chdir(first)
+		drive := filepath.VolumeName(first)
+		for path, want := range map[string]string{
+			`\data`:        drive + `\data`,
+			drive + "data": filepath.Join(first, "data"),
+		} {
+			SetFlag(path)
+			if got, err := Root(); err != nil || got != want {
+				t.Errorf("root for %q = %q, %v; want %q", path, got, err, want)
+			}
+		}
+	}
 }
 
 func TestInstanceKeyFollowsSymlinksAndCaseOnCaseInsensitiveOS(t *testing.T) {

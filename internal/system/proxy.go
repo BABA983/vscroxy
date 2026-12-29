@@ -2,7 +2,6 @@ package system
 
 import (
 	"errors"
-	"fmt"
 	"net"
 	"strconv"
 	"strings"
@@ -177,23 +176,6 @@ func (c ProxyConfig) status(target string) ProxyStatus {
 	default:
 		return ProxyOff
 	}
-}
-
-// readEndpoint reads one protocol's fixed server from a settings source.
-func readEndpoint(get func(section, key string) (string, error), section string) (ProxyEndpoint, error) {
-	host, err := get(section, "host")
-	if err != nil {
-		return ProxyEndpoint{}, err
-	}
-	port, err := get(section, "port")
-	if err != nil {
-		return ProxyEndpoint{}, err
-	}
-	n, err := strconv.Atoi(port)
-	if err != nil {
-		return ProxyEndpoint{}, fmt.Errorf("%s port %q: %w", section, port, err)
-	}
-	return ProxyEndpoint{Enabled: host != "" && n != 0, Host: host, Port: n}, nil
 }
 
 // parseEndpointAddr reads host:port as the OS stores a fixed server.

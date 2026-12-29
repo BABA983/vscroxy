@@ -56,6 +56,9 @@ func reportTerminalConsole(report string) int {
 		lines = append(lines, handle.name+"="+state)
 	}
 	lines = append(lines, fmt.Sprintf("window=%t", consoleWindow() != 0))
+	for i, arg := range os.Args[1:] {
+		lines = append(lines, fmt.Sprintf("arg%d=%s", i, arg))
+	}
 	for _, name := range []string{"HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "NODE_EXTRA_CA_CERTS"} {
 		lines = append(lines, name+"="+os.Getenv(name))
 	}
@@ -68,6 +71,26 @@ func reportTerminalConsole(report string) int {
 		return 1
 	}
 	return 0
+}
+
+func TestNewConsolePreservesDockerArguments(t *testing.T) {
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	report := filepath.Join(dir, "report.txt")
+	args := []string{"/k", `echo "a & b"`, `%PATH%`, `C:\a b\`, ""}
+	command := Argv{Name: exe, Args: args, NewConsole: true, Env: append(os.Environ(), terminalHelperEnv+"="+report)}
+	if err := command.Start(); err != nil {
+		t.Fatal(err)
+	}
+	lines := waitForTerminalReport(t, dir, report)
+	for i, want := range args {
+		if got, ok := lines[fmt.Sprintf("arg%d", i)]; !ok || got != want {
+			t.Errorf("argument %d = %q (present %t), want %q", i, got, ok, want)
+		}
+	}
 }
 
 // TestOpenTerminalKeepsAConsoleWindow is the regression test for a proxied

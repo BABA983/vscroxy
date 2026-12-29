@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -123,7 +124,7 @@ func TestNamedPipeSend(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	defer cancel()
 	r := Request{Method: "POST", URL: "http://pipe.test/echo?x=1", Headers: "X-Pipe: yes",
-		BodyMode: "Raw", Body: "through the pipe", Settings: Settings{SocketPath: listener.name}}
+		BodyMode: "Raw", Body: "through the pipe", Settings: Settings{SocketPath: strings.Replace(listener.name, `\pipe\`, `\PIPE\`, 1)}}
 	out := r.Execute(ctx, testProxy(t), Context{}, nil, nil)
 	if out.Err != nil {
 		t.Fatalf("%s: %v", out.Stage, out.Err)

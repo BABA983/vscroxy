@@ -4,6 +4,24 @@ package system
 
 import "testing"
 
+func TestWinINetRecoveryKeepsOtherChanges(t *testing.T) {
+	const target = "127.0.0.1:7890"
+	before := proxySnapshot{Flags: proxyDirect, Server: "unused:8888"}
+	current := proxySnapshot{Flags: proxyDirect | proxyManual | proxyAutoDetect, Server: target}
+	if server, flags := restoredWindowsProxy(before, current, target); server != before.Server || flags != proxyDirect|proxyAutoDetect {
+		t.Fatalf("restore with new discovery setting: %q, flags %d", server, flags)
+	}
+	current.Server = "http=" + target + ";https=replacement:8000"
+	if server, flags := restoredWindowsProxy(before, current, target); server != "https=replacement:8000" || flags != current.Flags {
+		t.Fatalf("reactivated a disabled server or lost replacement: %q, flags %d", server, flags)
+	}
+	before.Flags |= proxyManual
+	before.Server = "http=old:8001;https=old:8002"
+	if server, flags := restoredWindowsProxy(before, current, target); server != "http=old:8001;https=replacement:8000" || flags != current.Flags {
+		t.Fatalf("mixed proxy recovery: %q, flags %d", server, flags)
+	}
+}
+
 func TestWinINetConfiguration(t *testing.T) {
 	for _, tc := range []struct {
 		name   string

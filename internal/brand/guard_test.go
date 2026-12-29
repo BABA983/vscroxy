@@ -66,6 +66,11 @@ var allowedNameUses = map[string][]allowance{
 		{"vscroxy CA", "patched dependency's CA common name; mirrored by TestThirdPartyCA"},
 		{"vscroxy", "patched dependency's CA organization"},
 		{".vscroxy/ca", "patched dependency's default CA directory; mirrored by TestThirdPartyCA"},
+	},
+	"third_party/go-mitmproxy/cert/permissions_other.go": {
+		{".vscroxy-ca-", "patched dependency's temporary CA prefix"},
+	},
+	"third_party/go-mitmproxy/cert/permissions_windows.go": {
 		{".vscroxy-ca-", "patched dependency's temporary CA prefix"},
 	},
 	"third_party/go-mitmproxy/proxy/proxy.go": {

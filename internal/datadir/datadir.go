@@ -79,14 +79,9 @@ func Root() (string, error) {
 }
 
 func absolutePath(path string) (string, error) {
-	if filepath.IsAbs(path) {
-		return filepath.Clean(path), nil
-	}
-	wd, err := os.Getwd()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(wd, path), nil
+	// Windows resolves \data against the drive root and C:data against
+	// that drive's working directory. Joining either to cwd loses this.
+	return filepath.Abs(path)
 }
 
 // Path returns name below the data root.

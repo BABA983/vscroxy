@@ -1,62 +1,28 @@
 package control
 
 import (
-	"crypto/rand"
 	"errors"
 	"os"
-	"path/filepath"
 	"runtime"
 	"unsafe"
 
+	"github.com/baba983/vscroxy/internal/store"
 	"golang.org/x/sys/windows"
 )
 
 func createPrivateTemp(dir string) (*os.File, error) {
-	user, err := windows.GetCurrentProcessToken().GetTokenUser()
+	f, err := store.CreatePrivateTemp(dir, ".control-")
 	if err != nil {
 		return nil, err
 	}
-	sid := user.User.Sid.String()
-	if sid == "" {
-		return nil, errors.New("cannot identify discovery owner")
+	info, err := f.Stat()
+	// Fail closed on filesystems that ignore or cannot represent the ACL.
+	if err != nil || !privateFile(f, info) {
+		f.Close()
+		os.Remove(f.Name())
+		return nil, errors.New("cannot verify private discovery protection")
 	}
-	// Protect the file from the instant it exists. Tightening an inherited DACL
-	// after CreateTemp would leave a window in which someone could open the
-	// empty file and retain a readable handle when token bytes are later written.
-	sd, err := windows.SecurityDescriptorFromString("O:" + sid + "D:P(A;;FA;;;" + sid + ")")
-	if err != nil {
-		return nil, err
-	}
-	sa := windows.SecurityAttributes{
-		Length:             uint32(unsafe.Sizeof(windows.SecurityAttributes{})),
-		SecurityDescriptor: sd,
-	}
-	for range 10 {
-		path := filepath.Join(dir, ".control-"+rand.Text())
-		name, err := windows.UTF16PtrFromString(path)
-		if err != nil {
-			return nil, err
-		}
-		handle, err := windows.CreateFile(name, windows.GENERIC_READ|windows.GENERIC_WRITE,
-			windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE,
-			&sa, windows.CREATE_NEW, windows.FILE_ATTRIBUTE_NORMAL, 0)
-		if errors.Is(err, windows.ERROR_FILE_EXISTS) || errors.Is(err, windows.ERROR_ALREADY_EXISTS) {
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
-		f := os.NewFile(uintptr(handle), path)
-		info, err := f.Stat()
-		// Fail closed on filesystems that ignore or cannot represent the ACL.
-		if err != nil || !privateFile(f, info) {
-			f.Close()
-			os.Remove(path)
-			return nil, errors.New("cannot verify private discovery protection")
-		}
-		return f, nil
-	}
-	return nil, errors.New("cannot allocate private discovery file")
+	return f, nil
 }
 
 func privateFile(f *os.File, _ os.FileInfo) bool {

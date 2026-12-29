@@ -15,7 +15,8 @@ import (
 // dialSocket opens a Windows named pipe. A path that is not a pipe name is
 // tried as an AF_UNIX socket, which Windows 10 and later also have.
 func dialSocket(ctx context.Context, path string) (net.Conn, error) {
-	if !strings.HasPrefix(path, `\\.\pipe\`) {
+	const prefix = `\\.\pipe\`
+	if len(path) < len(prefix) || !strings.EqualFold(path[:len(prefix)], prefix) {
 		var dialer net.Dialer
 		return dialer.DialContext(ctx, "unix", path)
 	}
@@ -26,8 +27,10 @@ func dialSocket(ctx context.Context, path string) (net.Conn, error) {
 	if err != nil {
 		return nil, err
 	}
+	// The server may identify the caller, but must not act as the caller.
+	const flags = windows.FILE_FLAG_OVERLAPPED | windows.SECURITY_SQOS_PRESENT | windows.SECURITY_IDENTIFICATION
 	handle, err := windows.CreateFile(name, windows.GENERIC_READ|windows.GENERIC_WRITE, 0, nil,
-		windows.OPEN_EXISTING, windows.FILE_FLAG_OVERLAPPED, 0)
+		windows.OPEN_EXISTING, flags, 0)
 	if err != nil {
 		return nil, err
 	}

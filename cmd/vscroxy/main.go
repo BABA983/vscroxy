@@ -13,12 +13,19 @@ import (
 	"github.com/baba983/vscroxy/internal/app"
 	"github.com/baba983/vscroxy/internal/applog"
 	"github.com/baba983/vscroxy/internal/brand"
+	"github.com/baba983/vscroxy/internal/clientsetup"
 	"github.com/baba983/vscroxy/internal/datadir"
 	"github.com/baba983/vscroxy/internal/system"
 	"github.com/baba983/vscroxy/internal/version"
 )
 
 func main() {
+	if len(os.Args) >= 3 && os.Args[1] == clientsetup.ContainerFlag {
+		if err := clientsetup.RunContainer(os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	guard, showVersion, logLevel, err := parseLaunchArgs(os.Args[1:])
 	if err != nil {
 		log.Fatal(err)

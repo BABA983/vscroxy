@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"unsafe"
@@ -195,7 +196,12 @@ func InstallCA(path string) error {
 		return err
 	}
 	defer os.Remove(snapshot)
-	err = run("certutil", "-user", "-addstore", "-f", "Root", snapshot)
+	// NSS also ships a certutil.exe with incompatible store semantics.
+	systemDir, err := windows.GetSystemDirectory()
+	if err != nil {
+		return err
+	}
+	err = run(filepath.Join(systemDir, "certutil.exe"), "-user", "-addstore", "-f", "Root", snapshot)
 	if exit, ok := errors.AsType[*exec.ExitError](err); ok && (uint32(exit.ExitCode()) == 1223 || uint32(exit.ExitCode()) == 0x800704c7) {
 		return ErrInstallCancelled // ERROR_CANCELLED / HRESULT_FROM_WIN32
 	}

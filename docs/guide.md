@@ -4585,6 +4585,13 @@ trusted again; remove the old **vscroxy CA** as described in the README.
 copies of each settings, rules and collection file are kept from before each
 save replaced them.
 
+On Windows, keep the data folder in your private user profile on NTFS.
+The Unix modes `0600` and `0700` in this guide do not apply to Windows.
+The app requests a current-user-only access list when it creates the signing
+key or replaces settings, vault files and their backups. Other files can
+inherit folder permissions. Anyone with write access to the folder can
+replace files in it. FAT and exFAT cannot enforce these access lists.
+
 **Settings → AI agents** lets the command-line and MCP clients control this
 running app. It is off by default; the switch stays on across launches and is
 never exported. The page also copies MCP client snippets and the terminal

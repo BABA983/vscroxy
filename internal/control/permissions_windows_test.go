@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/baba983/vscroxy/internal/store"
 	"golang.org/x/sys/windows"
 )
 
@@ -54,6 +55,13 @@ func TestWindowsPrivateCreationUnderBroadParent(t *testing.T) {
 	}
 	if _, err := Load(inherited); err == nil {
 		t.Fatal("Chmod-style permissions hid a broad inherited DACL")
+	}
+	// Replacing an ordinary app file must drop the broad ACL too.
+	if err := store.WriteFile(inherited, data); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(inherited); err != nil {
+		t.Fatal(err)
 	}
 	f, err := createPrivateTemp(dir)
 	if err != nil {

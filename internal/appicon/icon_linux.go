@@ -9,6 +9,15 @@ import (
 	"strings"
 )
 
+// read returns the icon a file holds, an SVG when its name says so.
+func read(path string) (Icon, bool) {
+	data, err := os.ReadFile(path)
+	if err != nil || len(data) == 0 {
+		return Icon{}, false
+	}
+	return Icon{Data: data, SVG: strings.HasSuffix(strings.ToLower(path), ".svg")}, true
+}
+
 // desktopDirs are where an application's .desktop entry may live.
 var desktopDirs = []string{
 	"/usr/share/applications",

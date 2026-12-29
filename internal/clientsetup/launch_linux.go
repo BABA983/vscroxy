@@ -10,6 +10,16 @@ import (
 	"strings"
 )
 
+// browserBinary prefers a snap launcher when a distribution's /usr/bin wrapper
+// is a shell script that execs /snap/bin/<name>. Ubuntu 22.04+ ships such
+// scripts for Firefox and chromium-browser; they are not symlinks.
+func browserBinary(path string) string {
+	if launcher, ok := snapLauncher(path); ok {
+		return launcher
+	}
+	return path
+}
+
 // linuxTerminals are tried in order. $TERMINAL comes first so a user who
 // already chose a terminal gets that one.
 var linuxTerminals = []string{

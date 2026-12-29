@@ -316,7 +316,7 @@ func TestJavaTruststoreCommandsCopyCACertsThenAddTheCA(t *testing.T) {
 			"-storepass", "changeit",
 		}},
 	}
-	want = append(want, javaRenameCommand("linux", keystore))
+	want = append(want, javaRenameCommand(runtime.GOOS, keystore))
 	if !slices.EqualFunc(commands, want, argvEqual) {
 		t.Fatalf("commands:\n got %+v\nwant %+v", commands, want)
 	}

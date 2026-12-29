@@ -2,8 +2,11 @@ package clientsetup
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -130,21 +133,48 @@ func TestContainerRunArgsDoNotRepeatTheEntrypoint(t *testing.T) {
 }
 
 func TestContainerScriptExportsInheritedValuesPrivately(t *testing.T) {
-	value := `a b"c$d'`
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX terminal script")
+	}
+	if i := slices.Index(os.Args, ContainerFlag); i >= 0 {
+		t.Fatal(RunContainer(os.Args[i+1:]))
+	}
+	value := `a b"c$d'` + "\nENV\n$(echo unsafe)"
 	p := Proxy{Addr: "127.0.0.1:7890", CAPath: "/tmp/ca.pem"}
-	cfg := containerConfig{Image: "img", Cmd: []string{"run"}, Env: []string{"DB_PASSWORD=" + value}}
+	cfg := containerConfig{Image: "img", Env: []string{"DB_PASSWORD=" + value, "APP-LABEL=" + value, "PATH=/container"}}
 	args, inherited, err := containerRunArgsFor("linux", p, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(strings.Join(args, " "), value) {
-		t.Fatalf("the secret is in argv: %v", args)
+	joined := strings.Join(args, " ")
+	if strings.Contains(joined, value) || !strings.Contains(joined, "-e DB_PASSWORD -e APP-LABEL") {
+		t.Fatalf("expected names only in argv: %v", args)
 	}
-	script := containerScript("/usr/bin/docker", args, inherited)
-	if !strings.Contains(script, "export DB_PASSWORD="+POSIXQuote(value)) {
-		t.Fatalf("script does not quote the value:\n%s", script)
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
 	}
-	if !strings.Contains(script, `rm -f "$0"`) || !strings.Contains(script, "exec /usr/bin/docker run") {
-		t.Fatalf("script does not clean up or run docker:\n%s", script)
+	data, err := json.Marshal(inherited)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Re-enter this test as the launcher and use env in place of Docker.
+	launch := []string{"-test.run=^" + t.Name() + "$", "--", ContainerFlag, "/usr/bin/env"}
+	path, err := writeTerminalScript(containerScript(exe, launch, data), "container.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer RemoveTerminalScript(path)
+	out, err := exec.Command("/bin/sh", path).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range cfg.Env {
+		if !bytes.Contains(out, []byte(entry+"\n")) {
+			t.Errorf("script did not preserve %q", entry)
+		}
+	}
+	if _, err := os.Stat(filepath.Dir(path)); !os.IsNotExist(err) {
+		t.Fatalf("script directory survived: %v", err)
 	}
 }

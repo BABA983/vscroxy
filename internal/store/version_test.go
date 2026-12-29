@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -360,7 +361,8 @@ func TestSealedBackupStaysPrivateAndOpaque(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if info.Mode().Perm() != 0o600 {
+			// On Windows TestWindowsPrivateCreationUnderBroadParent checks the ACL.
+			if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 				t.Fatalf("backup mode = %o, want 600", info.Mode().Perm())
 			}
 			if bytes.Contains(data, []byte("plaintext-marker")) {

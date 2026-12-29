@@ -3,12 +3,51 @@
 package clientsetup
 
 import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
 	"slices"
 	"strings"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
 )
+
+// RunContainer owns the console so Docker's final output remains readable.
+// GUI builds do not automatically attach to a console, even with CREATE_NEW_CONSOLE.
+func RunContainer(argv []string) error {
+	alloc := windows.NewLazySystemDLL("kernel32.dll").NewProc("AllocConsole")
+	if ok, _, err := alloc.Call(); ok == 0 && err != windows.ERROR_ACCESS_DENIED {
+		return err // Access denied means we already have a console.
+	}
+	in, err := os.OpenFile("CONIN$", os.O_RDWR, 0)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := os.OpenFile("CONOUT$", os.O_RDWR, 0)
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+	var env []string
+	if err := json.Unmarshal([]byte(os.Getenv(containerEnv)), &env); err != nil {
+		return err
+	}
+	os.Unsetenv(containerEnv)
+	cmd := exec.Command(argv[0], argv[1:]...)
+	cmd.Env = MergeEnv(os.Environ(), env)
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = in, out, out
+	err = cmd.Run()
+	if err != nil {
+		fmt.Fprintln(out, "\nDocker:", err)
+	}
+	fmt.Fprintln(out, "\nPress Enter to close.")
+	var buf [1]byte
+	_, _ = in.Read(buf[:])
+	return err
+}
 
 // startDetached launches a long-lived client. A terminal needs a console of its
 // own, so it is created without STARTF_USESTDHANDLES: os/exec always hands the
@@ -32,7 +71,7 @@ func startInNewConsole(c Argv, bin string) error {
 	if err != nil {
 		return err
 	}
-	line, err := windows.UTF16PtrFromString(WindowsCommandLine(bin, c.Args))
+	line, err := windows.UTF16PtrFromString(windows.ComposeCommandLine(append([]string{bin}, c.Args...)))
 	if err != nil {
 		return err
 	}

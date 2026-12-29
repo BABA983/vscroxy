@@ -57,18 +57,20 @@ func OpenContainer(p Proxy, container string) (Argv, error) {
 	if err != nil {
 		return Argv{}, err
 	}
-	if runtime.GOOS == "windows" {
-		comspec := os.Getenv("ComSpec")
-		if comspec == "" {
-			comspec = "cmd.exe"
-		}
-		if _, err := toolPath(comspec); err != nil {
-			return Argv{}, err
-		}
-		return Argv{Name: comspec, Args: []string{"/k", WindowsCommandLine(docker, args)},
-			Env: MergeEnv(os.Environ(), env), NewConsole: true}, nil
+	exe, err := os.Executable()
+	if err != nil {
+		return Argv{}, err
 	}
-	path, err := writeTerminalScript(containerScript(docker, args, env), "container.sh")
+	data, err := json.Marshal(env)
+	if err != nil {
+		return Argv{}, err
+	}
+	args = append([]string{ContainerFlag, docker}, args...)
+	if runtime.GOOS == "windows" {
+		return Argv{Name: exe, Args: args, NewConsole: true,
+			Env: append(os.Environ(), containerEnv+"="+string(data))}, nil
+	}
+	path, err := writeTerminalScript(containerScript(exe, args, data), "container.sh")
 	if err != nil {
 		return Argv{}, err
 	}
@@ -80,6 +82,11 @@ func inspectContainer(docker, container string) (containerConfig, error) {
 	defer cancel()
 	out, err := exec.CommandContext(ctx, docker, "inspect", "--format", "{{json .Config}}", container).Output()
 	if err != nil {
+		if exit, ok := errors.AsType[*exec.ExitError](err); ok {
+			if msg := firstLine(string(exit.Stderr)); msg != "" {
+				return containerConfig{}, fmt.Errorf("docker inspect %s: %s", container, msg)
+			}
+		}
 		return containerConfig{}, fmt.Errorf("docker inspect %s: %w", container, err)
 	}
 	var cfg containerConfig
@@ -121,7 +128,7 @@ func containerRunArgs(p Proxy, cfg containerConfig) ([]string, []string, error) 
 }
 
 // containerRunArgsFor builds the docker arguments and the environment that the
-// terminal script exports. The original container's values travel in that
+// launcher supplies. The original container's values travel in that
 // environment, not in argv: a database password in argv is readable by any
 // local user through ps. Proxy and trust variables stay inline because they
 // are not secrets.
@@ -191,22 +198,19 @@ func containerRunArgsFor(goos string, p Proxy, cfg containerConfig) ([]string, [
 	return args, inherited, nil
 }
 
-// containerScript is the private terminal script: it exports the original
-// container's environment for docker to read through `-e NAME`, removes
-// itself, and replaces itself with the docker command.
-func containerScript(docker string, args, env []string) string {
+// ContainerFlag starts the private launcher in the terminal, before GUI setup.
+const ContainerFlag = "--run-container"
+
+const containerEnv = brand.EnvPrefix + "_CONTAINER_ENV"
+
+// A quoted here-document keeps even shell-invalid names and multiline values
+// out of shell syntax and argv. JSON occupies one line; fd 0 stays interactive.
+func containerScript(exe string, args []string, data []byte) string {
 	var b strings.Builder
 	b.WriteString(brand.ContainerScriptMarker)
-	for _, entry := range env {
-		name, value, ok := strings.Cut(entry, "=")
-		if !ok || name == "" {
-			continue
-		}
-		fmt.Fprintf(&b, "export %s=%s\n", name, POSIXQuote(value))
-	}
 	b.WriteString("rm -f \"$0\"\n")
 	b.WriteString("rmdir \"${0%/*}\" 2>/dev/null || true\n")
-	b.WriteString("exec " + POSIXCommandLine(docker, args) + "\n")
+	fmt.Fprintf(&b, "exec %s 3<<'ENV'\n%s\nENV\n", POSIXCommandLine(exe, args), data)
 	return b.String()
 }
 

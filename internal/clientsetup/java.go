@@ -97,7 +97,7 @@ func JavaTruststoreCommands(p Proxy, keystore, cacerts string) ([]Argv, error) {
 
 // javaRenameCommand is the final step a person copying the displayed commands
 // needs: replace the truststore with the temporary one after both keytool
-// steps succeed. ImportJavaCA runs the same sequence.
+// steps succeed. On Windows the app performs this move without a shell.
 func javaRenameCommand(goos, keystore string) Argv {
 	temporary := keystore + ".import"
 	if goos == "windows" {
@@ -118,8 +118,14 @@ func ImportJavaCA(p Proxy, keystore string) ([]Argv, error) {
 	}
 	temporary := keystore + ".import"
 	_ = os.Remove(temporary)
-	for _, command := range plan.Commands {
-		if err := command.Run(); err != nil {
+	for i, command := range plan.Commands {
+		if runtime.GOOS == "windows" && i == len(plan.Commands)-1 {
+			// Don't let cmd.exe expand variables or operators in a data path.
+			err = os.Rename(temporary, keystore)
+		} else {
+			err = command.Run()
+		}
+		if err != nil {
 			_ = os.Remove(temporary)
 			return plan.Commands, err
 		}

@@ -29,7 +29,9 @@ release carries:
 
 - macOS: `vscroxy-<version>-arm64.dmg` and `vscroxy-<version>-amd64.dmg`. Open
   the disk image and drag vscroxy to Applications.
-- Windows: `vscroxy-setup-<version>-<arch>.exe`.
+- Windows: `vscroxy-setup-<version>-<arch>.exe` (`amd64` or `arm64`).
+  Setup installs for the current user and adds a Start menu shortcut.
+  Keep the data folder in your private Windows profile on NTFS.
 - Linux: `vscroxy-<version>-linux-<arch>.tar.gz` and its
   `vscroxy-<version>-linux-<arch>-install.sh`, plus `.deb` and `.rpm` packages.
 - `vscroxy-cli-<os>-<arch>` and `vscroxy-mcp-<os>-<arch>` (`.exe` on Windows):

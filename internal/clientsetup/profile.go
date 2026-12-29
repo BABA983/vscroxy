@@ -20,16 +20,6 @@ func resolveBinary(path string) string {
 	return path
 }
 
-// browserBinary prefers a snap launcher when a distribution's /usr/bin wrapper
-// is a shell script that execs /snap/bin/<name>. Ubuntu 22.04+ ships such
-// scripts for Firefox and chromium-browser; they are not symlinks.
-func browserBinary(path string) string {
-	if launcher, ok := snapLauncher(path); ok {
-		return launcher
-	}
-	return path
-}
-
 func snapLauncher(path string) (string, bool) {
 	return snapLauncherAt(path, snapBinDir)
 }

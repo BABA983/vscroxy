@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/baba983/vscroxy/internal/brand"
@@ -19,6 +20,23 @@ const (
 	caName      = brand.SystemCAFile
 	proxySchema = "org.gnome.system.proxy"
 )
+
+// readEndpoint reads one protocol's fixed server from a settings source.
+func readEndpoint(get func(section, key string) (string, error), section string) (ProxyEndpoint, error) {
+	host, err := get(section, "host")
+	if err != nil {
+		return ProxyEndpoint{}, err
+	}
+	port, err := get(section, "port")
+	if err != nil {
+		return ProxyEndpoint{}, err
+	}
+	n, err := strconv.Atoi(port)
+	if err != nil {
+		return ProxyEndpoint{}, fmt.Errorf("%s port %q: %w", section, port, err)
+	}
+	return ProxyEndpoint{Enabled: host != "" && n != 0, Host: host, Port: n}, nil
+}
 
 // linuxDesktops are the independent proxy stores this session must keep in
 // step. KDE applications can run inside a GNOME session and GNOME applications

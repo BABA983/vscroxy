@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -74,7 +75,8 @@ func TestWriteFileIsPrivateAndLeavesNoTemporaryFiles(t *testing.T) {
 	}
 	info, _ := os.Stat(path)
 	entries, _ := os.ReadDir(dir)
-	if data, _ := os.ReadFile(path); string(data) != "secret" || info.Mode().Perm() != 0o600 || len(entries) != 1 {
+	// On Windows TestWindowsPrivateCreationUnderBroadParent checks the ACL.
+	if data, _ := os.ReadFile(path); string(data) != "secret" || runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 || len(entries) != 1 {
 		t.Fatalf("mode %v, %d entries", info.Mode().Perm(), len(entries))
 	}
 }

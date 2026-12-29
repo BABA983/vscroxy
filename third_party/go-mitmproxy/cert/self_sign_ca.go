@@ -310,7 +310,7 @@ func (ca *SelfSignCA) load() error {
 
 	// A key written by an older build, or copied from a laxer umask, must not
 	// stay group- or world-readable.
-	if err := os.Chmod(caFile, 0o600); err != nil {
+	if err := protectKey(caFile); err != nil {
 		return err
 	}
 
@@ -358,7 +358,7 @@ func writeFileAtomic(path string, mode os.FileMode, write func(io.Writer) error)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
-	file, err := os.CreateTemp(dir, ".vscroxy-ca-*")
+	file, err := createCATemp(dir, mode)
 	if err != nil {
 		return err
 	}
