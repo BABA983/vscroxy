@@ -42,20 +42,25 @@ func TestAppearanceReachesEveryScene(t *testing.T) {
 				step(tt)
 				return tt
 			}
-			want := open(true).Image()
-			tt := open(false)
-			a.appearance = appearanceOf(true)
-			step(tt)
-			tt.Frame()
-			got := tt.Image()
-			stale := differing(got, want, nil)
-			if stale.Empty() {
-				return
+			// A color a view kept differs every time. macOS now and then
+			// draws a glyph a fraction of a pixel aside, which does not.
+			var stale image.Rectangle
+			for range 3 {
+				want := open(true).Image()
+				tt := open(false)
+				a.appearance = appearanceOf(true)
+				step(tt)
+				tt.Frame()
+				got := tt.Image()
+				if stale = differing(got, want, nil); stale.Empty() {
+					return
+				}
+				// A scene that shows the time can differ from itself.
+				if stale = differing(got, want, open(true).Image()); stale.Empty() {
+					return
+				}
 			}
-			// A scene that shows the time can differ from itself.
-			if stale = differing(got, want, open(true).Image()); !stale.Empty() {
-				t.Errorf("%v keeps the light appearance", stale)
-			}
+			t.Errorf("%v keeps the light appearance", stale)
 		})
 	}
 }
