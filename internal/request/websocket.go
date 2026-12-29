@@ -7,10 +7,12 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -96,6 +98,13 @@ func (m WebSocketMessage) Decode() (int, []byte, error) {
 	return kind, data, nil
 }
 
+// Expand resolves a saved message for interactive replay, which does not
+// pass through Execute's request-wide dynamic variable expansion.
+func (m WebSocketMessage) Expand(vars map[string]string) WebSocketMessage {
+	m.Payload = ExpandVars(expandDynamic(m.Payload, vars), vars)
+	return m
+}
+
 // webSocketMessages returns what a ws/wss request sends: its saved list with
 // variables expanded, or body as one text message when the list is empty. body
 // is the prepared body, so a pre-request script's edit still reaches a request
@@ -136,6 +145,20 @@ type WebSocketExchange struct {
 	Replies []string
 }
 
+// A TCP close alone may leave a quiet peer waiting behind a CONNECT
+// tunnel. Send a bounded close frame even when cancelling a blocked read.
+func closeWebSocketOnCancel(ctx context.Context, conn *websocket.Conn) func() {
+	closeConn := sync.OnceFunc(func() {
+		_ = conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseNormalClosure, ""), time.Now().Add(250*time.Millisecond))
+		conn.Close()
+	})
+	stop := context.AfterFunc(ctx, closeConn)
+	return func() {
+		stop()
+		closeConn()
+	}
+}
+
 // wsSendMessages opens a WebSocket through the proxy, sends each message and
 // collects its replies for wait. The exchange is captured like any other, so
 // the frames show in the table too. A request with no messages listens for
@@ -150,7 +173,7 @@ func wsSendMessages(ctx context.Context, proxyAddr string, req *Prepared, messag
 	if err != nil {
 		return nil, nil, err
 	}
-	defer conn.Close()
+	defer closeWebSocketOnCancel(ctx, conn)()
 	conn.SetReadLimit(MaxWebSocketMessage)
 	frames, readErr, stop := make(chan []byte, 64), make(chan error, 1), make(chan struct{})
 	defer close(stop)
@@ -254,7 +277,17 @@ func DialWebSocket(ctx context.Context, proxyAddr string, req *Prepared, ca []by
 			return nil, err
 		}
 	}
+	// Gorilla applies a deadline but does not interrupt a blocked proxy
+	// CONNECT or HTTP upgrade when the user cancels after TCP connects.
+	var stop func() bool
 	dialer := websocket.Dialer{
+		NetDialContext: func(dialCtx context.Context, network, addr string) (net.Conn, error) {
+			c, err := (&net.Dialer{}).DialContext(dialCtx, network, addr)
+			if err == nil {
+				stop = context.AfterFunc(ctx, func() { c.Close() })
+			}
+			return c, err
+		},
 		HandshakeTimeout: 10 * time.Second,
 		TLSClientConfig:  tlsConfig,
 		Subprotocols:     protocols,
@@ -264,12 +297,21 @@ func DialWebSocket(ctx context.Context, proxyAddr string, req *Prepared, ca []by
 		},
 	}
 	conn, resp, err := dialer.DialContext(ctx, req.URL, header)
+	if stop != nil && !stop() {
+		if conn != nil {
+			conn.Close()
+		}
+		return nil, ctx.Err()
+	}
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
 		if resp != nil {
 			return nil, fmt.Errorf("%s: %w", resp.Status, err)
+		}
+		if err.Error() == http.StatusText(http.StatusBadGateway) {
+			return nil, fmt.Errorf("proxy could not connect to the WebSocket server: %w (check the host, port and server availability)", err)
 		}
 		return nil, err
 	}

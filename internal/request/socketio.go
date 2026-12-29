@@ -71,7 +71,7 @@ type SocketIOConn struct {
 	closed        bool
 	next          uint64
 	pending, owed map[uint64]bool
-	stop          func() bool
+	stop          func()
 	ctx           context.Context
 }
 
@@ -122,7 +122,7 @@ func DialSocketIO(ctx context.Context, proxy string, req *Prepared, cfg SocketIO
 	c := &SocketIOConn{ws: ws, namespace: ns, limit: socketIOLimit, pending: map[uint64]bool{}, owed: map[uint64]bool{}, ctx: ctx}
 	// Closing the transport interrupts a dial/read/write without acquiring the
 	// send lock, including cancellation while a writer is backpressured.
-	c.stop = context.AfterFunc(ctx, func() { ws.Close() })
+	c.stop = closeWebSocketOnCancel(ctx, ws)
 	ok := false
 	defer func() {
 		if !ok {
@@ -213,17 +213,14 @@ func (c *SocketIOConn) readError(err error) error {
 }
 
 func (c *SocketIOConn) Close() {
+	c.stop()
 	c.mu.Lock()
 	if !c.closed {
 		c.closed = true
-		c.ws.Close()
 		clear(c.pending)
 		clear(c.owed)
 	}
 	c.mu.Unlock()
-	if c.stop != nil {
-		c.stop()
-	}
 }
 
 // write requires mu except during single-threaded dialing.

@@ -105,6 +105,14 @@ func TestMCPSessionCatalogAndOperations(t *testing.T) {
 		t.Errorf("resource result = %+v", snapshot.result)
 	}
 
+	if _, err := s.callTool(request.MCPConfig{Transport: request.MCPTransportStreamableHTTP, Tool: "missing"}); err != nil {
+		t.Fatal(err)
+	}
+	snapshot = waitMCPSession(t, s, func(snapshot mcpSnapshot) bool { return !snapshot.busy })
+	if snapshot.problem == "" || snapshot.result != nil {
+		t.Fatalf("failed call still shows a result: %v, %q", snapshot.result, snapshot.problem)
+	}
+
 	s.disconnect()
 	waitMCPSession(t, s, func(snapshot mcpSnapshot) bool { return snapshot.finished })
 }

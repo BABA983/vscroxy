@@ -2113,7 +2113,6 @@
   },
   "grpcRunSummary": "gRPC {name} · {ms, number, ::group-off} ms · {passed, number, ::group-off}/{total, plural, one {{total, number, ::group-off} test} other {{total, number, ::group-off} tests}}",
   "grpcStatusMissingHttp200": "gRPC status missing (HTTP 200 alone does not mean success)",
-  "grpcUnaryOnly": "Scripts and Checks run with unary methods; the streaming client runs without them",
   "grpcWebFramingIsNot": "gRPC-Web framing is not supported; use native gRPC over inspected HTTP/2",
   "handshake": "Handshake",
   "@handshakeAccepted": {
@@ -6770,7 +6769,7 @@
   "grpcMessagePayload": "gRPC message payload",
   "grpcMethod": "gRPC method",
   "grpcMethods": "{count, plural, one {# method} other {# methods}} · descriptors saved with this request",
-  "grpcSavedMessagesHelp": "A client or bidirectional stream sends these saved messages in order before half-closing; Runner and the CLI replay them, and Save sent replaces the list with what this session wrote.",
+  "grpcSavedMessagesHelp": "Send replays saved messages and finishes sending when the request has scripts or checks. Otherwise it starts an interactive stream with the current message. Runner and the CLI replay the list.",
   "grpcResponse": "gRPC response",
   "grpcSchemaFile": "gRPC schema file",
   "grpcTransportHelp": "https:// uses TLS through the capture proxy; http:// is plaintext h2c and is not captured.",

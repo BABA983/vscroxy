@@ -10450,18 +10450,6 @@ func (msgs Messages) GrpcStatusMissingHttp200() string {
 	return Catalog.Format(msgs.locale, "grpcStatusMissingHttp200", nil)
 }
 
-// GrpcUnaryOnly says "Scripts and Checks run with unary methods; the streaming client runs without them"
-// in the language the app shows.
-func GrpcUnaryOnly() string {
-	return Catalog.Say("grpcUnaryOnly", nil)
-}
-
-// GrpcUnaryOnly says "Scripts and Checks run with unary methods; the streaming client runs without them"
-// in the language of msgs.
-func (msgs Messages) GrpcUnaryOnly() string {
-	return Catalog.Format(msgs.locale, "grpcUnaryOnly", nil)
-}
-
 // GrpcWebFramingIsNot says "gRPC-Web framing is not supported; use native gRPC over inspected HTTP/2"
 // in the language the app shows.
 func GrpcWebFramingIsNot() string {
@@ -30454,13 +30442,13 @@ func (msgs Messages) GrpcMethods(count int) string {
 	return Catalog.Format(msgs.locale, "grpcMethods", map[string]any{"count": count})
 }
 
-// GrpcSavedMessagesHelp says "A client or bidirectional stream sends these saved messages in order before half-closing; Runner and the CLI replay t…"
+// GrpcSavedMessagesHelp says "Send replays saved messages and finishes sending when the request has scripts or checks. Otherwise it starts an inter…"
 // in the language the app shows.
 func GrpcSavedMessagesHelp() string {
 	return Catalog.Say("grpcSavedMessagesHelp", nil)
 }
 
-// GrpcSavedMessagesHelp says "A client or bidirectional stream sends these saved messages in order before half-closing; Runner and the CLI replay t…"
+// GrpcSavedMessagesHelp says "Send replays saved messages and finishes sending when the request has scripts or checks. Otherwise it starts an inter…"
 // in the language of msgs.
 func (msgs Messages) GrpcSavedMessagesHelp() string {
 	return Catalog.Format(msgs.locale, "grpcSavedMessagesHelp", nil)

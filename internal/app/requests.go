@@ -1555,18 +1555,33 @@ func (a *app) protocolConnectionState(d *requestDocument) (string, bool) {
 	switch d.protocol {
 	case "MQTT":
 		if u := d.mqttUI; u != nil && u.session != nil {
-			state := u.session.snapshot().state
+			u.session.mu.Lock()
+			state := u.session.state
+			u.session.mu.Unlock()
 			return stateLabel(state), state == "Connected"
 		}
 	case "Socket.IO":
 		if u := d.socketIOUI; u != nil && u.session != nil {
-			state := u.session.snapshot().state
+			u.session.mu.Lock()
+			state := u.session.state
+			u.session.mu.Unlock()
 			return stateLabel(state), state == "Connected"
 		}
 	case "MCP":
 		if u := d.mcpUI; u != nil && u.session != nil {
-			s := u.session.snapshot()
-			return stateLabel(s.state), s.connected
+			u.session.mu.Lock()
+			state, connected := u.session.state, u.session.connected
+			u.session.mu.Unlock()
+			return stateLabel(state), connected
+		}
+	case "gRPC":
+		if g := d.grpcUI; g != nil && g.executing {
+			return locales.Sending(), false
+		} else if g != nil && g.session != nil {
+			g.session.mu.Lock()
+			state := g.session.state
+			g.session.mu.Unlock()
+			return stateLabel(state), state == "Calling"
 		}
 	}
 	return "", false
@@ -1727,12 +1742,18 @@ func (a *app) requestBar(d *requestDocument, more func()) ui.Element {
 		type connectionState struct {
 			protocol            string
 			waiting, cancelling bool
+			state               string
+			connected           bool
 		}
 		connection := observeValue(func() connectionState {
 			if d.protocol == "" {
 				return connectionState{}
 			}
-			return connectionState{d.protocol, d.composeWaiting, d.sendCancelling}
+			conn := connectionState{protocol: d.protocol, waiting: d.composeWaiting, cancelling: d.sendCancelling}
+			if conn.waiting {
+				conn.state, conn.connected = a.protocolConnectionState(d)
+			}
+			return conn
 		})
 		field := ui.Row().Style(style.Grow(1), style.Height(uikit.HeightControl), style.Align(style.Center), style.MinWidth(0))
 		field.Disabled(func() bool { return connection.Get().waiting })
@@ -1861,7 +1882,7 @@ func (a *app) requestBar(d *requestDocument, more func()) ui.Element {
 		// "Active" button only repeated the status and took that place.
 		ui.DynamicOn(connection.Get, func(conn connectionState) {
 			if conn.waiting {
-				state, connected := a.protocolConnectionState(d)
+				state, connected := conn.state, conn.connected
 				if state == "" {
 					state = stateLabel("Connecting")
 				}
@@ -3640,6 +3661,11 @@ func (a *app) responseCookies(d *requestDocument) {
 
 // responseFormat names the response body's selected representation.
 func (d *requestDocument) responseFormat() string {
+	// A cancelled or failed subscription can have partial replies without
+	// an HTTP response. Its transcript is already text.
+	if d.response == nil {
+		return "Raw"
+	}
 	formats, _ := responseFormatsOf(d)
 	if d.responseView < 0 || d.responseView >= len(formats) {
 		return formats[0]

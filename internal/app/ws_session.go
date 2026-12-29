@@ -186,7 +186,11 @@ func (s *wsSession) sendAll(messages []request.WebSocketMessage, wait time.Durat
 			return fmt.Errorf("%s: %w", locales.ProblemMessage(i+1), err)
 		}
 		if i < len(messages)-1 {
-			time.Sleep(wait)
+			select {
+			case <-s.done:
+				return nil
+			case <-time.After(wait):
+			}
 		}
 	}
 	return nil

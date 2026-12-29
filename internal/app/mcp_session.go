@@ -513,6 +513,12 @@ func (s *mcpSession) start(label string, op func(context.Context, *request.MCPCl
 		s.mu.Lock()
 		s.busy, s.opCancel = false, nil
 		if !s.finished {
+			// A failed call must not leave the previous call's OK result
+			// beside the error. Catalog refreshes have no result pane.
+			if err != nil && label != "catalog" && s.result != nil {
+				s.result = nil
+				s.resultSeq++
+			}
 			switch {
 			case err != nil && errors.Is(ctx.Err(), context.DeadlineExceeded):
 				s.problem = locales.TimedOutWith(err.Error())

@@ -36,9 +36,9 @@ type grpcDocument struct {
 	session                *grpcSession
 	// recorded is the session whose summary History already holds.
 	recorded *grpcSession
-	// unary marks a call running through Execute; its result clears
+	// executing marks a call running through Execute; its result clears
 	// composeWaiting, not an older finished session.
-	unary                      bool
+	executing                  bool
 	tab, responseTab, selected int
 	reader                     *editor.State
 	readerKey                  string
@@ -90,7 +90,7 @@ func (a *app) drainGRPC() {
 			}
 		default:
 		}
-		if !g.unary && g.session != nil && g.session.snapshot().finished {
+		if !g.executing && g.session != nil && g.session.snapshot().finished {
 			d.composeWaiting, d.sendCancel, d.sendCancelling = false, nil, false
 		}
 	}
@@ -199,12 +199,10 @@ func (a *app) sendGRPC(d *requestDocument) {
 		g.problem = err.Error()
 		return
 	}
-	if !method.IsStreamingClient() && !method.IsStreamingServer() {
-		a.sendUnaryGRPC(d)
-		return
-	}
-	if d.composePre != "" || d.composePost != "" || d.checks != (request.Checks{}) {
-		g.problem = locales.GrpcUnaryOnly()
+	// Scripts and checks need a completed response. Replay these streams
+	// like Runner, leaving unscripted streams open for interactive sends.
+	if !method.IsStreamingClient() && !method.IsStreamingServer() || d.composePre != "" || d.composePost != "" || d.checks != (request.Checks{}) {
+		a.executeGRPC(d, grpcMethodKind(method))
 		return
 	}
 	r := d.value().Request
@@ -344,16 +342,19 @@ func (a *app) grpcEditor(d *requestDocument) {
 						// A running call adds the message row: the waiting state
 						// changes while the editor stays, so it is a binding, not
 						// a read made once when the tab was made.
-						ui.Show(observeField(&d.composeWaiting).Get, func() {
+						ui.Show(observeValue(func() bool { return d.composeWaiting && !g.executing }), func() {
 							ui.Row().Style(style.Gap(uikit.SpaceM)).Children(func() {
 								ui.Spacer().Style(style.Grow(1))
 								a.actionButton("request.grpc-send-message", locales.SendMessage())
 								a.actionButton("request.grpc-finish", locales.FinishSending())
 							})
 						})
-						if method, err := g.schema.method(d.grpcConfig.Method); err == nil && method.IsStreamingClient() {
+						ui.Show(observeValue(func() bool {
+							method, err := g.schema.method(d.grpcConfig.Method)
+							return err == nil && method.IsStreamingClient()
+						}), func() {
 							a.grpcSavedMessages(d, g)
-						}
+						})
 						ui.Column().Style(uikit.FillHeight(fillTextHeight), style.Width(style.Fill)).Children(func() { jsonPayloadEditor(d.bodyTextField().editor(locales.GrpcRequestJson(), "json")) })
 					case 1:
 						ui.Column().Style(style.Width(style.Fill), uikit.FillHeight(fillListHeight)).Disabled(waiting).Children(func() { a.headerEditor(d) })
@@ -582,10 +583,10 @@ func uiSeq(g *grpcDocument) int {
 	return events[g.selected].seq
 }
 
-// sendUnaryGRPC runs a unary method through Execute, so scripts, Checks,
+// executeGRPC runs a complete call through Execute, so scripts, Checks,
 // examples and the Runner all share one call path. The result is shown in the
 // same Messages/Metadata/Status panes the streaming client uses.
-func (a *app) sendUnaryGRPC(d *requestDocument) {
+func (a *app) executeGRPC(d *requestDocument, kind string) {
 	g := d.grpcState()
 	seconds := cmp.Or(d.grpcConfig.TimeoutSeconds, 30)
 	if seconds < 1 || seconds > 3600 {
@@ -604,7 +605,7 @@ func (a *app) sendUnaryGRPC(d *requestDocument) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(seconds)*time.Second)
 	done := make(chan struct{})
 	d.sendCancel, d.sendDone = cancel, done
-	g.problem, g.unary = "", true
+	g.problem, g.executing = "", true
 	go guarded(func() {
 		defer close(done)
 		defer cancel()
@@ -612,7 +613,7 @@ func (a *app) sendUnaryGRPC(d *requestDocument) {
 		result := requestResult{document: d, run: runKey, environment: env, summary: runSummary(got), outcome: executionOutcome(got), err: got.Err,
 			response: got.Response, tests: got.Tests, console: got.Console, varsBefore: vars, vars: got.Vars, writes: got.Writes,
 			grpc: grpcSessionFromExecution(got)}
-		result.grpc.methodKind, result.grpc.budget = locales.Unary(), seconds
+		result.grpc.methodKind, result.grpc.budget = kind, seconds
 		a.mu.Lock()
 		a.requestResults = append(a.requestResults, result)
 		a.mu.Unlock()
@@ -620,7 +621,7 @@ func (a *app) sendUnaryGRPC(d *requestDocument) {
 	})
 }
 
-// grpcSessionFromExecution turns a unary Execution into the session snapshot
+// grpcSessionFromExecution turns an Execution into the session snapshot
 // the gRPC panes draw: the sent message, the reply, metadata, status details
 // and Checks.
 func grpcSessionFromExecution(got request.Execution) *grpcSession {
@@ -707,7 +708,7 @@ func (a *app) grpcSavedMessages(d *requestDocument, g *grpcDocument) {
 			row.Children(func() {
 				uikit.Caption(strconv.Itoa(i+1)).Style(style.TextColor(style.Palette.TextMuted), style.Width(uikit.SpaceL), style.Padding(uikit.SpaceM, 0))
 				area := payloadArea(message, locales.GrpcMessagePayload()).Placeholder("{}")
-				area.Style(style.Height(48), style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(0))
+				area.Style(style.MinHeight(0), style.Height(48), style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(0))
 				label := locales.RemoveMessage(i + 1)
 				uikit.RowIconButton(label, label, closeIcon).OnClick(act(func() {
 					if i < len(d.grpcConfig.Messages) {

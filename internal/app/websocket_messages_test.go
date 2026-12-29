@@ -208,6 +208,7 @@ func TestWebSocketSessionSendAllUsesTheSavedOrder(t *testing.T) {
 	a.socket = websocketWorkbench{open: true, url: "ws" + strings.TrimPrefix(upstream.URL, "http"), session: &wsSession{state: "Disconnected"}}
 	a.openSocket()
 	tt := newTester(t, a.view, 1280, 800)
+	a.quitOnMain = testWindows[tt].Post
 	if err := tt.Click("Connect"); err != nil {
 		t.Fatal(err)
 	}

@@ -77,14 +77,18 @@ func graphqlSubscribe(ctx context.Context, proxy string, req *Prepared, body Gra
 	if err != nil {
 		return nil, nil, false, err
 	}
-	defer conn.Close()
+	defer closeWebSocketOnCancel(ctx, conn)()
 	conn.SetReadLimit(8 << 20)
 	write := func(v any) error {
 		data, err := json.Marshal(v)
 		if err != nil {
 			return err
 		}
-		return conn.WriteMessage(websocket.TextMessage, data)
+		err = conn.WriteMessage(websocket.TextMessage, data)
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		return err
 	}
 	// A message keeps its payload's own bytes: decoding it into a map and
 	// encoding it again would put a reply's fields in a random order, not the
@@ -96,6 +100,9 @@ func graphqlSubscribe(ctx context.Context, proxy string, req *Prepared, body Gra
 	read := func(deadline time.Time) (message, error) {
 		conn.SetReadDeadline(deadline)
 		_, data, err := conn.ReadMessage()
+		if ctx.Err() != nil {
+			return message{}, ctx.Err()
+		}
 		if err != nil {
 			return message{}, err
 		}

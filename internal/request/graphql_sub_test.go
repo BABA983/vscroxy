@@ -1,13 +1,47 @@
 package request
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gorilla/websocket"
 )
+
+func TestGraphQLCancelDuringSubscription(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	upgrader := websocket.Upgrader{Subprotocols: []string{"graphql-transport-ws"}}
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, err := upgrader.Upgrade(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		if _, _, err := conn.ReadMessage(); err != nil {
+			return
+		}
+		_ = conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"connection_ack"}`))
+		if _, _, err := conn.ReadMessage(); err != nil {
+			return
+		}
+		cancel()
+		_, _, _ = conn.ReadMessage()
+	}))
+	defer upstream.Close()
+	r := Request{Method: "POST", URL: upstream.URL, BodyMode: "GraphQL",
+		GraphQL: GraphQLBody{Query: "subscription { tick }", Transport: "graphql-transport-ws", WaitMS: 5000}}
+	proxy := testProxy(t)
+	start := time.Now()
+	out := r.Execute(ctx, proxy, Context{}, nil, nil)
+	if !errors.Is(out.Err, context.Canceled) || time.Since(start) >= 3*time.Second {
+		t.Fatalf("cancel did not interrupt the reply window: %v after %s", out.Err, time.Since(start))
+	}
+}
 
 func TestGraphQLSubscriptionTransportWS(t *testing.T) {
 	upgrader := websocket.Upgrader{Subprotocols: []string{"graphql-transport-ws"}}

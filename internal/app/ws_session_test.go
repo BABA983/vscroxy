@@ -125,6 +125,7 @@ func TestWebSocketSessionUIBinaryEncodingsAndSubprotocol(t *testing.T) {
 	a.socket = websocketWorkbench{open: true, direction: "All", url: "ws" + strings.TrimPrefix(upstream.URL, "http"), subprotocols: "bytes.v1, bytes.v2"}
 	t.Cleanup(func() { a.socket.session.disconnect() })
 	tt := newTester(t, a.view, 1100, 800)
+	a.quitOnMain = testWindows[tt].Post
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -334,7 +335,7 @@ func TestWebSocketSessionDisconnectCancelsConnectingHandshake(t *testing.T) {
 	tt.Key(0, ui.KeyEscape)
 	select {
 	case <-s.done:
-	case <-guard.C:
+	case <-time.After(2 * time.Second):
 		t.Fatal("disconnect did not cancel dial")
 	}
 	state, events, _ := s.snapshot()

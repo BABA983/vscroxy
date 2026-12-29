@@ -1890,7 +1890,7 @@ func (a *app) drain() {
 		a.consoleSend(d, result)
 		if result.grpc != nil {
 			g := d.grpcState()
-			g.session, g.unary = result.grpc, false
+			g.session, g.executing = result.grpc, false
 		}
 		if result.outcome == "Cancelled" {
 			d.responseTab = resViewBody

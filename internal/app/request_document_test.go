@@ -192,6 +192,16 @@ func TestHiddenScriptReplacementKeepsUndo(t *testing.T) {
 	}
 }
 
+func TestCancelledSubscriptionKeepsPartialReplies(t *testing.T) {
+	a := workspaceApp()
+	d := &requestDocument{sendOutcome: "Cancelled", responseTab: resViewBody, composeReplies: []string{`{"data":{"tick":42}}`}}
+	tt := newTester(t, func() { a.responseBody(d, 640) }, 640, 480)
+	tt.Frame()
+	if d.responseEditor == nil || d.responseEditor.Buffer.String() != d.composeReplies[0] {
+		t.Fatal("the cancelled subscription lost its partial reply")
+	}
+}
+
 func TestRequestResponseIdentity(t *testing.T) {
 	d := &requestDocument{response: &capture.Flow{ResponseBody: "one"}}
 	key := func() responsePaneKey { return responsePaneKeyOf(d.sendState(), responseViewKey{}, 0) }

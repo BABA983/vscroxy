@@ -370,6 +370,10 @@ func TestWebSocketWithAVariableSchemeKeepsItsMessages(t *testing.T) {
 	if !a.isWebSocket(d) {
 		t.Fatalf("%q is not a WebSocket", d.composeURL)
 	}
+	a.openSocket()
+	if want := a.playground.Variables()["wsUrl"] + "/ws/echo"; a.socket.url != want {
+		t.Fatalf("WebSocket session URL = %q, want %q", a.socket.url, want)
+	}
 	r := d.value()
 	if len(r.WebSocket.Messages) != 3 || r.WebSocket.WaitMS != 1000 {
 		t.Fatalf("the draft keeps %+v", r.WebSocket)
@@ -377,5 +381,10 @@ func TestWebSocketWithAVariableSchemeKeepsItsMessages(t *testing.T) {
 	got := r.Execute(t.Context(), a.srv, a.sendContext(r.Request), a.activeVars(), nil)
 	if got.Err != nil || len(got.Replies) != 3 {
 		t.Fatalf("send = %v, replies %q", got.Err, got.Replies)
+	}
+	a.openSaved(playgroundRequestByID(t, a, "playground-sse").key())
+	a.openSSE()
+	if want := a.playground.Variables()["baseUrl"] + "/sse?count=5&interval=500"; a.sse.url != want {
+		t.Fatalf("SSE session URL = %q, want %q", a.sse.url, want)
 	}
 }

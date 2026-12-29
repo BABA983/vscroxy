@@ -46,10 +46,11 @@ func (a *app) openSocket() {
 	if state == "Not connected" || state == "Disconnected" {
 		s.document, s.saved = nil, nil
 		if d := a.requestDocument; a.isWebSocket(d) {
-			r, err := d.value().Prepare(a.activeVars())
+			r, err := d.value().Prepare(a.inheritance(d.composeCollection).Values(a.activeVars()))
 			if err != nil {
 				s.problem = err.Error()
 			} else {
+				s.problem = ""
 				s.subprotocols = r.Header.Get("Sec-WebSocket-Protocol")
 				r.Header.Del("Sec-WebSocket-Protocol")
 				s.url, s.headers, s.message = r.URL, request.HeaderBlock(r.Header), r.Body
@@ -171,7 +172,14 @@ func (a *app) socketModal() {
 					}).Get), locales.SavedMessagesHelp()).OnClick(act(func() {
 						s.sendingAll, s.problem = true, ""
 						session, saved, wait := s.session, slices.Clone(s.saved), s.wait
+						vars := a.activeVars()
+						if s.document != nil {
+							vars = a.inheritance(s.document.composeCollection).Values(vars)
+						}
 						go guarded(func() {
+							for i := range saved {
+								saved[i] = saved[i].Expand(vars)
+							}
 							err := session.sendAll(saved, wait)
 							a.publishProgress(func() {
 								s.sendingAll = false
@@ -183,8 +191,9 @@ func (a *app) socketModal() {
 							})
 						})
 					}))
-					sent := s.session.sentMessages()
-					uikit.Tip(uikit.SecondaryButton(locales.SaveSentMessages()).Disabled(len(sent) == 0 || s.document == nil), locales.SavedMessagesHelp()).OnClick(act(func() {
+					uikit.Tip(uikit.SecondaryButton(locales.SaveSentMessages()).Disabled(derive(func() bool {
+						return s.document == nil || len(s.session.sentMessages()) == 0
+					}).Get), locales.SavedMessagesHelp()).OnClick(act(func() {
 						if sent := s.session.sentMessages(); len(sent) > 0 {
 							s.saved = savedWebSocketMessages(sent)
 							a.markWebSocketSaved(s.document, s.saved)
