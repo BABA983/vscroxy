@@ -144,7 +144,7 @@ func TestCollectionRecordingUIReviewsOnlyStoppedEvidence(t *testing.T) {
 		}
 		tt.Frame()
 		w := a.tokenLinks
-		if a.recordCollectionUI.open || w == nil || !w.open || w.config.Collection != "Recorded" || w.config.Environment != "Local" || len(w.flows) != 2 || !tt.HasText("Response #1 → 1 Bearer requests") {
+		if a.recordCollectionUI.open || w == nil || !w.open || w.config.Collection != "Recorded" || w.config.Environment != "Local" || len(w.flows) != 2 || !tt.HasText("Response #1 → 1 Bearer request") {
 			t.Fatal("review did not open retained evidence with recording scope")
 		}
 		if tt.HasText("preview-secret-token-123") || !reflect.DeepEqual(before, a.requests) || w.plan != nil || w.applied {

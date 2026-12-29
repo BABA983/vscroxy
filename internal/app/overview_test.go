@@ -91,7 +91,7 @@ func TestOverviewInspectFilteredAndHistoricalRequests(t *testing.T) {
 	step(tt)
 	click("Overview")
 	click("Filtered")
-	if !tt.HasText("Current filter · 1 captures") || tt.HasText("Inspect #1") {
+	if !tt.HasText("Current filter · 1 capture") || tt.HasText("Inspect #1") {
 		t.Fatalf("filtered scope: %q, visible %v, texts %v", a.query, a.visible, tt.Texts())
 	}
 	click("Inspect #2")
@@ -135,7 +135,7 @@ func TestOverviewPageShowsSessionAndSelection(t *testing.T) {
 	if err := tt.Click("Selection"); err != nil {
 		t.Fatal(err)
 	}
-	if a.overviewScope != overviewChosen || !tt.HasText("Selection · 1 captures") {
+	if a.overviewScope != overviewChosen || !tt.HasText("Selection · 1 capture") {
 		t.Fatalf("selection scope: %v %q", a.overviewScope, tt.Texts())
 	}
 }

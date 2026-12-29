@@ -195,7 +195,7 @@ func (a *app) sessionsOpen(item *savedSession) {
 					s.problem = err.Error()
 					return
 				}
-				a.reviewExport(locales.ExportSession2(), brand.Name+"-session.json", data, []string{locales.HistoryShareScope(strconv.Itoa(len(item.data.Flows)))})
+				a.reviewExport(locales.ExportSession2(), brand.Name+"-session.json", data, []string{locales.HistoryShareScope(len(item.data.Flows))})
 			}))
 			confirm := ui.NewSignal(false)
 			uikit.Tip(uikit.CompactButton(locales.ReproBundle()), locales.ReproBundleTip()).
@@ -203,7 +203,7 @@ func (a *app) sessionsOpen(item *savedSession) {
 			uikit.ConfirmDialog(confirm, func() uikit.ConfirmOptions {
 				return uikit.ConfirmOptions{
 					Title: locales.ExportReproBundle(), Severity: uikit.SeverityWarning,
-					Message: locales.HistoryShareScope(strconv.Itoa(len(item.data.Flows))) + "\n" + locales.ReproShareWarning(),
+					Message: locales.HistoryShareScope(len(item.data.Flows)) + "\n" + locales.ReproShareWarning(),
 					Primary: locales.ExportReproBundle(), Cancel: locales.Cancel(),
 					OnPrimary: act(func() { confirm.Set(false); a.exportReproBundle(item) }),
 				}

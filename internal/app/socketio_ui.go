@@ -182,7 +182,7 @@ func (a *app) socketIOEditor(d *requestDocument) {
 							return locales.SocketIoSessionLine(stateLabel(s.state), namespace)
 						}).Get).Style(style.Grow(1), style.SingleLine(true))
 						ui.Show(derive(func() bool { return len(snapshot().owed) > 0 }).Get, func() {
-							uikit.Meta(derive(func() string { return locales.SocketIoPendingAck(fmt.Sprint(len(snapshot().owed))) }).Get).
+							uikit.Meta(derive(func() string { return locales.SocketIoPendingAck(len(snapshot().owed)) }).Get).
 								Style(style.SingleLine(true))
 						})
 					})

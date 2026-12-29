@@ -352,7 +352,7 @@ func (a *app) setAppInspection(app capture.SSLApp, enabled bool) {
 	if enabled {
 		cfg.Apps = append(cfg.Apps, app)
 	}
-	if a.saveSSL(cfg) {
+	if a.applySSL(cfg) {
 		message := locales.AppRuleDisabled(app.Name)
 		if enabled {
 			message = locales.AppRuleEnabled(app.Name)

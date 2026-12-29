@@ -1,7 +1,6 @@
 package app
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 	"unicode"
@@ -370,7 +369,7 @@ func (a *app) searchReplaceConfirm() {
 	uikit.ConfirmDialog(bindField(&s.confirmOpen), func() uikit.ConfirmOptions {
 		return uikit.ConfirmOptions{
 			Title:    locales.ReplaceAll(),
-			Message:  locales.ReplaceSearchConfirm(fmt.Sprint(a.replaceableSearchCount()), fmt.Sprint(searchReplaceableResources(a.searchAll.results)), s.input),
+			Message:  locales.ReplaceSearchConfirm(a.replaceableSearchCount(), searchReplaceableResources(a.searchAll.results), s.input),
 			Severity: uikit.SeverityWarning,
 			Primary:  locales.Replace(),
 			Cancel:   locales.Cancel(),

@@ -66,12 +66,11 @@ The first public release. Everything below is in this version; the items under
 
 ### Preview
 
-These first-version protocol clients are marked **Preview**. They work and are
-covered by tests, but their editors and saved formats may change in a later
-release:
+The editors and saved formats for these protocol clients may change in a
+later release:
 
-- **gRPC** (unary calls run in scripts, checks, examples and the Runner;
-  streaming calls stay in the interactive client)
+- **gRPC** (the Runner and `vscroxy-cli run` execute both unary and streaming
+  calls; you can save unary responses as examples)
 - **SSE**
 - **Socket.IO**
 - **MQTT**
@@ -79,13 +78,13 @@ release:
 
 ### Data, privacy and diagnostics
 
-- Every file the app owns carries a format version. A file from a newer version
-  is refused and left untouched; older files are migrated, with a copy kept in
-  `~/.vscroxy/backups/` (the last 10 per file). See
-  `internal/store/formats.go`.
-- No accounts, no telemetry, no analytics. The only connection the app starts on
-  its own is the update check, which asks GitHub for the latest release number
-  once per launch and can be turned off. See [PRIVACY.md](PRIVACY.md).
+- Settings, collections, sessions and other saved app state have versioned
+  formats. The app refuses to overwrite a newer format. For files with backups
+  enabled, it keeps up to 10 copies per file in a `backups/` directory.
+- No accounts, telemetry or analytics. By default, the app checks GitHub for
+  updates once per launch. You can turn this off. If you configure a PAC URL
+  or subscribe to a hosts profile, the app also fetches those files
+  automatically. See [PRIVACY.md](PRIVACY.md).
 - **Settings → General → About** shows the version, commit, license and
   third-party notices; the packages ship `LICENSE` and
   `THIRD_PARTY_NOTICES.md`.

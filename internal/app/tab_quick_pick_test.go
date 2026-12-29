@@ -540,7 +540,7 @@ func TestReplaceAllConfirmsBeforeWriting(t *testing.T) {
 		t.Fatal("Replace All wrote without asking")
 	}
 	tt.Frame()
-	if !tt.HasText(locales.ReplaceSearchConfirm("2", "1", "scope")) {
+	if !tt.HasText(locales.ReplaceSearchConfirm(2, 1, "scope")) {
 		t.Fatalf("the confirmation does not name the change: %v", tt.Texts())
 	}
 	if a.requests[0].Body != "token tokenId\ntoken\n" {

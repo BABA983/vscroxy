@@ -312,7 +312,7 @@ func TestMessagesPaneShowsBinaryAsHex(t *testing.T) {
 	if !tt.HasText("00000000  00 01 02 ff 68 65 6c 6c  6f 00") {
 		t.Fatalf("the binary message did not open as hex: %q", tt.Texts())
 	}
-	if !tt.HasText("server → client") || !tt.HasText("10 B") {
+	if !tt.HasText(locales.DirectionIn()) || !tt.HasText("10 B") {
 		t.Fatalf("the detail does not say what the message is: %q", tt.Texts())
 	}
 	if !tt.HasText("00 01 02 ff 68 65 6c 6c 6f 00") {
@@ -434,7 +434,7 @@ func TestMessagesPauseSurvivesLiveWindowEviction(t *testing.T) {
 	if err := tt.Click("Export messages…"); err != nil {
 		t.Fatal(err)
 	}
-	if !tt.HasText("1 matching messages") || !tt.HasText("credentials") {
+	if !tt.HasText("1 matching message") || !tt.HasText("credentials") {
 		t.Fatal("export did not describe the frozen window and sensitivity")
 	}
 	if err := tt.Click("Cancel"); err != nil {

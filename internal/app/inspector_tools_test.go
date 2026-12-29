@@ -207,7 +207,7 @@ func TestInspectorCookiesPreserveScopeAndMaskValues(t *testing.T) {
 	tt := newTester(t, a.view, 1280, 800)
 	// The panes take their room on the first tick, not in the build.
 	step(tt)
-	if tt.HasText("top-secret") || !tt.HasText("2 cookies · captured headers") || !tt.HasText("1 invalid cookie headers; inspect Raw for original bytes") {
+	if tt.HasText("top-secret") || !tt.HasText("2 cookies · captured headers") || !tt.HasText("1 invalid cookie header; inspect Raw for original bytes") {
 		t.Fatal(tt.Texts())
 	}
 	if err := tt.Click("Reveal cookie values"); err != nil {
@@ -508,7 +508,7 @@ func TestBodyViewReadsTheDraftAsAFormOrProtobuf(t *testing.T) {
 func TestInspectorStructuredBodiesAutoCopyAndOriginal(t *testing.T) {
 	for _, tc := range []struct{ name, contentType, body, want string }{
 		{"request form", "application/x-www-form-urlencoded", "tag=one&tag=a+b&plus=%2B&flag", "4 form fields · original order"},
-		{"response multipart", "multipart/form-data; boundary=fixture", "--fixture\r\nContent-Disposition: form-data; name=\"tag\"\r\n\r\nhello\r\n--fixture--\r\n", "1 parts · files are not previewed"},
+		{"response multipart", "multipart/form-data; boundary=fixture", "--fixture\r\nContent-Disposition: form-data; name=\"tag\"\r\n\r\nhello\r\n--fixture--\r\n", "1 part · files are not previewed"},
 		{"response XML", "application/xml", "<r><n>73</n><n>19</n></r>", "XML · read-only inspection"},
 		{"sent MessagePack", "application/msgpack", "\xcf\x00\x20\x00\x00\x00\x00\x00\x01", "MessagePack · read-only inspection"},
 		{"sent form", "application/x-www-form-urlencoded", "name=hello+world&name=second", "2 form fields · original order"},
@@ -600,7 +600,7 @@ func TestInspectorStructuredErrorsRemainVisibleAndResetOnNewFlow(t *testing.T) {
 	a.picked = 1
 	step(tt)
 	waitInspection(t, tt, func() bool { return a.structured[0].job.answers == nil })
-	if !tt.HasText("1 form fields · original order") || tt.HasText("MessagePack requires exactly one value") {
+	if !tt.HasText("1 form field · original order") || tt.HasText("MessagePack requires exactly one value") {
 		t.Fatal("new flow retained the old decoder/error: ", tt.Texts())
 	}
 }

@@ -829,7 +829,7 @@ func snapshotStates(t *testing.T) []snapshot {
 		}, act: func(t *testing.T, tt *ui.Tester) {
 			click("Messages")(t, tt)
 			click("Protobuf")(t, tt)
-		}, want: "1 of 1 messages"},
+		}, want: "1 of 1 message"},
 		{name: "capture-sse", setup: func(a *app) {
 			a.flows[0].kind = "sse"
 			a.frames = map[int][]frame{1: {{seq: 1, direction: "in", kind: "event", eventName: "price", eventID: "73", data: "updated", size: 7, kept: 7, at: snapshotTime}}}
@@ -1933,7 +1933,7 @@ func snapshotStates(t *testing.T) []snapshot {
 		}, act: func(t *testing.T, tt *ui.Tester) {
 			click("Session message 1")(t, tt)
 			click("Protobuf")(t, tt)
-		}, want: "1 of 1 messages", short: true},
+		}, want: "1 of 1 message", short: true},
 		{name: "dialog-socket-truncated", setup: func(a *app) {
 			a.socket.open, a.socket.url = true, "wss://api.example.com/events"
 			a.socket.session = &wsSession{state: "Disconnected", events: []wsSessionEvent{{Sequence: 1, At: snapshotTime, Direction: "In", Kind: websocket.BinaryMessage, Data: []byte("\x08\x49"), Size: 512}}}
@@ -2155,7 +2155,7 @@ func snapshotStates(t *testing.T) []snapshot {
 		}
 	}, want: "Disable retrying the request"})
 	for _, mode := range []string{"Auto", "Pretty", "JSON", "Hex", "Preview", "Protobuf"} {
-		want := map[string]string{"Auto": "Body text", "Pretty": "Body text", "JSON": "projects", "Hex": "00000000", "Preview": "Rich text", "Protobuf": "1 of 1 messages"}[mode]
+		want := map[string]string{"Auto": "Body text", "Pretty": "Body text", "JSON": "projects", "Hex": "00000000", "Preview": "Rich text", "Protobuf": "1 of 1 message"}[mode]
 		states = append(states, snapshot{name: "body-" + mode, setup: func(a *app) {
 			// Wide enough for the pane's own row: a narrow pane keeps its
 			// tabs and moves the format menu into its ⋯ menu.
@@ -2471,8 +2471,8 @@ func snapshotRunner(a *app) {
 	a.runner = collectionRunner{open: true, collection: "Workspace", iterations: "2", completed: 2, failures: 1, status: "Finished"}
 	a.runner.load(a.requests)
 	a.runner.rows = []runnerRow{
-		{name: "Create project", iteration: 1, summary: "201 · 43 B · 47 ms · 1/1 tests", recordID: 1, tests: []request.TestResult{{Name: "Created", Pass: true}}},
-		{name: "Check project", iteration: 2, summary: "503 · 41 B · 132 ms · 0/1 tests", failed: true, recordID: 2, tests: []request.TestResult{{Name: "Available", Error: "expected 200, received 503"}}},
+		{name: "Create project", iteration: 1, summary: "201 · 43 B · 47 ms · 1/1 test", recordID: 1, tests: []request.TestResult{{Name: "Created", Pass: true}}},
+		{name: "Check project", iteration: 2, summary: "503 · 41 B · 132 ms · 0/1 test", failed: true, recordID: 2, tests: []request.TestResult{{Name: "Available", Error: "expected 200, received 503"}}},
 	}
 }
 

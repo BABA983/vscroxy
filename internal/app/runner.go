@@ -723,7 +723,7 @@ func (a *app) runnerModal() {
 							return locales.RunnerRepeatLast() + " · " + summary
 						}
 						if n > 0 && n < len(r.data) {
-							return locales.RunnerUnusedRows(strconv.Itoa(n)) + " · " + summary
+							return locales.RunnerUnusedRows(n) + " · " + summary
 						}
 						return summary
 					}

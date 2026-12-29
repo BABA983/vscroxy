@@ -173,8 +173,8 @@ func (a *app) searchCountLine() {
 	s := &a.searchAll
 	line := derive(func() string {
 		if s.replace.open {
-			return locales.ReplaceSearchResultsInResources(fmt.Sprint(a.replaceableSearchCount()),
-				fmt.Sprint(searchReplaceableResources(s.results)))
+			return locales.ReplaceSearchResultsInResources(a.replaceableSearchCount(),
+				searchReplaceableResources(s.results))
 		}
 		return locales.SearchResultsInResources(len(s.results), searchResourceCount(s.results))
 	}).Get

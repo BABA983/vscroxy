@@ -57,6 +57,7 @@ func TestCatalogsMatch(t *testing.T) {
 		"mqttTopicExample": true, "mcpVersion": true, "multipart": true, "nonce": true,
 		"numberedName": true, "openapi": true, "pac": true, "pem": true, "pkcs12": true,
 		"protobuf": true, "protobufJSONDirection": true, "socketIOState": true, "socks5": true,
+		"schema": true, "schema2": true,
 		"sseUrl": true, "ssl": true, "statusTimePath": true, "stdioCommand": true,
 		"timeKindSize": true, "timesCount": true, "tls": true, "token": true, "url": true,
 		"websocketUrl": true, "wireshark": true,
@@ -891,7 +892,7 @@ func TestSnippetMenuChinese(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	for _, want := range []string{"用 cheerio 解析 HTML", "用 xml2js 解析 XML", "解析 CSV", "用 Ajv 验证 schema", "生成 UUID", "解码 Base64"} {
+	for _, want := range []string{"用 cheerio 解析 HTML", "用 xml2js 解析 XML", "解析 CSV", "用 Ajv 验证 Schema", "生成 UUID", "解码 Base64"} {
 		if !tt.HasText(want) {
 			t.Fatalf("missing %q: %v", want, tt.Texts())
 		}

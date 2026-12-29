@@ -74,7 +74,7 @@ func TestDecryptHostActionTogglesTheHostList(t *testing.T) {
 	if a.sslHosts != "api.example.com" || !a.inspectionConfig().Decrypts(host) {
 		t.Fatalf("decrypt wrote %q, decrypts=%v", a.sslHosts, a.inspectionConfig().Decrypts(host))
 	}
-	if len(a.notices) == 0 || a.notices[len(a.notices)-1].action != locales.DropOpenConnections() {
+	if len(a.notices) != 1 || a.notices[0].action != locales.DropOpenConnections() {
 		t.Fatalf("decrypt notice = %+v, want the Drop open connections action", a.notices)
 	}
 

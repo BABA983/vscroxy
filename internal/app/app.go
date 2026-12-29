@@ -6915,9 +6915,21 @@ func (a *app) chooseSSLApp() {
 	})
 }
 
-// saveSSL keeps the SSL proxying settings and hands them to the proxy. A
-// connection already open keeps the choice it was made with.
+// saveSSL reports the overall rule set. Actions with their own confirmation
+// apply the settings directly so they only show one notice.
 func (a *app) saveSSL(cfg capture.SSLConfig) bool {
+	if !a.applySSL(cfg) {
+		return false
+	}
+	if cfg.All {
+		a.inform(locales.SslProxyingEveryDomain())
+	} else {
+		a.inform(locales.SslSummary(len(cfg.Hosts), len(cfg.Apps)))
+	}
+	return true
+}
+
+func (a *app) applySSL(cfg capture.SSLConfig) bool {
 	if a.sslPath != "" {
 		data, err := json.Marshal(cfg)
 		if err != nil {
@@ -6936,11 +6948,6 @@ func (a *app) saveSSL(cfg capture.SSLConfig) bool {
 	a.sslExclude = strings.Join(cfg.Exclude, "\n")
 	a.sslUntrusted = strings.Join(cfg.AllowUntrusted, "\n")
 	a.sslApps = slices.Clone(cfg.Apps)
-	if cfg.All {
-		a.inform(locales.SslProxyingEveryDomain())
-	} else {
-		a.inform(locales.SslSummary(len(cfg.Hosts), len(cfg.Apps)))
-	}
 	return true
 }
 
@@ -6962,7 +6969,7 @@ func (a *app) decryptHost(host string) {
 		cfg.Hosts = append(cfg.Hosts, host)
 	}
 	cfg.Exclude = slices.DeleteFunc(cfg.Exclude, func(h string) bool { return strings.EqualFold(decryptHostName(h), host) })
-	if a.saveSSL(cfg) {
+	if a.applySSL(cfg) {
 		if a.srv != nil && a.srv.Running() {
 			// A tunnel already open keeps the choice it was made with.
 			a.notify(notice{level: noticeSuccess, text: locales.InspectionEnabledFor(host),
@@ -6973,7 +6980,7 @@ func (a *app) decryptHost(host string) {
 	}
 }
 
-// allowUntrustedHost adds one host to Settings → HTTPS → Allow untrusted
+// allowUntrustedHost adds one host to Settings → HTTPS decryption → Allow untrusted
 // upstream certificates, the same list the settings page edits. The proxy
 // consults it for a decrypted host and the send's own client transport for a
 // tunneled one, so a send that failed on that host's certificate can be sent
@@ -6989,7 +6996,7 @@ func (a *app) allowUntrustedHost(host string) bool {
 	}) {
 		cfg.AllowUntrusted = append(cfg.AllowUntrusted, host)
 	}
-	if !a.saveSSL(cfg) {
+	if !a.applySSL(cfg) {
 		return false
 	}
 	a.done(locales.UntrustedCertificateAllowedFor(host))
@@ -7009,7 +7016,7 @@ func (a *app) undecryptHost(host string) {
 	if cfg.All && !cfg.Excluded(host) {
 		cfg.Exclude = append(cfg.Exclude, host)
 	}
-	if a.saveSSL(cfg) {
+	if a.applySSL(cfg) {
 		a.done(locales.InspectionDisabledFor(host))
 	}
 }

@@ -445,7 +445,7 @@ func TestSearchReplaceCommandsAreRegistered(t *testing.T) {
 		t.Fatalf("Replace All did not ask first: %+v", a.searchAll.replace)
 	}
 	tt.Frame()
-	if !tt.HasText(locales.ReplaceSearchConfirm("2", "1", "scope")) && !tt.HasText(locales.ReplaceAll()) {
+	if !tt.HasText(locales.ReplaceSearchConfirm(2, 1, "scope")) && !tt.HasText(locales.ReplaceAll()) {
 		t.Errorf("confirmation is not drawn: %v", tt.Texts())
 	}
 }

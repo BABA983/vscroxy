@@ -6,6 +6,22 @@ A native desktop application for capturing, inspecting and replaying HTTP(S),
 built with Go and [MyGo](https://github.com/egoist/mygo). No Electron or webview;
 Node.js and a JavaScript package manager are not required to build or run it.
 
+![Live traffic with a Playground PUT request and its JSON response](docs/screenshots/capture.png)
+
+## Try the Playground
+
+Open **Collections → Playground → Request methods → POST JSON** and click
+**Send**. The built-in server runs on loopback, so you can inspect a response
+and its checks without an account, a system proxy change or a trusted CA.
+
+![The request editor showing JSON with comments, the echoed response and two passing checks](docs/screenshots/request.png)
+
+To edit the next send in transit, right-click its row in **Live**, choose
+**Tools → Request breakpoint…** and save the rule. Turn on **Breakpoints** in the traffic
+toolbar and send again. **Apply & continue** changes just this exchange.
+
+![A request breakpoint with the Playground JSON edited before forwarding](docs/screenshots/breakpoint.png)
+
 ## Download and install
 
 Releases are on [GitHub](https://github.com/BABA983/vscroxy/releases). A
@@ -60,9 +76,10 @@ including `~/.local/bin/vscroxy`; put it beside its archive and run
    the footer's proxy status hover card when that one is taken.
 2. Follow the setup guide: it turns on the system proxy, installs the vscroxy
    CA and checks that the first HTTPS request is decrypted.
-3. Or do it by hand: **Settings → HTTPS → Install & Trust…**, then point a
-   client at the proxy. On Linux the same button installs the CA into the
-   system trust store through a `pkexec` authorization prompt and refreshes it
+3. Or do it by hand: **Settings → HTTPS decryption → Install & Trust…**,
+   add the target under **Manage domains…**, then point a client at the
+   proxy and open a new connection. On Linux the same trust button installs
+   the CA into the system trust store through a `pkexec` prompt and refreshes it
    with `update-ca-certificates` or `update-ca-trust`; if `pkexec` is missing,
    the app names the file to copy and the command to run. Firefox keeps its own
    trust store; the guide covers it along with Java, Node.js, phones and
@@ -71,7 +88,7 @@ including `~/.local/bin/vscroxy`; put it beside its archive and run
 The CA only needs to be trusted by the client you capture: `curl --cacert <path>`,
 a dedicated browser profile that imports it, or
 `NODE_EXTRA_CA_CERTS=<path>` for Node. System-wide trust is optional;
-**Settings → HTTPS → Show certificate** opens the folder holding the PEM and DER
+**Settings → HTTPS decryption → Show certificate** opens the folder holding the PEM and DER
 files.
 
 On an unsigned macOS build, macOS can refuse the CA import before it shows the
@@ -210,6 +227,10 @@ precede the native collections root or Postman collection JSON input:
 | `--environment` | The environment file's active environment |
 | `--var KEY=VALUE` | Repeatable environment overrides; prefer `--env` for secrets |
 | `--users` | `1`, bounded to 1–64 |
+| `--profile` | `constant`, `ramp` (set `--ramp` in seconds) or `spike` (set `--spike-users`, `--spike-at` and `--spike-seconds`) |
+| `--data` | Repeatable CSV or JSON files; each user cycles through its assigned rows |
+| `--pass-if` | Optional thresholds, for example `'p95<500ms,errors<1%'` |
+| `--compare-before` | Previous load JSON for comparison, independent of pass/fail |
 | `--duration` | `30s`, bounded to 1s–10m |
 | `--request-timeout` | `30s`, positive and at most 1m |
 | `--max-attempts` | `100000` total across all users, bounded to 1–1000000 |
@@ -220,12 +241,14 @@ This is a **closed workload**, not a target arrival rate: each user repeats the
 same 1–200 selected HTTP(S) steps, following script branches, until duration or an
 explicit `pm.execution.setNextRequest(null)` stop. Each user keeps independent
 cookies, OAuth tokens and script state between loops. The CLI uses an isolated
-temporary proxy and CA, never reads the desktop profile, and never persists
-script writes or mutates inputs. Collection scripts, auth and requests still
-make their authored network calls; no desktop rules or hooks are inherited.
-There is no iteration data, individual request/response logging, JUnit or
-raw-detail report mode. Reports cannot alias inputs, including symlinks or hard
-links. Reports replace atomically with mode 0600 (new directories 0700).
+temporary proxy and CA. It reads configured client certificates and trust
+roots from the [data folder](docs/automation.md#variables-and-execution),
+but does not inherit desktop rules or hooks or persist script writes.
+Collection scripts, auth and requests still make their authored network calls.
+There is no individual request/response logging, JUnit or raw-detail report
+mode. Keep reports separate from all inputs, including `--data` files and the
+`--compare-before` report. Reports replace atomically with mode 0600 (new
+directories 0700).
 
 The final summary reports completed, failed, skipped and load-interrupted
 attempts, completed attempts per elapsed second, and execution latency P50/P95/P99.
@@ -237,7 +260,7 @@ response, not redirects, OAuth or `pm.sendRequest` traffic. This measures the
 whole execution, **not server-only latency**.
 
 Exit codes: `0` normal duration or explicit stop without failures; `1` failed
-attempts; `2` setup/output errors, attempt-budget exhaustion or execution errors;
+attempts or unmet thresholds; `2` setup/output errors, attempt-budget exhaustion or execution errors;
 `124` parent deadline; `130` cancellation (including Ctrl-C). A requested JSON
 report includes partial metrics on cancellation/deadline; output errors take
 precedence and return `2`.

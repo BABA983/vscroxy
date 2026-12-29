@@ -532,7 +532,7 @@
   "overviewNoTimes": "No timestamps in this scope",
   "overviewNoFailures": "No failures in this scope",
   "overviewNoDurations": "No recorded durations",
-  "overviewFiltered": "Current filter · {count} captures",
+  "overviewFiltered": "Current filter · {count, plural, one {# capture} other {# captures}}",
   "@overviewFiltered": {
     "placeholders": {
       "count": {
@@ -582,7 +582,7 @@
   "harSaveRaw": "Save unredacted HAR · {count}",
   "exportRawWarning": "This file may contain credentials, cookies and full bodies. Only save it to a trusted location.",
   "exportRawConsent": "I understand this file includes original values",
-  "historyShareScope": "Saved session only · {count} exchanges, no live traffic",
+  "historyShareScope": "Saved session only · {count, plural, one {# exchange} other {# exchanges}}, no live traffic",
   "reproShareWarning": "Includes notes, timing, a runnable collection and parts of the payloads. Only recognized sensitive fields are masked. Review before sharing.",
   "restoreMatchingFilters": "Restore last match",
   "pausedCaptureHint": "The proxy is still forwarding traffic. Resume, then send a new request from the client.",
@@ -810,7 +810,7 @@
     }
   },
   "base64": "Base64",
-  "batchLimitExceeded": "This would send {count, number, ::group-off} requests; the batch limit is {limit, number, ::group-off}. Lower the repeat count or select fewer requests.",
+  "batchLimitExceeded": "This would send {count, plural, one {{count, number, ::group-off} request} other {{count, number, ::group-off} requests}}; the batch limit is {limit, number, ::group-off}. Lower the repeat count or select fewer requests.",
   "bearerTokenHidden": "Bearer token (hidden)",
   "bidirectionalStream": "Bidirectional stream",
   "binaryBody": "Binary body",
@@ -841,7 +841,7 @@
       }
     }
   },
-  "binaryBodySummary": "Binary · {bytes, number, ::group-off} bytes · {contentType}",
+  "binaryBodySummary": "Binary · {bytes, plural, one {{bytes, number, ::group-off} byte} other {{bytes, number, ::group-off} bytes}} · {contentType}",
   "binaryBodyUnknownContentType": "unknown content type",
   "binaryContentEditOutside": "Binary content; edit it outside vscroxy.",
   "@blockData": {
@@ -877,7 +877,7 @@
       }
     }
   },
-  "bytesNotShown": "\n… {count, number, ::group-off} bytes not shown",
+  "bytesNotShown": "\n… {count, plural, one {{count, number, ::group-off} byte} other {{count, number, ::group-off} bytes}} not shown",
   "caFileNotFoundStart": "CA file not found. Start capture, then check again.",
   "callTool": "Call tool",
   "cancelDiscovery": "Cancel discovery",
@@ -968,7 +968,7 @@
       }
     }
   },
-  "captureSelected": "Capture · {count} selected requests",
+  "captureSelected": "Capture · {count, plural, one {# selected request} other {# selected requests}}",
   "captureWasPausedOrThe": "Capture was paused or the application is quitting",
   "captureWasPausedStartCollection": "Capture was paused; start collection recording again after resuming",
   "captured": "Captured",
@@ -1021,7 +1021,7 @@
       }
     }
   },
-  "capturesOverview": "{count} captures · session overview",
+  "capturesOverview": "{count, plural, one {# capture} other {# captures}} · session overview",
   "catalogChangedRefreshItTo": "Catalog changed; refresh it to see the new entries.",
   "@catalogSummary": {
     "placeholders": {
@@ -1049,7 +1049,7 @@
       }
     }
   },
-  "catalogTruncated": "Catalog truncated at {entries, number, ::group-off} entries or {mib, number, ::group-off} MiB; refresh after narrowing it on the server.",
+  "catalogTruncated": "Catalog truncated at {entries, plural, one {{entries, number, ::group-off} entry} other {{entries, number, ::group-off} entries}} or {mib, number, ::group-off} MiB; refresh after narrowing it on the server.",
   "@certValid": {
     "placeholders": {
       "from": {
@@ -1316,7 +1316,7 @@
       }
     }
   },
-  "connectionLostFailedReconnects": "connection lost; gave up after {count, number, ::group-off} failed reconnects: {error}",
+  "connectionLostFailedReconnects": "connection lost; gave up after {count, plural, one {{count, number, ::group-off} failed reconnect} other {{count, number, ::group-off} failed reconnects}}: {error}",
   "@connectionLostReconnects": {
     "placeholders": {
       "count": {
@@ -1327,7 +1327,7 @@
       }
     }
   },
-  "connectionLostReconnects": "connection lost; gave up after {count, number, ::group-off} reconnects: {error}",
+  "connectionLostReconnects": "connection lost; gave up after {count, plural, one {{count, number, ::group-off} reconnect} other {{count, number, ::group-off} reconnects}}: {error}",
   "connectionUse": "Connection use",
   "@containsValue": {
     "placeholders": {
@@ -1380,7 +1380,7 @@
       }
     }
   },
-  "contractsCount": "{count} contracts",
+  "contractsCount": "{count, plural, one {# contract} other {# contracts}}",
   "cookieDomainWasRejectedFor": "Cookie domain was rejected for this URL",
   "@cookieFileUnavailable": {
     "placeholders": {
@@ -1579,7 +1579,7 @@
       }
     }
   },
-  "domainAndLocalRules": "{domains} domain rules · {locals} local executable rules",
+  "domainAndLocalRules": "{domains, plural, one {# domain rule} other {# domain rules}} · {locals, plural, one {# local executable rule} other {# local executable rules}}",
   "draftContextPreScript": "Draft context · pre-script may generate or replace values",
   "draftContextResolved": "Draft context · resolved from variables and Vault",
   "draftFromOpenapiReviewServer": "Draft from OpenAPI. Review server, variables, authentication and body before sending.",
@@ -1899,7 +1899,7 @@
       }
     }
   },
-  "experimentBodyTruncated": "Experiment body truncated: retained {retained, number, ::group-off} of {total, number, ::group-off} bytes",
+  "experimentBodyTruncated": "Experiment body truncated: retained {retained, number, ::group-off} of {total, plural, one {{total, number, ::group-off} byte} other {{total, number, ::group-off} bytes}}",
   "@experimentCheckpointFailed": {
     "placeholders": {
       "error": {
@@ -2039,7 +2039,7 @@
       }
     }
   },
-  "formFieldsOriginalOrder": "{count} form fields · original order",
+  "formFieldsOriginalOrder": "{count, plural, one {# form field} other {# form fields}} · original order",
   "formatGraphQLQuery": "Format GraphQL query",
   "formatTheGraphqlDocumentWithout": "Format the GraphQL document without expanding variables or changing its operations",
   "generatedAtSend": "generated at send",
@@ -2111,7 +2111,7 @@
       }
     }
   },
-  "grpcRunSummary": "gRPC {name} · {ms, number, ::group-off} ms · {passed, number, ::group-off}/{total, number, ::group-off} tests",
+  "grpcRunSummary": "gRPC {name} · {ms, number, ::group-off} ms · {passed, number, ::group-off}/{total, plural, one {{total, number, ::group-off} test} other {{total, number, ::group-off} tests}}",
   "grpcStatusMissingHttp200": "gRPC status missing (HTTP 200 alone does not mean success)",
   "grpcUnaryOnly": "Scripts and Checks run with unary methods; the streaming client runs without them",
   "grpcWebFramingIsNot": "gRPC-Web framing is not supported; use native gRPC over inspected HTTP/2",
@@ -2348,7 +2348,7 @@
       }
     }
   },
-  "incompleteBodyRetained": "\n\n… incomplete body: {retained, number, ::group-off} of {total, number, ::group-off} bytes retained",
+  "incompleteBodyRetained": "\n\n… incomplete body: {retained, number, ::group-off} of {total, plural, one {{total, number, ::group-off} byte} other {{total, number, ::group-off} bytes}} retained",
   "@incompleteBodyRetainedOf": {
     "placeholders": {
       "retained": {
@@ -2359,7 +2359,7 @@
       }
     }
   },
-  "incompleteBodyRetainedOf": "Incomplete body: {retained, number, ::group-off} of {total, number, ::group-off} bytes retained",
+  "incompleteBodyRetainedOf": "Incomplete body: {retained, number, ::group-off} of {total, plural, one {{total, number, ::group-off} byte} other {{total, number, ::group-off} bytes}} retained",
   "@incompleteBodyWith": {
     "placeholders": {
       "problem": {
@@ -2378,7 +2378,7 @@
       }
     }
   },
-  "incompleteMessageRetained": "Incomplete message: {retained, number, ::group-off} of {total, number, ::group-off} bytes retained",
+  "incompleteMessageRetained": "Incomplete message: {retained, number, ::group-off} of {total, plural, one {{total, number, ::group-off} byte} other {{total, number, ::group-off} bytes}} retained",
   "inheritedFromTheFolderOr": "Inherited from the folder or collection",
   "@insertVariable": {
     "placeholders": {
@@ -2882,7 +2882,7 @@
       }
     }
   },
-  "networkServicesAtProxy": "{pointed, number, ::group-off} of {total, number, ::group-off} network services point at a proxy",
+  "networkServicesAtProxy": "{pointed, number, ::group-off} of {total, plural, one {{total, number, ::group-off} network service points} other {{total, number, ::group-off} network services point}} at a proxy",
   "@networkServicesNoProxy": {
     "placeholders": {
       "count": {
@@ -3176,7 +3176,7 @@
       }
     }
   },
-  "partsNotPreviewed": "{count} parts · files are not previewed",
+  "partsNotPreviewed": "{count, plural, one {# part} other {# parts}} · files are not previewed",
   "pauseView": "Pause view",
   "@peerClose": {
     "placeholders": {
@@ -3549,7 +3549,7 @@
       }
     }
   },
-  "retainedOfBytes": "\nRetained {retained, number, ::group-off} of {total, number, ::group-off} bytes",
+  "retainedOfBytes": "\nRetained {retained, number, ::group-off} of {total, plural, one {{total, number, ::group-off} byte} other {{total, number, ::group-off} bytes}}",
   "@returnToOriginalTab": {
     "placeholders": {
       "name": {
@@ -3629,7 +3629,7 @@
       }
     }
   },
-  "runResponseSummary": "{status, number, ::group-off} · {size} · {ms, number, ::group-off} ms · {passed, number, ::group-off}/{total, number, ::group-off} tests",
+  "runResponseSummary": "{status, number, ::group-off} · {size} · {ms, number, ::group-off} ms · {passed, number, ::group-off}/{total, plural, one {{total, number, ::group-off} test} other {{total, number, ::group-off} tests}}",
   "runResultsLimitTip": "Displaying latest 1000 results; closing keeps a run active",
   "@runnerRecordNotRetainedWith": {
     "placeholders": {
@@ -3650,7 +3650,7 @@
       }
     }
   },
-  "saveRequestsEllipsis": "Save {count} requests to collection…",
+  "saveRequestsEllipsis": "Save {count, plural, one {# request} other {# requests}} to collection…",
   "saveRuleWritesItTo": "Save rule writes it to the file.",
   "@saveSessionWith": {
     "placeholders": {
@@ -3725,7 +3725,7 @@
       }
     }
   },
-  "savedSessionsEvidence": "{count} local snapshots · read-only evidence",
+  "savedSessionsEvidence": "{count, plural, one {# local snapshot} other {# local snapshots}} · read-only evidence",
   "savedUngrouped": "Saved (ungrouped)",
   "schemaFetching": "Schema · fetching…",
   "schemaInvalid": "Schema is invalid",
@@ -3746,7 +3746,7 @@
       }
     }
   },
-  "schemaTypes": "Schema · {count} types",
+  "schemaTypes": "Schema · {count, plural, one {# type} other {# types}}",
   "scopeDynamic": "Dynamic",
   "scopeGlobal": "Global",
   "@scopeNote": {
@@ -5088,7 +5088,7 @@
       }
     }
   },
-  "truncatedBytesShown": "\n\n… truncated: {shown, number, ::group-off} bytes shown (recorded size: {size, number, ::group-off})",
+  "truncatedBytesShown": "\n\n… truncated: {shown, plural, one {{shown, number, ::group-off} byte} other {{shown, number, ::group-off} bytes}} shown (recorded size: {size, number, ::group-off})",
   "truncatedForDocumentation": "\n… truncated for documentation",
   "trustNotVerifiedOnThis": "Trust not verified on this system",
   "trustOnTheClientCan": "Trust on the client can't be checked from here; Actual traffic shows the outcome",
@@ -5614,7 +5614,7 @@
   "blockedScriptLink": "javascript: links can run code in a browser, so links from content are never opened.",
   "blockAction": "Block action",
   "blockAndHide": "Block and hide",
-  "blockData": "{kind} data · {bytes} bytes (shown as base64)",
+  "blockData": "{kind} data · {bytes, plural, one {# byte} other {# bytes}} (shown as base64)",
   "bodiesPast64KbAre": "Bodies past 64 KB are kept in temporary files. Past any limit the oldest requests go first, with their files; pinned ones stay.",
   "body": "Body",
   "bodyContains": "Body contains",
@@ -5728,7 +5728,7 @@
   "capturedSoFar": "{count, plural, one {# request} other {# requests}} captured so far",
   "capturingTrustingTheCertificateAnd": "Capturing, trusting the certificate and choosing what to decrypt.",
   "caseInsensitiveText": "case-insensitive text",
-  "catalogSummary": "{tools} tools · {resources} resources · {templates} templates · {prompts} prompts",
+  "catalogSummary": "{tools, plural, one {# tool} other {# tools}} · {resources, plural, one {# resource} other {# resources}} · {templates, plural, one {# template} other {# templates}} · {prompts, plural, one {# prompt} other {# prompts}}",
   "catalogTab": "Catalog",
   "cellHasNoValue": "This cell has no value",
   "certificate": "Certificate",
@@ -5858,8 +5858,8 @@
   "chooseResponse": "Choose response",
   "chooseScope": "Choose scope",
   "chosenCount": "{count} chosen",
-  "chromeOnLinuxReadsNss": "Chrome on Linux reads NSS, not the CA file. Trust the CA system-wide in Settings → HTTPS, or add it with certutil; no TLS bypass is used.",
-  "chromeUsesThisSystemS": "Chrome uses this system's trust store. Trust the CA in Settings → HTTPS first; no TLS bypass is used.",
+  "chromeOnLinuxReadsNss": "Chrome on Linux reads NSS, not the CA file. Trust the CA system-wide in Settings → HTTPS decryption, or add it with certutil; no TLS bypass is used.",
+  "chromeUsesThisSystemS": "Chrome uses this system's trust store. Trust the CA in Settings → HTTPS decryption first; no TLS bypass is used.",
   "clear": "Clear",
   "clearActivityRange": "Clear activity range",
   "clearAllCookies": "Clear all cookies",
@@ -5937,7 +5937,7 @@
   "collection": "Collection",
   "collectionActions": "Collection actions",
   "collectionActionsPrefix": "Collection actions: {name}",
-  "collectionCreated": "Created {name} · {count} requests; not sent",
+  "collectionCreated": "Created {name} · {count, plural, one {# request} other {# requests}}; not sent",
   "collectionFolder": "Collection / folder",
   "collectionLabel": "Collection: {name}",
   "collectionLoadTest": "Collection load test",
@@ -6059,7 +6059,7 @@
   "contentTypeOfRow": "{noun} content type {index}",
   "continueOriginal": "Continue original",
   "contract": "Contract",
-  "contractChecked": "{count} saved contracts checked",
+  "contractChecked": "{count, plural, one {# saved contract} other {# saved contracts}} checked",
   "contractDriftCount": "{count, plural, one {# drift finding} other {# drift findings}}",
   "contractMatchedByPath": "Matched by method and path under {base}; the contract server is {servers}.",
   "contractMatches": "Matches the saved contract.",
@@ -6074,7 +6074,7 @@
   "cookieValuesAreMaskedBy": "Cookie values are masked by default; reveal this row to read it",
   "cookies": "Cookies…",
   "cookies2": "Cookies",
-  "cookiesCaptured": "{count} cookies · captured headers",
+  "cookiesCaptured": "{count, plural, one {# cookie} other {# cookies}} · captured headers",
   "@cookiesForDomain": {
     "placeholders": {
       "domain": {
@@ -6179,7 +6179,7 @@
   "createMock": "Create mock",
   "createRequest": "Create request",
   "credentialHeadersAreAddedByName": "Credential headers are added by name from Add column…",
-  "credentialSummary": "{header} · •••• · {count} requests",
+  "credentialSummary": "{header} · •••• · {count, plural, one {# request} other {# requests}}",
   "credentialValuesAreNotAdded": "Credential values are not added to filters",
   "credentialVariable": "Credential variable {index}",
   "credentials": "Credentials",
@@ -6522,7 +6522,7 @@
   "exampleName": "Example name",
   "examples": "Examples",
   "exampleActions": "Example actions",
-  "examplesCount": "{count} examples",
+  "examplesCount": "{count, plural, one {# example} other {# examples}}",
   "examplesCountLabel": "{count, plural, one {# example} other {# examples}}",
   "@examplesFor": {
     "placeholders": {
@@ -6582,7 +6582,7 @@
   "exportHtml": "Export HTML…",
   "exportMarkdown": "Export Markdown…",
   "exportMessages": "Export messages…",
-  "exportMessagesNote": "Exports {count} matching messages from this {window}-message window, not the complete conversation. Pause freezes the view, not capture. Saving is available once the payload search finishes.",
+  "exportMessagesNote": "Exports {count, plural, one {# matching message} other {# matching messages}} from this {window}-message window, not the complete conversation. Pause freezes the view, not capture. Saving is available once the payload search finishes.",
   "exportOpenapi": "Export OpenAPI",
   "exportPostmanCollection": "Export Postman collection",
   "exportPostmanEnvironment": "Export Postman environment",
@@ -6590,7 +6590,7 @@
   "exportSelectedHar": "Export selected HAR…",
   "exportSession": "Export session…",
   "exportedFile": "{file} · exported {time}",
-  "exportedMessages": "Exported {count} retained messages",
+  "exportedMessages": "Exported {count, plural, one {# retained message} other {# retained messages}}",
   "exportedOpenapiTo": "Exported OpenAPI to {path}",
   "exportedTo": "Exported to {path}",
   "ext": "ext",
@@ -6652,7 +6652,7 @@
       }
     }
   },
-  "textPatternTooLong": "Patterns are limited to {limit} bytes.",
+  "textPatternTooLong": "Patterns are limited to {limit, plural, one {# byte} other {# bytes}}.",
   "@textPatternTooLong": {
     "placeholders": {
       "limit": {
@@ -6712,7 +6712,7 @@
   "findUseRegexpTip": "Use regular expression (Alt+R)",
   "findWordMark": "ab",
   "finishGrpcSending": "Finish gRPC sending",
-  "firefoxUsesTheWindowsRoot": "Firefox uses the Windows root store through enterprise roots. Trust the CA in Settings → HTTPS first; no TLS bypass is used.",
+  "firefoxUsesTheWindowsRoot": "Firefox uses the Windows root store through enterprise roots. Trust the CA in Settings → HTTPS decryption first; no TLS bypass is used.",
   "firstMatchingNetworkRuleReplaces": "First matching network rule replaces global conditions before scripts and routing. All zero overrides to Off. Other Map/Block rules still act independently.",
   "fixedConcurrentUsersClosedModel": "Fixed concurrent users · closed model · HTTP(S) only · no target RPS or ramping",
   "flat": "Flat",
@@ -6785,7 +6785,7 @@
   "headerQueryBodyValuesAnd": "Header/query/body values and scripts are omitted. Paths remain literal. Authentication, types and response schemas need review. This creates a new specification; existing ones are never overwritten.",
   "headerValue": "Header {index} value",
   "headersCookiesAndBodiesOf": "Headers, cookies and bodies of these become readable. More rules in HTTPS decryption.",
-  "headersMore": "+{count} headers",
+  "headersMore": "+{count, plural, one {# header} other {# headers}}",
   "headersOneNameValuePer": "Headers · one Name: Value per line; repeat a name for multiple values",
   "headersToSign": "Headers to sign",
   "help": "Help",
@@ -7016,7 +7016,7 @@
   "importedCurlAsAnUnsent": "Imported cURL as an unsent request; review headers and body before sending",
   "importedCurlWarnings": "Imported cURL; {warnings}",
   "importedExchanges": "Imported “{file}” · {count, plural, one {# exchange} other {# exchanges}}",
-  "importedFlows": "Imported {count} flows from {file}",
+  "importedFlows": "Imported {count, plural, one {# flow} other {# flows}} from {file}",
   "importedLabel": "Imported {name}",
   "importedProfile": "Imported {path} as a profile; turn it on to use it",
   "importedSocks5AuthenticationIsOff": "Imported SOCKS5 authentication is off: the configuration has no password. Set one to turn it on.",
@@ -7079,7 +7079,7 @@
   "installationFinishedSystemTrustNot": "Installation finished; system trust not verified",
   "intervalBetweenStartsMs": "Interval between starts (ms)",
   "intervalDescription": "0–{max} ms; 0 starts as a worker frees up.",
-  "invalidCookies": "{count} invalid cookie headers; inspect Raw for original bytes",
+  "invalidCookies": "{count, plural, one {# invalid cookie header} other {# invalid cookie headers}}; inspect Raw for original bytes",
   "invalidTimingDataRecordedOffsets": "Invalid timing data · recorded offsets are outside the timeline",
   "ios": "iOS",
   "iosSimulatorsRunOnlyOn": "iOS simulators run only on macOS. This build cannot install the CA.",
@@ -7359,7 +7359,7 @@
   "matchPopulatedFields": "Match populated fields",
   "matchUrl": "Match URL",
   "matches": "Matches",
-  "matchesCount": "Matches: {count} requests",
+  "matchesCount": "Matches: {count, plural, one {# request} other {# requests}}",
   "matchesMethodFullPathSegments": "Matches method + full path segments on the current scheme and host. Query ignored; not a response comparison.",
   "matchesPrefix": "Matches: {name}",
   "matchesRequestOrResponseHeaders": "Matches request or response headers",
@@ -7406,7 +7406,7 @@
   "more": "More",
   "moreCaptureOptions": "More capture options",
   "moreCommands": "More commands",
-  "moreResults": "{count} more results · narrow the search",
+  "moreResults": "{count, plural, one {# more result} other {# more results}} · narrow the search",
   "moreSendOptions": "More send options",
   "move": "Move",
   "moveDestination": "Destination",
@@ -7700,7 +7700,7 @@
   "optionalTheAppSDirectory": "Optional · the app's directory by default",
   "optionalWorkstationExample": "Optional, e.g. PC-01",
   "orCreateOrImportA": "Or create or import a standalone OpenAPI 3.0 / 3.1 specification.",
-  "originCapturedRequests": "{origin} · {count} captured requests",
+  "originCapturedRequests": "{origin} · {count, plural, one {# captured request} other {# captured requests}}",
   "originDraft": "Origin draft",
   "originalCaptureUnavailableSnapshotRetained": "Original capture unavailable; snapshot retained.",
   "originalCredentialWillBeWritten": "Original credential will be written into request files.",
@@ -7715,7 +7715,7 @@
   "pacFileOrUrl": "PAC file or URL",
   "parameter": "parameter",
   "params": "Params",
-  "partInfo": "Part {index} · {name} · {bytes} bytes",
+  "partInfo": "Part {index} · {name} · {bytes, plural, one {# byte} other {# bytes}}",
   "@passedChecks": {
     "placeholders": {
       "count": {
@@ -7770,21 +7770,21 @@
   "pausedExchanges": "{count} paused · changes apply only to this exchange",
   "pausedMessages": "{count} paused · edits or drop affect only this message",
   "pausedState": "Paused",
-  "pausedViewNote": "Paused view · {count} newer messages · capture continues; Resume shows the latest retained window",
+  "pausedViewNote": "Paused view · {count, plural, one {# newer message} other {# newer messages}} · capture continues; Resume shows the latest retained window",
   "pauses": "Pauses",
   "payload": "Payload",
   "payloadEncoding": "Payload encoding",
   "payloadHash": "Payload hash",
   "payloadUnavailable": "Payload unavailable; showing inline preview: {error}",
   "payloadsAndUrlsCanContain": "Payloads and URLs can contain credentials or personal data. Review before sharing.",
-  "payloadsUnreadable": " · {count} payloads unreadable",
+  "payloadsUnreadable": " · {count, plural, one {# payload} other {# payloads}} unreadable",
   "pem": "PEM",
   "pemChainOrP12Pfx": "PEM chain or .p12/.pfx",
   "pemPrivateKey": "PEM private key",
   "pemRootCertificate": "PEM root certificate",
   "persistAllCurrent": "Persist all current",
   "persistCurrentValue": "Persist current value {index}",
-  "persistedValues": "Persisted {persisted} values; {skipped} sensitive values stayed local",
+  "persistedValues": "Persisted {persisted, plural, one {# value} other {# values}}; {skipped, plural, one {# sensitive value} other {# sensitive values}} stayed local",
   "phasesMayOverlapDoNot": "Phases may overlap; do not add their durations. Connection acquisition can include DNS/TCP/TLS. Unobserved phases are omitted, not zero.",
   "phoneOrTablet": "Phone or tablet",
   "phoneTabletSetup": "Phone / tablet setup…",
@@ -7824,9 +7824,9 @@
   "propertyValue": "Property value",
   "protobuf": "Protobuf",
   "protobufIncludeRoots": "Protobuf include roots",
-  "protobufLoaded": "Loaded: {count} message types",
+  "protobufLoaded": "Loaded: {count, plural, one {# message type} other {# message types}}",
   "protobufMessageType": "Protobuf message type",
-  "protobufMessages": "{shown} of {total} messages",
+  "protobufMessages": "{shown} of {total, plural, one {# message} other {# messages}}",
   "protobufReadInPane": "Protobuf is read in the {pane} pane.",
   "protobufReader": "Protobuf reader",
   "protobufSchema": "Protobuf schema…",
@@ -8038,7 +8038,7 @@
   "requestTime": "Request time",
   "requestTimeoutInSeconds": "Request timeout in seconds",
   "requestVariables": "Request variables",
-  "requestsAndExamples": "{requests} requests · {examples} examples",
+  "requestsAndExamples": "{requests, plural, one {# request} other {# requests}} · {examples, plural, one {# example} other {# examples}}",
   "requestsAndExamplesMayContain": "Requests and examples may contain sensitive query and body values. Review them before sharing.",
   "requestsCount": "Requests · {count}",
   "requestsPerSecondLastMinute": "Requests per second, last minute",
@@ -8088,8 +8088,8 @@
   "restartToApply": "Restart to apply",
   "restoredWhenTheSystemProxy": "Restored when the system proxy is disabled or recovered.",
   "result": "Result",
-  "resultSize": "{bytes} B · {blocks} blocks",
-  "resultTruncated": "Result truncated to fit {mib} MiB; {bytes} bytes were returned in total.",
+  "resultSize": "{bytes} B · {blocks, plural, one {# block} other {# blocks}}",
+  "resultTruncated": "Result truncated to fit {mib} MiB; {bytes, plural, one {# byte was} other {# bytes were}} returned in total.",
   "resultsNotFinal": "Results are not final until the body search finishes.",
   "resumeCapture": "Resume capture",
   "retainAsPublished": "Retain as published",
@@ -8107,7 +8107,7 @@
   "qosLevel": "QoS {qos}",
   "retainedEvicted": "{retained} retained · {evicted} evicted",
   "retainedEvictedDropped": "{retained} retained · {evicted} evicted · {dropped} dropped",
-  "sessionKeeps": "Keeps the latest {limit} messages, and up to 64 KiB of each for preview.",
+  "sessionKeeps": "Keeps the latest {limit, plural, one {# message} other {# messages}}, and up to 64 KiB of each for preview.",
   "retainedResultFromThisExperiment": "Retained result from this experiment; opening it does not send the draft",
   "retry": "Retry",
   "reusedConnection": "Reused connection: request {number} on it, so no connect or TLS in the wait.",
@@ -8201,7 +8201,7 @@
   "historyStarHint": "Favorites stay in local history longer, within its size and count limits. Save to a collection for a permanent copy.",
   "reportKeep": "Reports to keep across all collections",
   "reportClear": "Clear all reports",
-  "reportTrim": "Delete the oldest {count, number, ::group-off} reports?",
+  "reportTrim": "Delete the oldest {count, plural, one {{count, number, ::group-off} report} other {{count, number, ::group-off} reports}}?",
   "reportErase": "This cannot be undone. Saved requests and separate experiment records are unaffected.",
   "reportMissing": "No comparable attempts. Missing and skipped runs appear as gaps.",
   "reportRegression": "New failure",
@@ -8230,7 +8230,7 @@
   "runnerSelectMatches": "Select matches",
   "runnerClearMatches": "Clear matches",
   "runnerRepeatLast": "Extra iterations reuse the last row.",
-  "runnerUnusedRows": "Only the first {count} rows will run.",
+  "runnerUnusedRows": "Only the {count, plural, one {first row} other {first # rows}} will run.",
   "runnerPlan": "Requests: {selected} × iterations: {iterations} · Planned: {total}",
   "runnerExportScope": "Export the full run, regardless of filters. Request and response bodies, assertion names and error details are omitted.",
   "runnerInterrupted": "Run interrupted",
@@ -8368,11 +8368,11 @@
     }
   },
   "scenarioActiveNamed": "Scenario active: {name}",
-  "scenarioAnswers": "Scenario “{name}” answers from {count} examples",
+  "scenarioAnswers": "Scenario “{name}” answers from {count, plural, one {# example} other {# examples}}",
   "scenarioDeleted": "Deleted scenario “{name}” and its {count, plural, one {# rule} other {# rules}}",
   "scenarioExists": "A scenario named “{name}” exists",
   "scenarioLabel": "Scenario: {name}",
-  "scenarioMocks": "Scenario “{name}” has {count} mocks; choose it in the scenario menu to answer from them",
+  "scenarioMocks": "Scenario “{name}” has {count, plural, one {# mock} other {# mocks}}; choose it in the scenario menu to use it",
   "scenarioName": "Scenario name",
   "scenarioPrefix": "Scenario: {name}",
   "scenarios": "Scenarios",
@@ -8380,10 +8380,10 @@
   "schema2": "Schema",
   "schemaFile": "Schema file",
   "scope": "Scope",
-  "scopeSummary": "{included} included · {omitted} omitted · {endpoints} endpoints",
+  "scopeSummary": "{included} included · {omitted} omitted · {endpoints, plural, one {# endpoint} other {# endpoints}}",
   "script": "Script",
   "scriptChangesNotSaved": "Script changes not saved: {problems}",
-  "scriptErrors": "{count} script errors",
+  "scriptErrors": "{count, plural, one {# script error} other {# script errors}}",
   "scriptSavedAppliesToNew": "Script saved · applies to new requests",
   "scriptSavedNotParse": "Script saved · it does not parse; Script rules skip it, Code Mocks return 502: {error}",
   "scriptUnreadable": "Script {name} could not be read",
@@ -8584,7 +8584,7 @@
   "socketIoMessagePayload": "Socket.IO message payload",
   "socketIoMessages": "Socket.IO messages",
   "socketIoSessionLine": "Session · {state} · {namespace}",
-  "socketIoPendingAck": "{count} pending ACK",
+  "socketIoPendingAck": "{count, plural, one {# pending ACK} other {# pending ACKs}}",
   "socketIoNamespace": "Socket.IO namespace",
   "socketIoNamespaceHelp": "The namespace path, not the endpoint URL. Blank is /.",
   "socks5": "SOCKS5",
@@ -8599,11 +8599,11 @@
   "snapshotBody": "Snapshot body",
   "snapshotHint": "Compared as JSON; learned fields are skipped or checked by type.",
   "snapshotIgnoreValues": "Ignore values",
-  "snapshotLearned": "Learned {count} varying fields from captures.",
+  "snapshotLearned": "Learned {count, plural, one {# varying field} other {# varying fields}} from captures.",
   "snapshotNoCaptures": "No matching captures with complete JSON bodies to learn from.",
   "snapshotNoVaryingFields": "No varying fields found; the snapshot still compares exactly.",
   "snapshotTypesOnly": "Check types only",
-  "snapshotVaryCount": "{count} fields learned to vary",
+  "snapshotVaryCount": "{count, plural, one {# field} other {# fields}} learned to vary",
   "learnSnapshotVary": "Learn varying fields",
   "removeSnapshot": "Remove snapshot",
   "responseSnapshot": "Response snapshot",
@@ -8635,7 +8635,7 @@
   "sslProxying": "HTTPS decryption",
   "sslProxying2": "HTTPS decryption…",
   "sslProxyingEveryDomain": "HTTPS decryption: every domain",
-  "sslSummary": "HTTPS decryption: {domains} domains, {apps} local apps · new connections only",
+  "sslSummary": "HTTPS decryption: {domains, plural, one {# domain} other {# domains}}, {apps, plural, one {# local app} other {# local apps}} · new connections only",
   "stackedLayout": "Stacked layout",
   "startAnEmulatorOrConnect": "Start an emulator or connect a device with USB debugging, then Refresh.",
   "startCapture": "Start capture",
@@ -8809,7 +8809,7 @@
       }
     }
   },
-  "timingHistory": "Same endpoint · {count} previous requests",
+  "timingHistory": "Same endpoint · {count, plural, one {# previous request} other {# previous requests}}",
   "timingMatch": "Same method, origin, path, status and connection reuse. Query parameters may differ.",
   "timingMedian": "Median",
   "timingTrend": "Duration trend",
@@ -8849,12 +8849,12 @@
   "tokenLinkCollection": "Token link collection",
   "tokenLinkEnvironment": "Token link environment",
   "tokenLinkEvidenceIsBounded": "Token-link evidence is bounded in memory (200 flows, 4 MiB); older or oversized captures are omitted. It is lost on restart, a new recording, or dismissing this status. Review never applies changes automatically.",
-  "tokenLinkRow": "Response #{source} → {count} Bearer requests",
+  "tokenLinkRow": "Response #{source} → {count, plural, one {# Bearer request} other {# Bearer requests}}",
   "tokenLinkSavedRunThe": "Token link saved; run the source before its consumers",
   "tokenLinkVariable": "Token link variable",
   "tokenLinks": "Token links",
-  "tokenLinksSelected": "{count} selected captures · JSON response → later Bearer Authorization · same origin only",
-  "tokenLinksSkipped": "{count} responses were not inspected (non-JSON, incomplete, unavailable or outside analysis limits).",
+  "tokenLinksSelected": "{count, plural, one {# selected capture} other {# selected captures}} · JSON response → later Bearer Authorization · same origin only",
+  "tokenLinksSkipped": "{count, plural, one {# response was} other {# responses were}} not inspected (non-JSON, incomplete, unavailable or outside analysis limits).",
   "tokenSecret": "Token secret",
   "toolAnnotations": "Tool annotations",
   "tools": "Tools",
@@ -8977,7 +8977,7 @@
   "users164": "Users · 1–64",
   "usesAdbReverseSo127": "Uses adb reverse, so 127.0.0.1 inside the device reaches this computer. Undo restores the proxy value that was set before vscroxy changed it, and removes the reverse listener it added. Forget saved proxy clears only the local undo record after an emulator restart or serial reuse. Apps that ignore the system proxy or pin certificates need app-side changes.",
   "usesTheFirstEffectiveServer": "Uses the first effective server and required parameters. Body examples are copied when provided; schemas are not turned into invented payloads.",
-  "usesTheSystemRootsAnd": "Uses the system roots and this app’s CA. An explicit Verify TLS certificate still verifies a host on the Settings → HTTPS allow list.",
+  "usesTheSystemRootsAnd": "Uses the system roots and this app’s CA. An explicit Verify TLS certificate still verifies a host on the Settings → HTTPS decryption allow list.",
   "usingTheCollectionAndFolder": "Using the collection and folder defaults.",
   "utf8TextOrCanonical": "UTF-8 text, or canonical padded base64 for binary · 1 MiB limit · opcode preserved",
   "validate": "Validate",
@@ -9037,7 +9037,7 @@
   "sendSavedMessages": "Send saved",
   "saveSentMessages": "Save sent",
   "savedMessagesHelp": "The request's Body tab keeps these messages. Send saved sends them in order with the request's reply window; Save sent replaces them with what this session sent.",
-  "savedTheSessionMessages": "Saved {count} messages to the request",
+  "savedTheSessionMessages": "Saved {count, plural, one {# message} other {# messages}} to the request",
   "@savedTheSessionMessages": {
     "placeholders": {
       "count": {
@@ -9160,7 +9160,7 @@
       }
     }
   },
-  "gitOnlyTheFirstChangesAreShown": "Only the first {count} changes are shown.",
+  "gitOnlyTheFirstChangesAreShown": "Only the {count, plural, one {first change is} other {first # changes are}} shown.",
   "@gitOnlyTheFirstChangesAreShown": {
     "placeholders": {
       "count": {
@@ -9340,7 +9340,7 @@
   "importAction": "Import",
   "imagePreviewTooLarge": "Image is {width}×{height}; previews are limited to {megapixels} megapixels.",
   "saveCookiesToJar": "Save cookies to jar",
-  "cookiesSavedToJar": "Saved {count} cookies to the request jar",
+  "cookiesSavedToJar": "Saved {count, plural, one {# cookie} other {# cookies}} to the request jar",
   "@cookiesSavedToJar": {
     "placeholders": {
       "count": {
@@ -9353,8 +9353,8 @@
   "exportUnifiedDiff": "Export unified diff…",
   "exportedUnifiedDiff": "Exported unified diff",
   "capturesHaveNoDifferences": "The compared parts are identical.",
-  "diffPoolCount": "Diff pool · {count} captures",
-  "diffPoolLimit": "The pool holds at most {limit} captures.",
+  "diffPoolCount": "Diff pool · {count, plural, one {# capture} other {# captures}}",
+  "diffPoolLimit": "The pool holds at most {limit, plural, one {# capture} other {# captures}}.",
   "clearPool": "Clear pool",
   "diffPoolNeedsTwo": "Add at least two captures to the pool, then pick the two sides.",
   "diff": "Diff",
@@ -9377,8 +9377,8 @@
   "overview": "Overview",
   "overviewHint": "Top apps and domains, status codes and bandwidth",
   "selection": "Selection",
-  "overviewScopeSession": "Whole session · {count} captures",
-  "overviewScopeSelection": "Selection · {count} captures",
+  "overviewScopeSession": "Whole session · {count, plural, one {# capture} other {# captures}}",
+  "overviewScopeSelection": "Selection · {count, plural, one {# capture} other {# captures}}",
   "topApps": "Top apps",
   "topDomains": "Top domains",
   "statusCodes": "Status codes",
@@ -9483,7 +9483,7 @@
       }
     }
   },
-  "daysAgo": "{count} days ago",
+  "daysAgo": "{count, plural, one {# day} other {# days}} ago",
   "@hoursAgo": {
     "placeholders": {
       "count": {
@@ -9491,7 +9491,7 @@
       }
     }
   },
-  "hoursAgo": "{count} hours ago",
+  "hoursAgo": "{count, plural, one {# hour} other {# hours}} ago",
   "justNow": "just now",
   "@minutesAgo": {
     "placeholders": {
@@ -9531,7 +9531,7 @@
       }
     }
   },
-  "searchResultsLimited": "Results limited to {count} matches",
+  "searchResultsLimited": "Results limited to {count, plural, one {# match} other {# matches}}",
   "@searchResultsInResources": {
     "placeholders": {
       "matches": {
@@ -9542,7 +9542,7 @@
       }
     }
   },
-  "searchResultsInResources": "{matches} results in {resources} resources",
+  "searchResultsInResources": "{matches, plural, one {# result} other {# results}} in {resources, plural, one {# resource} other {# resources}}",
   "searchSourceRequests": "Requests",
   "searchNoResults": "No results in requests, variables or traffic",
   "searchTips": "Search tips",
@@ -9663,7 +9663,7 @@
       }
     }
   },
-  "renameChangeCount": "{checked} of {total} changes selected",
+  "renameChangeCount": "{checked} of {total, plural, one {# change} other {# changes}} selected",
   "applyRename": "Apply rename",
   "findAllReferences": "Find All References",
   "@referencesOf": {
@@ -9925,7 +9925,7 @@
       }
     }
   },
-  "replacedMatches": "Replaced {count} matches",
+  "replacedMatches": "Replaced {count, plural, one {# match} other {# matches}}",
   "@searchReplaceCount": {
     "placeholders": {
       "count": {
@@ -9933,7 +9933,7 @@
       }
     }
   },
-  "searchReplaceCount": "{count} editable matches",
+  "searchReplaceCount": "{count, plural, one {# editable match} other {# editable matches}}",
   "toggleReplace": "Toggle Replace",
   "toggleReplaceTip": "Toggle the Replace field (Cmd/Ctrl+Shift+U)",
   "replaceWith": "Replace with",
@@ -10006,7 +10006,7 @@
       }
     }
   },
-  "maskedResponseValue": "Matched value: •••••••• ({length} characters)",
+  "maskedResponseValue": "Matched value: •••••••• ({length, plural, one {# character} other {# characters}})",
   "responseReferenceSuggestions": "Response reference suggestions",
   "responseReferencePreviewHint": "Suggestions only — nothing changes until you apply. Existing scripts and variables are left alone.",
   "@responseReferenceSourceLabel": {
@@ -10090,19 +10090,19 @@
         "type": "String"
       },
       "size": {
-        "type": "String"
+        "type": "int"
       }
     }
   },
-  "bodyFromFile": "Replacement: {name} ({size} bytes). Sent as exact bytes, with Content-Length updated and Content-Encoding removed.",
+  "bodyFromFile": "Replacement: {name} ({size, plural, one {# byte} other {# bytes}}). Sent as exact bytes, with Content-Length updated and Content-Encoding removed.",
   "@bodySaved": {
     "placeholders": {
       "size": {
-        "type": "String"
+        "type": "int"
       }
     }
   },
-  "bodySaved": "Body saved to file ({size} bytes)",
+  "bodySaved": "Body saved to file ({size, plural, one {# byte} other {# bytes}})",
   "restoreLastSession": "Restore last session",
   "restoreLastSessionHint": "Reopen the capture table, loaded captures and detached inspectors on launch",
   "lastSend": "Last sent",
@@ -10236,7 +10236,7 @@
       }
     }
   },
-  "lastUsedDays": "Last used {count} days ago",
+  "lastUsedDays": "Last used {count, plural, one {# day} other {# days}} ago",
   "@lastUsedHours": {
     "placeholders": {
       "count": {
@@ -10312,7 +10312,7 @@
   "details": "Details",
   "lastSent": "Last sent",
   "requestId": "ID",
-  "replaceSearchResultsInResources": "Replace {matches} results in {resources} resources",
+  "replaceSearchResultsInResources": "Replace {matches, plural, one {# result} other {# results}} in {resources, plural, one {# resource} other {# resources}}",
   "preserveCase": "Preserve Case",
   "replaceAllInThisResource": "Replace All in this Resource",
   "dismissResult": "Dismiss",
@@ -10321,7 +10321,7 @@
   "searchScopeRequests": "Requests",
   "searchScopeVariables": "Variables",
   "searchScopeTraffic": "Traffic",
-  "replaceSearchConfirm": "Replace {matches} occurrences across {resources} resources with “{replacement}”?",
+  "replaceSearchConfirm": "Replace {matches, plural, one {# occurrence} other {# occurrences}} across {resources, plural, one {# resource} other {# resources}} with “{replacement}”?",
   "noScopeSelected": "Choose at least one source to search.",
   "info": "Info",
   "add": "Add",
@@ -10641,15 +10641,15 @@
   "fileCharlesCapture": "Charles or Proxyman capture",
   "fileCharlesSettings": "Charles settings export",
   "scriptEditor": "Script {name}",
-  "problemBodyFilePartial": "the body file is incomplete: {have, number, ::group-off} of {size, number, ::group-off} bytes",
+  "problemBodyFilePartial": "the body file is incomplete: {have, number, ::group-off} of {size, plural, one {{size, number, ::group-off} byte} other {{size, number, ::group-off} bytes}}",
   "problemBodyIncomplete": "incomplete body",
-  "problemBodyPartial": "the body is incomplete: {have, number, ::group-off} of {size, number, ::group-off} bytes",
+  "problemBodyPartial": "the body is incomplete: {have, number, ::group-off} of {size, plural, one {{size, number, ::group-off} byte} other {{size, number, ::group-off} bytes}}",
   "problemBodyTextUnavailable": "body text unavailable",
   "problemBodyUnavailable": "body unavailable",
   "problemCABundleDir": "no app settings directory for the CA bundle",
   "problemCAFile": "CA file",
   "problemCAPath": "the CA path is not available",
-  "problemCSVCount": "CSV export is limited to {limit, number, ::group-off} requests; narrow the view or choose fewer",
+  "problemCSVCount": "CSV export is limited to {limit, plural, one {{limit, number, ::group-off} request} other {{limit, number, ::group-off} requests}}; narrow the view or choose fewer",
   "problemClientCert": "client certificate {index, number, ::group-off}",
   "problemClientCertFile": "client certificate for {host}: choose a certificate file",
   "problemClientCertFormat": "client certificate for {host}: choose PEM or PKCS#12",
@@ -10679,10 +10679,10 @@
   "problemExampleBinary": "examples keep text bodies; this one is binary",
   "problemExampleBodyUnavailable": "the response body is unavailable",
   "problemExampleSize": "examples keep bodies up to {size}",
-  "problemExperimentCount": "experiment log exceeds {limit, number, ::group-off} records",
+  "problemExperimentCount": "experiment log exceeds {limit, plural, one {{limit, number, ::group-off} record} other {{limit, number, ::group-off} records}}",
   "problemExperimentExists": "experiment ID {id, number, ::group-off} already exists",
   "problemExperimentFull": "new experiment, baseline and drafts exceed experiment log limits",
-  "problemExperimentSize": "experiment log exceeds {limit, number, ::group-off} bytes",
+  "problemExperimentSize": "experiment log exceeds {limit, plural, one {{limit, number, ::group-off} byte} other {{limit, number, ::group-off} bytes}}",
   "problemExperimentVersion": "unsupported experiment version {version, number, ::group-off}",
   "problemExportFormat": "unsupported export format; no file was written",
   "problemFileCapture": "{file}: choose a capture file, or a .proxymanlog folder",
@@ -10709,7 +10709,7 @@
   "problemMessage": "message {index, number, ::group-off}",
   "problemMissingOnDisk": "missing on disk",
   "problemNetworkBuiltIn": "\"{name}\" is a built-in preset name",
-  "problemNetworkCount": "Keep at most {limit, number, ::group-off} custom network presets",
+  "problemNetworkCount": "Keep at most {limit, plural, one {{limit, number, ::group-off} custom network preset} other {{limit, number, ::group-off} custom network presets}}",
   "problemNetworkExists": "A network preset named \"{name}\" already exists",
   "problemNetworkFile": "Expected a network presets file with a presets array",
   "problemNetworkGone": "The preset no longer exists; select it again",
@@ -10747,7 +10747,7 @@
   "problemProtoMethod": "select a gRPC service/method",
   "problemProtoNotMessage": "{name} is not a message type",
   "problemProtoNotMethod": "{path} is not a gRPC method",
-  "problemProtoRuleCount": "keep at most {limit, number, ::group-off} protobuf message rules",
+  "problemProtoRuleCount": "keep at most {limit, plural, one {{limit, number, ::group-off} protobuf message rule} other {{limit, number, ::group-off} protobuf message rules}}",
   "problemProtoRuleMatch": "rule {index, number, ::group-off}: match must be trimmed text of 1–2048 bytes",
   "problemProtoRuleType": "rule {index, number, ::group-off}: \"{type}\" is not a protobuf message type name",
   "problemProtoSchema": "import a schema or reflect services first",
@@ -10764,13 +10764,13 @@
   "problemQueryBodyRead": "cannot read retained body",
   "problemQueryBodySize": "body inspection is limited to 1 MiB",
   "problemQueryBodyUnavailable": "retained body is unavailable",
-  "problemQueryCount": "keep at most {limit, number, ::group-off} saved queries",
+  "problemQueryCount": "keep at most {limit, plural, one {{limit, number, ::group-off} saved query} other {{limit, number, ::group-off} saved queries}}",
   "problemQueryExists": "a saved query named \"{name}\" already exists",
   "problemQueryExpression": "query {index, number, ::group-off}: enter an expression of at most 4096 bytes",
   "problemQueryLanguage": "query {index, number, ::group-off}: choose JSONPath or jq",
   "problemQueryName": "query {index, number, ::group-off}: names must be trimmed text of 1–64 bytes",
   "problemQuitting": "application is quitting",
-  "problemRawCopyCount": "raw HTTP copy is limited to {limit, number, ::group-off} requests",
+  "problemRawCopyCount": "raw HTTP copy is limited to {limit, plural, one {{limit, number, ::group-off} request} other {{limit, number, ::group-off} requests}}",
   "problemRawCopyKind": "raw HTTP copy requires HTTP requests without streams or tunnels",
   "problemRawCopySize": "raw HTTP copy exceeds {limit, number, ::group-off} MiB; select fewer requests",
   "problemRecordingActive": "collection recording is already active or stopping",
@@ -10812,7 +10812,7 @@
   "problemRequestBodyMissing": "request body is unavailable",
   "problemRequestBodyRead": "request body could not be read",
   "problemRequestBodyReason": "incomplete request body: {reason}",
-  "problemRequestBodyRetained": "incomplete request body: retained {have, number, ::group-off} of {size, number, ::group-off} bytes",
+  "problemRequestBodyRetained": "incomplete request body: retained {have, number, ::group-off} of {size, plural, one {{size, number, ::group-off} byte} other {{size, number, ::group-off} bytes}}",
   "problemRequestBodyTruncated": "request body is incomplete; refusing to copy a truncated request",
   "problemRequestBodyUnavailable": "request body unavailable",
   "problemRequestCopySize": "request clipboard export is limited to 16 MiB",
@@ -10820,7 +10820,7 @@
   "problemResponseBodyChanged": "the response body file changed while saving",
   "problemResponseBodyFile": "the retained response body file is incomplete or invalid",
   "problemResponseBodyReason": "the response body is incomplete: {reason}",
-  "problemResponseBodyRetained": "incomplete response body: retained {have, number, ::group-off} of {size, number, ::group-off} bytes",
+  "problemResponseBodyRetained": "incomplete response body: retained {have, number, ::group-off} of {size, plural, one {{size, number, ::group-off} byte} other {{size, number, ::group-off} bytes}}",
   "problemResponseBodyUnavailable": "response body unavailable",
   "problemRulesStorage": "rules storage is unavailable",
   "problemRunHistory": "invalid run report history",
@@ -10952,7 +10952,7 @@
   "diagNothingRecorded": "Nothing recorded does not prove a failure: the client may not have sent a request, bypassed the proxy, or matched an ignored host or app.",
   "diagIgnoredCounts": "Ignored hosts: {hosts, number} · ignored apps: {apps, number}",
   "diagReconnect": "Reconnect the client after enabling decryption; open connections keep their old policy.",
-  "diagLiveRecords": "{count, number} live records for this origin, from any client.",
+  "diagLiveRecords": "{count, plural, one {# live record} other {# live records}} for this origin, from any client.",
   "diagCauses": "Possible causes: {causes}",
   "diagSteps": "What to try: {steps}",
   "waitIncludesDns": "The DNS lookup is the first part of the wait.",

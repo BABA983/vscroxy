@@ -6082,13 +6082,13 @@ func (msgs Messages) OverviewNoDurations() string {
 	return Catalog.Format(msgs.locale, "overviewNoDurations", nil)
 }
 
-// OverviewFiltered says "Current filter · {count} captures"
+// OverviewFiltered says "Current filter · {count, plural, one {# capture} other {# captures}}"
 // in the language the app shows.
 func OverviewFiltered(count int) string {
 	return Catalog.Say("overviewFiltered", map[string]any{"count": count})
 }
 
-// OverviewFiltered says "Current filter · {count} captures"
+// OverviewFiltered says "Current filter · {count, plural, one {# capture} other {# captures}}"
 // in the language of msgs.
 func (msgs Messages) OverviewFiltered(count int) string {
 	return Catalog.Format(msgs.locale, "overviewFiltered", map[string]any{"count": count})
@@ -6598,15 +6598,15 @@ func (msgs Messages) ExportRawConsent() string {
 	return Catalog.Format(msgs.locale, "exportRawConsent", nil)
 }
 
-// HistoryShareScope says "Saved session only · {count} exchanges, no live traffic"
+// HistoryShareScope says "Saved session only · {count, plural, one {# exchange} other {# exchanges}}, no live traffic"
 // in the language the app shows.
-func HistoryShareScope(count string) string {
+func HistoryShareScope(count int) string {
 	return Catalog.Say("historyShareScope", map[string]any{"count": count})
 }
 
-// HistoryShareScope says "Saved session only · {count} exchanges, no live traffic"
+// HistoryShareScope says "Saved session only · {count, plural, one {# exchange} other {# exchanges}}, no live traffic"
 // in the language of msgs.
-func (msgs Messages) HistoryShareScope(count string) string {
+func (msgs Messages) HistoryShareScope(count int) string {
 	return Catalog.Format(msgs.locale, "historyShareScope", map[string]any{"count": count})
 }
 
@@ -7150,13 +7150,13 @@ func (msgs Messages) Base64() string {
 	return Catalog.Format(msgs.locale, "base64", nil)
 }
 
-// BatchLimitExceeded says "This would send {count, number, ::group-off} requests; the batch limit is {limit, number, ::group-off}. Lower the rep…"
+// BatchLimitExceeded says "This would send {count, plural, one {{count, number, ::group-off} request} other {{count, number, ::group-off} reques…"
 // in the language the app shows.
 func BatchLimitExceeded(count int, limit int) string {
 	return Catalog.Say("batchLimitExceeded", map[string]any{"count": count, "limit": limit})
 }
 
-// BatchLimitExceeded says "This would send {count, number, ::group-off} requests; the batch limit is {limit, number, ::group-off}. Lower the rep…"
+// BatchLimitExceeded says "This would send {count, plural, one {{count, number, ::group-off} request} other {{count, number, ::group-off} reques…"
 // in the language of msgs.
 func (msgs Messages) BatchLimitExceeded(count int, limit int) string {
 	return Catalog.Format(msgs.locale, "batchLimitExceeded", map[string]any{"count": count, "limit": limit})
@@ -7234,13 +7234,13 @@ func (msgs Messages) BinaryBodyFrom(file string) string {
 	return Catalog.Format(msgs.locale, "binaryBodyFrom", map[string]any{"file": file})
 }
 
-// BinaryBodySummary says "Binary · {bytes, number, ::group-off} bytes · {contentType}"
+// BinaryBodySummary says "Binary · {bytes, plural, one {{bytes, number, ::group-off} byte} other {{bytes, number, ::group-off} bytes}} · {con…"
 // in the language the app shows.
 func BinaryBodySummary(bytes int, contentType string) string {
 	return Catalog.Say("binaryBodySummary", map[string]any{"bytes": bytes, "contentType": contentType})
 }
 
-// BinaryBodySummary says "Binary · {bytes, number, ::group-off} bytes · {contentType}"
+// BinaryBodySummary says "Binary · {bytes, plural, one {{bytes, number, ::group-off} byte} other {{bytes, number, ::group-off} bytes}} · {con…"
 // in the language of msgs.
 func (msgs Messages) BinaryBodySummary(bytes int, contentType string) string {
 	return Catalog.Format(msgs.locale, "binaryBodySummary", map[string]any{"bytes": bytes, "contentType": contentType})
@@ -7378,13 +7378,13 @@ func (msgs Messages) BreakpointsChip() string {
 	return Catalog.Format(msgs.locale, "breakpointsChip", nil)
 }
 
-// BytesNotShown says "\n… {count, number, ::group-off} bytes not shown"
+// BytesNotShown says "\n… {count, plural, one {{count, number, ::group-off} byte} other {{count, number, ::group-off} bytes}} not shown"
 // in the language the app shows.
 func BytesNotShown(count int) string {
 	return Catalog.Say("bytesNotShown", map[string]any{"count": count})
 }
 
-// BytesNotShown says "\n… {count, number, ::group-off} bytes not shown"
+// BytesNotShown says "\n… {count, plural, one {{count, number, ::group-off} byte} other {{count, number, ::group-off} bytes}} not shown"
 // in the language of msgs.
 func (msgs Messages) BytesNotShown(count int) string {
 	return Catalog.Format(msgs.locale, "bytesNotShown", map[string]any{"count": count})
@@ -7606,13 +7606,13 @@ func (msgs Messages) CaptureNumberMethodURL(number int, method string, url strin
 	return Catalog.Format(msgs.locale, "captureNumberMethodURL", map[string]any{"number": number, "method": method, "url": url})
 }
 
-// CaptureSelected says "Capture · {count} selected requests"
+// CaptureSelected says "Capture · {count, plural, one {# selected request} other {# selected requests}}"
 // in the language the app shows.
 func CaptureSelected(count int) string {
 	return Catalog.Say("captureSelected", map[string]any{"count": count})
 }
 
-// CaptureSelected says "Capture · {count} selected requests"
+// CaptureSelected says "Capture · {count, plural, one {# selected request} other {# selected requests}}"
 // in the language of msgs.
 func (msgs Messages) CaptureSelected(count int) string {
 	return Catalog.Format(msgs.locale, "captureSelected", map[string]any{"count": count})
@@ -7702,13 +7702,13 @@ func (msgs Messages) CapturedResponseDetail(status int, type_ string) string {
 	return Catalog.Format(msgs.locale, "capturedResponseDetail", map[string]any{"status": status, "type": type_})
 }
 
-// CapturesOverview says "{count} captures · session overview"
+// CapturesOverview says "{count, plural, one {# capture} other {# captures}} · session overview"
 // in the language the app shows.
 func CapturesOverview(count int) string {
 	return Catalog.Say("capturesOverview", map[string]any{"count": count})
 }
 
-// CapturesOverview says "{count} captures · session overview"
+// CapturesOverview says "{count, plural, one {# capture} other {# captures}} · session overview"
 // in the language of msgs.
 func (msgs Messages) CapturesOverview(count int) string {
 	return Catalog.Format(msgs.locale, "capturesOverview", map[string]any{"count": count})
@@ -7726,13 +7726,13 @@ func (msgs Messages) CatalogChangedRefreshItTo() string {
 	return Catalog.Format(msgs.locale, "catalogChangedRefreshItTo", nil)
 }
 
-// CatalogTruncated says "Catalog truncated at {entries, number, ::group-off} entries or {mib, number, ::group-off} MiB; refresh after narrowin…"
+// CatalogTruncated says "Catalog truncated at {entries, plural, one {{entries, number, ::group-off} entry} other {{entries, number, ::group-of…"
 // in the language the app shows.
 func CatalogTruncated(entries int, mib int) string {
 	return Catalog.Say("catalogTruncated", map[string]any{"entries": entries, "mib": mib})
 }
 
-// CatalogTruncated says "Catalog truncated at {entries, number, ::group-off} entries or {mib, number, ::group-off} MiB; refresh after narrowin…"
+// CatalogTruncated says "Catalog truncated at {entries, plural, one {{entries, number, ::group-off} entry} other {{entries, number, ::group-of…"
 // in the language of msgs.
 func (msgs Messages) CatalogTruncated(entries int, mib int) string {
 	return Catalog.Format(msgs.locale, "catalogTruncated", map[string]any{"entries": entries, "mib": mib})
@@ -8494,25 +8494,25 @@ func (msgs Messages) ConnectionLost() string {
 	return Catalog.Format(msgs.locale, "connectionLost", nil)
 }
 
-// ConnectionLostFailedReconnects says "connection lost; gave up after {count, number, ::group-off} failed reconnects: {error}"
+// ConnectionLostFailedReconnects says "connection lost; gave up after {count, plural, one {{count, number, ::group-off} failed reconnect} other {{count, num…"
 // in the language the app shows.
 func ConnectionLostFailedReconnects(count int, error string) string {
 	return Catalog.Say("connectionLostFailedReconnects", map[string]any{"count": count, "error": error})
 }
 
-// ConnectionLostFailedReconnects says "connection lost; gave up after {count, number, ::group-off} failed reconnects: {error}"
+// ConnectionLostFailedReconnects says "connection lost; gave up after {count, plural, one {{count, number, ::group-off} failed reconnect} other {{count, num…"
 // in the language of msgs.
 func (msgs Messages) ConnectionLostFailedReconnects(count int, error string) string {
 	return Catalog.Format(msgs.locale, "connectionLostFailedReconnects", map[string]any{"count": count, "error": error})
 }
 
-// ConnectionLostReconnects says "connection lost; gave up after {count, number, ::group-off} reconnects: {error}"
+// ConnectionLostReconnects says "connection lost; gave up after {count, plural, one {{count, number, ::group-off} reconnect} other {{count, number, ::…"
 // in the language the app shows.
 func ConnectionLostReconnects(count int, error string) string {
 	return Catalog.Say("connectionLostReconnects", map[string]any{"count": count, "error": error})
 }
 
-// ConnectionLostReconnects says "connection lost; gave up after {count, number, ::group-off} reconnects: {error}"
+// ConnectionLostReconnects says "connection lost; gave up after {count, plural, one {{count, number, ::group-off} reconnect} other {{count, number, ::…"
 // in the language of msgs.
 func (msgs Messages) ConnectionLostReconnects(count int, error string) string {
 	return Catalog.Format(msgs.locale, "connectionLostReconnects", map[string]any{"count": count, "error": error})
@@ -8530,13 +8530,13 @@ func (msgs Messages) ConnectionUse() string {
 	return Catalog.Format(msgs.locale, "connectionUse", nil)
 }
 
-// ContractsCount says "{count} contracts"
+// ContractsCount says "{count, plural, one {# contract} other {# contracts}}"
 // in the language the app shows.
 func ContractsCount(count int) string {
 	return Catalog.Say("contractsCount", map[string]any{"count": count})
 }
 
-// ContractsCount says "{count} contracts"
+// ContractsCount says "{count, plural, one {# contract} other {# contracts}}"
 // in the language of msgs.
 func (msgs Messages) ContractsCount(count int) string {
 	return Catalog.Format(msgs.locale, "contractsCount", map[string]any{"count": count})
@@ -9106,13 +9106,13 @@ func (msgs Messages) DisableHTTPSFor(app string) string {
 	return Catalog.Format(msgs.locale, "disableHTTPSFor", map[string]any{"app": app})
 }
 
-// DomainAndLocalRules says "{domains} domain rules · {locals} local executable rules"
+// DomainAndLocalRules says "{domains, plural, one {# domain rule} other {# domain rules}} · {locals, plural, one {# local executable rule} other…"
 // in the language the app shows.
 func DomainAndLocalRules(domains int, locals int) string {
 	return Catalog.Say("domainAndLocalRules", map[string]any{"domains": domains, "locals": locals})
 }
 
-// DomainAndLocalRules says "{domains} domain rules · {locals} local executable rules"
+// DomainAndLocalRules says "{domains, plural, one {# domain rule} other {# domain rules}} · {locals, plural, one {# local executable rule} other…"
 // in the language of msgs.
 func (msgs Messages) DomainAndLocalRules(domains int, locals int) string {
 	return Catalog.Format(msgs.locale, "domainAndLocalRules", map[string]any{"domains": domains, "locals": locals})
@@ -9838,13 +9838,13 @@ func (msgs Messages) ExperimentBodyReadWith(error string) string {
 	return Catalog.Format(msgs.locale, "experimentBodyReadWith", map[string]any{"error": error})
 }
 
-// ExperimentBodyTruncated says "Experiment body truncated: retained {retained, number, ::group-off} of {total, number, ::group-off} bytes"
+// ExperimentBodyTruncated says "Experiment body truncated: retained {retained, number, ::group-off} of {total, plural, one {{total, number, ::group-o…"
 // in the language the app shows.
 func ExperimentBodyTruncated(retained int, total int) string {
 	return Catalog.Say("experimentBodyTruncated", map[string]any{"retained": retained, "total": total})
 }
 
-// ExperimentBodyTruncated says "Experiment body truncated: retained {retained, number, ::group-off} of {total, number, ::group-off} bytes"
+// ExperimentBodyTruncated says "Experiment body truncated: retained {retained, number, ::group-off} of {total, plural, one {{total, number, ::group-o…"
 // in the language of msgs.
 func (msgs Messages) ExperimentBodyTruncated(retained int, total int) string {
 	return Catalog.Format(msgs.locale, "experimentBodyTruncated", map[string]any{"retained": retained, "total": total})
@@ -10234,13 +10234,13 @@ func (msgs Messages) FolderSettings2() string {
 	return Catalog.Format(msgs.locale, "folderSettings2", nil)
 }
 
-// FormFieldsOriginalOrder says "{count} form fields · original order"
+// FormFieldsOriginalOrder says "{count, plural, one {# form field} other {# form fields}} · original order"
 // in the language the app shows.
 func FormFieldsOriginalOrder(count int) string {
 	return Catalog.Say("formFieldsOriginalOrder", map[string]any{"count": count})
 }
 
-// FormFieldsOriginalOrder says "{count} form fields · original order"
+// FormFieldsOriginalOrder says "{count, plural, one {# form field} other {# form fields}} · original order"
 // in the language of msgs.
 func (msgs Messages) FormFieldsOriginalOrder(count int) string {
 	return Catalog.Format(msgs.locale, "formFieldsOriginalOrder", map[string]any{"count": count})
@@ -10426,13 +10426,13 @@ func (msgs Messages) GrpcRequestJson() string {
 	return Catalog.Format(msgs.locale, "grpcRequestJson", nil)
 }
 
-// GrpcRunSummary says "gRPC {name} · {ms, number, ::group-off} ms · {passed, number, ::group-off}/{total, number, ::group-off} tests"
+// GrpcRunSummary says "gRPC {name} · {ms, number, ::group-off} ms · {passed, number, ::group-off}/{total, plural, one {{total, number, ::g…"
 // in the language the app shows.
 func GrpcRunSummary(name string, ms int, passed int, total int) string {
 	return Catalog.Say("grpcRunSummary", map[string]any{"name": name, "ms": ms, "passed": passed, "total": total})
 }
 
-// GrpcRunSummary says "gRPC {name} · {ms, number, ::group-off} ms · {passed, number, ::group-off}/{total, number, ::group-off} tests"
+// GrpcRunSummary says "gRPC {name} · {ms, number, ::group-off} ms · {passed, number, ::group-off}/{total, plural, one {{total, number, ::g…"
 // in the language of msgs.
 func (msgs Messages) GrpcRunSummary(name string, ms int, passed int, total int) string {
 	return Catalog.Format(msgs.locale, "grpcRunSummary", map[string]any{"name": name, "ms": ms, "passed": passed, "total": total})
@@ -10966,25 +10966,25 @@ func (msgs Messages) IncompleteBodyNotice(problem string) string {
 	return Catalog.Format(msgs.locale, "incompleteBodyNotice", map[string]any{"problem": problem})
 }
 
-// IncompleteBodyRetained says "\n\n… incomplete body: {retained, number, ::group-off} of {total, number, ::group-off} bytes retained"
+// IncompleteBodyRetained says "\n\n… incomplete body: {retained, number, ::group-off} of {total, plural, one {{total, number, ::group-off} byte} oth…"
 // in the language the app shows.
 func IncompleteBodyRetained(retained int, total int) string {
 	return Catalog.Say("incompleteBodyRetained", map[string]any{"retained": retained, "total": total})
 }
 
-// IncompleteBodyRetained says "\n\n… incomplete body: {retained, number, ::group-off} of {total, number, ::group-off} bytes retained"
+// IncompleteBodyRetained says "\n\n… incomplete body: {retained, number, ::group-off} of {total, plural, one {{total, number, ::group-off} byte} oth…"
 // in the language of msgs.
 func (msgs Messages) IncompleteBodyRetained(retained int, total int) string {
 	return Catalog.Format(msgs.locale, "incompleteBodyRetained", map[string]any{"retained": retained, "total": total})
 }
 
-// IncompleteBodyRetainedOf says "Incomplete body: {retained, number, ::group-off} of {total, number, ::group-off} bytes retained"
+// IncompleteBodyRetainedOf says "Incomplete body: {retained, number, ::group-off} of {total, plural, one {{total, number, ::group-off} byte} other {{t…"
 // in the language the app shows.
 func IncompleteBodyRetainedOf(retained int, total int) string {
 	return Catalog.Say("incompleteBodyRetainedOf", map[string]any{"retained": retained, "total": total})
 }
 
-// IncompleteBodyRetainedOf says "Incomplete body: {retained, number, ::group-off} of {total, number, ::group-off} bytes retained"
+// IncompleteBodyRetainedOf says "Incomplete body: {retained, number, ::group-off} of {total, plural, one {{total, number, ::group-off} byte} other {{t…"
 // in the language of msgs.
 func (msgs Messages) IncompleteBodyRetainedOf(retained int, total int) string {
 	return Catalog.Format(msgs.locale, "incompleteBodyRetainedOf", map[string]any{"retained": retained, "total": total})
@@ -11002,13 +11002,13 @@ func (msgs Messages) IncompleteBodyWith(problem string) string {
 	return Catalog.Format(msgs.locale, "incompleteBodyWith", map[string]any{"problem": problem})
 }
 
-// IncompleteMessageRetained says "Incomplete message: {retained, number, ::group-off} of {total, number, ::group-off} bytes retained"
+// IncompleteMessageRetained says "Incomplete message: {retained, number, ::group-off} of {total, plural, one {{total, number, ::group-off} byte} other …"
 // in the language the app shows.
 func IncompleteMessageRetained(retained int, total int) string {
 	return Catalog.Say("incompleteMessageRetained", map[string]any{"retained": retained, "total": total})
 }
 
-// IncompleteMessageRetained says "Incomplete message: {retained, number, ::group-off} of {total, number, ::group-off} bytes retained"
+// IncompleteMessageRetained says "Incomplete message: {retained, number, ::group-off} of {total, plural, one {{total, number, ::group-off} byte} other …"
 // in the language of msgs.
 func (msgs Messages) IncompleteMessageRetained(retained int, total int) string {
 	return Catalog.Format(msgs.locale, "incompleteMessageRetained", map[string]any{"retained": retained, "total": total})
@@ -12154,13 +12154,13 @@ func (msgs Messages) NetworkRuleCount(count int) string {
 	return Catalog.Format(msgs.locale, "networkRuleCount", map[string]any{"count": count})
 }
 
-// NetworkServicesAtProxy says "{pointed, number, ::group-off} of {total, number, ::group-off} network services point at a proxy"
+// NetworkServicesAtProxy says "{pointed, number, ::group-off} of {total, plural, one {{total, number, ::group-off} network service points} other {{t…"
 // in the language the app shows.
 func NetworkServicesAtProxy(pointed int, total int) string {
 	return Catalog.Say("networkServicesAtProxy", map[string]any{"pointed": pointed, "total": total})
 }
 
-// NetworkServicesAtProxy says "{pointed, number, ::group-off} of {total, number, ::group-off} network services point at a proxy"
+// NetworkServicesAtProxy says "{pointed, number, ::group-off} of {total, plural, one {{total, number, ::group-off} network service points} other {{t…"
 // in the language of msgs.
 func (msgs Messages) NetworkServicesAtProxy(pointed int, total int) string {
 	return Catalog.Format(msgs.locale, "networkServicesAtProxy", map[string]any{"pointed": pointed, "total": total})
@@ -13282,13 +13282,13 @@ func (msgs Messages) ParameterSection(location string) string {
 	return Catalog.Format(msgs.locale, "parameterSection", map[string]any{"location": location})
 }
 
-// PartsNotPreviewed says "{count} parts · files are not previewed"
+// PartsNotPreviewed says "{count, plural, one {# part} other {# parts}} · files are not previewed"
 // in the language the app shows.
 func PartsNotPreviewed(count int) string {
 	return Catalog.Say("partsNotPreviewed", map[string]any{"count": count})
 }
 
-// PartsNotPreviewed says "{count} parts · files are not previewed"
+// PartsNotPreviewed says "{count, plural, one {# part} other {# parts}} · files are not previewed"
 // in the language of msgs.
 func (msgs Messages) PartsNotPreviewed(count int) string {
 	return Catalog.Format(msgs.locale, "partsNotPreviewed", map[string]any{"count": count})
@@ -14386,13 +14386,13 @@ func (msgs Messages) RetainedAttempt() string {
 	return Catalog.Format(msgs.locale, "retainedAttempt", nil)
 }
 
-// RetainedOfBytes says "\nRetained {retained, number, ::group-off} of {total, number, ::group-off} bytes"
+// RetainedOfBytes says "\nRetained {retained, number, ::group-off} of {total, plural, one {{total, number, ::group-off} byte} other {{total, n…"
 // in the language the app shows.
 func RetainedOfBytes(retained int, total int) string {
 	return Catalog.Say("retainedOfBytes", map[string]any{"retained": retained, "total": total})
 }
 
-// RetainedOfBytes says "\nRetained {retained, number, ::group-off} of {total, number, ::group-off} bytes"
+// RetainedOfBytes says "\nRetained {retained, number, ::group-off} of {total, plural, one {{total, number, ::group-off} byte} other {{total, n…"
 // in the language of msgs.
 func (msgs Messages) RetainedOfBytes(retained int, total int) string {
 	return Catalog.Format(msgs.locale, "retainedOfBytes", map[string]any{"retained": retained, "total": total})
@@ -14530,13 +14530,13 @@ func (msgs Messages) RunNumberResult(number int) string {
 	return Catalog.Format(msgs.locale, "runNumberResult", map[string]any{"number": number})
 }
 
-// RunResponseSummary says "{status, number, ::group-off} · {size} · {ms, number, ::group-off} ms · {passed, number, ::group-off}/{total, numb…"
+// RunResponseSummary says "{status, number, ::group-off} · {size} · {ms, number, ::group-off} ms · {passed, number, ::group-off}/{total, plur…"
 // in the language the app shows.
 func RunResponseSummary(status int, size string, ms int, passed int, total int) string {
 	return Catalog.Say("runResponseSummary", map[string]any{"status": status, "size": size, "ms": ms, "passed": passed, "total": total})
 }
 
-// RunResponseSummary says "{status, number, ::group-off} · {size} · {ms, number, ::group-off} ms · {passed, number, ::group-off}/{total, numb…"
+// RunResponseSummary says "{status, number, ::group-off} · {size} · {ms, number, ::group-off} ms · {passed, number, ::group-off}/{total, plur…"
 // in the language of msgs.
 func (msgs Messages) RunResponseSummary(status int, size string, ms int, passed int, total int) string {
 	return Catalog.Format(msgs.locale, "runResponseSummary", map[string]any{"status": status, "size": size, "ms": ms, "passed": passed, "total": total})
@@ -14614,13 +14614,13 @@ func (msgs Messages) SaveRequestToCollectionFirst() string {
 	return Catalog.Format(msgs.locale, "saveRequestToCollectionFirst", nil)
 }
 
-// SaveRequestsEllipsis says "Save {count} requests to collection…"
+// SaveRequestsEllipsis says "Save {count, plural, one {# request} other {# requests}} to collection…"
 // in the language the app shows.
 func SaveRequestsEllipsis(count int) string {
 	return Catalog.Say("saveRequestsEllipsis", map[string]any{"count": count})
 }
 
-// SaveRequestsEllipsis says "Save {count} requests to collection…"
+// SaveRequestsEllipsis says "Save {count, plural, one {# request} other {# requests}} to collection…"
 // in the language of msgs.
 func (msgs Messages) SaveRequestsEllipsis(count int) string {
 	return Catalog.Format(msgs.locale, "saveRequestsEllipsis", map[string]any{"count": count})
@@ -14806,13 +14806,13 @@ func (msgs Messages) SavedSession() string {
 	return Catalog.Format(msgs.locale, "savedSession", nil)
 }
 
-// SavedSessionsEvidence says "{count} local snapshots · read-only evidence"
+// SavedSessionsEvidence says "{count, plural, one {# local snapshot} other {# local snapshots}} · read-only evidence"
 // in the language the app shows.
 func SavedSessionsEvidence(count int) string {
 	return Catalog.Say("savedSessionsEvidence", map[string]any{"count": count})
 }
 
-// SavedSessionsEvidence says "{count} local snapshots · read-only evidence"
+// SavedSessionsEvidence says "{count, plural, one {# local snapshot} other {# local snapshots}} · read-only evidence"
 // in the language of msgs.
 func (msgs Messages) SavedSessionsEvidence(count int) string {
 	return Catalog.Format(msgs.locale, "savedSessionsEvidence", map[string]any{"count": count})
@@ -14890,13 +14890,13 @@ func (msgs Messages) SchemaResponseIgnored() string {
 	return Catalog.Format(msgs.locale, "schemaResponseIgnored", nil)
 }
 
-// SchemaTypes says "Schema · {count} types"
+// SchemaTypes says "Schema · {count, plural, one {# type} other {# types}}"
 // in the language the app shows.
 func SchemaTypes(count int) string {
 	return Catalog.Say("schemaTypes", map[string]any{"count": count})
 }
 
-// SchemaTypes says "Schema · {count} types"
+// SchemaTypes says "Schema · {count, plural, one {# type} other {# types}}"
 // in the language of msgs.
 func (msgs Messages) SchemaTypes(count int) string {
 	return Catalog.Format(msgs.locale, "schemaTypes", map[string]any{"count": count})
@@ -16594,13 +16594,13 @@ func (msgs Messages) ToolSchemaNotJSON() string {
 	return Catalog.Format(msgs.locale, "toolSchemaNotJSON", nil)
 }
 
-// TruncatedBytesShown says "\n\n… truncated: {shown, number, ::group-off} bytes shown (recorded size: {size, number, ::group-off})"
+// TruncatedBytesShown says "\n\n… truncated: {shown, plural, one {{shown, number, ::group-off} byte} other {{shown, number, ::group-off} bytes}} …"
 // in the language the app shows.
 func TruncatedBytesShown(shown int, size int) string {
 	return Catalog.Say("truncatedBytesShown", map[string]any{"shown": shown, "size": size})
 }
 
-// TruncatedBytesShown says "\n\n… truncated: {shown, number, ::group-off} bytes shown (recorded size: {size, number, ::group-off})"
+// TruncatedBytesShown says "\n\n… truncated: {shown, plural, one {{shown, number, ::group-off} byte} other {{shown, number, ::group-off} bytes}} …"
 // in the language of msgs.
 func (msgs Messages) TruncatedBytesShown(shown int, size int) string {
 	return Catalog.Format(msgs.locale, "truncatedBytesShown", map[string]any{"shown": shown, "size": size})
@@ -19870,13 +19870,13 @@ func (msgs Messages) BlockAndHide() string {
 	return Catalog.Format(msgs.locale, "blockAndHide", nil)
 }
 
-// BlockData says "{kind} data · {bytes} bytes (shown as base64)"
+// BlockData says "{kind} data · {bytes, plural, one {# byte} other {# bytes}} (shown as base64)"
 // in the language the app shows.
 func BlockData(kind string, bytes int) string {
 	return Catalog.Say("blockData", map[string]any{"kind": kind, "bytes": bytes})
 }
 
-// BlockData says "{kind} data · {bytes} bytes (shown as base64)"
+// BlockData says "{kind} data · {bytes, plural, one {# byte} other {# bytes}} (shown as base64)"
 // in the language of msgs.
 func (msgs Messages) BlockData(kind string, bytes int) string {
 	return Catalog.Format(msgs.locale, "blockData", map[string]any{"kind": kind, "bytes": bytes})
@@ -20782,13 +20782,13 @@ func (msgs Messages) CaseInsensitiveText() string {
 	return Catalog.Format(msgs.locale, "caseInsensitiveText", nil)
 }
 
-// CatalogSummary says "{tools} tools · {resources} resources · {templates} templates · {prompts} prompts"
+// CatalogSummary says "{tools, plural, one {# tool} other {# tools}} · {resources, plural, one {# resource} other {# resources}} · {templa…"
 // in the language the app shows.
 func CatalogSummary(tools int, resources int, templates int, prompts int) string {
 	return Catalog.Say("catalogSummary", map[string]any{"tools": tools, "resources": resources, "templates": templates, "prompts": prompts})
 }
 
-// CatalogSummary says "{tools} tools · {resources} resources · {templates} templates · {prompts} prompts"
+// CatalogSummary says "{tools, plural, one {# tool} other {# tools}} · {resources, plural, one {# resource} other {# resources}} · {templa…"
 // in the language of msgs.
 func (msgs Messages) CatalogSummary(tools int, resources int, templates int, prompts int) string {
 	return Catalog.Format(msgs.locale, "catalogSummary", map[string]any{"tools": tools, "resources": resources, "templates": templates, "prompts": prompts})
@@ -21934,25 +21934,25 @@ func (msgs Messages) ChosenCount(count int) string {
 	return Catalog.Format(msgs.locale, "chosenCount", map[string]any{"count": count})
 }
 
-// ChromeOnLinuxReadsNss says "Chrome on Linux reads NSS, not the CA file. Trust the CA system-wide in Settings → HTTPS, or add it with certutil; …"
+// ChromeOnLinuxReadsNss says "Chrome on Linux reads NSS, not the CA file. Trust the CA system-wide in Settings → HTTPS decryption, or add it with…"
 // in the language the app shows.
 func ChromeOnLinuxReadsNss() string {
 	return Catalog.Say("chromeOnLinuxReadsNss", nil)
 }
 
-// ChromeOnLinuxReadsNss says "Chrome on Linux reads NSS, not the CA file. Trust the CA system-wide in Settings → HTTPS, or add it with certutil; …"
+// ChromeOnLinuxReadsNss says "Chrome on Linux reads NSS, not the CA file. Trust the CA system-wide in Settings → HTTPS decryption, or add it with…"
 // in the language of msgs.
 func (msgs Messages) ChromeOnLinuxReadsNss() string {
 	return Catalog.Format(msgs.locale, "chromeOnLinuxReadsNss", nil)
 }
 
-// ChromeUsesThisSystemS says "Chrome uses this system's trust store. Trust the CA in Settings → HTTPS first; no TLS bypass is used."
+// ChromeUsesThisSystemS says "Chrome uses this system's trust store. Trust the CA in Settings → HTTPS decryption first; no TLS bypass is used."
 // in the language the app shows.
 func ChromeUsesThisSystemS() string {
 	return Catalog.Say("chromeUsesThisSystemS", nil)
 }
 
-// ChromeUsesThisSystemS says "Chrome uses this system's trust store. Trust the CA in Settings → HTTPS first; no TLS bypass is used."
+// ChromeUsesThisSystemS says "Chrome uses this system's trust store. Trust the CA in Settings → HTTPS decryption first; no TLS bypass is used."
 // in the language of msgs.
 func (msgs Messages) ChromeUsesThisSystemS() string {
 	return Catalog.Format(msgs.locale, "chromeUsesThisSystemS", nil)
@@ -22630,13 +22630,13 @@ func (msgs Messages) CollectionActionsPrefix(name string) string {
 	return Catalog.Format(msgs.locale, "collectionActionsPrefix", map[string]any{"name": name})
 }
 
-// CollectionCreated says "Created {name} · {count} requests; not sent"
+// CollectionCreated says "Created {name} · {count, plural, one {# request} other {# requests}}; not sent"
 // in the language the app shows.
 func CollectionCreated(name string, count int) string {
 	return Catalog.Say("collectionCreated", map[string]any{"name": name, "count": count})
 }
 
-// CollectionCreated says "Created {name} · {count} requests; not sent"
+// CollectionCreated says "Created {name} · {count, plural, one {# request} other {# requests}}; not sent"
 // in the language of msgs.
 func (msgs Messages) CollectionCreated(name string, count int) string {
 	return Catalog.Format(msgs.locale, "collectionCreated", map[string]any{"name": name, "count": count})
@@ -23890,13 +23890,13 @@ func (msgs Messages) Contract() string {
 	return Catalog.Format(msgs.locale, "contract", nil)
 }
 
-// ContractChecked says "{count} saved contracts checked"
+// ContractChecked says "{count, plural, one {# saved contract} other {# saved contracts}} checked"
 // in the language the app shows.
 func ContractChecked(count int) string {
 	return Catalog.Say("contractChecked", map[string]any{"count": count})
 }
 
-// ContractChecked says "{count} saved contracts checked"
+// ContractChecked says "{count, plural, one {# saved contract} other {# saved contracts}} checked"
 // in the language of msgs.
 func (msgs Messages) ContractChecked(count int) string {
 	return Catalog.Format(msgs.locale, "contractChecked", map[string]any{"count": count})
@@ -24070,13 +24070,13 @@ func (msgs Messages) Cookies2() string {
 	return Catalog.Format(msgs.locale, "cookies2", nil)
 }
 
-// CookiesCaptured says "{count} cookies · captured headers"
+// CookiesCaptured says "{count, plural, one {# cookie} other {# cookies}} · captured headers"
 // in the language the app shows.
 func CookiesCaptured(count int) string {
 	return Catalog.Say("cookiesCaptured", map[string]any{"count": count})
 }
 
-// CookiesCaptured says "{count} cookies · captured headers"
+// CookiesCaptured says "{count, plural, one {# cookie} other {# cookies}} · captured headers"
 // in the language of msgs.
 func (msgs Messages) CookiesCaptured(count int) string {
 	return Catalog.Format(msgs.locale, "cookiesCaptured", map[string]any{"count": count})
@@ -25162,13 +25162,13 @@ func (msgs Messages) CredentialHeadersAreAddedByName() string {
 	return Catalog.Format(msgs.locale, "credentialHeadersAreAddedByName", nil)
 }
 
-// CredentialSummary says "{header} · •••• · {count} requests"
+// CredentialSummary says "{header} · •••• · {count, plural, one {# request} other {# requests}}"
 // in the language the app shows.
 func CredentialSummary(header string, count int) string {
 	return Catalog.Say("credentialSummary", map[string]any{"header": header, "count": count})
 }
 
-// CredentialSummary says "{header} · •••• · {count} requests"
+// CredentialSummary says "{header} · •••• · {count, plural, one {# request} other {# requests}}"
 // in the language of msgs.
 func (msgs Messages) CredentialSummary(header string, count int) string {
 	return Catalog.Format(msgs.locale, "credentialSummary", map[string]any{"header": header, "count": count})
@@ -28138,13 +28138,13 @@ func (msgs Messages) ExampleActions() string {
 	return Catalog.Format(msgs.locale, "exampleActions", nil)
 }
 
-// ExamplesCount says "{count} examples"
+// ExamplesCount says "{count, plural, one {# example} other {# examples}}"
 // in the language the app shows.
 func ExamplesCount(count int) string {
 	return Catalog.Say("examplesCount", map[string]any{"count": count})
 }
 
-// ExamplesCount says "{count} examples"
+// ExamplesCount says "{count, plural, one {# example} other {# examples}}"
 // in the language of msgs.
 func (msgs Messages) ExamplesCount(count int) string {
 	return Catalog.Format(msgs.locale, "examplesCount", map[string]any{"count": count})
@@ -28654,13 +28654,13 @@ func (msgs Messages) ExportMessages() string {
 	return Catalog.Format(msgs.locale, "exportMessages", nil)
 }
 
-// ExportMessagesNote says "Exports {count} matching messages from this {window}-message window, not the complete conversation. Pause freezes the…"
+// ExportMessagesNote says "Exports {count, plural, one {# matching message} other {# matching messages}} from this {window}-message window, not …"
 // in the language the app shows.
 func ExportMessagesNote(count int, window int) string {
 	return Catalog.Say("exportMessagesNote", map[string]any{"count": count, "window": window})
 }
 
-// ExportMessagesNote says "Exports {count} matching messages from this {window}-message window, not the complete conversation. Pause freezes the…"
+// ExportMessagesNote says "Exports {count, plural, one {# matching message} other {# matching messages}} from this {window}-message window, not …"
 // in the language of msgs.
 func (msgs Messages) ExportMessagesNote(count int, window int) string {
 	return Catalog.Format(msgs.locale, "exportMessagesNote", map[string]any{"count": count, "window": window})
@@ -28750,13 +28750,13 @@ func (msgs Messages) ExportedFile(file string, time_ string) string {
 	return Catalog.Format(msgs.locale, "exportedFile", map[string]any{"file": file, "time": time_})
 }
 
-// ExportedMessages says "Exported {count} retained messages"
+// ExportedMessages says "Exported {count, plural, one {# retained message} other {# retained messages}}"
 // in the language the app shows.
 func ExportedMessages(count int) string {
 	return Catalog.Say("exportedMessages", map[string]any{"count": count})
 }
 
-// ExportedMessages says "Exported {count} retained messages"
+// ExportedMessages says "Exported {count, plural, one {# retained message} other {# retained messages}}"
 // in the language of msgs.
 func (msgs Messages) ExportedMessages(count int) string {
 	return Catalog.Format(msgs.locale, "exportedMessages", map[string]any{"count": count})
@@ -29326,13 +29326,13 @@ func (msgs Messages) StopOnFailure() string {
 	return Catalog.Format(msgs.locale, "stopOnFailure", nil)
 }
 
-// TextPatternTooLong says "Patterns are limited to {limit} bytes."
+// TextPatternTooLong says "Patterns are limited to {limit, plural, one {# byte} other {# bytes}}."
 // in the language the app shows.
 func TextPatternTooLong(limit int) string {
 	return Catalog.Say("textPatternTooLong", map[string]any{"limit": limit})
 }
 
-// TextPatternTooLong says "Patterns are limited to {limit} bytes."
+// TextPatternTooLong says "Patterns are limited to {limit, plural, one {# byte} other {# bytes}}."
 // in the language of msgs.
 func (msgs Messages) TextPatternTooLong(limit int) string {
 	return Catalog.Format(msgs.locale, "textPatternTooLong", map[string]any{"limit": limit})
@@ -29758,13 +29758,13 @@ func (msgs Messages) FinishGrpcSending() string {
 	return Catalog.Format(msgs.locale, "finishGrpcSending", nil)
 }
 
-// FirefoxUsesTheWindowsRoot says "Firefox uses the Windows root store through enterprise roots. Trust the CA in Settings → HTTPS first; no TLS bypass…"
+// FirefoxUsesTheWindowsRoot says "Firefox uses the Windows root store through enterprise roots. Trust the CA in Settings → HTTPS decryption first; no…"
 // in the language the app shows.
 func FirefoxUsesTheWindowsRoot() string {
 	return Catalog.Say("firefoxUsesTheWindowsRoot", nil)
 }
 
-// FirefoxUsesTheWindowsRoot says "Firefox uses the Windows root store through enterprise roots. Trust the CA in Settings → HTTPS first; no TLS bypass…"
+// FirefoxUsesTheWindowsRoot says "Firefox uses the Windows root store through enterprise roots. Trust the CA in Settings → HTTPS decryption first; no…"
 // in the language of msgs.
 func (msgs Messages) FirefoxUsesTheWindowsRoot() string {
 	return Catalog.Format(msgs.locale, "firefoxUsesTheWindowsRoot", nil)
@@ -30634,13 +30634,13 @@ func (msgs Messages) HeadersCookiesAndBodiesOf() string {
 	return Catalog.Format(msgs.locale, "headersCookiesAndBodiesOf", nil)
 }
 
-// HeadersMore says "+{count} headers"
+// HeadersMore says "+{count, plural, one {# header} other {# headers}}"
 // in the language the app shows.
 func HeadersMore(count int) string {
 	return Catalog.Say("headersMore", map[string]any{"count": count})
 }
 
-// HeadersMore says "+{count} headers"
+// HeadersMore says "+{count, plural, one {# header} other {# headers}}"
 // in the language of msgs.
 func (msgs Messages) HeadersMore(count int) string {
 	return Catalog.Format(msgs.locale, "headersMore", map[string]any{"count": count})
@@ -32590,13 +32590,13 @@ func (msgs Messages) ImportedExchanges(file string, count int) string {
 	return Catalog.Format(msgs.locale, "importedExchanges", map[string]any{"file": file, "count": count})
 }
 
-// ImportedFlows says "Imported {count} flows from {file}"
+// ImportedFlows says "Imported {count, plural, one {# flow} other {# flows}} from {file}"
 // in the language the app shows.
 func ImportedFlows(count int, file string) string {
 	return Catalog.Say("importedFlows", map[string]any{"count": count, "file": file})
 }
 
-// ImportedFlows says "Imported {count} flows from {file}"
+// ImportedFlows says "Imported {count, plural, one {# flow} other {# flows}} from {file}"
 // in the language of msgs.
 func (msgs Messages) ImportedFlows(count int, file string) string {
 	return Catalog.Format(msgs.locale, "importedFlows", map[string]any{"count": count, "file": file})
@@ -33286,13 +33286,13 @@ func (msgs Messages) IntervalDescription(max int) string {
 	return Catalog.Format(msgs.locale, "intervalDescription", map[string]any{"max": max})
 }
 
-// InvalidCookies says "{count} invalid cookie headers; inspect Raw for original bytes"
+// InvalidCookies says "{count, plural, one {# invalid cookie header} other {# invalid cookie headers}}; inspect Raw for original bytes"
 // in the language the app shows.
 func InvalidCookies(count int) string {
 	return Catalog.Say("invalidCookies", map[string]any{"count": count})
 }
 
-// InvalidCookies says "{count} invalid cookie headers; inspect Raw for original bytes"
+// InvalidCookies says "{count, plural, one {# invalid cookie header} other {# invalid cookie headers}}; inspect Raw for original bytes"
 // in the language of msgs.
 func (msgs Messages) InvalidCookies(count int) string {
 	return Catalog.Format(msgs.locale, "invalidCookies", map[string]any{"count": count})
@@ -35482,13 +35482,13 @@ func (msgs Messages) Matches() string {
 	return Catalog.Format(msgs.locale, "matches", nil)
 }
 
-// MatchesCount says "Matches: {count} requests"
+// MatchesCount says "Matches: {count, plural, one {# request} other {# requests}}"
 // in the language the app shows.
 func MatchesCount(count int) string {
 	return Catalog.Say("matchesCount", map[string]any{"count": count})
 }
 
-// MatchesCount says "Matches: {count} requests"
+// MatchesCount says "Matches: {count, plural, one {# request} other {# requests}}"
 // in the language of msgs.
 func (msgs Messages) MatchesCount(count int) string {
 	return Catalog.Format(msgs.locale, "matchesCount", map[string]any{"count": count})
@@ -36034,13 +36034,13 @@ func (msgs Messages) MoreCommands() string {
 	return Catalog.Format(msgs.locale, "moreCommands", nil)
 }
 
-// MoreResults says "{count} more results · narrow the search"
+// MoreResults says "{count, plural, one {# more result} other {# more results}} · narrow the search"
 // in the language the app shows.
 func MoreResults(count int) string {
 	return Catalog.Say("moreResults", map[string]any{"count": count})
 }
 
-// MoreResults says "{count} more results · narrow the search"
+// MoreResults says "{count, plural, one {# more result} other {# more results}} · narrow the search"
 // in the language of msgs.
 func (msgs Messages) MoreResults(count int) string {
 	return Catalog.Format(msgs.locale, "moreResults", map[string]any{"count": count})
@@ -39190,13 +39190,13 @@ func (msgs Messages) OrCreateOrImportA() string {
 	return Catalog.Format(msgs.locale, "orCreateOrImportA", nil)
 }
 
-// OriginCapturedRequests says "{origin} · {count} captured requests"
+// OriginCapturedRequests says "{origin} · {count, plural, one {# captured request} other {# captured requests}}"
 // in the language the app shows.
 func OriginCapturedRequests(origin string, count int) string {
 	return Catalog.Say("originCapturedRequests", map[string]any{"origin": origin, "count": count})
 }
 
-// OriginCapturedRequests says "{origin} · {count} captured requests"
+// OriginCapturedRequests says "{origin} · {count, plural, one {# captured request} other {# captured requests}}"
 // in the language of msgs.
 func (msgs Messages) OriginCapturedRequests(origin string, count int) string {
 	return Catalog.Format(msgs.locale, "originCapturedRequests", map[string]any{"origin": origin, "count": count})
@@ -39370,13 +39370,13 @@ func (msgs Messages) Params() string {
 	return Catalog.Format(msgs.locale, "params", nil)
 }
 
-// PartInfo says "Part {index} · {name} · {bytes} bytes"
+// PartInfo says "Part {index} · {name} · {bytes, plural, one {# byte} other {# bytes}}"
 // in the language the app shows.
 func PartInfo(index int, name string, bytes int) string {
 	return Catalog.Say("partInfo", map[string]any{"index": index, "name": name, "bytes": bytes})
 }
 
-// PartInfo says "Part {index} · {name} · {bytes} bytes"
+// PartInfo says "Part {index} · {name} · {bytes, plural, one {# byte} other {# bytes}}"
 // in the language of msgs.
 func (msgs Messages) PartInfo(index int, name string, bytes int) string {
 	return Catalog.Format(msgs.locale, "partInfo", map[string]any{"index": index, "name": name, "bytes": bytes})
@@ -39946,13 +39946,13 @@ func (msgs Messages) PausedState() string {
 	return Catalog.Format(msgs.locale, "pausedState", nil)
 }
 
-// PausedViewNote says "Paused view · {count} newer messages · capture continues; Resume shows the latest retained window"
+// PausedViewNote says "Paused view · {count, plural, one {# newer message} other {# newer messages}} · capture continues; Resume shows the…"
 // in the language the app shows.
 func PausedViewNote(count int) string {
 	return Catalog.Say("pausedViewNote", map[string]any{"count": count})
 }
 
-// PausedViewNote says "Paused view · {count} newer messages · capture continues; Resume shows the latest retained window"
+// PausedViewNote says "Paused view · {count, plural, one {# newer message} other {# newer messages}} · capture continues; Resume shows the…"
 // in the language of msgs.
 func (msgs Messages) PausedViewNote(count int) string {
 	return Catalog.Format(msgs.locale, "pausedViewNote", map[string]any{"count": count})
@@ -40030,13 +40030,13 @@ func (msgs Messages) PayloadsAndUrlsCanContain() string {
 	return Catalog.Format(msgs.locale, "payloadsAndUrlsCanContain", nil)
 }
 
-// PayloadsUnreadable says " · {count} payloads unreadable"
+// PayloadsUnreadable says " · {count, plural, one {# payload} other {# payloads}} unreadable"
 // in the language the app shows.
 func PayloadsUnreadable(count int) string {
 	return Catalog.Say("payloadsUnreadable", map[string]any{"count": count})
 }
 
-// PayloadsUnreadable says " · {count} payloads unreadable"
+// PayloadsUnreadable says " · {count, plural, one {# payload} other {# payloads}} unreadable"
 // in the language of msgs.
 func (msgs Messages) PayloadsUnreadable(count int) string {
 	return Catalog.Format(msgs.locale, "payloadsUnreadable", map[string]any{"count": count})
@@ -40114,13 +40114,13 @@ func (msgs Messages) PersistCurrentValue(index int) string {
 	return Catalog.Format(msgs.locale, "persistCurrentValue", map[string]any{"index": index})
 }
 
-// PersistedValues says "Persisted {persisted} values; {skipped} sensitive values stayed local"
+// PersistedValues says "Persisted {persisted, plural, one {# value} other {# values}}; {skipped, plural, one {# sensitive value} other {# sen…"
 // in the language the app shows.
 func PersistedValues(persisted int, skipped int) string {
 	return Catalog.Say("persistedValues", map[string]any{"persisted": persisted, "skipped": skipped})
 }
 
-// PersistedValues says "Persisted {persisted} values; {skipped} sensitive values stayed local"
+// PersistedValues says "Persisted {persisted, plural, one {# value} other {# values}}; {skipped, plural, one {# sensitive value} other {# sen…"
 // in the language of msgs.
 func (msgs Messages) PersistedValues(persisted int, skipped int) string {
 	return Catalog.Format(msgs.locale, "persistedValues", map[string]any{"persisted": persisted, "skipped": skipped})
@@ -40594,13 +40594,13 @@ func (msgs Messages) ProtobufIncludeRoots() string {
 	return Catalog.Format(msgs.locale, "protobufIncludeRoots", nil)
 }
 
-// ProtobufLoaded says "Loaded: {count} message types"
+// ProtobufLoaded says "Loaded: {count, plural, one {# message type} other {# message types}}"
 // in the language the app shows.
 func ProtobufLoaded(count int) string {
 	return Catalog.Say("protobufLoaded", map[string]any{"count": count})
 }
 
-// ProtobufLoaded says "Loaded: {count} message types"
+// ProtobufLoaded says "Loaded: {count, plural, one {# message type} other {# message types}}"
 // in the language of msgs.
 func (msgs Messages) ProtobufLoaded(count int) string {
 	return Catalog.Format(msgs.locale, "protobufLoaded", map[string]any{"count": count})
@@ -40618,13 +40618,13 @@ func (msgs Messages) ProtobufMessageType() string {
 	return Catalog.Format(msgs.locale, "protobufMessageType", nil)
 }
 
-// ProtobufMessages says "{shown} of {total} messages"
+// ProtobufMessages says "{shown} of {total, plural, one {# message} other {# messages}}"
 // in the language the app shows.
 func ProtobufMessages(shown int, total int) string {
 	return Catalog.Say("protobufMessages", map[string]any{"shown": shown, "total": total})
 }
 
-// ProtobufMessages says "{shown} of {total} messages"
+// ProtobufMessages says "{shown} of {total, plural, one {# message} other {# messages}}"
 // in the language of msgs.
 func (msgs Messages) ProtobufMessages(shown int, total int) string {
 	return Catalog.Format(msgs.locale, "protobufMessages", map[string]any{"shown": shown, "total": total})
@@ -43078,13 +43078,13 @@ func (msgs Messages) RequestVariables() string {
 	return Catalog.Format(msgs.locale, "requestVariables", nil)
 }
 
-// RequestsAndExamples says "{requests} requests · {examples} examples"
+// RequestsAndExamples says "{requests, plural, one {# request} other {# requests}} · {examples, plural, one {# example} other {# examples}}"
 // in the language the app shows.
 func RequestsAndExamples(requests int, examples int) string {
 	return Catalog.Say("requestsAndExamples", map[string]any{"requests": requests, "examples": examples})
 }
 
-// RequestsAndExamples says "{requests} requests · {examples} examples"
+// RequestsAndExamples says "{requests, plural, one {# request} other {# requests}} · {examples, plural, one {# example} other {# examples}}"
 // in the language of msgs.
 func (msgs Messages) RequestsAndExamples(requests int, examples int) string {
 	return Catalog.Format(msgs.locale, "requestsAndExamples", map[string]any{"requests": requests, "examples": examples})
@@ -43678,25 +43678,25 @@ func (msgs Messages) Result() string {
 	return Catalog.Format(msgs.locale, "result", nil)
 }
 
-// ResultSize says "{bytes} B · {blocks} blocks"
+// ResultSize says "{bytes} B · {blocks, plural, one {# block} other {# blocks}}"
 // in the language the app shows.
 func ResultSize(bytes int, blocks int) string {
 	return Catalog.Say("resultSize", map[string]any{"bytes": bytes, "blocks": blocks})
 }
 
-// ResultSize says "{bytes} B · {blocks} blocks"
+// ResultSize says "{bytes} B · {blocks, plural, one {# block} other {# blocks}}"
 // in the language of msgs.
 func (msgs Messages) ResultSize(bytes int, blocks int) string {
 	return Catalog.Format(msgs.locale, "resultSize", map[string]any{"bytes": bytes, "blocks": blocks})
 }
 
-// ResultTruncated says "Result truncated to fit {mib} MiB; {bytes} bytes were returned in total."
+// ResultTruncated says "Result truncated to fit {mib} MiB; {bytes, plural, one {# byte was} other {# bytes were}} returned in total."
 // in the language the app shows.
 func ResultTruncated(mib int, bytes int) string {
 	return Catalog.Say("resultTruncated", map[string]any{"mib": mib, "bytes": bytes})
 }
 
-// ResultTruncated says "Result truncated to fit {mib} MiB; {bytes} bytes were returned in total."
+// ResultTruncated says "Result truncated to fit {mib} MiB; {bytes, plural, one {# byte was} other {# bytes were}} returned in total."
 // in the language of msgs.
 func (msgs Messages) ResultTruncated(mib int, bytes int) string {
 	return Catalog.Format(msgs.locale, "resultTruncated", map[string]any{"mib": mib, "bytes": bytes})
@@ -43822,13 +43822,13 @@ func (msgs Messages) RetainedEvictedDropped(retained int, evicted int, dropped i
 	return Catalog.Format(msgs.locale, "retainedEvictedDropped", map[string]any{"retained": retained, "evicted": evicted, "dropped": dropped})
 }
 
-// SessionKeeps says "Keeps the latest {limit} messages, and up to 64 KiB of each for preview."
+// SessionKeeps says "Keeps the latest {limit, plural, one {# message} other {# messages}}, and up to 64 KiB of each for preview."
 // in the language the app shows.
 func SessionKeeps(limit int) string {
 	return Catalog.Say("sessionKeeps", map[string]any{"limit": limit})
 }
 
-// SessionKeeps says "Keeps the latest {limit} messages, and up to 64 KiB of each for preview."
+// SessionKeeps says "Keeps the latest {limit, plural, one {# message} other {# messages}}, and up to 64 KiB of each for preview."
 // in the language of msgs.
 func (msgs Messages) SessionKeeps(limit int) string {
 	return Catalog.Format(msgs.locale, "sessionKeeps", map[string]any{"limit": limit})
@@ -44830,13 +44830,13 @@ func (msgs Messages) ReportClear() string {
 	return Catalog.Format(msgs.locale, "reportClear", nil)
 }
 
-// ReportTrim says "Delete the oldest {count, number, ::group-off} reports?"
+// ReportTrim says "Delete the oldest {count, plural, one {{count, number, ::group-off} report} other {{count, number, ::group-off} repor…"
 // in the language the app shows.
 func ReportTrim(count int) string {
 	return Catalog.Say("reportTrim", map[string]any{"count": count})
 }
 
-// ReportTrim says "Delete the oldest {count, number, ::group-off} reports?"
+// ReportTrim says "Delete the oldest {count, plural, one {{count, number, ::group-off} report} other {{count, number, ::group-off} repor…"
 // in the language of msgs.
 func (msgs Messages) ReportTrim(count int) string {
 	return Catalog.Format(msgs.locale, "reportTrim", map[string]any{"count": count})
@@ -45178,15 +45178,15 @@ func (msgs Messages) RunnerRepeatLast() string {
 	return Catalog.Format(msgs.locale, "runnerRepeatLast", nil)
 }
 
-// RunnerUnusedRows says "Only the first {count} rows will run."
+// RunnerUnusedRows says "Only the {count, plural, one {first row} other {first # rows}} will run."
 // in the language the app shows.
-func RunnerUnusedRows(count string) string {
+func RunnerUnusedRows(count int) string {
 	return Catalog.Say("runnerUnusedRows", map[string]any{"count": count})
 }
 
-// RunnerUnusedRows says "Only the first {count} rows will run."
+// RunnerUnusedRows says "Only the {count, plural, one {first row} other {first # rows}} will run."
 // in the language of msgs.
-func (msgs Messages) RunnerUnusedRows(count string) string {
+func (msgs Messages) RunnerUnusedRows(count int) string {
 	return Catalog.Format(msgs.locale, "runnerUnusedRows", map[string]any{"count": count})
 }
 
@@ -46498,13 +46498,13 @@ func (msgs Messages) ScenarioActiveNamed(name string) string {
 	return Catalog.Format(msgs.locale, "scenarioActiveNamed", map[string]any{"name": name})
 }
 
-// ScenarioAnswers says "Scenario “{name}” answers from {count} examples"
+// ScenarioAnswers says "Scenario “{name}” answers from {count, plural, one {# example} other {# examples}}"
 // in the language the app shows.
 func ScenarioAnswers(name string, count int) string {
 	return Catalog.Say("scenarioAnswers", map[string]any{"name": name, "count": count})
 }
 
-// ScenarioAnswers says "Scenario “{name}” answers from {count} examples"
+// ScenarioAnswers says "Scenario “{name}” answers from {count, plural, one {# example} other {# examples}}"
 // in the language of msgs.
 func (msgs Messages) ScenarioAnswers(name string, count int) string {
 	return Catalog.Format(msgs.locale, "scenarioAnswers", map[string]any{"name": name, "count": count})
@@ -46546,13 +46546,13 @@ func (msgs Messages) ScenarioLabel(name string) string {
 	return Catalog.Format(msgs.locale, "scenarioLabel", map[string]any{"name": name})
 }
 
-// ScenarioMocks says "Scenario “{name}” has {count} mocks; choose it in the scenario menu to answer from them"
+// ScenarioMocks says "Scenario “{name}” has {count, plural, one {# mock} other {# mocks}}; choose it in the scenario menu to use it"
 // in the language the app shows.
 func ScenarioMocks(name string, count int) string {
 	return Catalog.Say("scenarioMocks", map[string]any{"name": name, "count": count})
 }
 
-// ScenarioMocks says "Scenario “{name}” has {count} mocks; choose it in the scenario menu to answer from them"
+// ScenarioMocks says "Scenario “{name}” has {count, plural, one {# mock} other {# mocks}}; choose it in the scenario menu to use it"
 // in the language of msgs.
 func (msgs Messages) ScenarioMocks(name string, count int) string {
 	return Catalog.Format(msgs.locale, "scenarioMocks", map[string]any{"name": name, "count": count})
@@ -46642,13 +46642,13 @@ func (msgs Messages) Scope() string {
 	return Catalog.Format(msgs.locale, "scope", nil)
 }
 
-// ScopeSummary says "{included} included · {omitted} omitted · {endpoints} endpoints"
+// ScopeSummary says "{included} included · {omitted} omitted · {endpoints, plural, one {# endpoint} other {# endpoints}}"
 // in the language the app shows.
 func ScopeSummary(included int, omitted int, endpoints int) string {
 	return Catalog.Say("scopeSummary", map[string]any{"included": included, "omitted": omitted, "endpoints": endpoints})
 }
 
-// ScopeSummary says "{included} included · {omitted} omitted · {endpoints} endpoints"
+// ScopeSummary says "{included} included · {omitted} omitted · {endpoints, plural, one {# endpoint} other {# endpoints}}"
 // in the language of msgs.
 func (msgs Messages) ScopeSummary(included int, omitted int, endpoints int) string {
 	return Catalog.Format(msgs.locale, "scopeSummary", map[string]any{"included": included, "omitted": omitted, "endpoints": endpoints})
@@ -46678,13 +46678,13 @@ func (msgs Messages) ScriptChangesNotSaved(problems string) string {
 	return Catalog.Format(msgs.locale, "scriptChangesNotSaved", map[string]any{"problems": problems})
 }
 
-// ScriptErrors says "{count} script errors"
+// ScriptErrors says "{count, plural, one {# script error} other {# script errors}}"
 // in the language the app shows.
 func ScriptErrors(count int) string {
 	return Catalog.Say("scriptErrors", map[string]any{"count": count})
 }
 
-// ScriptErrors says "{count} script errors"
+// ScriptErrors says "{count, plural, one {# script error} other {# script errors}}"
 // in the language of msgs.
 func (msgs Messages) ScriptErrors(count int) string {
 	return Catalog.Format(msgs.locale, "scriptErrors", map[string]any{"count": count})
@@ -49006,15 +49006,15 @@ func (msgs Messages) SocketIoSessionLine(state string, namespace string) string 
 	return Catalog.Format(msgs.locale, "socketIoSessionLine", map[string]any{"state": state, "namespace": namespace})
 }
 
-// SocketIoPendingAck says "{count} pending ACK"
+// SocketIoPendingAck says "{count, plural, one {# pending ACK} other {# pending ACKs}}"
 // in the language the app shows.
-func SocketIoPendingAck(count string) string {
+func SocketIoPendingAck(count int) string {
 	return Catalog.Say("socketIoPendingAck", map[string]any{"count": count})
 }
 
-// SocketIoPendingAck says "{count} pending ACK"
+// SocketIoPendingAck says "{count, plural, one {# pending ACK} other {# pending ACKs}}"
 // in the language of msgs.
-func (msgs Messages) SocketIoPendingAck(count string) string {
+func (msgs Messages) SocketIoPendingAck(count int) string {
 	return Catalog.Format(msgs.locale, "socketIoPendingAck", map[string]any{"count": count})
 }
 
@@ -49186,13 +49186,13 @@ func (msgs Messages) SnapshotIgnoreValues() string {
 	return Catalog.Format(msgs.locale, "snapshotIgnoreValues", nil)
 }
 
-// SnapshotLearned says "Learned {count} varying fields from captures."
+// SnapshotLearned says "Learned {count, plural, one {# varying field} other {# varying fields}} from captures."
 // in the language the app shows.
 func SnapshotLearned(count int) string {
 	return Catalog.Say("snapshotLearned", map[string]any{"count": count})
 }
 
-// SnapshotLearned says "Learned {count} varying fields from captures."
+// SnapshotLearned says "Learned {count, plural, one {# varying field} other {# varying fields}} from captures."
 // in the language of msgs.
 func (msgs Messages) SnapshotLearned(count int) string {
 	return Catalog.Format(msgs.locale, "snapshotLearned", map[string]any{"count": count})
@@ -49234,13 +49234,13 @@ func (msgs Messages) SnapshotTypesOnly() string {
 	return Catalog.Format(msgs.locale, "snapshotTypesOnly", nil)
 }
 
-// SnapshotVaryCount says "{count} fields learned to vary"
+// SnapshotVaryCount says "{count, plural, one {# field} other {# fields}} learned to vary"
 // in the language the app shows.
 func SnapshotVaryCount(count int) string {
 	return Catalog.Say("snapshotVaryCount", map[string]any{"count": count})
 }
 
-// SnapshotVaryCount says "{count} fields learned to vary"
+// SnapshotVaryCount says "{count, plural, one {# field} other {# fields}} learned to vary"
 // in the language of msgs.
 func (msgs Messages) SnapshotVaryCount(count int) string {
 	return Catalog.Format(msgs.locale, "snapshotVaryCount", map[string]any{"count": count})
@@ -49618,13 +49618,13 @@ func (msgs Messages) SslProxyingEveryDomain() string {
 	return Catalog.Format(msgs.locale, "sslProxyingEveryDomain", nil)
 }
 
-// SslSummary says "HTTPS decryption: {domains} domains, {apps} local apps · new connections only"
+// SslSummary says "HTTPS decryption: {domains, plural, one {# domain} other {# domains}}, {apps, plural, one {# local app} other {# loca…"
 // in the language the app shows.
 func SslSummary(domains int, apps int) string {
 	return Catalog.Say("sslSummary", map[string]any{"domains": domains, "apps": apps})
 }
 
-// SslSummary says "HTTPS decryption: {domains} domains, {apps} local apps · new connections only"
+// SslSummary says "HTTPS decryption: {domains, plural, one {# domain} other {# domains}}, {apps, plural, one {# local app} other {# loca…"
 // in the language of msgs.
 func (msgs Messages) SslSummary(domains int, apps int) string {
 	return Catalog.Format(msgs.locale, "sslSummary", map[string]any{"domains": domains, "apps": apps})
@@ -51538,13 +51538,13 @@ func (msgs Messages) TimingServerLimit() string {
 	return Catalog.Format(msgs.locale, "timingServerLimit", nil)
 }
 
-// TimingHistory says "Same endpoint · {count} previous requests"
+// TimingHistory says "Same endpoint · {count, plural, one {# previous request} other {# previous requests}}"
 // in the language the app shows.
 func TimingHistory(count int) string {
 	return Catalog.Say("timingHistory", map[string]any{"count": count})
 }
 
-// TimingHistory says "Same endpoint · {count} previous requests"
+// TimingHistory says "Same endpoint · {count, plural, one {# previous request} other {# previous requests}}"
 // in the language of msgs.
 func (msgs Messages) TimingHistory(count int) string {
 	return Catalog.Format(msgs.locale, "timingHistory", map[string]any{"count": count})
@@ -52018,13 +52018,13 @@ func (msgs Messages) TokenLinkEvidenceIsBounded() string {
 	return Catalog.Format(msgs.locale, "tokenLinkEvidenceIsBounded", nil)
 }
 
-// TokenLinkRow says "Response #{source} → {count} Bearer requests"
+// TokenLinkRow says "Response #{source} → {count, plural, one {# Bearer request} other {# Bearer requests}}"
 // in the language the app shows.
 func TokenLinkRow(source int, count int) string {
 	return Catalog.Say("tokenLinkRow", map[string]any{"source": source, "count": count})
 }
 
-// TokenLinkRow says "Response #{source} → {count} Bearer requests"
+// TokenLinkRow says "Response #{source} → {count, plural, one {# Bearer request} other {# Bearer requests}}"
 // in the language of msgs.
 func (msgs Messages) TokenLinkRow(source int, count int) string {
 	return Catalog.Format(msgs.locale, "tokenLinkRow", map[string]any{"source": source, "count": count})
@@ -52066,25 +52066,25 @@ func (msgs Messages) TokenLinks() string {
 	return Catalog.Format(msgs.locale, "tokenLinks", nil)
 }
 
-// TokenLinksSelected says "{count} selected captures · JSON response → later Bearer Authorization · same origin only"
+// TokenLinksSelected says "{count, plural, one {# selected capture} other {# selected captures}} · JSON response → later Bearer Authorization…"
 // in the language the app shows.
 func TokenLinksSelected(count int) string {
 	return Catalog.Say("tokenLinksSelected", map[string]any{"count": count})
 }
 
-// TokenLinksSelected says "{count} selected captures · JSON response → later Bearer Authorization · same origin only"
+// TokenLinksSelected says "{count, plural, one {# selected capture} other {# selected captures}} · JSON response → later Bearer Authorization…"
 // in the language of msgs.
 func (msgs Messages) TokenLinksSelected(count int) string {
 	return Catalog.Format(msgs.locale, "tokenLinksSelected", map[string]any{"count": count})
 }
 
-// TokenLinksSkipped says "{count} responses were not inspected (non-JSON, incomplete, unavailable or outside analysis limits)."
+// TokenLinksSkipped says "{count, plural, one {# response was} other {# responses were}} not inspected (non-JSON, incomplete, unavailable or ou…"
 // in the language the app shows.
 func TokenLinksSkipped(count int) string {
 	return Catalog.Say("tokenLinksSkipped", map[string]any{"count": count})
 }
 
-// TokenLinksSkipped says "{count} responses were not inspected (non-JSON, incomplete, unavailable or outside analysis limits)."
+// TokenLinksSkipped says "{count, plural, one {# response was} other {# responses were}} not inspected (non-JSON, incomplete, unavailable or ou…"
 // in the language of msgs.
 func (msgs Messages) TokenLinksSkipped(count int) string {
 	return Catalog.Format(msgs.locale, "tokenLinksSkipped", map[string]any{"count": count})
@@ -53986,13 +53986,13 @@ func (msgs Messages) SavedMessagesHelp() string {
 	return Catalog.Format(msgs.locale, "savedMessagesHelp", nil)
 }
 
-// SavedTheSessionMessages says "Saved {count} messages to the request"
+// SavedTheSessionMessages says "Saved {count, plural, one {# message} other {# messages}} to the request"
 // in the language the app shows.
 func SavedTheSessionMessages(count int) string {
 	return Catalog.Say("savedTheSessionMessages", map[string]any{"count": count})
 }
 
-// SavedTheSessionMessages says "Saved {count} messages to the request"
+// SavedTheSessionMessages says "Saved {count, plural, one {# message} other {# messages}} to the request"
 // in the language of msgs.
 func (msgs Messages) SavedTheSessionMessages(count int) string {
 	return Catalog.Format(msgs.locale, "savedTheSessionMessages", map[string]any{"count": count})
@@ -54586,13 +54586,13 @@ func (msgs Messages) GitDetachedAt(commit string) string {
 	return Catalog.Format(msgs.locale, "gitDetachedAt", map[string]any{"commit": commit})
 }
 
-// GitOnlyTheFirstChangesAreShown says "Only the first {count} changes are shown."
+// GitOnlyTheFirstChangesAreShown says "Only the {count, plural, one {first change is} other {first # changes are}} shown."
 // in the language the app shows.
 func GitOnlyTheFirstChangesAreShown(count int) string {
 	return Catalog.Say("gitOnlyTheFirstChangesAreShown", map[string]any{"count": count})
 }
 
-// GitOnlyTheFirstChangesAreShown says "Only the first {count} changes are shown."
+// GitOnlyTheFirstChangesAreShown says "Only the {count, plural, one {first change is} other {first # changes are}} shown."
 // in the language of msgs.
 func (msgs Messages) GitOnlyTheFirstChangesAreShown(count int) string {
 	return Catalog.Format(msgs.locale, "gitOnlyTheFirstChangesAreShown", map[string]any{"count": count})
@@ -55810,13 +55810,13 @@ func (msgs Messages) SaveCookiesToJar() string {
 	return Catalog.Format(msgs.locale, "saveCookiesToJar", nil)
 }
 
-// CookiesSavedToJar says "Saved {count} cookies to the request jar"
+// CookiesSavedToJar says "Saved {count, plural, one {# cookie} other {# cookies}} to the request jar"
 // in the language the app shows.
 func CookiesSavedToJar(count int) string {
 	return Catalog.Say("cookiesSavedToJar", map[string]any{"count": count})
 }
 
-// CookiesSavedToJar says "Saved {count} cookies to the request jar"
+// CookiesSavedToJar says "Saved {count, plural, one {# cookie} other {# cookies}} to the request jar"
 // in the language of msgs.
 func (msgs Messages) CookiesSavedToJar(count int) string {
 	return Catalog.Format(msgs.locale, "cookiesSavedToJar", map[string]any{"count": count})
@@ -55882,25 +55882,25 @@ func (msgs Messages) CapturesHaveNoDifferences() string {
 	return Catalog.Format(msgs.locale, "capturesHaveNoDifferences", nil)
 }
 
-// DiffPoolCount says "Diff pool · {count} captures"
+// DiffPoolCount says "Diff pool · {count, plural, one {# capture} other {# captures}}"
 // in the language the app shows.
 func DiffPoolCount(count int) string {
 	return Catalog.Say("diffPoolCount", map[string]any{"count": count})
 }
 
-// DiffPoolCount says "Diff pool · {count} captures"
+// DiffPoolCount says "Diff pool · {count, plural, one {# capture} other {# captures}}"
 // in the language of msgs.
 func (msgs Messages) DiffPoolCount(count int) string {
 	return Catalog.Format(msgs.locale, "diffPoolCount", map[string]any{"count": count})
 }
 
-// DiffPoolLimit says "The pool holds at most {limit} captures."
+// DiffPoolLimit says "The pool holds at most {limit, plural, one {# capture} other {# captures}}."
 // in the language the app shows.
 func DiffPoolLimit(limit int) string {
 	return Catalog.Say("diffPoolLimit", map[string]any{"limit": limit})
 }
 
-// DiffPoolLimit says "The pool holds at most {limit} captures."
+// DiffPoolLimit says "The pool holds at most {limit, plural, one {# capture} other {# captures}}."
 // in the language of msgs.
 func (msgs Messages) DiffPoolLimit(limit int) string {
 	return Catalog.Format(msgs.locale, "diffPoolLimit", map[string]any{"limit": limit})
@@ -56170,25 +56170,25 @@ func (msgs Messages) Selection() string {
 	return Catalog.Format(msgs.locale, "selection", nil)
 }
 
-// OverviewScopeSession says "Whole session · {count} captures"
+// OverviewScopeSession says "Whole session · {count, plural, one {# capture} other {# captures}}"
 // in the language the app shows.
 func OverviewScopeSession(count int) string {
 	return Catalog.Say("overviewScopeSession", map[string]any{"count": count})
 }
 
-// OverviewScopeSession says "Whole session · {count} captures"
+// OverviewScopeSession says "Whole session · {count, plural, one {# capture} other {# captures}}"
 // in the language of msgs.
 func (msgs Messages) OverviewScopeSession(count int) string {
 	return Catalog.Format(msgs.locale, "overviewScopeSession", map[string]any{"count": count})
 }
 
-// OverviewScopeSelection says "Selection · {count} captures"
+// OverviewScopeSelection says "Selection · {count, plural, one {# capture} other {# captures}}"
 // in the language the app shows.
 func OverviewScopeSelection(count int) string {
 	return Catalog.Say("overviewScopeSelection", map[string]any{"count": count})
 }
 
-// OverviewScopeSelection says "Selection · {count} captures"
+// OverviewScopeSelection says "Selection · {count, plural, one {# capture} other {# captures}}"
 // in the language of msgs.
 func (msgs Messages) OverviewScopeSelection(count int) string {
 	return Catalog.Format(msgs.locale, "overviewScopeSelection", map[string]any{"count": count})
@@ -57358,25 +57358,25 @@ func (msgs Messages) SavedAt(time_ string) string {
 	return Catalog.Format(msgs.locale, "savedAt", map[string]any{"time": time_})
 }
 
-// DaysAgo says "{count} days ago"
+// DaysAgo says "{count, plural, one {# day} other {# days}} ago"
 // in the language the app shows.
 func DaysAgo(count int) string {
 	return Catalog.Say("daysAgo", map[string]any{"count": count})
 }
 
-// DaysAgo says "{count} days ago"
+// DaysAgo says "{count, plural, one {# day} other {# days}} ago"
 // in the language of msgs.
 func (msgs Messages) DaysAgo(count int) string {
 	return Catalog.Format(msgs.locale, "daysAgo", map[string]any{"count": count})
 }
 
-// HoursAgo says "{count} hours ago"
+// HoursAgo says "{count, plural, one {# hour} other {# hours}} ago"
 // in the language the app shows.
 func HoursAgo(count int) string {
 	return Catalog.Say("hoursAgo", map[string]any{"count": count})
 }
 
-// HoursAgo says "{count} hours ago"
+// HoursAgo says "{count, plural, one {# hour} other {# hours}} ago"
 // in the language of msgs.
 func (msgs Messages) HoursAgo(count int) string {
 	return Catalog.Format(msgs.locale, "hoursAgo", map[string]any{"count": count})
@@ -57598,25 +57598,25 @@ func (msgs Messages) SearchResultCount(count int) string {
 	return Catalog.Format(msgs.locale, "searchResultCount", map[string]any{"count": count})
 }
 
-// SearchResultsLimited says "Results limited to {count} matches"
+// SearchResultsLimited says "Results limited to {count, plural, one {# match} other {# matches}}"
 // in the language the app shows.
 func SearchResultsLimited(count int) string {
 	return Catalog.Say("searchResultsLimited", map[string]any{"count": count})
 }
 
-// SearchResultsLimited says "Results limited to {count} matches"
+// SearchResultsLimited says "Results limited to {count, plural, one {# match} other {# matches}}"
 // in the language of msgs.
 func (msgs Messages) SearchResultsLimited(count int) string {
 	return Catalog.Format(msgs.locale, "searchResultsLimited", map[string]any{"count": count})
 }
 
-// SearchResultsInResources says "{matches} results in {resources} resources"
+// SearchResultsInResources says "{matches, plural, one {# result} other {# results}} in {resources, plural, one {# resource} other {# resources}}"
 // in the language the app shows.
 func SearchResultsInResources(matches int, resources int) string {
 	return Catalog.Say("searchResultsInResources", map[string]any{"matches": matches, "resources": resources})
 }
 
-// SearchResultsInResources says "{matches} results in {resources} resources"
+// SearchResultsInResources says "{matches, plural, one {# result} other {# results}} in {resources, plural, one {# resource} other {# resources}}"
 // in the language of msgs.
 func (msgs Messages) SearchResultsInResources(matches int, resources int) string {
 	return Catalog.Format(msgs.locale, "searchResultsInResources", map[string]any{"matches": matches, "resources": resources})
@@ -58198,13 +58198,13 @@ func (msgs Messages) ReviewRename() string {
 	return Catalog.Format(msgs.locale, "reviewRename", nil)
 }
 
-// RenameChangeCount says "{checked} of {total} changes selected"
+// RenameChangeCount says "{checked} of {total, plural, one {# change} other {# changes}} selected"
 // in the language the app shows.
 func RenameChangeCount(checked int, total int) string {
 	return Catalog.Say("renameChangeCount", map[string]any{"checked": checked, "total": total})
 }
 
-// RenameChangeCount says "{checked} of {total} changes selected"
+// RenameChangeCount says "{checked} of {total, plural, one {# change} other {# changes}} selected"
 // in the language of msgs.
 func (msgs Messages) RenameChangeCount(checked int, total int) string {
 	return Catalog.Format(msgs.locale, "renameChangeCount", map[string]any{"checked": checked, "total": total})
@@ -59246,25 +59246,25 @@ func (msgs Messages) LogLevelOff() string {
 	return Catalog.Format(msgs.locale, "logLevelOff", nil)
 }
 
-// ReplacedMatches says "Replaced {count} matches"
+// ReplacedMatches says "Replaced {count, plural, one {# match} other {# matches}}"
 // in the language the app shows.
 func ReplacedMatches(count int) string {
 	return Catalog.Say("replacedMatches", map[string]any{"count": count})
 }
 
-// ReplacedMatches says "Replaced {count} matches"
+// ReplacedMatches says "Replaced {count, plural, one {# match} other {# matches}}"
 // in the language of msgs.
 func (msgs Messages) ReplacedMatches(count int) string {
 	return Catalog.Format(msgs.locale, "replacedMatches", map[string]any{"count": count})
 }
 
-// SearchReplaceCount says "{count} editable matches"
+// SearchReplaceCount says "{count, plural, one {# editable match} other {# editable matches}}"
 // in the language the app shows.
 func SearchReplaceCount(count int) string {
 	return Catalog.Say("searchReplaceCount", map[string]any{"count": count})
 }
 
-// SearchReplaceCount says "{count} editable matches"
+// SearchReplaceCount says "{count, plural, one {# editable match} other {# editable matches}}"
 // in the language of msgs.
 func (msgs Messages) SearchReplaceCount(count int) string {
 	return Catalog.Format(msgs.locale, "searchReplaceCount", map[string]any{"count": count})
@@ -59738,13 +59738,13 @@ func (msgs Messages) ServerCertificateSanHint() string {
 	return Catalog.Format(msgs.locale, "serverCertificateSanHint", nil)
 }
 
-// MaskedResponseValue says "Matched value: •••••••• ({length} characters)"
+// MaskedResponseValue says "Matched value: •••••••• ({length, plural, one {# character} other {# characters}})"
 // in the language the app shows.
 func MaskedResponseValue(length int) string {
 	return Catalog.Say("maskedResponseValue", map[string]any{"length": length})
 }
 
-// MaskedResponseValue says "Matched value: •••••••• ({length} characters)"
+// MaskedResponseValue says "Matched value: •••••••• ({length, plural, one {# character} other {# characters}})"
 // in the language of msgs.
 func (msgs Messages) MaskedResponseValue(length int) string {
 	return Catalog.Format(msgs.locale, "maskedResponseValue", map[string]any{"length": length})
@@ -60062,27 +60062,27 @@ func (msgs Messages) BinaryBodyKept() string {
 	return Catalog.Format(msgs.locale, "binaryBodyKept", nil)
 }
 
-// BodyFromFile says "Replacement: {name} ({size} bytes). Sent as exact bytes, with Content-Length updated and Content-Encoding removed."
+// BodyFromFile says "Replacement: {name} ({size, plural, one {# byte} other {# bytes}}). Sent as exact bytes, with Content-Length updated …"
 // in the language the app shows.
-func BodyFromFile(name string, size string) string {
+func BodyFromFile(name string, size int) string {
 	return Catalog.Say("bodyFromFile", map[string]any{"name": name, "size": size})
 }
 
-// BodyFromFile says "Replacement: {name} ({size} bytes). Sent as exact bytes, with Content-Length updated and Content-Encoding removed."
+// BodyFromFile says "Replacement: {name} ({size, plural, one {# byte} other {# bytes}}). Sent as exact bytes, with Content-Length updated …"
 // in the language of msgs.
-func (msgs Messages) BodyFromFile(name string, size string) string {
+func (msgs Messages) BodyFromFile(name string, size int) string {
 	return Catalog.Format(msgs.locale, "bodyFromFile", map[string]any{"name": name, "size": size})
 }
 
-// BodySaved says "Body saved to file ({size} bytes)"
+// BodySaved says "Body saved to file ({size, plural, one {# byte} other {# bytes}})"
 // in the language the app shows.
-func BodySaved(size string) string {
+func BodySaved(size int) string {
 	return Catalog.Say("bodySaved", map[string]any{"size": size})
 }
 
-// BodySaved says "Body saved to file ({size} bytes)"
+// BodySaved says "Body saved to file ({size, plural, one {# byte} other {# bytes}})"
 // in the language of msgs.
-func (msgs Messages) BodySaved(size string) string {
+func (msgs Messages) BodySaved(size int) string {
 	return Catalog.Format(msgs.locale, "bodySaved", map[string]any{"size": size})
 }
 
@@ -61058,13 +61058,13 @@ func (msgs Messages) DownloadRelease() string {
 	return Catalog.Format(msgs.locale, "downloadRelease", nil)
 }
 
-// LastUsedDays says "Last used {count} days ago"
+// LastUsedDays says "Last used {count, plural, one {# day} other {# days}} ago"
 // in the language the app shows.
 func LastUsedDays(count int) string {
 	return Catalog.Say("lastUsedDays", map[string]any{"count": count})
 }
 
-// LastUsedDays says "Last used {count} days ago"
+// LastUsedDays says "Last used {count, plural, one {# day} other {# days}} ago"
 // in the language of msgs.
 func (msgs Messages) LastUsedDays(count int) string {
 	return Catalog.Format(msgs.locale, "lastUsedDays", map[string]any{"count": count})
@@ -61514,15 +61514,15 @@ func (msgs Messages) RequestId() string {
 	return Catalog.Format(msgs.locale, "requestId", nil)
 }
 
-// ReplaceSearchResultsInResources says "Replace {matches} results in {resources} resources"
+// ReplaceSearchResultsInResources says "Replace {matches, plural, one {# result} other {# results}} in {resources, plural, one {# resource} other {# resources}}"
 // in the language the app shows.
-func ReplaceSearchResultsInResources(matches string, resources string) string {
+func ReplaceSearchResultsInResources(matches int, resources int) string {
 	return Catalog.Say("replaceSearchResultsInResources", map[string]any{"matches": matches, "resources": resources})
 }
 
-// ReplaceSearchResultsInResources says "Replace {matches} results in {resources} resources"
+// ReplaceSearchResultsInResources says "Replace {matches, plural, one {# result} other {# results}} in {resources, plural, one {# resource} other {# resources}}"
 // in the language of msgs.
-func (msgs Messages) ReplaceSearchResultsInResources(matches string, resources string) string {
+func (msgs Messages) ReplaceSearchResultsInResources(matches int, resources int) string {
 	return Catalog.Format(msgs.locale, "replaceSearchResultsInResources", map[string]any{"matches": matches, "resources": resources})
 }
 
@@ -61622,15 +61622,15 @@ func (msgs Messages) SearchScopeTraffic() string {
 	return Catalog.Format(msgs.locale, "searchScopeTraffic", nil)
 }
 
-// ReplaceSearchConfirm says "Replace {matches} occurrences across {resources} resources with “{replacement}”?"
+// ReplaceSearchConfirm says "Replace {matches, plural, one {# occurrence} other {# occurrences}} across {resources, plural, one {# resource} other…"
 // in the language the app shows.
-func ReplaceSearchConfirm(matches string, resources string, replacement string) string {
+func ReplaceSearchConfirm(matches int, resources int, replacement string) string {
 	return Catalog.Say("replaceSearchConfirm", map[string]any{"matches": matches, "resources": resources, "replacement": replacement})
 }
 
-// ReplaceSearchConfirm says "Replace {matches} occurrences across {resources} resources with “{replacement}”?"
+// ReplaceSearchConfirm says "Replace {matches, plural, one {# occurrence} other {# occurrences}} across {resources, plural, one {# resource} other…"
 // in the language of msgs.
-func (msgs Messages) ReplaceSearchConfirm(matches string, resources string, replacement string) string {
+func (msgs Messages) ReplaceSearchConfirm(matches int, resources int, replacement string) string {
 	return Catalog.Format(msgs.locale, "replaceSearchConfirm", map[string]any{"matches": matches, "resources": resources, "replacement": replacement})
 }
 
@@ -63782,13 +63782,13 @@ func (msgs Messages) ScriptEditor(name string) string {
 	return Catalog.Format(msgs.locale, "scriptEditor", map[string]any{"name": name})
 }
 
-// ProblemBodyFilePartial says "the body file is incomplete: {have, number, ::group-off} of {size, number, ::group-off} bytes"
+// ProblemBodyFilePartial says "the body file is incomplete: {have, number, ::group-off} of {size, plural, one {{size, number, ::group-off} byte} oth…"
 // in the language the app shows.
 func ProblemBodyFilePartial(have int, size int) string {
 	return Catalog.Say("problemBodyFilePartial", map[string]any{"have": have, "size": size})
 }
 
-// ProblemBodyFilePartial says "the body file is incomplete: {have, number, ::group-off} of {size, number, ::group-off} bytes"
+// ProblemBodyFilePartial says "the body file is incomplete: {have, number, ::group-off} of {size, plural, one {{size, number, ::group-off} byte} oth…"
 // in the language of msgs.
 func (msgs Messages) ProblemBodyFilePartial(have int, size int) string {
 	return Catalog.Format(msgs.locale, "problemBodyFilePartial", map[string]any{"have": have, "size": size})
@@ -63806,13 +63806,13 @@ func (msgs Messages) ProblemBodyIncomplete() string {
 	return Catalog.Format(msgs.locale, "problemBodyIncomplete", nil)
 }
 
-// ProblemBodyPartial says "the body is incomplete: {have, number, ::group-off} of {size, number, ::group-off} bytes"
+// ProblemBodyPartial says "the body is incomplete: {have, number, ::group-off} of {size, plural, one {{size, number, ::group-off} byte} other {{…"
 // in the language the app shows.
 func ProblemBodyPartial(have int, size int) string {
 	return Catalog.Say("problemBodyPartial", map[string]any{"have": have, "size": size})
 }
 
-// ProblemBodyPartial says "the body is incomplete: {have, number, ::group-off} of {size, number, ::group-off} bytes"
+// ProblemBodyPartial says "the body is incomplete: {have, number, ::group-off} of {size, plural, one {{size, number, ::group-off} byte} other {{…"
 // in the language of msgs.
 func (msgs Messages) ProblemBodyPartial(have int, size int) string {
 	return Catalog.Format(msgs.locale, "problemBodyPartial", map[string]any{"have": have, "size": size})
@@ -63878,13 +63878,13 @@ func (msgs Messages) ProblemCAPath() string {
 	return Catalog.Format(msgs.locale, "problemCAPath", nil)
 }
 
-// ProblemCSVCount says "CSV export is limited to {limit, number, ::group-off} requests; narrow the view or choose fewer"
+// ProblemCSVCount says "CSV export is limited to {limit, plural, one {{limit, number, ::group-off} request} other {{limit, number, ::group-of…"
 // in the language the app shows.
 func ProblemCSVCount(limit int) string {
 	return Catalog.Say("problemCSVCount", map[string]any{"limit": limit})
 }
 
-// ProblemCSVCount says "CSV export is limited to {limit, number, ::group-off} requests; narrow the view or choose fewer"
+// ProblemCSVCount says "CSV export is limited to {limit, plural, one {{limit, number, ::group-off} request} other {{limit, number, ::group-of…"
 // in the language of msgs.
 func (msgs Messages) ProblemCSVCount(limit int) string {
 	return Catalog.Format(msgs.locale, "problemCSVCount", map[string]any{"limit": limit})
@@ -64238,13 +64238,13 @@ func (msgs Messages) ProblemExampleSize(size string) string {
 	return Catalog.Format(msgs.locale, "problemExampleSize", map[string]any{"size": size})
 }
 
-// ProblemExperimentCount says "experiment log exceeds {limit, number, ::group-off} records"
+// ProblemExperimentCount says "experiment log exceeds {limit, plural, one {{limit, number, ::group-off} record} other {{limit, number, ::group-off} …"
 // in the language the app shows.
 func ProblemExperimentCount(limit int) string {
 	return Catalog.Say("problemExperimentCount", map[string]any{"limit": limit})
 }
 
-// ProblemExperimentCount says "experiment log exceeds {limit, number, ::group-off} records"
+// ProblemExperimentCount says "experiment log exceeds {limit, plural, one {{limit, number, ::group-off} record} other {{limit, number, ::group-off} …"
 // in the language of msgs.
 func (msgs Messages) ProblemExperimentCount(limit int) string {
 	return Catalog.Format(msgs.locale, "problemExperimentCount", map[string]any{"limit": limit})
@@ -64274,13 +64274,13 @@ func (msgs Messages) ProblemExperimentFull() string {
 	return Catalog.Format(msgs.locale, "problemExperimentFull", nil)
 }
 
-// ProblemExperimentSize says "experiment log exceeds {limit, number, ::group-off} bytes"
+// ProblemExperimentSize says "experiment log exceeds {limit, plural, one {{limit, number, ::group-off} byte} other {{limit, number, ::group-off} by…"
 // in the language the app shows.
 func ProblemExperimentSize(limit int) string {
 	return Catalog.Say("problemExperimentSize", map[string]any{"limit": limit})
 }
 
-// ProblemExperimentSize says "experiment log exceeds {limit, number, ::group-off} bytes"
+// ProblemExperimentSize says "experiment log exceeds {limit, plural, one {{limit, number, ::group-off} byte} other {{limit, number, ::group-off} by…"
 // in the language of msgs.
 func (msgs Messages) ProblemExperimentSize(limit int) string {
 	return Catalog.Format(msgs.locale, "problemExperimentSize", map[string]any{"limit": limit})
@@ -64598,13 +64598,13 @@ func (msgs Messages) ProblemNetworkBuiltIn(name string) string {
 	return Catalog.Format(msgs.locale, "problemNetworkBuiltIn", map[string]any{"name": name})
 }
 
-// ProblemNetworkCount says "Keep at most {limit, number, ::group-off} custom network presets"
+// ProblemNetworkCount says "Keep at most {limit, plural, one {{limit, number, ::group-off} custom network preset} other {{limit, number, ::group-…"
 // in the language the app shows.
 func ProblemNetworkCount(limit int) string {
 	return Catalog.Say("problemNetworkCount", map[string]any{"limit": limit})
 }
 
-// ProblemNetworkCount says "Keep at most {limit, number, ::group-off} custom network presets"
+// ProblemNetworkCount says "Keep at most {limit, plural, one {{limit, number, ::group-off} custom network preset} other {{limit, number, ::group-…"
 // in the language of msgs.
 func (msgs Messages) ProblemNetworkCount(limit int) string {
 	return Catalog.Format(msgs.locale, "problemNetworkCount", map[string]any{"limit": limit})
@@ -65054,13 +65054,13 @@ func (msgs Messages) ProblemProtoNotMethod(path string) string {
 	return Catalog.Format(msgs.locale, "problemProtoNotMethod", map[string]any{"path": path})
 }
 
-// ProblemProtoRuleCount says "keep at most {limit, number, ::group-off} protobuf message rules"
+// ProblemProtoRuleCount says "keep at most {limit, plural, one {{limit, number, ::group-off} protobuf message rule} other {{limit, number, ::group-…"
 // in the language the app shows.
 func ProblemProtoRuleCount(limit int) string {
 	return Catalog.Say("problemProtoRuleCount", map[string]any{"limit": limit})
 }
 
-// ProblemProtoRuleCount says "keep at most {limit, number, ::group-off} protobuf message rules"
+// ProblemProtoRuleCount says "keep at most {limit, plural, one {{limit, number, ::group-off} protobuf message rule} other {{limit, number, ::group-…"
 // in the language of msgs.
 func (msgs Messages) ProblemProtoRuleCount(limit int) string {
 	return Catalog.Format(msgs.locale, "problemProtoRuleCount", map[string]any{"limit": limit})
@@ -65258,13 +65258,13 @@ func (msgs Messages) ProblemQueryBodyUnavailable() string {
 	return Catalog.Format(msgs.locale, "problemQueryBodyUnavailable", nil)
 }
 
-// ProblemQueryCount says "keep at most {limit, number, ::group-off} saved queries"
+// ProblemQueryCount says "keep at most {limit, plural, one {{limit, number, ::group-off} saved query} other {{limit, number, ::group-off} saved…"
 // in the language the app shows.
 func ProblemQueryCount(limit int) string {
 	return Catalog.Say("problemQueryCount", map[string]any{"limit": limit})
 }
 
-// ProblemQueryCount says "keep at most {limit, number, ::group-off} saved queries"
+// ProblemQueryCount says "keep at most {limit, plural, one {{limit, number, ::group-off} saved query} other {{limit, number, ::group-off} saved…"
 // in the language of msgs.
 func (msgs Messages) ProblemQueryCount(limit int) string {
 	return Catalog.Format(msgs.locale, "problemQueryCount", map[string]any{"limit": limit})
@@ -65330,13 +65330,13 @@ func (msgs Messages) ProblemQuitting() string {
 	return Catalog.Format(msgs.locale, "problemQuitting", nil)
 }
 
-// ProblemRawCopyCount says "raw HTTP copy is limited to {limit, number, ::group-off} requests"
+// ProblemRawCopyCount says "raw HTTP copy is limited to {limit, plural, one {{limit, number, ::group-off} request} other {{limit, number, ::group…"
 // in the language the app shows.
 func ProblemRawCopyCount(limit int) string {
 	return Catalog.Say("problemRawCopyCount", map[string]any{"limit": limit})
 }
 
-// ProblemRawCopyCount says "raw HTTP copy is limited to {limit, number, ::group-off} requests"
+// ProblemRawCopyCount says "raw HTTP copy is limited to {limit, plural, one {{limit, number, ::group-off} request} other {{limit, number, ::group…"
 // in the language of msgs.
 func (msgs Messages) ProblemRawCopyCount(limit int) string {
 	return Catalog.Format(msgs.locale, "problemRawCopyCount", map[string]any{"limit": limit})
@@ -65834,13 +65834,13 @@ func (msgs Messages) ProblemRequestBodyReason(reason string) string {
 	return Catalog.Format(msgs.locale, "problemRequestBodyReason", map[string]any{"reason": reason})
 }
 
-// ProblemRequestBodyRetained says "incomplete request body: retained {have, number, ::group-off} of {size, number, ::group-off} bytes"
+// ProblemRequestBodyRetained says "incomplete request body: retained {have, number, ::group-off} of {size, plural, one {{size, number, ::group-off} byte…"
 // in the language the app shows.
 func ProblemRequestBodyRetained(have int, size int) string {
 	return Catalog.Say("problemRequestBodyRetained", map[string]any{"have": have, "size": size})
 }
 
-// ProblemRequestBodyRetained says "incomplete request body: retained {have, number, ::group-off} of {size, number, ::group-off} bytes"
+// ProblemRequestBodyRetained says "incomplete request body: retained {have, number, ::group-off} of {size, plural, one {{size, number, ::group-off} byte…"
 // in the language of msgs.
 func (msgs Messages) ProblemRequestBodyRetained(have int, size int) string {
 	return Catalog.Format(msgs.locale, "problemRequestBodyRetained", map[string]any{"have": have, "size": size})
@@ -65930,13 +65930,13 @@ func (msgs Messages) ProblemResponseBodyReason(reason string) string {
 	return Catalog.Format(msgs.locale, "problemResponseBodyReason", map[string]any{"reason": reason})
 }
 
-// ProblemResponseBodyRetained says "incomplete response body: retained {have, number, ::group-off} of {size, number, ::group-off} bytes"
+// ProblemResponseBodyRetained says "incomplete response body: retained {have, number, ::group-off} of {size, plural, one {{size, number, ::group-off} byt…"
 // in the language the app shows.
 func ProblemResponseBodyRetained(have int, size int) string {
 	return Catalog.Say("problemResponseBodyRetained", map[string]any{"have": have, "size": size})
 }
 
-// ProblemResponseBodyRetained says "incomplete response body: retained {have, number, ::group-off} of {size, number, ::group-off} bytes"
+// ProblemResponseBodyRetained says "incomplete response body: retained {have, number, ::group-off} of {size, plural, one {{size, number, ::group-off} byt…"
 // in the language of msgs.
 func (msgs Messages) ProblemResponseBodyRetained(have int, size int) string {
 	return Catalog.Format(msgs.locale, "problemResponseBodyRetained", map[string]any{"have": have, "size": size})
@@ -67514,13 +67514,13 @@ func (msgs Messages) DiagReconnect() string {
 	return Catalog.Format(msgs.locale, "diagReconnect", nil)
 }
 
-// DiagLiveRecords says "{count, number} live records for this origin, from any client."
+// DiagLiveRecords says "{count, plural, one {# live record} other {# live records}} for this origin, from any client."
 // in the language the app shows.
 func DiagLiveRecords(count int) string {
 	return Catalog.Say("diagLiveRecords", map[string]any{"count": count})
 }
 
-// DiagLiveRecords says "{count, number} live records for this origin, from any client."
+// DiagLiveRecords says "{count, plural, one {# live record} other {# live records}} for this origin, from any client."
 // in the language of msgs.
 func (msgs Messages) DiagLiveRecords(count int) string {
 	return Catalog.Format(msgs.locale, "diagLiveRecords", map[string]any{"count": count})

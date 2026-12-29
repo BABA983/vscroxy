@@ -7,7 +7,6 @@ package app
 import (
 	"os"
 	"path/filepath"
-	"strconv"
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
@@ -39,8 +38,7 @@ func (a *app) breakpointFileActions() {
 		if path == "" {
 			return
 		}
-		size := strconv.FormatInt(a.bpReplaceSize, 10)
-		uikit.Hint(locales.BodyFromFile(filepath.Base(path), size))
+		uikit.Hint(locales.BodyFromFile(filepath.Base(path), int(a.bpReplaceSize)))
 	})
 }
 
@@ -91,6 +89,6 @@ func (a *app) saveBreakpointBodyToFile() {
 			a.fail(locales.SaveBodyToFile(), err)
 			return
 		}
-		win.Update(func() { a.done(locales.BodySaved(strconv.FormatInt(n, 10))) })
+		win.Update(func() { a.done(locales.BodySaved(int(n))) })
 	})
 }

@@ -277,9 +277,9 @@ func (m messageView) arrow() string {
 // directionLabel says the way the message went in words.
 func (m messageView) directionLabel() string {
 	if m.direction == "in" {
-		return "server → client"
+		return locales.DirectionIn()
 	}
-	return "client → server"
+	return locales.DirectionOut()
 }
 
 // stamp is when the message crossed the proxy, to the millisecond.

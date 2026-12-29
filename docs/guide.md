@@ -38,17 +38,19 @@ restore automatic selection. The value is kept in `~/.vscroxy/settings.json`
 (`proxyPort`, zero or absent for automatic). The panel distinguishes the current
 listening address from the next-launch configuration.
 
-**Live**, the empty traffic list and **Settings → Proxy** show the actual bound
-address. Only a successfully bound proxy appears Live; failed startup leaves
-system-proxy enablement disabled. The examples below use the preferred port;
+Check the footer or **Settings → Proxy** for the listening address. If the
+proxy cannot start, you cannot turn on the system proxy from vscroxy.
+The examples below use the preferred port;
 replace `7890` with the displayed port if it changed. Then point a client at it:
 
 ```sh
 curl -x http://127.0.0.1:7890 http://example.com/
 ```
 
-For HTTPS, install the CA the proxy generates at
-`~/.vscroxy/ca/vscroxy-ca-cert.pem` and trust it, then:
+To inspect HTTPS, open **Settings → HTTPS decryption → Manage domains…**
+and add `example.com`. This command trusts the generated CA for just this
+call. Replace `~/.vscroxy` throughout this guide if you set a custom data
+folder with `--user-data-dir` or `VSCROXY_HOME`.
 
 ```sh
 curl --cacert ~/.vscroxy/ca/vscroxy-ca-cert.pem -x http://127.0.0.1:7890 https://example.com/
@@ -66,7 +68,7 @@ On the first launch (no `~/.vscroxy` yet) the traffic list shows a four-step
 setup guide: start capturing, trust the certificate, choose what to decrypt,
 and the first decrypted request, which the guide selects as it closes. Each
 step completes on its own as the app sees it done. The trust step runs the same
-check as Settings → HTTPS; while trust is unverified it also offers
+check as Settings → HTTPS decryption; while trust is unverified it also offers
 **Diagnose…**, which opens the Diagnostics page with the install fix.
 **Skip guide** closes it; **Show setup guide** in the command palette opens it
 again.
@@ -98,7 +100,7 @@ stops its server; Undo brings both back.
 
 ## One-click client setup
 
-**Network → Set up a local client… → One-click** (also in **Commands**) starts a
+**Manage → Client setup → One-click** (also in **Commands**) starts a
 client already pointed at the current listener and CA. It never edits the hosts
 file or a shell profile; only the launched process tree, a temporary browser
 profile, an emulator setting or the app's own Java truststore changes.
@@ -229,7 +231,7 @@ curl --ssl-no-revoke -x http://127.0.0.1:7890 https://example.com/
 ## Connect a phone or another device
 
 For copyable cURL, Node.js (`https-proxy-agent`), Python (`requests`) and Go
-examples, choose **Network → Set up a local client… → Examples**. They set the
+examples, choose **Manage → Client setup → Examples**. They set the
 proxy and trust the public CA for that process only; they do not change the OS
 proxy, install a system CA or skip TLS verification. cURL uses POSIX shell syntax.
 Run the example yourself, then **Diagnose…** opens Connection diagnostics for
@@ -278,13 +280,14 @@ device, and client CA trust remains explicitly unverified. A TCP connection does
 **not** prove that a certificate was installed,
 that HTTPS decrypted, or that the remote network path is reachable. No traffic?
 Check DHCP changes, the selected interface, VPN, firewall and Wi-Fi isolation.
-Certificate pinning and clients that ignore the OS proxy are not bypassed. The
-pinned MITM engine generates DNS SANs, not IP SANs: intercepted HTTPS using a
-numeric-IP URL can fail certificate verification; use a DNS hostname when testing.
+Certificate pinning and clients that ignore the OS proxy are not bypassed.
+For a numeric address such as `127.0.0.1`, the proxy puts the IP address in
+the certificate's subject alternative names. For a hostname it uses a DNS name.
 
 The local proxy stays on loopback. The gateway forwards raw TCP to the core's
 actual listening port, keeping capture IDs, rules and pending local requests/tunnels.
-Closing the guide keeps access enabled (the proxy indicator shows **LAN**); **Disable device
+Closing the guide keeps access enabled. Hover over the footer's proxy status
+to check the **Devices** address. **Disable device
 access** closes both LAN listeners and all their active connections, including
 CONNECT/WebSocket tunnels, without stopping local capture. Disable before editing
 the address/allowlist. Turn off the device's manual proxy and remove the CA trust
@@ -366,84 +369,36 @@ The capture's client address and app are the local app, not the caller that
 reached the local port. A target URL must not carry credentials, a query or a
 fragment.
 
-## What is here
+## Find your way around
 
-- `main.go`: the app state, the workspace content, the traffic table, the
-  sidebar and the footer.
-- `appearance.go`: the palette, the Lucide icons the app uses, and the shared
-  dialog and tab chrome.
-- `shell.go`: the window's own title bar, the workspace switch, the proxy
-  indicator, the rare menus and the footer each workspace shares.
-- `inspector.go`: the traffic inspector adapts the request and response panes
-  to the available space. Diff, Connection and Messages cover the whole exchange.
-- `sessions.go` / `sessions_ui.go`: historical session tabs, immutable payloads,
-  annotations, cross-session comparison and deletion.
-- `export.go`: shared Postman, HAR and session export redaction options.
-- `requests.go`: independent request documents, their tabs, draft-close
-  confirmation and the inline response viewer.
-- `rules.go`: visual rule management and captured-response mock creation.
-- `devices.go` / `internal/lan`: opt-in, source-restricted device gateway and
-  public certificate onboarding without restarting the local proxy.
-- `apis.go` / `openapi.go`: API contracts, local specification storage,
-  OpenAPI validation, collection-to-contract drafts and endpoint-to-request conversion.
-- `data.go`: seeded flows for the case where the proxy cannot start, and
-  formatting helpers.
-- `internal/capture`: the MITM proxy and the `Flow` boundary type. The UI
-  imports this package, never the engine.
-- `internal/system`: the per-platform proxy and trust-store helpers behind the
-  Settings dialog.
-- `internal/procinfo`: which local process owns a connection, for the Client
-  column.
-- `internal/appicon`: the app's icon, from its `.desktop` entry on Linux.
-- `mygo.json`: the app's name, identifier and version for `mygo package`.
+Click the search field in the title bar (Cmd/Ctrl+K) to find a request,
+capture or command. The gear at the right opens **Manage**, including
+**Settings**, **Network**, **Session** and **View**. The layout button beside
+it switches between stacked and side-by-side panes. The button at the left
+shows or hides the sidebar.
 
-The window draws its own title bar under the macOS traffic lights: the name,
-the proxy address, the two layout buttons (**Side by side** and **Stacked**),
-**Commands** and **Settings**, with the rest in the **⋯** menu. It is a native
-window, not a frameless one, so resizing, full screen and the system window
-menu still work.
+The three icons at the top of the sidebar switch what you browse without
+closing the tabs you have open:
 
-There is one sidebar, and what it has chosen is what the content area shows.
-It has three groups:
+- **Traffic** shows live filters, **Overview** and **Views**. Under **Sources**,
+  switch between **Apps** and **Domains**. Expand **Sessions** below them to
+  open a saved capture or save the whole live list.
+- **Collections** lets you search the tree, open a saved request, or create
+  one in a folder from its context menu. Use **Collection options** for
+  imports, environments and the Runner.
+- **Search** (Cmd/Ctrl+Shift+F) searches across requests, variables and
+  captured traffic. Narrow it to one of those sources or turn on regular
+  expressions. Cmd/Ctrl+F in Live filters just the traffic table.
 
-- **Live**: all requests, errors, slow and pinned, then apps, domains, and one
-  **Views** area holding opened views and saved filters, whose create and
-  manage actions are two compact buttons under the list. Choosing one shows the
-  traffic table with its inspector.
-- **Collections**: a search field, **New request**, the **⋯** collection menu,
-  the collection tree, and the API contracts. Choosing a request opens it in
-  the request editor; choosing a contract opens it. Right-click a
-  collection or folder for a **New request** in it, or the blank part below the
-  tree for one at the top level.
-- **Sessions**: saved historical sessions and **Open session…**.
+Select a live row to inspect its request and response. The panes adapt to the
+space available. In a request tab, **Show right sidebar** opens **Variables**,
+**Code**, **Info**, **Request runs** and **Examples**. Choose a previous run
+to read its result without sending anything. **Open as draft** makes an
+editable copy.
 
-The collection **⋯** menu and Commands open what has no place of its own in
-the sidebar: **Environments…**, **History**, **Runner…**, **New API
-contract**, **Import OpenAPI…**, **Generate API from collection…**, imports,
-**Vault…** and **Cookies…**. The active environment is chosen in the request
-editor's header. The inspector shows the request and the response **beside each
-other**, each with its own Headers / Params / Body / Raw (request) or
-Headers / Body / Raw / Timing (response) tabs, so a body comparison never needs
-a tab switch. Each pane has a separate heading and format menu above its tabs.
-Its **⋯** menu holds the exchange-wide views — Diff, Connection
-and, for WebSocket and SSE, Messages — and the layout choices. Request and
-response headers scroll independently. Collections form a nested tree;
-search reveals matching ancestors without changing saved expansion choices.
-A saved request has a **History / Examples** column beside its editor, from
-900 DIPs of content width. **History** lists the retained runs sent from that
-request, newest first, matched by the request itself and never by URL; choosing
-one shows its result read-only where the response goes, with **Open as draft**,
-until **×** or the next Send brings back the request's own response.
-**Examples** lists the saved examples and opens one in the Examples tab.
-**History** opens retained attempts across the whole window, without
-sending them again; **Close** returns. One request shows at a time, under a
-breadcrumb header above the editor and inline response viewer. Moving between sidebar groups
-preserves the capture filters, all open drafts and responses, and the session tabs. The response's **Last attempt** disclosure shows the
-full sent draft URL and response time; the collapsed row still distinguishes
-an edited, unsent draft from the retained result. The diff pane is MyGo's
-own `ui/editor` diff viewer, not Monaco, so it stays native and can be reused on
-mobile later. It compares a response with the previous response for the same
-method, scheme and URL.
+The footer shows the recording state and listener address. Click the status
+to check the system proxy and HTTPS decryption separately. Pausing recording
+keeps the proxy forwarding traffic.
 
 ## The table
 
@@ -463,10 +418,9 @@ failure type. Connection failures take precedence over HTTP status and body
 errors so each request counts once. In a saved session, **Session overview**
 opens the same analysis and keeps inspection inside the historical tab.
 
-The table starts with the capture number and whole URL, followed by method,
-app, status, duration and size. Search and protocol chips occupy separate rows;
-**Rules** and **Layout** are directly accessible in the toolbar. A click on a
-header sorts by that column. Ctrl-click adds a row to the choice and
+The columns adapt to the available width. For example, the table can show
+**Host** and **Path** separately. Click a header to sort by that column.
+Ctrl-click adds a row to the choice and
 Shift-click chooses a range, which **Session → Choose all shown** and
 **Clear choice** also do without the keys; the status bar counts the rows
 chosen, and **Export chosen HAR…** writes just those. **Export CSV…** writes the
@@ -544,11 +498,11 @@ No schema fetch, request send or capture mutation occurs during inspection.
 
 The protocol tabs beside the search keep one kind of traffic in view: HTTP or
 HTTPS by scheme, WebSocket and SSE by kind, and JSON, images or HTML by the
-response's content type (the last two live in the toolbar's **⋯**). They narrow
+response's content type. They narrow
 what the sidebar's filters and the search show, and the footer counts the
 captured and shown rows. Feedback appears in full in temporary toasts rather
-than staying in the footer indefinitely. The proxy indicator in the title bar
-opens Proxy settings.
+than staying in the footer indefinitely. Click the proxy status in the footer
+and select the system proxy row to open Proxy settings.
 
 Press Ctrl/Cmd+F to search traffic. Plain text matches a case-insensitive
 substring in the URL, request or response headers, metadata (including method,
@@ -614,13 +568,11 @@ applying them. A filtered-out list explains that captured traffic is hidden and
 offers **Show all requests**. Hidden rows are removed from the bulk selection.
 **Clear** asks for confirmation and keeps pinned exchanges.
 
-Each capture view follows new rows while scrolled to the bottom. Scrolling up
-pauses following without changing the request being inspected; scrolling back
-to the bottom resumes it. The footer says **Auto-follow on** or **Auto-follow
-off · 12 new ↓**; clicking it scrolls to the end and resumes following without
-changing the inspected request or selection. Following the list, the proxy
-running and breakpoints are three independent states and never imply each
-other. Views keep their own scroll positions. With a
+With **Following** on, new traffic moves the selection. Select another row
+or click **Follow new requests** in the traffic toolbar to pause following.
+The button shows **Follow off** or a count such as **Follow +12** when space
+allows. Click it again to select the last visible row and resume following.
+This does not change recording or breakpoints. With a
 custom column sort, the bottom means the end of that displayed order, not
 necessarily the most recently captured request.
 
@@ -671,22 +623,20 @@ and spill failures are marked incomplete rather than searched as empty bodies.
 Body previews stay limited to 8 MiB; saved JSON sessions retain the complete
 captured bodies and their incomplete-state metadata.
 
-A row's menu starts with the request's next step: **Replay**, **Edit &
-resend** and **Save as request** (into the saved ones without sending, under a
-name of its own, so a second save does not replace the first). With several rows
+Right-click a row to **Replay** it, open an unsent draft with **Edit request**,
+or choose **Save to collection…** to keep a copy without sending. With several rows
 chosen, **Save N requests to collection…** files them, in capture order and
 unsent, under a new or existing collection, optionally one folder per host;
 tunnels, WebSocket connections and incomplete or non-UTF-8 bodies are skipped
-and listed. **Copy** holds
-the URL, cURL, request and response bodies, request and response headers, and
-the cell that was right-clicked; then come **Open in browser**, **Filter
+and listed. Use **Copy URL** for the address or **Copy** for cURL, bodies,
+headers or the cell you clicked. The menu also offers **Open in browser**, **Filter
 captures**, **Pin** and **Mark**. **Mark** applies a color or None to the whole
 choice in one step, toggles strikethrough, and **Note…** adds a note, so a
 request can be crossed out while its row stays for the record. Colors are Red,
 Orange, Yellow, Green, Blue and Purple; a saved session keeps the color, note
 and strikethrough. **Tools** creates a rule from the request
 (breakpoints, Mock this response, Map Remote, Block), maps its host in DNS or
-changes its HTTPS decryption. Investigation and regression actions come last.
+changes its HTTPS decryption.
 
 **Copy as…** in a row, the inspector or the native menu adds **Markdown table**,
 **CSV** and **Raw HTTP** to the cURL and HAR formats. The Markdown table and CSV
@@ -735,14 +685,14 @@ draft** for review. Existing variable/Vault names with different values are
 never silently replaced. If a collection write fails after dependency writes,
 the wizard reports the retained environment/credentials and supports retry.
 
-When a capture matches a saved request, its header shows **Matches: …**.
+When a capture matches a saved request, its header shows **Saved: …**.
 The popup offers **Open request** and **Save response as example**, without
 sending. Matching uses method, scheme, host/port and complete path segments,
 ignores query, and resolves the current environment. Ambiguous matches are all
 listed. Saving keeps the saved request template, not expanded capture secrets,
 and does not save unrelated edits in an open request tab.
 
-Editing a capture and **Save as request** use the complete retained, decoded
+Editing a capture and **Save to collection…** use the complete retained, decoded
 request payload, not the Body preview. Repeated headers and query parameters
 are kept; stale content encoding/length, transfer framing and the client's
 connection headers (`Proxy-Connection`, `Proxy-Authorization`, `Keep-Alive`
@@ -784,7 +734,7 @@ as one on your computer, while the client keeps using the site's address.
 Choose the whole host, a folder or the one address, then type a port, a host
 or a URL: `3000`, `localhost:3000/api`. A folder with the same name in both
 addresses is chosen for you, and the dialog shows the resulting address. The
-server receives the site's `Host` header unless you clear **Keep original
+server receives the site's `Host` header unless you clear **Keep the original
 Host header**. When it redirects to its own address, the client is sent to
 the site's address instead; redirects to other hosts, such as a sign-in
 service, are untouched. A narrower rule goes before a wider one. **Stop
@@ -846,8 +796,8 @@ scenario's rules under its name, then the ones that are always on. A row says
 which requests the rule takes, what it does to them, and how many it changed
 since launch (changing what it matches or does starts the count again). Its
 check box turns the rule off. A scenario that is off shows its name alone;
-click the name to open it. **⋯ → Debugging rules…**, **Settings → General →
-Manage rules…**, a request's **Tools** menu and the Breakpoints and scenario
+click the name to open it. **Manage → Debugging rules…**,
+a request's **Tools** menu and the Breakpoints and scenario
 chips lead here too.
 
 **New rule** asks what the rule is for: forward, change content, return a local
@@ -918,7 +868,8 @@ in the rule that has it. A rule's own form also has a scenario field. At most
 one named scenario is active. **No scenario** leaves only the rules that are
 always on. The active scenario comes before those: its rules are tried first,
 and a field it changes keeps the scenario's value. Switching never changes the
-rules' own check boxes. Breakpoints are always on, in no scenario.
+rules' own check boxes. Breakpoints do not belong to scenarios. Use the
+**Breakpoints** switch in the traffic toolbar to enable or disable pausing.
 
 Selection lives in the same `rules.json` snapshot (`scenario` and matching
 `scenarioActive` fields on every member), not a second settings store. Mixed
@@ -967,7 +918,7 @@ it with its rules and the mock files only they answer from.
   This needs a `GET` or `HEAD` that accepts `text/html` and a name without an
   extension, under `pathFrom` when that is set. It also covers pages the server
   answers itself, such as a sign-in address, so give those a narrower rule above,
-  or set `noFallback: true` (clear **Page routes** in the editor). Any other
+  or set `noFallback: true` (clear **Answer pages without a file with index.html** in the editor). Any other
   missing file leaves the request to the server, untouched
   by the rules below. The request test cannot tell whether a file exists, so it
   numbers a folder rule as acting.
@@ -1067,8 +1018,8 @@ files kept. It records startup and errors shown in notifications, never request
 contents. Errors and warnings stay on screen until dismissed, with the raw error
 under the sentence; other notifications fade after a few seconds.
 
-**Diagnostics** under Live in the sidebar is the one place for "why don't I see
-this traffic". It is also reached from **Network → Connection diagnostics**, the
+Open **Manage → Diagnostics** to find out why traffic is missing. You can
+also reach it from the
 command palette, **Diagnose capture…** in the empty list, **Diagnose…** in client
 and device setup, and **Explain** on a failed exchange. Choose the client (This
 Mac, Phone or tablet, One process) and an HTTP(S) target URL; five steps are
@@ -1191,7 +1142,7 @@ it, so newer syntax (optional chaining, `??`, object spread, class fields)
 works, and errors name the line as you wrote it. Top-level `await` is not
 supported; await inside the hooks.
 
-A **Script** rule in **Tools → Rules** runs one script on the traffic it
+A **Script** rule in **Settings → Rules** runs one script on the traffic it
 matches (URL, method, apps, headers and scenario, as other rules). For HTTP,
 every matching Script rule runs, in order, before breakpoints and the Map and
 Block rules, each seeing what the ones before it changed. WebSocket message
@@ -1304,8 +1255,8 @@ For static saved responses, continue using Examples and Map Local.
 
 ### Addons
 
-**Addons** are your own modules for request and rule scripts. **Tools →
-Scripts → Addons** edits them; each is a file under `tools/addons/` (`name.js`)
+**Addons** are your own modules for request and rule scripts. Open **Rules →
+⋯ → Scripts → Addons** to edit them. Each is a file under `tools/addons/` (`name.js`)
 in the project folder, or in `~/.vscroxy/tools/addons/` without one. An addon is an ES module like a rule script: what it exports,
 rule scripts and other addons import `from "name"`, and request scripts, which
 stay Postman's CommonJS, get with `require("name")` (a default export is at
@@ -1497,7 +1448,7 @@ idempotent request after a disconnect. **100% loss** sets only the failure
 percentage: every HTTP request disconnects and every WebSocket message is
 dropped.
 
-**Tools / Network → Custom presets…** saves up to 32 custom profiles with
+**Manage → Network → Custom presets…** saves up to 32 custom profiles with
 separate download/upload bytes per second, latency in milliseconds and an
 integer request failure percentage. Rates accept 0–1073741824 bytes/s, latency
 0–60000 ms and failure 0–100%. Names are unique ignoring case; built-in names
@@ -1510,7 +1461,7 @@ Deleting a preset requires confirmation and resets global conditions Off if
 that preset is active. The shared menu lists saved profiles; the active chip's
 close button also turns the global conditions Off.
 
-**Tools / Network → Network rules…** opens the normal rule editor at a
+**Manage → Network → Network rules…** opens the normal rule editor at a
 Network conditions rule. URL, method, app, headers, GraphQL operation and
 scenario matching work as for other rules. The first independently matching
 rule replaces the entire global profile, including an all-zero profile that
@@ -1559,6 +1510,9 @@ default upstream. A rule or the default may say `direct`.
   without a dot), or `*`. An optional `:port` limits an entry. CIDR and IP
   entries match IP literals; the app does not resolve a hostname to decide a
   bypass. Bypass wins over rules, PAC and the default.
+- The proxy does not forward the client's hop-by-hop headers, including
+  `Proxy-Authorization`, to the origin. Configure upstream credentials
+  separately if another proxy requires authentication.
 - **Credentials** are a username and password per proxy endpoint, with
   **Authentication** set to **Basic** or **NTLM**. HTTP and HTTPS upstreams
   receive Basic `Proxy-Authorization`, or for NTLM an NTLMv2 Type 1 → 407 Type 2
@@ -1741,7 +1695,7 @@ rules, PAC and the default proxy. It does not hide the traffic: those exchanges
 are still captured and can still be decrypted if a domain or app rule enables
 inspection. If your security policy forbids a direct connection to an IdP, do
 not add it here — send it to the corporate proxy through a host rule and use
-**Settings → HTTPS → Never decrypt** if inspection is what breaks the login.
+**Settings → HTTPS decryption → Never decrypt** if inspection is what breaks the login.
 A bypass with an IP or CIDR matches only a literal IP, not a hostname that
 resolves to it.
 
@@ -1751,7 +1705,7 @@ Four similarly named lists do different jobs:
 | --- | --- | --- |
 | Upstream **Bypass** | Settings → Proxy → Upstream | vscroxy connects directly to that host after the client reaches it; traffic is still captured |
 | System proxy **Bypass list** | Settings → Proxy → System proxy | the OS sends that host directly, so vscroxy never sees it |
-| **Never decrypt** | Settings → HTTPS | the HTTPS tunnel stays encrypted; it still goes to the selected upstream |
+| **Never decrypt** | Settings → HTTPS decryption | the HTTPS tunnel stays encrypted; it still goes to the selected upstream |
 | **Ignored hosts** | Network → Ignored hosts | traffic is still proxied, just not shown in the table |
 
 ### Trust the corporate root CA for upstream TLS
@@ -1766,17 +1720,17 @@ before Basic credentials are sent, and a broken chain fails the request.
 
 The same roots verify the target of a decrypted HTTPS connection. That check is
 separate from the upstream proxy's certificate: a corporate proxy can be
-trusted while its target is not, and vice versa. **Settings → HTTPS → Allow
+trusted while its target is not, and vice versa. **Settings → HTTPS decryption → Allow
 untrusted upstream certificates** is a per-host exception: it applies to a
 decrypted connection, where the proxy checks the target, and to an authored
-send from the editor, Runner or `vscroxy-cli run` through an encrypted tunnel,
+send from the editor or desktop Runner through an encrypted tunnel,
 where the send's own client checks it. Undecrypted capture traffic stays a
 blind tunnel — that client verifies the certificate, and vscroxy cannot inspect
 or re-verify it. A request that explicitly turns on **Verify TLS certificate**
 still verifies an allowed host; turning it off accepts any certificate and
 never makes a decrypted upstream less verified.
 
-The vscroxy CA shown under **Settings → HTTPS** is different again: clients
+The vscroxy CA shown under **Settings → HTTPS decryption** is different again: clients
 must trust it to allow inspection. A custom MITM signing CA under **Settings →
 Certificates** changes the certificate presented to those clients, not the
 roots used to verify a corporate proxy. Installing those roots is a local OS or
@@ -1817,7 +1771,7 @@ certificates are not supported.
 | Proxy replies 407, or SOCKS5 fails with 502 | Missing or wrong credentials, or the wrong **Authentication** for that endpoint | Put the exact `scheme://host:port` in **Credentials**, choose **Basic** or **NTLM**, and re-enter the password. NTLM needs a username; Domain and Workstation are optional. Credentials in the proxy address are rejected when saving. Another candidate is never tried after an auth refusal. |
 | `https://` upstream fails during the TLS handshake | Its certificate does not chain to a trusted root | Keep **Trust system roots** on if the OS already trusts it, or add the corporate public PEM root under Settings → Certificates. A per-host exception does not apply to a captured client connection. |
 | Decrypted HTTPS fails with an upstream certificate error that points to **Allow untrusted upstream certificates** | The *target* certificate is not trusted, not the proxy's | Add its root under Certificates, or use the per-host exception for a local development server. Captured blind tunnels are unaffected; authored sends through a tunnel use the same exception. |
-| Only `Tunnel` / CONNECT rows, no plain requests | The host is not in the HTTPS decryption list, or is in **Never decrypt** | Add the domain or app rule under Settings → HTTPS and open a new connection. Trusting the vscroxy CA alone does not decrypt anything. |
+| Only `Tunnel` / CONNECT rows, no plain requests | The host is not in the HTTPS decryption list, or is in **Never decrypt** | Add the domain or app rule under Settings → HTTPS decryption and open a new connection. Trusting the vscroxy CA alone does not decrypt anything. |
 | A client reports an untrusted certificate | That client uses its own trust store, or the vscroxy CA is not trusted | Use **Install & Trust…** or the one-click client launcher; some browsers and Java/Node tools need their own CA configuration. See [System proxy and certificate](#system-proxy-and-certificate). |
 | SSO redirects loop, MFA fails, or a token never reaches the API | The IdP was sent through a proxy that rewrites it, or was decrypted against policy | Add the actual SSO/IdP hosts to upstream **Bypass**; if direct is not allowed, route them to the corporate proxy and add them to **Never decrypt**. Start a new sign-in after changing it. |
 | System proxy shows an automatic configuration conflict; apps still use the VPN's PAC | The VPN owns the OS PAC/discovery | Point the apps at the displayed loopback listener explicitly, or have IT change the managed PAC. vscroxy does not disable that PAC. |
@@ -1827,15 +1781,15 @@ certificates are not supported.
 ## HTTPS decryption
 
 HTTPS is tunnelled untouched until a domain or app rule enables inspection:
-the table shows its CONNECT as a `Tunnel` row. The detail pane keeps
-**Set up certificate…** and **Enable for <host>** above its scrollable explanation,
-including in small windows. **Settings → HTTPS → Manage domains…** edits the same list, kept in
+the table shows its CONNECT as a `Tunnel` row. In **HTTPS setup**, choose
+**Decrypt** for that host, then reconnect. **Settings → HTTPS decryption →
+Manage domains…** edits the same list, kept in
 `~/.vscroxy/ssl.json`; a domain matches its subdomains on all ports. Old rules
 containing a port are also understood as hostname rules. IP clients without TLS
 SNI receive a certificate for their CONNECT target, not an empty name. Nothing
 is decrypted out of the box.
 
-**Settings → HTTPS → Never decrypt** is the exclude list: a host there stays an
+**Settings → HTTPS decryption → Never decrypt** is the exclude list: a host there stays an
 encrypted tunnel even when **Every domain**, a domain rule or an app rule
 matches. The list accepts the same host patterns as the decryption list,
 including `*` and `?` wildcards; a plain host also matches its subdomains.
@@ -1846,23 +1800,24 @@ whose certificate does not verify never receives a forged upstream certificate
 from the proxy: a rewritten HTTP request fails with 502, and a plain decrypted
 CONNECT still finishes the client handshake with the proxy's certificate for the
 CONNECT host or SNI, then answers the request with 502. That 502 names the host
-and the TLS error in its body and points to **Settings → HTTPS → Allow untrusted
+and the TLS error in its body and points to **Settings → HTTPS decryption → Allow untrusted
 upstream certificates**. A client that pins the upstream certificate, or rejects
 the proxy's certificate, still sees a handshake failure; either way the
-connection detail names the TLS error. Authored sends from the editor, Runner
-and `vscroxy-cli run` turn that proxy-generated 502 back into a network error
+connection detail names the TLS error. Sends from the editor and desktop Runner
+turn that proxy-generated 502 back into a network error
 carrying the certificate reason, so Checks and scripts do not run against a
 synthetic response.
 For a local development server with a self-signed certificate, list its host
-under **Settings → HTTPS → Allow untrusted upstream certificates** (one host
+under **Settings → HTTPS decryption → Allow untrusted upstream certificates** (one host
 per line; `*` and `?` wildcards work, and a host without a port matches every
 port). That exception applies to decrypted connections for those hosts and to
-authored sends from the editor, Runner and `vscroxy-cli run` through an
+authored sends from the editor and desktop Runner through an
 encrypted tunnel; a captured blind tunnel is not affected, because the proxy
 never sees its certificate. A request's own certificate-verification setting
 can make the proxy stricter but never weaker: turning it off does not bypass
 the proxy's check, and explicitly turning **Verify TLS certificate** on still
-verifies allowed hosts on both legs.
+verifies allowed hosts on both legs. `vscroxy-cli run` uses an isolated proxy
+and does not read the desktop's exceptions.
 
 For a locally attributed connection, **Enable HTTPS for <app>** inspects all
 hosts contacted by that exact executable on new connections. The **Apps**
@@ -1872,7 +1827,7 @@ do not grant permission. Remote devices, non-loopback proxy connections and
 unreadable or ambiguous process owners cannot use app rules. Domain/global rules
 still apply independently. Client CA trust is still required.
 
-**HTTPS decryption** at the bottom of the sidebar manages domain and executable rules.
+**Manage → HTTPS decryption** manages domain and executable rules.
 Removing an app rule takes effect only on Save; Cancel discards rule edits.
 An enabled rule is not evidence that TLS succeeded, and old CONNECT records
 never become decrypted requests retroactively.
@@ -1935,7 +1890,7 @@ open ones so they connect again at once. While a profile is on, the enabled
 tools strip shows a **Hosts** chip, whose × turns them all off. The command
 palette lists every profile too.
 
-**Manage profiles…** (Cmd/Ctrl+Shift+H) opens **Tools → Host profiles**: drag
+**Manage profiles…** (Cmd/Ctrl+Shift+H) opens **Settings → Host profiles**: drag
 profiles to reorder them, add one with **+**, and edit the selected one's
 hosts. Use **⋯ → Delete** on a profile's row to remove the whole profile;
 the notification offers **Undo**. Each line is the standard `address host…` (several hosts, `#` comments,
@@ -1965,7 +1920,7 @@ the proxy, and an app that connects to an address it already has.
 
 ## Export and sessions
 
-The **⋯** menu exports HAR 1.2 (HTTP flows only; HAR has no stream messages) or
+**Manage → Session** exports HAR 1.2 (HTTP flows only; HAR has no stream messages) or
 CSV, saves capture to **Sessions**, or opens session files without replacing live
 traffic. **Export session…** exports the current historical session and its
 messages. **Repro bundle…** writes one local file with redacted flows, their
@@ -1973,7 +1928,7 @@ notes and timing, and an embedded collection that `vscroxy-cli run` can execute;
 credential headers, query values and credential-named JSON/form fields are
 replaced with `••••` and must be supplied before running against a real service.
 
-**Export CSV…** (⋯ → Session, the command palette, or the selection bar) writes
+**Export CSV…** (Manage → Session, the command palette, or the selection bar) writes
 the current view's rows; **Export chosen CSV…** writes the selection. Columns,
 order and visibility match the table, including custom columns. Status is the
 numeric code (or Failed/Tunnel), Duration is milliseconds, Size is bytes, Time is
@@ -2064,7 +2019,7 @@ existed keeps sending its body as one text message.
 
 ### Interactive SSE sessions
 
-**Network / Commands → SSE session…** opens a GET-only live event-stream
+**Manage → Network → SSE session…** opens a GET-only live event-stream
 client. An active HTTP draft pre-fills its prepared URL and headers (including
 auth and current variables), without sending its body or running its scripts.
 You can also enter an absolute HTTP(S) URL and headers directly. **Connect SSE**
@@ -2099,13 +2054,13 @@ not evicted data; an evicted selection is cleared rather than copied stale.
 **Latest event** follows the list without changing the inspected payload.
 **Stop SSE**, Escape, clicking outside, closing the panel or quitting the app
 cancels receiving and reconnect waits. A new Connect starts over; the timeline
-is not saved or restored, and request scripts/Checks/Runner/History are not
+is not saved or restored, and request scripts/Checks/Runner/Runs are not
 part of this live client. Proxy HTTP rules still apply; Capture separately
 retains traffic under its own limits and event framing.
 
 ### Interactive WebSocket sessions
 
-**Network / Commands → WebSocket session…** opens a separate live client. If
+**Manage → Network → WebSocket session…** opens a separate live client. If
 the active request draft has a WS URL, it prepares that draft's URL, auth and
 headers using current variables, without running scripts or sending.
 Otherwise enter a `ws://` or `wss://` target and handshake headers. **Connect**
@@ -2163,7 +2118,8 @@ Automatic SSE reconnect and live gRPC timelines are not provided by this panel.
 
 ### WebSocket message interception
 
-**Tools → Rules → WebSocket message breakpoint** (`break_message`) pauses
+Choose **Settings → Rules → New rule → Breakpoint**, then **WebSocket**.
+This rule (`break_message`) pauses
 complete text or binary messages while the toolbar's **Breakpoints** switch is
 on. Choose Both, Client → server (`out`), or Server → client (`in`). It works
 for proxied WS and inspected/decrypted WSS, including the interactive client;
@@ -2342,8 +2298,8 @@ requested) they expose the received events to Checks and post-response scripts
 as a synthetic **101** response. Its body is a JSON array of
 `{"event","args","ack","acknowledgement"}` objects, with `X-Vscroxy-Sent` and
 `X-Vscroxy-Received` counts; `WaitMS` on the request sets each reply window
-(default 1 s, at most 30 s). Code generation, History and Examples are not this
-client's execution API; Postman export skips non-HTTP documents with a warning.
+(default 1 s, at most 30 s). **Runs** keeps a summary of a finished interactive
+session. Postman v2.1 export skips Socket.IO documents with a warning.
 See [interoperability checks](socketio.md).
 
 ### Interactive MQTT requests
@@ -2425,7 +2381,8 @@ empty.
 Draft configuration is saved with the request; the live connection and
 timeline are not saved or restored. HTTP scripts, Checks, token bindings and
 inherited scripts must be removed, not silently skipped; HTTP Runner, code
-generation, History and Examples are not this client's execution API. MQTT
+generation and Examples do not execute MQTT requests. **Runs** keeps a summary
+of a finished session. MQTT
 3.1, local session persistence and polling transports are not implemented.
 Postman Collection v3 `mqtt-request` documents import
 their connection settings, topics, last will, messages, MQTT 5 properties and
@@ -2460,7 +2417,8 @@ request's **saved messages**: **Add current** appends the editor's JSON,
 **Save sent** replaces the list with what this session wrote, and each row can
 be edited or removed. Runner and `vscroxy-cli run` replay that list in order
 (one message from **Message** when it is empty), half-close, and read until the
-server ends the stream. Scripts and Checks run around streaming calls the same
+server ends the stream. More than 1,000 response messages fail the call.
+Scripts and Checks run around streaming calls the same
 way as unary: one response is the body as before, several are a JSON array, and
 `Grpc-Sent` / `Grpc-Received` count the exchange beside `Grpc-Status`,
 `Grpc-Message` and `Grpc-Trailer-*`. The call's **deadline** bounds the whole
@@ -2485,7 +2443,7 @@ report the same Checks. **Save as example** keeps a unary response with the
 request, and the **Examples** tab edits it like an HTTP example. HTTP code generation rejects gRPC documents, and
 Postman v2.1 export skips them with a warning; `vscroxy-cli run` reads them from
 a native collection directory. Streaming calls and their timelines are
-session-local, not HTTP History.
+session-local. **Runs** keeps a summary when an interactive session ends.
 
 TLS verifies certificates using system roots, the configured custom roots and
 the running proxy's CA, and presents a matching client certificate from
@@ -2596,8 +2554,9 @@ image or 32 total is refused. The Session and connection labels show only the
 endpoint's scheme, host and path, never a query key or userinfo. HTTP and stdio
 share the same catalog, timeline and result surface.
 
-MCP documents do not run HTTP scripts, Checks, token bindings, Runner, code
-generation or History; inherited HTTP scripts must be removed, not silently
+MCP documents do not support HTTP scripts, Checks, token bindings, Runner or
+code generation. **Runs** keeps a summary when a session ends.
+Inherited HTTP scripts must be removed, not silently
 skipped. Postman v2.1 export skips MCP documents with a warning. The v3
 directory import maps transport, URL or command, environment, headers, auth,
 settings and one `tools/call`, `resources/read` or `prompts/get` message; other
@@ -2615,8 +2574,12 @@ an HTTPS exchange sent over HTTP/2 negotiates HTTP/2 again (falling back to
 HTTP/1.1 when the server no longer offers it), and everything else replays over
 HTTP/1.1. Authored requests choose their own version on the **Settings** tab.
 
-Ctrl/Cmd+R opens replay options for the inspected request; Ctrl/Cmd+Alt+C copies it as cURL.
-**Session → Replay chosen…** snapshots the selected HTTP requests and sends them
+**Cmd/Ctrl+R sends immediately**, once per selected HTTP request, with a
+30-second timeout per request. Replaying can change server data. Use
+Cmd/Ctrl+Alt+C to copy a single request as cURL without sending it.
+
+**Advanced replay…** (Cmd/Ctrl+Alt+R) or **Manage → Session → Replay chosen…**
+snapshots the selected HTTP requests and sends them
 in capture order after confirmation. Choose a per-request timeout (30 seconds by
 default, 0 for no timeout), repeat each request 1–100 times, run up to 8 sends
 concurrently, and space starts by 0–60,000 ms. A batch is capped at 500 sends;
@@ -2672,7 +2635,7 @@ The single-request Diff tab still compares with the previous same-method/URL
 response.
 
 **Diff pool** keeps up to eight captures and compares any two of them. Press it
-with two or more rows chosen to start a pool; **Add selection** appends the
+with two or more rows chosen to start a pool; **Add to Diff pool** appends the
 current table choice and each chip's **×** removes it. **Left side** and
 **Right side** pick the pair without going back to the table, and the
 comparison keeps the same body/header part, swap, split/unified and position
@@ -2730,16 +2693,13 @@ the whole collection. It includes failed attempts, excludes skipped attempts
 and leaves gaps where nothing ran. Hover to read all three values or click a
 run to compare it with the current one.
 
-**New request** opens a request in the content area, one at a time. Other open
-requests wait in the sidebar: new ones under **Unsaved** at the top of
-COLLECTIONS, saved ones with unsaved changes marked by a dot in their
-collection. A saved request left unchanged and unsent closes when another is
-shown, since it reopens from its collection as it was. The header is a
-breadcrumb of the collection and name: clicking it renames the request and moves it
-between collections, so neither needs a permanent input. The environment,
-**Save** and the request's **⋯** menu — Copy as cURL, Variables, History
-and environment management — sit at the
-right. Method, URL and **Send** are the main action row; the method is an
+**New request** opens a tab beside **Live**. Select an open tab to return to
+its draft and response. The breadcrumb above the URL shows the collection
+and folder. Click the request's name to rename it. Choose an environment in
+the tab bar. The **⋯** beside **Save** opens **Request options**, including
+**Copy as cURL**, **Request variables** and **Runs**.
+
+Method, URL and **Send** are the main action row; the method is an
 editable dropdown with its own chevron, so the common verbs are a click away and
 one the list lacks is still typed and kept. **Params**,
 **Headers**, **Auth**, **Body**, **Scripts**, **Checks**, **Examples**,
@@ -2892,7 +2852,7 @@ extra roots for both authored sends and captured upstream TLS. A host may
 include a port and may start with `*.`; without a port it applies to every
 port. The most specific match wins. A certificate is either a PEM certificate
 chain plus a PEM private key, or a PKCS#12/PFX file that contains both. An
-optional passphrase is sealed with `internal/vault` in a private local file
+optional passphrase is sealed in a private local file
 (`certificates-secrets.json` plus a 0600 `certificates.key`); it never appears
 in `settings.json`, a configuration export, a log, search or hover text.
 
@@ -2917,7 +2877,7 @@ configured certificate. PEM private keys may be unencrypted, legacy RFC 1423
 encrypted, or encrypted PKCS#8; PKCS#12 may use modern AES/PBES2 encryption.
 
 The same configuration applies to Send, the Collection Runner,
-`vscroxy-cli run`/`load`, desktop control (CLI/MCP) collection runs, WebSocket
+`vscroxy-cli run`, `load` and `ab`, desktop control (CLI/MCP) collection runs, WebSocket
 and WSS sends, SSE sessions, gRPC calls, Socket.IO sessions and MCP HTTP sessions. A client
 certificate is presented even when the request turns certificate verification
 off: mTLS is independent of verifying the server. Captured traffic presents the
@@ -2933,7 +2893,7 @@ capture). Custom roots are additional trust for verified connections; they do
 not disable verification. The request Settings page's **Verify TLS certificate**
 switch is per request: off accepts any certificate from this send's client
 (a decrypted upstream is still verified by the proxy), and an explicit on
-verifies even a host on the per-domain allow list under **Settings → HTTPS**.
+verifies even a host on the per-domain allow list under **Settings → HTTPS decryption**.
 The allow list applies to a decrypted host and to an authored send through an
 encrypted tunnel; leaving the switch at its default lets it apply on whichever
 leg verifies the certificate. A client certificate is still presented either
@@ -3109,18 +3069,12 @@ used twice may be reported as an error; completion and hover still work.
 **Scripts** edits the pre-request and post-response scripts in the same reader as
 the body, with JavaScript highlighting, find and undo. **Send** runs through the
 proxy and shows the response body (Pretty, Raw or Hex, with JSON highlighting),
-headers, cookies, timing and test results below the editor. While nothing has
-come back the request editor keeps most of the height, so a handful of header
-rows and their row action fit without scrolling; the first response pulls the
-divider back to about a third, unless the reader moved it themselves. Until something comes back the
-response area is only its empty state and **History** waits, disabled, for a
-first send. **Compare with source** replaces the response with the comparison and
-offers **Back to response**; there is no second comparison tab. The quiet footer
-under the editor says whether the draft on screen is **Matches last send · time**
-or **Edited since last send · not yet sent**; the response always names the send
-it came from and that the source capture is unchanged. The exchange also lands
-in Capture. The inline response preview is limited to 8 MiB; Capture retains the
-complete body.
+headers, cookies, timing and test results beside or below the editor. Drag
+the divider to resize the panes. Expand **Last sent** to see what you sent;
+the result stays visible if you edit the draft. For a draft opened from a
+capture, **Compare with source** replaces the result with a comparison and
+**Back to response** returns to it. The inline response preview is limited to
+8 MiB. Look in Live for the exchange if recording is on.
 
 **Save body…** (the save icon beside a Requests response, or **Body → … →
 Save body…** in Capture) saves the retained, decoded body bytes without Pretty
@@ -3296,8 +3250,7 @@ network download is needed. The Postman-sandbox versions are used except where
 noted: Chai is 4.5.0 (Postman 4.4.1), CryptoJS 4.2.0 (Postman 3.3.0), Ajv
 6.12.6 (Postman 6.12.5, the patched release) and Moment 2.31.0 (Postman
 2.30.1). `cheerio`, `xml2js`, `csv-parse`, `tv4`, `uuid` and
-`postman-collection` are the exact versions Postman's sandbox pins. Bundles and
-their inputs are recorded in `internal/request/js/sandbox/`.
+`postman-collection` are the exact versions Postman's sandbox pins.
 
 Each module loads on first use and is cached within that script, but every
 pre-request, post-response, rule script and mock gets fresh exports, including
@@ -3541,16 +3494,16 @@ request's **Settings** tab overrides them field by field.
 
 #### Import and export
 
-**Import…** in the sidebar footer, **Session → Import…** and the command
+**Collection options → Import…**, **Manage → Session → Import…** and the command
 palette read a Postman Collection v2.0 or v2.1 file, an environment or a
 globals export, an Insomnia v4 JSON or v5 YAML export, a Hoppscotch
 collection or environment JSON export, a Swagger 2.0 document, a HAR file or
 an OpenAPI 3.0 or 3.1 document (JSON or YAML), telling them apart by their
-contents. **Import collection folder…** in the same menus reads a directory: a
+contents. **File → Import collection folder…** reads a directory: a
 Postman Collection v3 tree or a Bruno `.bru` collection.
 
 A **HAR** file becomes a collection named after the file: every HTTP(S) entry,
-in order, converted as **Save as request** converts a captured row, up to 1000
+in order, converted as **Save to collection…** converts a captured row, up to 1000
 entries. Tunnels, WebSocket connections and bodies the editor cannot hold are
 skipped and listed. An **OpenAPI** document becomes a collection named after
 its title, with a folder per operation's first tag; each request is the draft
@@ -3792,7 +3745,7 @@ structure are listed as not exported; `.http` has one flat list of requests
 and one set of file variables. The common export options redact the copy;
 **Export unredacted** writes it unchanged.
 
-**Vault…** (sidebar footer, request **⋯** menu or command palette) keeps secrets
+**Vault…** (Manage, request **⋯** menu or command palette) keeps secrets
 as name, value and optional allowed domains. Reference one anywhere a variable
 works with `{{vault:name}}`. It is unlocked only for a send whose target host is
 allowed: `example.com` matches only that host, `*.example.com` only its
@@ -3800,7 +3753,7 @@ subdomains, and a secret without domains goes to any host. A refused or missing
 secret fails the send before anything leaves. Vault values are never copied into
 environments, Request variables or script variables. Scripts reach it only
 through `pm.vault`, when allowed; the request that was sent, including the header that carried the
-secret, is still retained in Capture and History.
+secret, is still retained in Capture and Runs.
 
 The vault lives in `~/.vscroxy/vault.json`, sealed with AES-256-GCM. Its key is
 kept in the operating system's credential store; where there is none (headless
@@ -3809,6 +3762,8 @@ and the dialog says so. A vault whose key is missing is never replaced:
 **Reset vault…** deletes it only after confirmation.
 
 **Runner…** executes a saved collection, including its subfolders, sequentially.
+Like `vscroxy-cli run`, it groups requests by collection path and keeps saved
+order within each folder. You can reorder steps for a desktop run.
 `pm.execution.setNextRequest("name")` jumps to the request with that name (or
 ID) among the run's requests, so a request can repeat itself to poll;
 `setNextRequest(null)`, or a name the run does not have, ends the run.
@@ -3821,7 +3776,9 @@ uses the next row as variables, readable as `{{column}}` and through
 iterations past the last row reuse it, as in Postman. A row's values are never
 written to the environment. **Remove** goes back to running without one.
 Select/reorder steps, set 1–1000 iterations, and optionally stop on HTTP errors,
-failed assertions or execution errors. Each step has a 30-second deadline;
+failed assertions or execution errors. Desktop steps default to 30 seconds;
+a request can set a longer timeout or explicitly remove it. CLI and remote
+run timeouts still cap each step. Request
 scripts have a 10-second limit and cancellation interrupts both scripts and I/O.
 The starting environment is snapshotted; script variables and session cookies
 carry into later steps. Results show status, timing and assertions (latest 1000
@@ -3831,11 +3788,13 @@ rows, with cumulative totals). Closing the dialog leaves the run active;
 including the first request of a later iteration; **Cancel run** ends the wait.
 **Keep variable values** is on by default, so the run's variable writes are saved
 to the environment, globals and collection as usual. Turn it off to chain values
-inside the run without changing anything saved. **Past runs** keeps the last 10
-finished runs of this session, and **Export JSON…** or **Export JUnit…** saves the
-selected run's report. Exports leave out assertion names and error text, as the
-CLI does by default.
-Each delivered attempt also appears in **History**, including failures and
+inside the run without changing anything saved. **Past runs** keeps the last
+10 reports across collections by default, including after restart. Choose
+**Run report → Manage history** to keep 5, 10, 20 or 50. Logs and retry inputs
+are available only in the original session. Export the selected report as
+HTML, JSON or JUnit. Exports leave out assertion names and error text, as
+the CLI does by default.
+Each delivered attempt also appears in **Runs**, including failures and
 in-flight cancellation; **Inspect retained run** opens its immutable snapshot
 and Console.
 
@@ -3844,10 +3803,14 @@ sends, even to the same URL, retain their own results and run the script that
 was present when sent. Script variable updates go to the originating environment
 without overwriting unrelated variables changed by another request. Reopening a
 saved request shows its open draft instead of replacing unsaved edits.
-A dot marks unsaved changes; closing offers **Cancel**, **Discard** or
-**Save & close**. A failed save leaves the draft open. A request that is sending cannot be
-closed (**×** in its header) until the send finishes. Open drafts are restored from the private
-experiment checkpoint described below; editor selection and layout are session-local.
+A dot marks unsaved changes. Opening a saved request, including gRPC or MCP,
+does not by itself mark it changed. Closing an edited tab offers **Cancel**,
+**Don't Save** or **Save**. A failed save leaves the draft open. A request
+that is sending cannot be closed until the send finishes.
+
+Open drafts are restored from the private checkpoint described below,
+including after a crash. Choosing **Don't Save** when quitting discards
+unsaved changes; recovery does not bring them back.
 
 Select an HTTP request in **Live** to inspect its captured response. Edit it
 in place or choose **Edit request** to open its draft tab with the URL focused.
@@ -3949,7 +3912,7 @@ next save.
 
 #### Git panel
 
-**Tools → Git** reviews the project folder's repository: the branch, every
+**Settings → Git** reviews the project folder's repository: the branch, every
 changed path with its status, one file's diff, and a commit of the files you
 check. It uses the `git` command from your `PATH`; it never pushes, pulls or
 switches branches, and it never asks for credentials. A folder that is not a
@@ -4000,8 +3963,8 @@ anything is written, and the file is never overwritten or deleted: reload, then
 save again. Reloading shows the new contents in open tabs without unsaved
 changes; a tab with unsaved changes keeps them, and saving it replaces the file.
 
-**History** in the collection **⋯** menu opens retained attempts. The request's
-**History / Examples** column and **⋯ → History** scope the same store by request
+**Runs** in the collection **⋯** menu opens retained attempts. The request's
+**Request runs** panel and **⋯ → Runs** scope the same store by request
 identity or capture provenance, never by URL. Status and source filters narrow
 the results; **Run details…** opens notes, baseline and comparison actions.
 
@@ -4091,11 +4054,11 @@ Postman importer. The separate `vscroxy-regression` sharing/import format is ret
 
 ### cURL
 
-**Import cURL…** is available at the bottom of the Requests sidebar, in
-**Session**, and in the native **File** menu. Paste one Bash/POSIX command,
-Chrome's **Copy as cURL (cmd)** output, or Chrome's **Copy as PowerShell**
-output to open a new, unsent tab without replacing another draft or saving it
-automatically. Bash single/double quotes, escaped newlines, `$'…'` strings,
+Choose **File → Import cURL…** or **Manage → Session → Import cURL…**.
+Paste one or more commands, starting each on a new line. Select the ones to
+open as unsent drafts. The importer reads Bash/POSIX commands, Chrome's
+**Copy as cURL (cmd)** output and Chrome's **Copy as PowerShell** output.
+Bash single/double quotes, escaped newlines, `$'…'` strings,
 inline short options and `--option=value` are supported. CMD output is decoded
 through cmd.exe's `^`/`^"` quoting, including `^^%` for a literal percent and
 `^` line continuations, then read as the same cURL request. PowerShell output
@@ -4176,9 +4139,10 @@ bodies are exported as the assembled bytes, so a multipart body with non-UTF-8
 file content still uses cURL. Generating code adds no runtime dependency to
 vscroxy.
 
-**Copy cURL** beside **Send** copies the active draft; **Copy as cURL** in a
-captured row's menu copies that exchange. Variables stay unexpanded and scripts
-are not run. Commands target Bash/POSIX shells, not PowerShell or CMD. GET bodies
+**Request options → Copy as cURL** copies the active draft. In Live, select
+a row and press Cmd/Ctrl+Alt+C to copy the captured exchange. Variables stay
+unexpanded and scripts do not run. This shortcut targets Bash/POSIX shells;
+use **Copy as…** for CMD or PowerShell. GET bodies
 keep an explicit GET method; HEAD uses curl's head mode. Quotes, duplicate/empty
 headers and an explicit Host are preserved; wire framing and connection-only
 headers are removed. Captured decoded bodies omit stale content-encoding/digest
@@ -4377,15 +4341,15 @@ when wait/download are available, otherwise **No timing for this flow**.
 
 ## System proxy and certificate
 
-**Settings → Proxy** controls the system proxy; **Settings → HTTPS**
+**Settings → Proxy** controls the system proxy; **Settings → HTTPS decryption**
 shows the local CA, system trust and domain decryption rules. The native menu also opens
-Settings with Cmd/Ctrl+,; Cmd/Ctrl+1–3 go to the sidebar's groups, and
+Settings with Cmd/Ctrl+,; Cmd/Ctrl+1–3 open Live, Collections and Sessions, and
 Cmd/Ctrl+N starts a request. On Linux and Windows, Alt reveals the native
 menu bar.
 
-- **Enable system proxy** sets the proxy to the actual address displayed above;
+- **Use system proxy** sets the proxy to the actual address displayed above;
   it first saves the previous settings and starts a separate recovery process.
-  **Disable system proxy** restores this session's saved settings; without an
+  Turning it off restores this session's saved settings; without an
   owned session it explicitly turns the system proxy off. Startup never enables
   a proxy automatically, but retries an interrupted, recorded recovery.
   Linux writes the GNOME proxy settings with
@@ -4395,12 +4359,12 @@ menu bar.
   configuration is reported as a conflict. Linux temporarily selects manual mode,
   then restores the previous mode and bypass list. Windows services using WinHTTP
   need separate configuration.
-- **Bypass list** under System proxy edits what **Enable system proxy** writes.
+- **Bypass list** under System proxy edits what **Use system proxy** writes.
   Leave **Replace the system bypass list** off to keep the OS list. Turn it on
   and enter one entry per line (or separated by commas or semicolons). macOS
   writes `networksetup -setproxybypassdomains`, Windows writes the WinINet
   per-connection bypass list, and Linux writes GNOME `ignore-hosts`. Changing the
-  list while the system proxy is enabled reapplies it. **Disable system proxy**,
+  list while the system proxy is enabled reapplies it. Disabling the system proxy,
   normal quit and crash recovery restore the list saved before enable; the
   journal records the list this session wrote and leaves a replacement installed
   by another app alone. Without a configured list, all three platforms keep their
@@ -4470,7 +4434,7 @@ dedicated browser profile that imports the CA, or `NODE_EXTRA_CA_CERTS=<path>`
 for Node. **Install & Trust…** is optional, the shortcut for apps that read only
 the system store. Some capture tools require system-wide trust before they
 decrypt anything; here, system trust only widens which clients need no setup of
-their own. To find the files, open **Settings → HTTPS** and choose
+their own. To find the files, open **Settings → HTTPS decryption** and choose
 **Show certificate**; it reveals `vscroxy-ca-cert.pem`, with the DER copy
 `vscroxy-ca-cert.cer` beside it in the `ca` folder. The default is
 `~/.vscroxy/ca`; **Settings → General → Data folder** shows the folder in use
@@ -4510,18 +4474,10 @@ location.
 An undecrypted **CONNECT** detail explains that it is an encrypted tunnel, not
 one HTTPS request. HTTPS encrypts request/response headers (including Cookie and
 Set-Cookie) as well as bodies; trusting the CA alone does not expose them.
-The detail reads in three layers and scrolls as one at a short window.
-**What happened** is the title of the recorded failure stage — client TLS
-handshake, upstream TLS handshake, tunnel setup, DNS, TCP or HTTP — with one line
-saying what that stage means and what it does not prove, then the raw error,
-copyable. **Next steps** lead with **View connection record** when a failure was
-recorded: the evidence is read before anything is reconfigured, and enabling
-inspection for the host stays a secondary configuration action. A tunnel that
-did not fail still leads with enabling inspection for its host. **Known configuration** lists the
-domain rule, the app rule and this system's trust as secondary lines, with the
-reminder that today's rules never reveal a tunnel recorded earlier. Widening
-inspection to everything an executable opens is a quiet link below, not a fix
-for the failure on screen. After changing HTTPS setup, establish a new
+If the connection failed, check the recorded stage and **View connection
+record** before changing rules. **Copy error** copies the error text.
+The host's decryption setting applies to new connections. Use **Drop open
+connections** when offered to make clients reconnect, or establish a new
 connection and retry the request; existing tunnels and their CONNECT records stay
 encrypted.
 
@@ -4646,8 +4602,9 @@ connection checks. It never includes request contents or secrets.
 The default is **Side by side**: requests on the left, the inspector on the
 right, from 1000 DIPs of content width; a narrower window stacks them without
 changing the choice. **Stacked** puts the inspector under the requests at any
-width. Choose either with the two buttons in the title bar or **⋯ → View →
-Layout**. Each keeps its own divider position. In the side layout, the table prioritizes URL,
+width. The title bar's layout button names the layout it switches to. You
+can also choose either layout under **View**. Each keeps its own divider
+position. In the side layout, the table prioritizes URL,
 method, status and duration, and header blocks stack rather than squeezing values
 into two narrow columns. Client and size remain visible in the inspector.
 
@@ -4655,7 +4612,7 @@ The same title-bar button follows a request tab: it pins the request and its
 response side by side or stacked, per tab, instead of only following the
 window's width. **Focus** (Cmd/Ctrl+Shift+Enter) temporarily gives the inspector
 the full content area. **Back to list** restores the layout and inspected
-request. Cmd/Ctrl+B toggles the sidebar. **View → Reset desktop layout**
+request. Cmd/Ctrl+B toggles the sidebar. **Reset desktop layout** in the command palette
 restores the defaults.
 
 **Detach inspector** (the panel button in the inspector's header, Cmd/Ctrl+Shift+I,
@@ -4679,7 +4636,7 @@ Use arrows and Enter to choose, Escape to dismiss and restore the previous focus
 With an empty search the list holds only what can run now; a search also lists
 unavailable matches last, each explaining why. Commands show their shortcut and
 current target.
-Cmd/Ctrl+F searches URLs, Cmd/Ctrl+R opens replay settings for the selection,
+Cmd/Ctrl+F searches traffic, Cmd/Ctrl+Alt+R opens replay settings for the selection,
 and Cmd/Ctrl+Alt+C copies the inspected request (or current draft) as cURL.
 Toolbar buttons, row menus, native menus, palette and shortcuts share request
 availability and target rules. A multi-selection replays the whole choice;
@@ -4698,7 +4655,8 @@ Proxyman or Postman use identical Windows/Linux defaults.
 | Navigate / inspect / return | ↑/↓ in the list; Enter focuses the inspector; Esc returns to the list |
 | Focus primary input | Cmd/Ctrl+L: request list in Capture, URL in Requests |
 | Edit captured request | Cmd/Ctrl+Alt+Enter; opens an unsent draft and focuses its URL |
-| Replay options | Cmd/Ctrl+R in Capture; never sends without the replay dialog's Send action |
+| Replay immediately | Cmd/Ctrl+R in Live; sends without confirmation |
+| Advanced replay | Cmd/Ctrl+Alt+R in Live; review options before **Send replays** |
 | Send current draft | Cmd/Ctrl+Enter in Requests; unavailable while sending or capture is stopped |
 | Save current draft | Cmd/Ctrl+S |
 | Compare exact last send with source | Cmd/Ctrl+Shift+D after sending a draft opened from Capture |
@@ -4712,19 +4670,9 @@ Proxyman or Postman use identical Windows/Linux defaults.
 
 Plain Enter in the URL input never sends. Dialogs own their shortcuts: sending,
 opening drafts and workspace commands cannot act through a modal. Local response
-editors keep their own Find commands. Cmd/Ctrl+1, 2 and 3 go to the sidebar's
-Live, Collections and Sessions groups and show what each last showed: the
-traffic, the open draft, the historical session. They never pick an individual
-draft.
-
-The design takes **Edit and Repeat** from [Proxyman](https://docs.proxyman.com/advanced-features/edit-and-repeat)
-and the explicit **Send** chord documented by [Postman](https://blog.postman.com/boost-your-productivity-in-postman-with-these-4-keyboard-shortcuts/).
-Unlike [Proxyman's Repeat](https://docs.proxyman.com/advanced-features/repeat),
-Cmd/Ctrl+Enter in Capture does not immediately replay traffic. Cmd/Ctrl+K retains
-our existing command palette, now with saved requests and environments in the
-same list rather than a separate Postman-style resource tab. Some official
-references are macOS-only or historical, so we deliberately define one consistent
-vscroxy mapping instead of silently inheriting conflicting shortcuts.
+editors keep their own Find commands. Cmd/Ctrl+1 opens Live, Cmd/Ctrl+2 opens
+Collections and Cmd/Ctrl+3 opens Sessions. Use Cmd/Ctrl+Shift+F to open
+**Search Everywhere** in the sidebar.
 
 ### Continuous debugging
 
@@ -4754,10 +4702,10 @@ URL. Capture remains the source for individual wire exchanges. Previews are
 bounded to 8 MiB and explicitly mark incomplete text. Sending is a real network
 operation and is not undone by returning to Capture or closing a tab.
 
-### History (retained attempts)
+### Runs (retained attempts)
 
-**History…** in Commands opens the same retained store as
-**History** in the collection **⋯** menu. It retains independent snapshots of Send and Runner
+**Runs…** in Commands opens the same retained store as
+**Runs** in the collection **⋯** menu. It retains independent snapshots of Send and Runner
 attempts, including failures: authored draft, environment name, referenced-variable
 snapshot, Console, prepared request/final response, checks, summary and notes.
 It also keeps one **summary** for each finished interactive gRPC, MQTT, MCP,
@@ -4767,13 +4715,13 @@ a record of what happened, not a replayable connection.
 Only referenced variables are retained, not the entire environment. Repeated
 method/URL attempts remain separate.
 
-Settings → Capture → **Memory** sets **History entries** (default 100) and
+Settings → Capture → **Memory** sets **Run records** (default 100) and
 **History size** (default 32 MiB). When the encoded log would exceed the size,
 the oldest request/response bodies are spilled to private files beside
-`experiments.json` instead of discarding the attempt; the spill files share the
-same size budget and are removed with their record or when History is cleared.
-Records are still dropped, oldest first, when no body is left to spill or the
-entry cap is reached. The baseline record is never evicted.
+`experiments.json` instead of discarding the attempt. Those files have a
+separate budget of the same size and are removed with their record or when
+you clear runs. When space or the record limit forces an eviction, the app
+drops older ordinary records before favorites. It protects the baseline.
 
 Choose
 a baseline or **Use as left**, then compare any other attempt using the existing
@@ -4783,22 +4731,21 @@ Original snapshots stay unchanged. **Open as draft** restores the original
 editable request and recorded result without sending or running scripts.
 
 `~/.vscroxy/experiments.json` is an atomic, private (0600), unencrypted checkpoint.
-It may contain credentials and bodies. It keeps at most 100 attempts / 32 MiB,
-evicting oldest non-baseline attempts, and at most 256 KiB per request/response
+It may contain credentials and bodies. It keeps at most 256 KiB per request/response
 payload with explicit truncation/missing-body warnings. Binary payloads survive
 restart losslessly and never depend on temporary capture spill files. Open drafts
-retain their full authored content within the same 32 MiB budget; an oversized
+retain their full authored content within the configured log budget; an oversized
 checkpoint reports an error rather than silently discarding draft data. Corrupt
 or unsupported archives are left untouched and reported read-only. Notes and
 baseline persist; comparison layout and ignored-key choices are session-local.
-**Clear History…** asks before removing records; it leaves open drafts,
+**Clear runs…** asks before removing records; it leaves open drafts,
 saved requests and captured traffic alone. This is a debugging notebook, not a
 complete wire archive: redirect hops remain in Capture and cookies/variables may
 have changed since a run.
 
-### Capture-linked History
+### Capture-linked Runs
 
-**History** on a captured exchange or its editable draft opens the same
+**Runs** on a captured exchange or its editable draft opens the same
 workbench scoped to that capture's linked open drafts and retained experiments.
 Links use stable identities, not method/URL or reusable capture IDs. The immutable
 source snapshot, draft identity and run links survive restart. If the source is no
@@ -4815,17 +4762,17 @@ exchanges are retained per run. Missing wire evidence is labeled explicitly and
 does not imply that no rule ran. Interactive WebSocket sends are not
 linked into this HTTP(S) history.
 
-Source/wire snapshots share the experiment checkpoint's 100-run / 32 MiB budget
+Source/wire snapshots share the checkpoint's configured count and size limits
 and 256 KiB-per-body limit, with explicit incomplete-body diagnostics. They may
 contain credentials, private URLs and rule details; this is local, unencrypted
 debugging history, not sanitized evidence for sharing.
 
 ### Sessions
 
-The sidebar's **Sessions** group (Ctrl/Cmd+3) replaces Investigations and the
-separate historical reader. **Save evidence to Sessions** in a capture's inspector,
+Expand **Sessions** under **Traffic** or press Ctrl/Cmd+3.
+**Save request and response locally** in a capture's inspector,
 row menu or Commands snapshots that exchange, including retained stream messages.
-**Save capture to Sessions** keeps the entire live capture. Later capture changes
+**Save full capture** in the sidebar keeps the entire live capture. Later capture changes
 never change these snapshots.
 
 **Open session…** accepts multiple session files, up to 48 MiB each. It stores private copies under `~/.vscroxy/sessions/`;
@@ -4865,15 +4812,3 @@ Choose the language in **Settings → General → Language**:
 
 The change applies at once, without a restart, to the main window, Settings,
 Tools and the menu bar. The choice is kept for the next launch.
-
-## Next
-
-What this version leaves for later, in rough order:
-
-- Network conditions with real packet loss.
-- Independent inspector windows for WebSocket messages.
-- Per-host server certificates, GraphQL subscriptions, and gRPC
-  streaming in scripts and the Runner.
-- More MCP tools (settings, sessions, certificates) and filters in
-  `flows.list`; npm packages in scripts.
-- Transparent or per-process capture for apps that ignore the proxy.
